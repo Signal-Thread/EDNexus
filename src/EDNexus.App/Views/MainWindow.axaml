@@ -626,6 +626,13 @@
                               <Button Classes="mini" Content="+" Padding="7,0" Command="{Binding MoreRollsCommand}"
                                       ToolTip.Tip="Shop for more rolls per grade — a good result rarely lands first try" />
                             </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,3,0,0">
+                              <Button Classes="mini" Content="−" Padding="7,0" Command="{Binding LessDoneCommand}"
+                                      ToolTip.Tip="One grade fewer already on the module" />
+                              <TextBlock Text="{Binding Done}" Classes="label" FontSize="11" VerticalAlignment="Center" />
+                              <Button Classes="mini" Content="+" Padding="7,0" Command="{Binding MoreDoneCommand}"
+                                      ToolTip.Tip="The module already has this grade, so don't shop for it" />
+                            </StackPanel>
                           </StackPanel>
                         </Border>
                       </DataTemplate>

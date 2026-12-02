@@ -73,8 +73,12 @@ public static class EngineeringGoals
         var result = new List<EngineeringGoal>(goals.Count);
         foreach (var goal in goals)
         {
+            var blueprint = cat.Blueprint(goal.BlueprintId);
             var matches = craft.Timestamp > goal.CreatedAt
-                          && string.Equals(cat.Blueprint(goal.BlueprintId)?.JournalName, name, StringComparison.OrdinalIgnoreCase);
+                          && string.Equals(blueprint?.JournalName, name, StringComparison.OrdinalIgnoreCase)
+                          // A shared blueprint only counts when it was rolled on the goal's own module type.
+                          && (blueprint!.Modules.Count == 1
+                              || string.Equals(ModuleFromSymbol(craft.GetString("Module")), goal.Module, StringComparison.OrdinalIgnoreCase));
             if (!matches) { result.Add(goal); continue; }
             if (level >= goal.TargetGrade) continue;
 
@@ -92,21 +96,63 @@ public static class EngineeringGoals
         return result;
     }
 
+    // Journal module symbol fragment → module name, for blueprints shared by several modules. Order
+    // matters: "pulselaserburst" before "pulselaser", "multicannon" before "cannon".
+    private static readonly (string Fragment, string Module)[] SymbolModules =
+    {
+        ("pulselaserburst", "Burst Laser"),
+        ("pulselaser", "Pulse Laser"),
+        ("beamlaser", "Beam Laser"),
+        ("multicannon", "Multi-cannon"),
+        ("slugshot", "Fragment Cannon"),
+        ("railgun", "Rail Gun"),
+        ("cannon", "Cannon"),
+        ("plasmaaccelerator", "Plasma Accelerator"),
+        ("missilerack", "Missile Rack"),
+        ("minelauncher", "Mine Launcher"),
+        ("torppylon", "Torpedo Pylon"),
+        ("cloudscanner", "Frame Shift Wake Scanner"),
+        ("crimescanner", "Kill Warrant Scanner"),
+        ("cargoscanner", "Manifest Scanner"),
+        ("chafflauncher", "Chaff Launcher"),
+        ("causticsinklauncher", "Caustic Sink Launcher"),
+        ("heatsinklauncher", "Heat Sink Launcher"),
+        ("electroniccountermeasure", "Electronic Countermeasure"),
+        ("plasmapointdefence", "Point Defence"),
+    };
+
+    /// <summary>
+    /// The module name for a journal module symbol (e.g. "hpt_pulselaser_gimbal_medium" → "Pulse Laser"),
+    /// for the module types shared blueprints go on. Null for anything else.
+    /// </summary>
+    public static string? ModuleFromSymbol(string? symbol)
+    {
+        if (string.IsNullOrEmpty(symbol)) return null;
+        foreach (var (fragment, module) in SymbolModules)
+            if (symbol.Contains(fragment, StringComparison.OrdinalIgnoreCase)) return module;
+        return null;
+    }
+
     /// <summary>
     /// The goals list to use: the saved one, or — for settings from before goals existed — the old
-    /// single pinned blueprint as the first goal.
+    /// single pinned blueprint as the first goal, starting at its pinned grade like the pin did.
     /// </summary>
     public static IReadOnlyList<EngineeringGoal> Migrate(EngineeringSettings settings, DateTimeOffset now)
     {
+        settings.Goals ??= new();
         if (settings.Goals.Count > 0 || string.IsNullOrWhiteSpace(settings.PinnedBlueprintId)) return settings.Goals;
 
+        var max = EngineeringCatalog.Default.Blueprint(settings.PinnedBlueprintId)?.MaxGrade ?? 5;
+        var target = Math.Clamp(settings.PinnedGrade is >= 1 and <= 5 ? settings.PinnedGrade : 5, 1, Math.Max(1, max));
         return new[]
         {
             new EngineeringGoal
             {
                 Id = Guid.NewGuid().ToString("N"),
                 BlueprintId = settings.PinnedBlueprintId,
-                TargetGrade = settings.PinnedGrade is >= 1 and <= 5 ? settings.PinnedGrade : 5,
+                TargetGrade = target,
+                // The old pin costed its own grade only; start there so the shopping list doesn't jump.
+                DoneGrade = target - 1,
                 CreatedAt = now,
             },
         };

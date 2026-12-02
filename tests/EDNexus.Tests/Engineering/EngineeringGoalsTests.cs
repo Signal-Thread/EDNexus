@@ -101,9 +101,9 @@ public class EngineeringGoalsTests
 
     // --- Following crafts in the journal ---
 
-    private static JournalEntry Craft(string blueprint, int level, double quality, DateTimeOffset at)
+    private static JournalEntry Craft(string blueprint, int level, double quality, DateTimeOffset at, string module = "int_engine_size5_class5")
     {
-        var json = $$"""{ "timestamp":"{{at:yyyy-MM-ddTHH:mm:ssZ}}", "event":"EngineerCraft", "Slot":"MainEngines", "Module":"int_engine_size5_class5", "BlueprintName":"{{blueprint}}", "Level":{{level}}, "Quality":{{quality.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, "Engineer":"Professor Palin" }""";
+        var json = $$"""{ "timestamp":"{{at:yyyy-MM-ddTHH:mm:ssZ}}", "event":"EngineerCraft", "Slot":"MainEngines", "Module":"{{module}}", "BlueprintName":"{{blueprint}}", "Level":{{level}}, "Quality":{{quality.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, "Engineer":"Professor Palin" }""";
         Assert.True(JournalEntry.TryParse(json, historical: false, out var e));
         return e;
     }
@@ -141,6 +141,34 @@ public class EngineeringGoalsTests
     }
 
     [Fact]
+    public void A_shared_blueprint_rolled_on_another_module_leaves_the_goal_alone()
+    {
+        var goal = Goal("weapon_overcharged", module: "Pulse Laser");
+        var after = EngineeringGoals.ApplyCraft(new[] { goal }, Craft("Weapon_Overcharged", 5, 1.0, Created.AddMinutes(5), "hpt_beamlaser_fixed_medium"));
+        Assert.Equal(0, Assert.Single(after).DoneGrade);
+
+        // A burst laser is not a pulse laser, though its symbol starts the same way.
+        after = EngineeringGoals.ApplyCraft(new[] { goal }, Craft("Weapon_Overcharged", 5, 1.0, Created.AddMinutes(5), "hpt_pulselaserburst_gimbal_small"));
+        Assert.Single(after);
+    }
+
+    [Fact]
+    public void A_shared_blueprint_rolled_on_the_goals_module_moves_it_on()
+        => Assert.Empty(EngineeringGoals.ApplyCraft(new[] { Goal("weapon_overcharged", module: "Pulse Laser") },
+            Craft("Weapon_Overcharged", 5, 1.0, Created.AddMinutes(5), "hpt_pulselaser_gimbal_medium")));
+
+    [Theory]
+    [InlineData("hpt_multicannon_fixed_small", "Multi-cannon")]
+    [InlineData("hpt_cannon_gimbal_large", "Cannon")]
+    [InlineData("hpt_slugshot_turret_medium", "Fragment Cannon")]
+    [InlineData("hpt_dumbfiremissilerack_fixed_medium", "Missile Rack")]
+    [InlineData("hpt_crimescanner_size0_class5", "Kill Warrant Scanner")]
+    [InlineData("hpt_plasmapointdefence_turret_tiny", "Point Defence")]
+    [InlineData("int_engine_size5_class5", null)]
+    public void Module_symbols_map_to_module_names(string symbol, string? expected)
+        => Assert.Equal(expected, EngineeringGoals.ModuleFromSymbol(symbol));
+
+    [Fact]
     public void Every_blueprint_has_a_journal_name()
         => Assert.All(EngineeringCatalog.Default.Blueprints, b => Assert.False(string.IsNullOrWhiteSpace(b.JournalName), b.Id));
 
@@ -155,7 +183,22 @@ public class EngineeringGoalsTests
         var goal = Assert.Single(goals);
         Assert.Equal("fsd_increased_range", goal.BlueprintId);
         Assert.Equal(4, goal.TargetGrade);
+        Assert.Equal(3, goal.DoneGrade);        // the old pin costed its own grade only; keep that
         Assert.Equal(Created, goal.CreatedAt);
+    }
+
+    [Fact]
+    public void Migration_clamps_the_grade_to_what_the_blueprint_has()
+    {
+        var settings = new EngineeringSettings { PinnedBlueprintId = "misc_chaffcapacity", PinnedGrade = 5 };
+        Assert.Equal(1, Assert.Single(EngineeringGoals.Migrate(settings, Created)).TargetGrade);
+    }
+
+    [Fact]
+    public void Settings_with_a_null_goals_list_do_not_throw()
+    {
+        var settings = new EngineeringSettings { Goals = null! };
+        Assert.Empty(EngineeringGoals.Migrate(settings, Created));
     }
 
     [Fact]
