@@ -92,4 +92,45 @@ public class EngineerSearchTests
     [Fact]
     public void Nothing_matching_returns_nothing()
         => Assert.Empty(EngineerSearch.Find(NewTracker().Standings(), "zzzz"));
+
+    // --- Blueprints shared by several modules (review findings) ---
+
+    [Fact]
+    public void A_weapon_blueprint_finds_engineers_for_every_weapon_it_fits()
+    {
+        var matches = EngineerSearch.Find(NewTracker().Standings(), "rapid fire");
+        Assert.Contains(matches, m => m.Standing.Engineer.Id == "tarquin" && m.Modules.Contains(("Pulse Laser", 5)));
+        Assert.Contains(matches, m => m.Standing.Engineer.Id == "mcquinn" && m.Modules.Contains(("Multi-cannon", 5)));
+    }
+
+    [Fact]
+    public void A_scanner_blueprint_finds_scanner_engineers()
+        => Assert.Contains(EngineerSearch.Find(NewTracker().Standings(), "fast scan"),
+            m => m.Standing.Engineer.Id == "fortune" && m.Modules.Contains(("Kill Warrant Scanner", 5)));
+
+    [Fact]
+    public void A_blueprint_plus_a_module_name_narrows_to_that_module()
+    {
+        var matches = EngineerSearch.Find(NewTracker().Standings(), "overcharged multicannon");
+        Assert.Contains(matches, m => m.Standing.Engineer.Id == "mcquinn");
+        Assert.DoesNotContain(matches, m => m.Standing.Engineer.Id == "tarquin");
+        Assert.All(matches, m => Assert.All(m.Modules, x => Assert.Equal("Multi-cannon", x.Module)));
+    }
+
+    [Theory]
+    [InlineData("multicannon", "mcquinn")]
+    [InlineData("railgun", "mcquinn")]
+    [InlineData("multi cannon", "mcquinn")]
+    public void Spacing_and_hyphens_do_not_matter(string query, string expected)
+        => Assert.Contains(EngineerSearch.Find(NewTracker().Standings(), query), m => m.Standing.Engineer.Id == expected);
+
+    [Fact]
+    public void Grade_written_out_works_like_the_short_form()
+        => Assert.Equal(
+            Ids(EngineerSearch.Find(NewTracker().Standings(), "g5 thrusters")),
+            Ids(EngineerSearch.Find(NewTracker().Standings(), "grade 5 thrusters")));
+
+    [Fact]
+    public void An_engineer_name_match_comes_before_module_matches()
+        => Assert.Equal("ramtah", Ids(EngineerSearch.Find(NewTracker().Standings(), "ram"))[0]);
 }

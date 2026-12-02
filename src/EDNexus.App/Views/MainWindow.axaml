@@ -1522,9 +1522,11 @@
                                VerticalAlignment="Center" TextWrapping="Wrap" />
                     <Button Grid.Column="1" Classes="mini" Command="{Binding ToggleFinishedCommand}"
                             Content="Show all" IsVisible="{Binding HideFinished}"
+                            IsEnabled="{Binding !IsSearching}"
                             ToolTip.Tip="Include engineers already at grade 5" />
                     <Button Grid.Column="1" Classes="mini" Command="{Binding ToggleFinishedCommand}"
                             Content="Hide done" IsVisible="{Binding !HideFinished}"
+                            IsEnabled="{Binding !IsSearching}"
                             ToolTip.Tip="Hide engineers already at grade 5" />
                   </Grid>
                   <TextBlock Classes="label" IsVisible="{Binding NoMatches}" TextWrapping="Wrap" Margin="0,8,0,0"

@@ -3,6 +3,7 @@
     "id": "afm_shielded",
     "name": "Shielded",
     "module": "Auto Field-Maintenance Unit",
+    "journalName": "AFM_Shielded",
     "grades": [
       {
         "grade": 1,
@@ -83,6 +84,7 @@
     "id": "armour_explosive",
     "name": "Blast resistant",
     "module": "Bulkheads",
+    "journalName": "Armour_Explosive",
     "grades": [
       {
         "grade": 1,
@@ -159,6 +161,7 @@
     "id": "armour_heavyduty",
     "name": "Heavy duty",
     "module": "Bulkheads",
+    "journalName": "Armour_HeavyDuty",
     "grades": [
       {
         "grade": 1,
@@ -239,6 +242,7 @@
     "id": "armour_kinetic",
     "name": "Kinetic resistant",
     "module": "Bulkheads",
+    "journalName": "Armour_Kinetic",
     "grades": [
       {
         "grade": 1,
@@ -319,6 +323,7 @@
     "id": "armour_advanced",
     "name": "Lightweight",
     "module": "Bulkheads",
+    "journalName": "Armour_Advanced",
     "grades": [
       {
         "grade": 1,
@@ -399,6 +404,7 @@
     "id": "armour_thermic",
     "name": "Thermal resistant",
     "module": "Bulkheads",
+    "journalName": "Armour_Thermic",
     "grades": [
       {
         "grade": 1,
@@ -479,6 +485,7 @@
     "id": "misc_chaffcapacity",
     "name": "Ammo capacity",
     "module": "Chaff Launcher",
+    "journalName": "Misc_ChaffCapacity",
     "grades": [
       {
         "grade": 1,
@@ -503,6 +510,17 @@
     "id": "misc_lightweight",
     "name": "Lightweight",
     "module": "Chaff Launcher",
+    "journalName": "Misc_LightWeight",
+    "appliesTo": [
+      "Caustic Sink Launcher",
+      "Chaff Launcher",
+      "Electronic Countermeasure",
+      "Frame Shift Wake Scanner",
+      "Heat Sink Launcher",
+      "Kill Warrant Scanner",
+      "Manifest Scanner",
+      "Point Defence"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -583,6 +601,17 @@
     "id": "misc_reinforced",
     "name": "Reinforced",
     "module": "Chaff Launcher",
+    "journalName": "Misc_Reinforced",
+    "appliesTo": [
+      "Caustic Sink Launcher",
+      "Chaff Launcher",
+      "Electronic Countermeasure",
+      "Frame Shift Wake Scanner",
+      "Heat Sink Launcher",
+      "Kill Warrant Scanner",
+      "Manifest Scanner",
+      "Point Defence"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -663,6 +692,17 @@
     "id": "misc_shielded",
     "name": "Shielded",
     "module": "Chaff Launcher",
+    "journalName": "Misc_Shielded",
+    "appliesTo": [
+      "Caustic Sink Launcher",
+      "Chaff Launcher",
+      "Electronic Countermeasure",
+      "Frame Shift Wake Scanner",
+      "Heat Sink Launcher",
+      "Kill Warrant Scanner",
+      "Manifest Scanner",
+      "Point Defence"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -743,6 +783,7 @@
     "id": "collectionlimpet_lightweight",
     "name": "Lightweight",
     "module": "Collector Limpet Controller",
+    "journalName": "CollectionLimpet_LightWeight",
     "grades": [
       {
         "grade": 1,
@@ -823,6 +864,7 @@
     "id": "collectionlimpet_reinforced",
     "name": "Reinforced",
     "module": "Collector Limpet Controller",
+    "journalName": "CollectionLimpet_Reinforced",
     "grades": [
       {
         "grade": 1,
@@ -903,6 +945,7 @@
     "id": "collectionlimpet_shielded",
     "name": "Shielded",
     "module": "Collector Limpet Controller",
+    "journalName": "CollectionLimpet_Shielded",
     "grades": [
       {
         "grade": 1,
@@ -983,6 +1026,7 @@
     "id": "sensor_expanded",
     "name": "Expanded Probe Scanning Radius",
     "module": "Detailed Surface Scanner",
+    "journalName": "Sensor_Expanded",
     "grades": [
       {
         "grade": 1,
@@ -1063,6 +1107,7 @@
     "id": "fsd_fastboot",
     "name": "Faster boot sequence",
     "module": "Frame Shift Drive",
+    "journalName": "FSD_FastBoot",
     "grades": [
       {
         "grade": 1,
@@ -1143,6 +1188,7 @@
     "id": "fsd_increased_range",
     "name": "Increased range",
     "module": "Frame Shift Drive",
+    "journalName": "FSD_LongRange",
     "grades": [
       {
         "grade": 1,
@@ -1223,6 +1269,7 @@
     "id": "fsd_shielded",
     "name": "Shielded",
     "module": "Frame Shift Drive",
+    "journalName": "FSD_Shielded",
     "grades": [
       {
         "grade": 1,
@@ -1303,6 +1350,7 @@
     "id": "fsdinterdictor_expanded",
     "name": "Expanded capture arc",
     "module": "Frame Shift Drive Interdictor",
+    "journalName": "FSDinterdictor_Expanded",
     "grades": [
       {
         "grade": 1,
@@ -1383,6 +1431,7 @@
     "id": "fsdinterdictor_longrange",
     "name": "Long range",
     "module": "Frame Shift Drive Interdictor",
+    "journalName": "FSDinterdictor_LongRange",
     "grades": [
       {
         "grade": 1,
@@ -1463,6 +1512,7 @@
     "id": "fuelscoop_shielded",
     "name": "Shielded",
     "module": "Fuel Scoop",
+    "journalName": "FuelScoop_Shielded",
     "grades": [
       {
         "grade": 1,
@@ -1543,6 +1593,7 @@
     "id": "fueltransferlimpet_lightweight",
     "name": "Lightweight",
     "module": "Fuel Transfer Limpet Controller",
+    "journalName": "FuelTransferLimpet_LightWeight",
     "grades": [
       {
         "grade": 1,
@@ -1623,6 +1674,7 @@
     "id": "fueltransferlimpet_reinforced",
     "name": "Reinforced",
     "module": "Fuel Transfer Limpet Controller",
+    "journalName": "FuelTransferLimpet_Reinforced",
     "grades": [
       {
         "grade": 1,
@@ -1703,6 +1755,7 @@
     "id": "fueltransferlimpet_shielded",
     "name": "Shielded",
     "module": "Fuel Transfer Limpet Controller",
+    "journalName": "FuelTransferLimpet_Shielded",
     "grades": [
       {
         "grade": 1,
@@ -1783,6 +1836,7 @@
     "id": "hatchbreakerlimpet_lightweight",
     "name": "Lightweight",
     "module": "Hatch Breaker Limpet Controller",
+    "journalName": "HatchBreakerLimpet_LightWeight",
     "grades": [
       {
         "grade": 1,
@@ -1863,6 +1917,7 @@
     "id": "hatchbreakerlimpet_reinforced",
     "name": "Reinforced",
     "module": "Hatch Breaker Limpet Controller",
+    "journalName": "HatchBreakerLimpet_Reinforced",
     "grades": [
       {
         "grade": 1,
@@ -1943,6 +1998,7 @@
     "id": "hatchbreakerlimpet_shielded",
     "name": "Shielded",
     "module": "Hatch Breaker Limpet Controller",
+    "journalName": "HatchBreakerLimpet_Shielded",
     "grades": [
       {
         "grade": 1,
@@ -2023,6 +2079,11 @@
     "id": "misc_heatsinkcapacity",
     "name": "Ammo capacity",
     "module": "Heat Sink Launcher",
+    "journalName": "Misc_HeatSinkCapacity",
+    "appliesTo": [
+      "Caustic Sink Launcher",
+      "Heat Sink Launcher"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -2047,6 +2108,7 @@
     "id": "hullreinforcement_explosive",
     "name": "Blast resistant",
     "module": "Hull Reinforcement",
+    "journalName": "HullReinforcement_Explosive",
     "grades": [
       {
         "grade": 1,
@@ -2127,6 +2189,7 @@
     "id": "hullreinforcement_heavyduty",
     "name": "Heavy duty",
     "module": "Hull Reinforcement",
+    "journalName": "HullReinforcement_HeavyDuty",
     "grades": [
       {
         "grade": 1,
@@ -2207,6 +2270,7 @@
     "id": "hullreinforcement_kinetic",
     "name": "Kinetic resistant",
     "module": "Hull Reinforcement",
+    "journalName": "HullReinforcement_Kinetic",
     "grades": [
       {
         "grade": 1,
@@ -2287,6 +2351,7 @@
     "id": "hullreinforcement_advanced",
     "name": "Lightweight",
     "module": "Hull Reinforcement",
+    "journalName": "HullReinforcement_Advanced",
     "grades": [
       {
         "grade": 1,
@@ -2367,6 +2432,7 @@
     "id": "hullreinforcement_thermic",
     "name": "Thermal resistant",
     "module": "Hull Reinforcement",
+    "journalName": "HullReinforcement_Thermic",
     "grades": [
       {
         "grade": 1,
@@ -2447,6 +2513,7 @@
     "id": "lifesupport_lightweight",
     "name": "Lightweight",
     "module": "Life Support",
+    "journalName": "LifeSupport_LightWeight",
     "grades": [
       {
         "grade": 1,
@@ -2527,6 +2594,7 @@
     "id": "lifesupport_reinforced",
     "name": "Reinforced",
     "module": "Life Support",
+    "journalName": "LifeSupport_Reinforced",
     "grades": [
       {
         "grade": 1,
@@ -2607,6 +2675,7 @@
     "id": "lifesupport_shielded",
     "name": "Shielded",
     "module": "Life Support",
+    "journalName": "LifeSupport_Shielded",
     "grades": [
       {
         "grade": 1,
@@ -2687,6 +2756,7 @@
     "id": "misc_pointdefensecapacity",
     "name": "Ammo capacity",
     "module": "Point Defence",
+    "journalName": "Misc_PointDefenseCapacity",
     "grades": [
       {
         "grade": 1,
@@ -2711,6 +2781,7 @@
     "id": "powerdistributor_highfrequency",
     "name": "Charge enhanced",
     "module": "Power Distributor",
+    "journalName": "PowerDistributor_HighFrequency",
     "grades": [
       {
         "grade": 1,
@@ -2791,6 +2862,7 @@
     "id": "powerdist_engfocused",
     "name": "Engine focused",
     "module": "Power Distributor",
+    "journalName": "PowerDistributor_PriorityEngines",
     "grades": [
       {
         "grade": 1,
@@ -2871,6 +2943,7 @@
     "id": "powerdistributor_highcapacity",
     "name": "High charge capacity",
     "module": "Power Distributor",
+    "journalName": "PowerDistributor_HighCapacity",
     "grades": [
       {
         "grade": 1,
@@ -2951,6 +3024,7 @@
     "id": "powerdistributor_shielded",
     "name": "Shielded",
     "module": "Power Distributor",
+    "journalName": "PowerDistributor_Shielded",
     "grades": [
       {
         "grade": 1,
@@ -3031,6 +3105,7 @@
     "id": "powerdistributor_prioritysystems",
     "name": "System focused",
     "module": "Power Distributor",
+    "journalName": "PowerDistributor_PrioritySystems",
     "grades": [
       {
         "grade": 1,
@@ -3111,6 +3186,7 @@
     "id": "powerdistributor_priorityweapons",
     "name": "Weapon focused",
     "module": "Power Distributor",
+    "journalName": "PowerDistributor_PriorityWeapons",
     "grades": [
       {
         "grade": 1,
@@ -3191,6 +3267,7 @@
     "id": "powerplant_armoured",
     "name": "Armoured",
     "module": "Power Plant",
+    "journalName": "PowerPlant_Armoured",
     "grades": [
       {
         "grade": 1,
@@ -3271,6 +3348,7 @@
     "id": "powerplant_stealth",
     "name": "Low emissions",
     "module": "Power Plant",
+    "journalName": "PowerPlant_Stealth",
     "grades": [
       {
         "grade": 1,
@@ -3351,6 +3429,7 @@
     "id": "powerplant_overcharged",
     "name": "Overcharged",
     "module": "Power Plant",
+    "journalName": "PowerPlant_Boosted",
     "grades": [
       {
         "grade": 1,
@@ -3431,6 +3510,7 @@
     "id": "prospectinglimpet_lightweight",
     "name": "Lightweight",
     "module": "Prospector Limpet Controller",
+    "journalName": "ProspectingLimpet_LightWeight",
     "grades": [
       {
         "grade": 1,
@@ -3511,6 +3591,7 @@
     "id": "prospectinglimpet_reinforced",
     "name": "Reinforced",
     "module": "Prospector Limpet Controller",
+    "journalName": "ProspectingLimpet_Reinforced",
     "grades": [
       {
         "grade": 1,
@@ -3591,6 +3672,7 @@
     "id": "prospectinglimpet_shielded",
     "name": "Shielded",
     "module": "Prospector Limpet Controller",
+    "journalName": "ProspectingLimpet_Shielded",
     "grades": [
       {
         "grade": 1,
@@ -3671,6 +3753,7 @@
     "id": "refineries_shielded",
     "name": "Shielded",
     "module": "Refinery",
+    "journalName": "Refineries_Shielded",
     "grades": [
       {
         "grade": 1,
@@ -3751,6 +3834,7 @@
     "id": "sensor_lightweight",
     "name": "Lightweight",
     "module": "Sensors",
+    "journalName": "Sensor_LightWeight",
     "grades": [
       {
         "grade": 1,
@@ -3831,6 +3915,7 @@
     "id": "sensor_longrange",
     "name": "Long range",
     "module": "Sensors",
+    "journalName": "Sensor_LongRange",
     "grades": [
       {
         "grade": 1,
@@ -3911,6 +3996,7 @@
     "id": "sensor_wideangle",
     "name": "Wide angle",
     "module": "Sensors",
+    "journalName": "Sensor_WideAngle",
     "grades": [
       {
         "grade": 1,
@@ -3991,6 +4077,7 @@
     "id": "shieldbooster_explosive",
     "name": "Blast resistant",
     "module": "Shield Booster",
+    "journalName": "ShieldBooster_Explosive",
     "grades": [
       {
         "grade": 1,
@@ -4071,6 +4158,7 @@
     "id": "shieldbooster_heavyduty",
     "name": "Heavy duty",
     "module": "Shield Booster",
+    "journalName": "ShieldBooster_HeavyDuty",
     "grades": [
       {
         "grade": 1,
@@ -4151,6 +4239,7 @@
     "id": "shieldbooster_kinetic",
     "name": "Kinetic resistant",
     "module": "Shield Booster",
+    "journalName": "ShieldBooster_Kinetic",
     "grades": [
       {
         "grade": 1,
@@ -4231,6 +4320,7 @@
     "id": "shieldbooster_resistive",
     "name": "Resistance augmented",
     "module": "Shield Booster",
+    "journalName": "ShieldBooster_Resistive",
     "grades": [
       {
         "grade": 1,
@@ -4311,6 +4401,7 @@
     "id": "shieldbooster_thermic",
     "name": "Thermal resistant",
     "module": "Shield Booster",
+    "journalName": "ShieldBooster_Thermic",
     "grades": [
       {
         "grade": 1,
@@ -4391,6 +4482,7 @@
     "id": "shieldcellbank_rapid",
     "name": "Rapid charge",
     "module": "Shield Cell Bank",
+    "journalName": "ShieldCellBank_Rapid",
     "grades": [
       {
         "grade": 1,
@@ -4454,6 +4546,7 @@
     "id": "shieldcellbank_specialised",
     "name": "Specialised",
     "module": "Shield Cell Bank",
+    "journalName": "ShieldCellBank_Specialised",
     "grades": [
       {
         "grade": 1,
@@ -4517,6 +4610,7 @@
     "id": "shieldgenerator_optimised",
     "name": "Enhanced low power",
     "module": "Shield Generator",
+    "journalName": "ShieldGenerator_Optimised",
     "grades": [
       {
         "grade": 1,
@@ -4597,6 +4691,7 @@
     "id": "shieldgenerator_kinetic",
     "name": "Kinetic resistant",
     "module": "Shield Generator",
+    "journalName": "ShieldGenerator_Kinetic",
     "grades": [
       {
         "grade": 1,
@@ -4677,6 +4772,7 @@
     "id": "shieldgen_reinforced",
     "name": "Reinforced",
     "module": "Shield Generator",
+    "journalName": "ShieldGenerator_Reinforced",
     "grades": [
       {
         "grade": 1,
@@ -4757,6 +4853,7 @@
     "id": "shieldgenerator_thermic",
     "name": "Thermal resistant",
     "module": "Shield Generator",
+    "journalName": "ShieldGenerator_Thermic",
     "grades": [
       {
         "grade": 1,
@@ -4837,6 +4934,7 @@
     "id": "engine_tuned",
     "name": "Clean Drive Tuning",
     "module": "Thrusters",
+    "journalName": "Engine_Tuned",
     "grades": [
       {
         "grade": 1,
@@ -4917,6 +5015,7 @@
     "id": "thrusters_dirty",
     "name": "Dirty Drive Tuning",
     "module": "Thrusters",
+    "journalName": "Engine_Dirty",
     "grades": [
       {
         "grade": 1,
@@ -4997,6 +5096,7 @@
     "id": "engine_reinforced",
     "name": "Drive Strengthening",
     "module": "Thrusters",
+    "journalName": "Engine_Reinforced",
     "grades": [
       {
         "grade": 1,
@@ -5077,6 +5177,12 @@
     "id": "sensor_fastscan",
     "name": "Fast scan",
     "module": "Wake Scanner",
+    "journalName": "Sensor_FastScan",
+    "appliesTo": [
+      "Frame Shift Wake Scanner",
+      "Kill Warrant Scanner",
+      "Manifest Scanner"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5157,6 +5263,12 @@
     "id": "scanner_longrange",
     "name": "Long range",
     "module": "Wake Scanner",
+    "journalName": "Scanner_LongRange",
+    "appliesTo": [
+      "Frame Shift Wake Scanner",
+      "Kill Warrant Scanner",
+      "Manifest Scanner"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5237,6 +5349,12 @@
     "id": "scanner_wideangle",
     "name": "Wide angle",
     "module": "Wake Scanner",
+    "journalName": "Scanner_WideAngle",
+    "appliesTo": [
+      "Frame Shift Wake Scanner",
+      "Kill Warrant Scanner",
+      "Manifest Scanner"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5317,6 +5435,10 @@
     "id": "weapon_doubleshot",
     "name": "Double shot",
     "module": "Weapon",
+    "journalName": "Weapon_DoubleShot",
+    "appliesTo": [
+      "Fragment Cannon"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5397,6 +5519,16 @@
     "id": "weapon_efficient",
     "name": "Efficient",
     "module": "Weapon",
+    "journalName": "Weapon_Efficient",
+    "appliesTo": [
+      "Beam Laser",
+      "Burst Laser",
+      "Cannon",
+      "Fragment Cannon",
+      "Multi-cannon",
+      "Plasma Accelerator",
+      "Pulse Laser"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5477,6 +5609,12 @@
     "id": "weapon_focused",
     "name": "Focused",
     "module": "Weapon",
+    "journalName": "Weapon_Focused",
+    "appliesTo": [
+      "Burst Laser",
+      "Plasma Accelerator",
+      "Pulse Laser"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5557,6 +5695,15 @@
     "id": "weapon_highcapacity",
     "name": "High capacity",
     "module": "Weapon",
+    "journalName": "Weapon_HighCapacity",
+    "appliesTo": [
+      "Cannon",
+      "Fragment Cannon",
+      "Mine Launcher",
+      "Missile Rack",
+      "Multi-cannon",
+      "Rail Gun"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5637,6 +5784,20 @@
     "id": "weapon_lightweight",
     "name": "Lightweight",
     "module": "Weapon",
+    "journalName": "Weapon_LightWeight",
+    "appliesTo": [
+      "Beam Laser",
+      "Burst Laser",
+      "Cannon",
+      "Fragment Cannon",
+      "Mine Launcher",
+      "Missile Rack",
+      "Multi-cannon",
+      "Plasma Accelerator",
+      "Pulse Laser",
+      "Rail Gun",
+      "Torpedo Pylon"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5717,6 +5878,16 @@
     "id": "weapon_longrange",
     "name": "Long range",
     "module": "Weapon",
+    "journalName": "Weapon_LongRange",
+    "appliesTo": [
+      "Beam Laser",
+      "Burst Laser",
+      "Cannon",
+      "Multi-cannon",
+      "Plasma Accelerator",
+      "Pulse Laser",
+      "Rail Gun"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5797,6 +5968,10 @@
     "id": "mc_overcharged",
     "name": "Overcharged",
     "module": "Weapon",
+    "journalName": "MC_Overcharged",
+    "appliesTo": [
+      "Multi-cannon"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5877,6 +6052,15 @@
     "id": "weapon_overcharged",
     "name": "Overcharged",
     "module": "Weapon",
+    "journalName": "Weapon_Overcharged",
+    "appliesTo": [
+      "Beam Laser",
+      "Burst Laser",
+      "Cannon",
+      "Fragment Cannon",
+      "Plasma Accelerator",
+      "Pulse Laser"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -5957,6 +6141,17 @@
     "id": "weapon_rapidfire",
     "name": "Rapid fire",
     "module": "Weapon",
+    "journalName": "Weapon_RapidFire",
+    "appliesTo": [
+      "Burst Laser",
+      "Cannon",
+      "Fragment Cannon",
+      "Mine Launcher",
+      "Missile Rack",
+      "Multi-cannon",
+      "Plasma Accelerator",
+      "Pulse Laser"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -6037,6 +6232,16 @@
     "id": "weapon_shortrange",
     "name": "Short range",
     "module": "Weapon",
+    "journalName": "Weapon_ShortRange",
+    "appliesTo": [
+      "Beam Laser",
+      "Burst Laser",
+      "Cannon",
+      "Multi-cannon",
+      "Plasma Accelerator",
+      "Pulse Laser",
+      "Rail Gun"
+    ],
     "grades": [
       {
         "grade": 1,
@@ -6117,6 +6322,20 @@
     "id": "weapon_sturdy",
     "name": "Sturdy",
     "module": "Weapon",
+    "journalName": "Weapon_Sturdy",
+    "appliesTo": [
+      "Beam Laser",
+      "Burst Laser",
+      "Cannon",
+      "Fragment Cannon",
+      "Mine Launcher",
+      "Missile Rack",
+      "Multi-cannon",
+      "Plasma Accelerator",
+      "Pulse Laser",
+      "Rail Gun",
+      "Torpedo Pylon"
+    ],
     "grades": [
       {
         "grade": 1,
