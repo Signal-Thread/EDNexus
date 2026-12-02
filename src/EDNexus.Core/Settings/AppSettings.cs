@@ -47,6 +47,9 @@ public sealed class AppSettings
     /// <summary>Colonisation card options (currently the shared-project lookup opt-out).</summary>
     public ColonisationSettings Colonisation { get; set; } = new();
 
+    /// <summary>Exploration card options (the online system-body lookup opt-out).</summary>
+    public ExplorationSettings Exploration { get; set; } = new();
+
     /// <summary>EliteBGS (faction influence read-back) opt-in. Off by default.</summary>
     public EliteBgsSettings EliteBgs { get; set; } = new();
 

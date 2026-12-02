@@ -78,6 +78,15 @@
 
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
             <StackPanel Spacing="10">
+              <CheckBox x:Name="SystemBodyLookupToggle" Content="Look up system bodies on Spansh"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="When you arrive in a system, its address is sent to Spansh so the Exploration card can list and value bodies you haven't scanned yet. Turn this off to keep the card to your own scans." />
+            </StackPanel>
+          </Border>
+
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
               <CheckBox x:Name="RavenLookupToggle" Content="Look up shared colonisation projects on Raven Colonial"
                         Foreground="{StaticResource Ink}" IsCheckedChanged="OnRavenLookupChanged" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"

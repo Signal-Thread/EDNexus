@@ -6,6 +6,7 @@ using EDNexus.Core.CommunityGoals;
 using EDNexus.Core.Discord;
 using EDNexus.Core.Engineering;
 using EDNexus.Core.Exobio;
+using EDNexus.Core.Exploration;
 using EDNexus.Core.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Mining;
@@ -59,6 +60,9 @@ public sealed class EngineHost : IDisposable
 
     /// <summary>Exobiology: body bio signals, three-sample scan progress, and the session's Vista Genomics tally.</summary>
     public ExobiologyTracker Exobiology { get; }
+
+    /// <summary>Exploration: every body known in the current system, valued for cartography and exobiology.</summary>
+    public SystemSurveyTracker Exploration { get; }
 
     /// <summary>Missions held, the stacks they form against a common target, and pending hand-ins.</summary>
     public MissionTracker Missions { get; }
@@ -194,6 +198,16 @@ public sealed class EngineHost : IDisposable
         CommodityMeanPrices = new CommodityMeanPriceEstimator(
             new SpanshTradeSearch(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "commodity-mean"), TimeSpan.FromDays(3))));
         Routes = new SpanshRoutePlotter(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "routes"), TimeSpan.FromDays(30)));
+        // Bodies other commanders reported in the current system. Wired only with settings, so the
+        // CLI's replay never transmits; silent while developer mode fabricates systems; and it reads
+        // the opt-out live, so switching it off in Settings applies at the next arrival.
+        Exploration = new SystemSurveyTracker(
+            Bus,
+            settings is null ? null : new SpanshSystemBodySource(
+                spansh, new DiskResponseCache(Path.Combine(cacheRoot, "system-bodies"), TimeSpan.FromDays(1))),
+            () => settings?.Exploration.LookupSystemBodies == true && reportingSuppressed?.Invoke() != true,
+            ct: _cts.Token);
+
         Navigation = new EdsmSystemLookup(
             new EdsmClient(new EdsmClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _http),
             new DiskResponseCache(Path.Combine(cacheRoot, "systems"), TimeSpan.FromDays(30)));
@@ -362,6 +376,10 @@ public sealed class EngineHost : IDisposable
         // built in the constructor, before any of this has happened, so it deliberately publishes
         // nothing until asked.
         _twitchCard?.RequestPublish();
+
+        // The replay never looks systems up (one request per historical jump would be absurd); the
+        // system the commander is sitting in now is worth one.
+        Exploration.RequestLookup();
 
         watcher.Error += OnWatcherError;
         // The watcher catches its own per-tick failures, so this fires only if the loop itself dies.

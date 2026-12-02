@@ -102,6 +102,7 @@ public partial class SettingsWindow : Window
             ? boot.Settings.Mining.MinValueThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : "";
 
+        SystemBodyLookupToggle.IsChecked = boot.Settings.Exploration.LookupSystemBodies;
         RavenLookupToggle.IsChecked = boot.Settings.Colonisation.SharedProjectLookup;
         ShareDeliveriesToggle.IsChecked = boot.Settings.Colonisation.ShareDeliveries;
         ShareDeliveriesToggle.IsEnabled = RavenLookupToggle.IsChecked == true;
@@ -304,6 +305,7 @@ public partial class SettingsWindow : Window
                 InaraToggle.IsChecked == true,
                 InaraApiKey.Text ?? string.Empty);
             _boot.ApplyAutoDownloadChoice(AutoDownloadToggle.IsChecked == true);
+            _boot.ApplySystemBodyLookup(SystemBodyLookupToggle.IsChecked == true);
             _boot.ApplySharedProjectLookup(RavenLookupToggle.IsChecked == true);
             // An opt-in to send data is never kept alive behind a disabled checkbox.
             _boot.ApplyShareDeliveries(RavenLookupToggle.IsChecked == true && ShareDeliveriesToggle.IsChecked == true);
