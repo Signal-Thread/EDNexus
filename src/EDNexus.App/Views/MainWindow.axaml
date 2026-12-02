@@ -133,6 +133,11 @@
 
     <!-- Engineers card status pill: dim by default, Good once unlocked, Bad when a referral or a bar
          stands in the way. -->
+    <!-- Shopping list: a commodity listed for sale on the own carrier, which someone could buy. -->
+    <Style Selector="TextBlock.forSale">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
+
     <Style Selector="TextBlock.engPill">
       <Setter Property="Foreground" Value="{StaticResource InkDim}" />
       <Setter Property="FontSize" Value="10" />
@@ -1167,7 +1172,7 @@
                   </Grid>
 
                   <TextBlock Classes="label" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap"
-                             Text="Nothing on the list. Add an item above, or link the colonisation depot or a pinned engineering goal." />
+                             Text="Nothing on the list. Add an item above, or link the colonisation depot or your engineering goals." />
 
                   <TextBlock Classes="label" IsVisible="{Binding IsAllDone}" TextWrapping="Wrap"
                              Text="All done — nothing left to buy." />
@@ -1191,6 +1196,11 @@
                                 <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="4"
                                              Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}"
                                              Margin="0,4,0,0" />
+                                <!-- Held off the ship; red when the own carrier is selling it. -->
+                                <TextBlock Text="{Binding Where}" Classes="label" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"
+                                           IsVisible="{Binding HasWhere}"
+                                           Classes.forSale="{Binding ListedForSale}"
+                                           ToolTip.Tip="Off-ship holdings. A carrier sell order can be bought by anyone — cancel it on your carrier's market to keep the stock." />
                               </StackPanel>
                               <TextBlock Grid.Column="1" Text="{Binding HeldText}" Classes="value" FontSize="13"
                                          HorizontalAlignment="Right" VerticalAlignment="Center" />

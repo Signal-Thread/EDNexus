@@ -54,6 +54,22 @@ public sealed record ShoppingRow(
     /// <summary>Progress toward the requirement, clamped to 0..1.</summary>
     public double Fraction => Needed > 0 ? Math.Clamp((double)Held / Needed, 0, 1) : 1;
 
+    /// <summary>Where it is held beyond the ship: "carrier 30", "locker 3 · backpack 2 · carrier bar 12 at 500 cr".</summary>
+    public string Where { get; init; } = "";
+
+    /// <summary>The commander's own carrier is offering this commodity for sale.</summary>
+    public bool ListedForSale { get; init; }
+
     /// <summary>True when a market search is meaningful: an unsatisfied commodity.</summary>
     public bool CanFind => Kind == ShoppingItemKind.Commodity && !Satisfied;
 }
+
+/// <summary>
+/// What the commander holds outside the ship's hold and material store: own-carrier cargo and sell
+/// orders (canonical commodity keys), own-carrier bar stock and backpack counts (on-foot symbols).
+/// </summary>
+public sealed record ShoppingHoldings(
+    IReadOnlyDictionary<string, int> CarrierStock,
+    IReadOnlyDictionary<string, int> SaleOrders,
+    IReadOnlyDictionary<string, Holdings.BarItem> Bar,
+    Func<string, int> Backpack);
