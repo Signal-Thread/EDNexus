@@ -62,7 +62,25 @@ public sealed class EngineeringGoalsCardTests
         card.AddGoalCommand.Execute(null);
 
         // The old pin was carried over as the first goal.
-        Assert.Equal(new[] { "fsd_increased_range", "thrusters_dirty" }, _saves.Single().Select(g => g.BlueprintId));
+        Assert.Equal(new[] { "fsd_increased_range", "thrusters_dirty" }, _saves.Last().Select(g => g.BlueprintId));
+    }
+
+    [Fact]
+    public void An_old_pin_is_saved_as_a_goal_once_so_it_keeps_its_id()
+    {
+        _settings = new EngineeringSettings { PinnedBlueprintId = "fsd_increased_range", PinnedGrade = 5 };
+        _ = Card();
+
+        var goal = Assert.Single(Assert.Single(_saves));
+        Assert.Equal("fsd_increased_range", goal.BlueprintId);
+    }
+
+    [Fact]
+    public void A_card_with_goals_already_saved_writes_nothing_on_open()
+    {
+        _settings = new EngineeringSettings { Goals = [new EngineeringGoal { Id = "g", BlueprintId = "thrusters_dirty" }] };
+        _ = Card();
+        Assert.Empty(_saves);
     }
 
     // --- Goal rows ---
@@ -138,5 +156,19 @@ public sealed class EngineeringGoalsCardTests
         Assert.Equal(("g", -1), rolls);
         row.RemoveCommand.Execute(null);
         Assert.Equal("g", removed);
+    }
+
+    [Fact]
+    public void The_done_stepper_reports_the_goal_and_shows_the_grade()
+    {
+        (string Id, int Delta)? done = null;
+        var row = EngineeringGoalRow.From(new EngineeringGoal { Id = "g", BlueprintId = "thrusters_dirty", TargetGrade = 5, DoneGrade = 2 },
+            Tracker(), EngineeringCatalog.Default, _ => { }, (_, _) => { }, _ => Task.CompletedTask, (id, d) => done = (id, d));
+
+        Assert.Equal("done up to G2", row.Done);
+        row.MoreDoneCommand.Execute(null);
+        Assert.Equal(("g", 1), done);
+        row.LessDoneCommand.Execute(null);
+        Assert.Equal(("g", -1), done);
     }
 }

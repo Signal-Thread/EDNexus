@@ -631,6 +631,13 @@
                               <Button Classes="mini" Content="+" Padding="7,0" Command="{Binding MoreRollsCommand}"
                                       ToolTip.Tip="Shop for more rolls per grade — a good result rarely lands first try" />
                             </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,3,0,0">
+                              <Button Classes="mini" Content="−" Padding="7,0" Command="{Binding LessDoneCommand}"
+                                      ToolTip.Tip="One grade fewer already on the module" />
+                              <TextBlock Text="{Binding Done}" Classes="label" FontSize="11" VerticalAlignment="Center" />
+                              <Button Classes="mini" Content="+" Padding="7,0" Command="{Binding MoreDoneCommand}"
+                                      ToolTip.Tip="The module already has this grade, so don't shop for it" />
+                            </StackPanel>
                           </StackPanel>
                         </Border>
                       </DataTemplate>
@@ -1530,9 +1537,11 @@
                                VerticalAlignment="Center" TextWrapping="Wrap" />
                     <Button Grid.Column="1" Classes="mini" Command="{Binding ToggleFinishedCommand}"
                             Content="Show all" IsVisible="{Binding HideFinished}"
+                            IsEnabled="{Binding !IsSearching}"
                             ToolTip.Tip="Include engineers already at grade 5" />
                     <Button Grid.Column="1" Classes="mini" Command="{Binding ToggleFinishedCommand}"
                             Content="Hide done" IsVisible="{Binding !HideFinished}"
+                            IsEnabled="{Binding !IsSearching}"
                             ToolTip.Tip="Hide engineers already at grade 5" />
                   </Grid>
                   <TextBlock Classes="label" IsVisible="{Binding NoMatches}" TextWrapping="Wrap" Margin="0,8,0,0"

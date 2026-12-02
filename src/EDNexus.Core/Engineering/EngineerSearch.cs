@@ -42,11 +42,13 @@ public static partial class EngineerSearch
         var tokens = (query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var minGrade = 0;
         var words = new List<string>();
-        foreach (var t in tokens)
+        for (var i = 0; i < tokens.Length; i++)
         {
-            var g = GradeToken().Match(t);
+            var g = GradeToken().Match(tokens[i]);
             if (g.Success) minGrade = int.Parse(g.Groups[1].Value);
-            else words.Add(t.ToLowerInvariant());
+            else if (tokens[i].Equals("grade", StringComparison.OrdinalIgnoreCase) && i + 1 < tokens.Length
+                     && int.TryParse(tokens[i + 1], out var n) && n is >= 1 and <= 5) { minGrade = n; i++; }
+            else words.Add(tokens[i].ToLowerInvariant());
         }
 
         if (words.Count == 0 && minGrade == 0)
@@ -54,9 +56,11 @@ public static partial class EngineerSearch
 
         var cat = catalog ?? EngineeringCatalog.Default;
         var phrase = string.Join(' ', words);
+        // A blueprint shared by several modules (weapons, scanners, utilities) matches on its name plus
+        // any one of those modules, so "overcharged multicannon" narrows to multi-cannons.
         var blueprintModules = cat.Blueprints
-            .Where(b => words.Count > 0 && AllWordsIn(words, b.Name + " " + b.Module))
-            .Select(b => b.Module)
+            .Where(_ => words.Count > 0)
+            .SelectMany(b => b.Modules.Where(m => AllWordsIn(words, b.Name + " " + m)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         bool ModuleMatches(string module)
@@ -65,7 +69,7 @@ public static partial class EngineerSearch
                    ? string.Equals(module, exact, StringComparison.OrdinalIgnoreCase)
                    : AllWordsIn(words, module) || blueprintModules.Contains(module));
 
-        var results = new List<(EngineerMatch Match, int Index)>();
+        var results = new List<(EngineerMatch Match, bool ByName, int Index)>();
         for (var i = 0; i < standings.Count; i++)
         {
             var e = standings[i].Engineer;
@@ -75,22 +79,38 @@ public static partial class EngineerSearch
                 .Select(m => (m.Key, m.Value))
                 .ToList();
 
-            if (modules.Count > 0)
-                results.Add((new EngineerMatch(standings[i], modules), i));
-            else if (minGrade == 0 && words.Count > 0 && (AllWordsIn(words, e.Name) || AllWordsIn(words, e.System)))
-                results.Add((new EngineerMatch(standings[i], Array.Empty<(string, int)>()), i));
+            var byName = minGrade == 0 && words.Count > 0 && (AllWordsIn(words, e.Name) || AllWordsIn(words, e.System));
+            if (modules.Count > 0 || byName)
+                results.Add((new EngineerMatch(standings[i], modules), byName, i));
         }
 
         return results
-            .OrderByDescending(r => r.Match.Standing.IsUnlocked)
+            .OrderByDescending(r => r.ByName)                 // asking for an engineer by name means that one
+            .ThenByDescending(r => r.Match.Standing.IsUnlocked)
             .ThenByDescending(r => r.Match.Modules.Count > 0 ? r.Match.Modules.Max(m => m.Grade) : 0)
             .ThenBy(r => r.Index)
             .Select(r => r.Match)
             .ToList();
     }
 
-    /// <summary>Every word appears in <paramref name="text"/>, a trailing plural "s" forgiven.</summary>
+    /// <summary>
+    /// Every word appears in <paramref name="text"/>, forgiving a trailing plural "s", hyphens, and — for
+    /// longer words — missing spaces ("multicannon", "railgun"). Short words are not matched across
+    /// word breaks, so "ram" finds Ram Tah and not "Elvira Martuuk".
+    /// </summary>
     private static bool AllWordsIn(IEnumerable<string> words, string text)
-        => words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase)
-                          || (w.Length > 3 && w.EndsWith('s') && text.Contains(w[..^1], StringComparison.OrdinalIgnoreCase)));
+    {
+        var plain = text.Replace("-", " ");
+        var squashed = Squash(text);
+        return words.All(w =>
+        {
+            var word = w.Replace("-", " ");
+            var haystack = word.Length >= 6 ? squashed : plain;
+            if (word.Length >= 6) word = Squash(word);
+            return haystack.Contains(word, StringComparison.OrdinalIgnoreCase)
+                   || (word.Length > 3 && word.EndsWith('s') && haystack.Contains(word[..^1], StringComparison.OrdinalIgnoreCase));
+        });
+    }
+
+    private static string Squash(string s) => s.Replace(" ", "").Replace("-", "");
 }

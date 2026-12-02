@@ -34,7 +34,10 @@ public sealed partial class EngineeringCardViewModel : CardViewModel
             Blueprints.Add(new BlueprintOption(b.Id, $"{b.Module} — {b.Name}", b.MaxGrade));
 
         var pin = context.GetEngineeringPin();
+        var hadGoals = pin.Goals is { Count: > 0 };
         _goals = EngineeringGoals.Migrate(pin, _now()).ToList();
+        // Save a carried-over pin once, so it keeps its id and start time across launches.
+        if (!hadGoals && _goals.Count > 0) Context.SaveEngineeringGoals(_goals.ToList());
         _onFootMode = pin.OnFootMode;
 
         InitializeOnFoot(pin);
@@ -135,7 +138,7 @@ public sealed partial class EngineeringCardViewModel : CardViewModel
         HasGoals = _goals.Count > 0;
         Goals.Clear();
         foreach (var goal in _goals)
-            Goals.Add(EngineeringGoalRow.From(goal, tracker, _catalog, RemoveGoal, ChangeRolls, CopyToClipboardAsync));
+            Goals.Add(EngineeringGoalRow.From(goal, tracker, _catalog, RemoveGoal, ChangeRolls, CopyToClipboardAsync, ChangeDone));
 
         Materials.Clear();
         foreach (var m in plan.Materials)
@@ -183,6 +186,15 @@ public sealed partial class EngineeringCardViewModel : CardViewModel
         var goal = _goals.FirstOrDefault(g => g.Id == id);
         if (goal is null) return;
         goal.RollsPerGrade = Math.Clamp(goal.RollsPerGrade + delta, 1, 20);
+        SaveGoals();
+    }
+
+    /// <summary>Marks grades already on the module, so only the rest are costed.</summary>
+    private void ChangeDone(string id, int delta)
+    {
+        var goal = _goals.FirstOrDefault(g => g.Id == id);
+        if (goal is null) return;
+        goal.DoneGrade = Math.Clamp(goal.DoneGrade + delta, 0, Math.Max(0, goal.TargetGrade - 1));
         SaveGoals();
     }
 
@@ -243,12 +255,14 @@ public sealed partial class EngineeringGoalRow
     private readonly Action<string> _remove;
     private readonly Action<string, int> _changeRolls;
     private readonly Func<string, Task> _copy;
+    private readonly Action<string, int> _changeDone;
 
-    private EngineeringGoalRow(Action<string> remove, Action<string, int> changeRolls, Func<string, Task> copy)
+    private EngineeringGoalRow(Action<string> remove, Action<string, int> changeRolls, Func<string, Task> copy, Action<string, int> changeDone)
     {
         _remove = remove;
         _changeRolls = changeRolls;
         _copy = copy;
+        _changeDone = changeDone;
     }
 
     public string Id { get; private init; } = "";
@@ -258,6 +272,9 @@ public sealed partial class EngineeringGoalRow
 
     /// <summary>"G1 → G5", or "G5" when only the last grade is left.</summary>
     public string Grades { get; private init; } = "";
+
+    /// <summary>"done up to G2" — grades already on the module; "none done yet" at 0.</summary>
+    public string Done { get; private init; } = "";
 
     /// <summary>"1 roll per grade" / "3 rolls per grade".</summary>
     public string Rolls { get; private init; } = "";
@@ -281,11 +298,14 @@ public sealed partial class EngineeringGoalRow
     [RelayCommand] private void Remove() => _remove(Id);
     [RelayCommand] private void MoreRolls() => _changeRolls(Id, +1);
     [RelayCommand] private void FewerRolls() => _changeRolls(Id, -1);
+    [RelayCommand] private void MoreDone() => _changeDone(Id, +1);
+    [RelayCommand] private void LessDone() => _changeDone(Id, -1);
     [RelayCommand] private Task CopySystem() => System.Length > 0 ? _copy(System) : Task.CompletedTask;
 
     internal static EngineeringGoalRow From(
         EngineeringGoal goal, EngineeringTracker tracker, EngineeringCatalog catalog,
-        Action<string> remove, Action<string, int> changeRolls, Func<string, Task> copy)
+        Action<string> remove, Action<string, int> changeRolls, Func<string, Task> copy,
+        Action<string, int>? changeDone = null)
     {
         var blueprint = catalog.Blueprint(goal.BlueprintId);
         var module = EngineeringGoals.ModuleOf(goal, catalog) ?? goal.Module ?? blueprint?.Module ?? "?";
@@ -294,8 +314,9 @@ public sealed partial class EngineeringGoalRow
         var best = engineers.FirstOrDefault();
         var rolls = Math.Max(1, goal.RollsPerGrade);
 
-        return new EngineeringGoalRow(remove, changeRolls, copy)
+        return new EngineeringGoalRow(remove, changeRolls, copy, changeDone ?? ((_, _) => { }))
         {
+            Done = goal.DoneGrade > 0 ? $"done up to G{goal.DoneGrade}" : "none done yet",
             Id = goal.Id,
             Title = $"{module} — {blueprint?.Name ?? goal.BlueprintId}",
             Grades = from >= goal.TargetGrade ? $"G{goal.TargetGrade}" : $"G{from} → G{goal.TargetGrade}",

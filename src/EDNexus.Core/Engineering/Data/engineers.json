@@ -110,28 +110,6 @@
     }
   },
   {
-    "id": "brandon",
-    "name": "Mel Brandon",
-    "system": "Luchtaine",
-    "base": "The Brig",
-    "referredBy": [
-      "martuuk"
-    ],
-    "invite": "Earn a referral from Elvira Martuuk, then gain an invitation from the Colonia Council.",
-    "unlock": "Redeem 100,000 CR of bounty vouchers with him.",
-    "modules": {
-      "Beam Laser": 5,
-      "Burst Laser": 5,
-      "Frame Shift Drive": 5,
-      "Frame Shift Drive Interdictor": 5,
-      "Pulse Laser": 5,
-      "Shield Booster": 5,
-      "Shield Generator": 5,
-      "Thrusters": 5,
-      "Shield Cell Bank": 4
-    }
-  },
-  {
     "id": "ishmaak",
     "name": "Juri Ishmaak",
     "system": "Giryak",
@@ -385,6 +363,28 @@
     "modules": {
       "Thrusters": 5,
       "Frame Shift Drive": 3
+    }
+  },
+  {
+    "id": "brandon",
+    "name": "Mel Brandon",
+    "system": "Luchtaine",
+    "base": "The Brig",
+    "referredBy": [
+      "martuuk"
+    ],
+    "invite": "Earn a referral from Elvira Martuuk, then gain an invitation from the Colonia Council.",
+    "unlock": "Redeem 100,000 CR of bounty vouchers with him.",
+    "modules": {
+      "Beam Laser": 5,
+      "Burst Laser": 5,
+      "Frame Shift Drive": 5,
+      "Frame Shift Drive Interdictor": 5,
+      "Pulse Laser": 5,
+      "Shield Booster": 5,
+      "Shield Generator": 5,
+      "Thrusters": 5,
+      "Shield Cell Bank": 4
     }
   },
   {
