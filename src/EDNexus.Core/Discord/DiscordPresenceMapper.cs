@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using EDNexus.Core.Ship;
 using EDNexus.Core.State;
 
 namespace EDNexus.Core.Discord;
@@ -64,7 +65,7 @@ public static class DiscordPresenceMapper
         // stable enough to pre-generate for every ship, so a missing one showed a broken image. The ship is
         // still named, in the hover text here and in the details line.
         var largeImageKey = DefaultLargeImageKey;
-        var largeImageText = state.Ship ?? DefaultLargeImageText;
+        var largeImageText = ShipCatalog.DisplayName(state.Ship) ?? DefaultLargeImageText;
 
         var smallImageKey = docked ? "docked" : "cruising";
         var smallImageText = docked ? "Docked" : "In flight";
@@ -108,8 +109,9 @@ public static class DiscordPresenceMapper
 
         // The ship ident is chosen by the commander and routinely tied to them, so it counts as
         // commander-identifying detail.
+        var ship = ShipCatalog.DisplayName(state.Ship);
         return !showCommander || string.IsNullOrWhiteSpace(state.ShipIdent)
-            ? $"Flying {state.Ship}"
-            : $"Flying {state.Ship} ({state.ShipIdent})";
+            ? $"Flying {ship}"
+            : $"Flying {ship} ({state.ShipIdent})";
     }
 }

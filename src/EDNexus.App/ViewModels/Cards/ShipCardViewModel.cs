@@ -119,7 +119,8 @@ public sealed partial class ShipCardViewModel : CardViewModel
     private static string FormatShip(CommanderState s)
     {
         if (string.IsNullOrEmpty(s.Ship)) return "—";
-        var label = string.IsNullOrEmpty(s.ShipName) ? s.Ship : $"{s.Ship} · {s.ShipName}";
+        var ship = ShipCatalog.DisplayName(s.Ship);
+        var label = string.IsNullOrEmpty(s.ShipName) ? ship : $"{ship} · {s.ShipName}";
         return string.IsNullOrEmpty(s.ShipIdent) ? label : $"{label}  [{s.ShipIdent}]";
     }
 }

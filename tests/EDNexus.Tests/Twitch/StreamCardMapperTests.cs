@@ -324,6 +324,18 @@ public class StreamCardMapperTests
     }
 
     [Fact]
+    public void A_journal_ship_symbol_reaches_viewers_as_its_in_game_name()
+    {
+        // Loadout carries only the internal symbol, and it replaces whatever LoadGame localised.
+        var state = new CommanderState { Ship = "anacondamkii", ShipIdent = "AN-02" };
+
+        var card = StreamCardMapper.Map(state, now: Now);
+
+        Assert.Equal("Anaconda Mk II", card.Ship!.Type);
+        Assert.Equal("Flying Anaconda Mk II (AN-02)", card.Subline);
+    }
+
+    [Fact]
     public void Jump_range_is_omitted_when_the_loadout_never_reported_one()
     {
         var state = new CommanderState { Ship = "anaconda" };

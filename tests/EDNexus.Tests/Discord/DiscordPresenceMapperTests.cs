@@ -106,6 +106,18 @@ public class DiscordPresenceMapperTests
     }
 
     [Fact]
+    public void A_journal_ship_symbol_is_shown_by_its_in_game_name()
+    {
+        // Loadout carries only the internal symbol, and it replaces whatever LoadGame localised.
+        var state = new CommanderState { Ship = "mediumtransport01", ShipIdent = "CMDR1" };
+
+        var payload = DiscordPresenceMapper.Map(state, SessionStart);
+
+        Assert.Equal("Flying Lynx Highliner (CMDR1)", payload.Details);
+        Assert.Equal("Lynx Highliner", payload.LargeImageText);
+    }
+
+    [Fact]
     public void The_ship_is_named_in_the_hover_text_but_the_large_image_stays_the_logo()
     {
         // A per-ship asset key would render blank unless that exact asset was uploaded, so the large
