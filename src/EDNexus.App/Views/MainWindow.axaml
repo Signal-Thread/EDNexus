@@ -131,6 +131,23 @@
       </Style.Animations>
     </Style>
 
+    <!-- Engineers card status pill: dim by default, Good once unlocked, Bad when a referral or a bar
+         stands in the way. -->
+    <Style Selector="TextBlock.engPill">
+      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.engPill.good">
+      <Setter Property="Foreground" Value="{StaticResource Good}" />
+    </Style>
+    <Style Selector="TextBlock.engPill.blocked">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
+    <Style Selector="TextBlock.engPill.barred">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
+
     <!-- Goals card: due status picks out the due text and a thin row edge / dot, never the whole row.
          Warning = due within 24 hours, Bad = overdue. -->
     <Style Selector="TextBlock.goalDue">
@@ -1482,7 +1499,7 @@
             </Border>
           </DataTemplate>
 
-          <!-- Engineers: the unlock path, one actionable step each -->
+          <!-- Engineers: one line each, searchable by module / blueprint / name, click a row for details -->
           <DataTemplate DataType="vm:EngineersCardViewModel">
             <Border Classes="card">
               <StackPanel>
@@ -1492,6 +1509,14 @@
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                    <TextBox Grid.Column="0" Classes="field" Text="{Binding Query}"
+                             PlaceholderText="Module, blueprint or engineer — e.g. g5 thrusters, dirty drives"
+                             ToolTip.Tip="Find who can engineer a module or blueprint. Add g1–g5 for a minimum grade." />
+                    <Button Grid.Column="1" Classes="mini" Content="✕" Margin="6,0,0,0" VerticalAlignment="Center"
+                            Command="{Binding ClearQueryCommand}" ToolTip.Tip="Clear the search"
+                            IsVisible="{Binding Query, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </Grid>
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Grid.Column="0" Classes="label" Text="{Binding Summary}"
                                VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -1502,30 +1527,45 @@
                             Content="Hide done" IsVisible="{Binding !HideFinished}"
                             ToolTip.Tip="Hide engineers already at grade 5" />
                   </Grid>
+                  <TextBlock Classes="label" IsVisible="{Binding NoMatches}" TextWrapping="Wrap" Margin="0,8,0,0"
+                             Text="No engineer works on that. Try the module's name (e.g. thrusters) or a blueprint (e.g. dirty drives)." />
 
                   <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto"
                                 HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                     <ItemsControl ItemsSource="{Binding Engineers}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:EngineerRow">
-                          <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="0,0,0,6"
-                                  ToolTip.Tip="{Binding TopGrades}">
+                          <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="8,4" Margin="0,0,0,3">
                             <StackPanel>
-                              <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="value" FontSize="13"
-                                           TextWrapping="Wrap" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Background="{StaticResource SurfaceRaised}" CornerRadius="3" Padding="6,2"
-                                        VerticalAlignment="Center" MinWidth="56">
-                                  <TextBlock Text="{Binding Status}" FontSize="10" FontWeight="SemiBold"
-                                             HorizontalAlignment="Center" Foreground="{StaticResource InkDim}" />
+                              <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                <Button Grid.Column="0" Background="Transparent" Padding="0" BorderThickness="0"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                        Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding Modules}">
+                                  <TextBlock Text="{Binding Name}" Foreground="{StaticResource Ink}" FontSize="13"
+                                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </Button>
+                                <TextBlock Grid.Column="1" Text="{Binding System}" Classes="label" FontSize="11"
+                                           VerticalAlignment="Center" Margin="6,0,4,0" />
+                                <Button Grid.Column="2" Classes="mini" Content="⧉" Padding="5,1" FontSize="11"
+                                        VerticalAlignment="Center" Margin="0,0,6,0"
+                                        Command="{Binding CopySystemCommand}" ToolTip.Tip="Copy the system to the clipboard" />
+                                <Border Grid.Column="3" Background="{StaticResource SurfaceRaised}" CornerRadius="3" Padding="6,2"
+                                        VerticalAlignment="Center" MinWidth="64">
+                                  <TextBlock Text="{Binding Status}" Classes="engPill"
+                                             Classes.good="{Binding IsGood}" Classes.blocked="{Binding IsBlocked}"
+                                             Classes.barred="{Binding IsBarred}" HorizontalAlignment="Center" />
                                 </Border>
                               </Grid>
-                              <TextBlock Text="{Binding Location}" Classes="label" FontSize="11" Margin="0,2,0,0" />
-                              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="4"
-                                           Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}"
-                                           Margin="0,5,0,0" />
-                              <TextBlock Text="{Binding NextStep}" FontSize="11" Margin="0,5,0,0"
-                                         TextWrapping="Wrap" Foreground="{StaticResource Ink}" />
+                              <TextBlock Text="{Binding Matched}" FontSize="11" Foreground="{StaticResource AmberBrush}"
+                                         TextWrapping="Wrap" Margin="0,1,0,0"
+                                         IsVisible="{Binding Matched, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              <StackPanel IsVisible="{Binding IsExpanded}" Margin="0,4,0,2">
+                                <TextBlock Text="{Binding Base}" Classes="label" FontSize="11" />
+                                <TextBlock Text="{Binding NextStep}" FontSize="11" Margin="0,3,0,0"
+                                           TextWrapping="Wrap" Foreground="{StaticResource Ink}" />
+                                <TextBlock Text="{Binding Modules}" Classes="label" FontSize="11" Margin="0,3,0,0"
+                                           TextWrapping="Wrap" />
+                              </StackPanel>
                             </StackPanel>
                           </Border>
                         </DataTemplate>

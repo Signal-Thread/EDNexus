@@ -4835,7 +4835,7 @@
   },
   {
     "id": "engine_tuned",
-    "name": "Clean",
+    "name": "Clean Drive Tuning",
     "module": "Thrusters",
     "grades": [
       {
@@ -4915,7 +4915,7 @@
   },
   {
     "id": "thrusters_dirty",
-    "name": "Dirty",
+    "name": "Dirty Drive Tuning",
     "module": "Thrusters",
     "grades": [
       {
@@ -4995,7 +4995,7 @@
   },
   {
     "id": "engine_reinforced",
-    "name": "Reinforced",
+    "name": "Drive Strengthening",
     "module": "Thrusters",
     "grades": [
       {
