@@ -411,4 +411,16 @@ public class ExobiologyTrackerTests
 
         Assert.Equal(0, Assert.Single(tracker.Scans).SampleDistanceMeters);
     }
+
+    [Fact]
+    public void A_discovered_body_nobody_has_walked_on_still_predicts_the_first_footfall_bonus()
+    {
+        var (bus, _, tracker) = NewTracker();
+        Publish(bus, Fss);
+        Publish(bus, PlanetScan.Replace("\"WasDiscovered\":false", "\"WasDiscovered\":true, \"WasFootfalled\":false"));
+
+        var body = Assert.Single(tracker.Bodies);
+        Assert.True(body.IsUndiscovered);
+        Assert.All(body.Predictions, p => Assert.True(p.IsFirstDiscovery));
+    }
 }

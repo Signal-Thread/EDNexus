@@ -51,6 +51,10 @@ public readonly record struct BodyKey(long SystemAddress, int BodyId);
 /// community tools use for the first-logged 5× bonus.
 /// </param>
 /// <param name="Volcanism">Journal volcanism description, e.g. "minor water magma volcanism". Null or empty for none.</param>
+/// <param name="WasFootfalled">
+/// Whether another commander has already set foot on the body. Null when unknown (journals before the
+/// field existed, or data from an API that does not carry it).
+/// </param>
 public sealed record BodyEnvironment(
     string PlanetClass,
     string Atmosphere,
@@ -59,7 +63,16 @@ public sealed record BodyEnvironment(
     double SurfaceTemperatureK,
     bool Landable,
     bool WasDiscovered,
-    string? Volcanism = null);
+    string? Volcanism = null,
+    bool? WasFootfalled = null)
+{
+    /// <summary>
+    /// Whether the 5× first-logged bonus is likely: nobody has set foot on the body yet. When the
+    /// journal does not say, fall back to the older heuristic of the body being undiscovered.
+    /// This is the community's reading of when the bonus pays, not a rule Frontier publishes.
+    /// </summary>
+    public bool FirstFootfallLikely => WasFootfalled is bool footfalled ? !footfalled : !WasDiscovered;
+}
 
 /// <summary>
 /// A candidate biological species predicted from the body's planetary environment.
@@ -93,8 +106,8 @@ public sealed record BodyBioSignals(
 {
     public IReadOnlyList<BioPrediction> Predictions { get; init; } = Predictions ?? Array.Empty<BioPrediction>();
 
-    /// <summary>Whether the body was undiscovered when scanned, earning the 5× first-discovery bonus.</summary>
-    public bool IsUndiscovered => Environment?.WasDiscovered == false;
+    /// <summary>Whether the 5× first-logged bonus is likely here (nobody has set foot on the body yet).</summary>
+    public bool IsUndiscovered => Environment?.FirstFootfallLikely == true;
 
     /// <summary>
     /// Lowest and highest the body's signals could be worth. After a DSS pass this sums each named

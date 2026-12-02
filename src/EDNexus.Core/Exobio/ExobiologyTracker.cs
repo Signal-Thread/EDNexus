@@ -126,7 +126,9 @@ public sealed class ExobiologyTracker
             Landable: e.GetBool("Landable") ?? false,
             // Absent on pre-3.3 journals; assume discovered rather than promise a bonus.
             WasDiscovered: e.GetBool("WasDiscovered") ?? true,
-            Volcanism: e.GetString("Volcanism"));
+            Volcanism: e.GetString("Volcanism"),
+            // Absent before the game started logging footfall; null keeps the WasDiscovered fallback.
+            WasFootfalled: e.GetBool("WasFootfalled"));
 
         bool changed;
         lock (_gate)

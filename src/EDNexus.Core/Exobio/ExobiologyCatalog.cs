@@ -77,7 +77,7 @@ public sealed class ExobiologyCatalog
             return Array.Empty<BioPrediction>();
 
         var conditions = ExobiologyPredictionRules.Classify(env);
-        var isFirstDiscovery = !env.WasDiscovered;
+        var isFirstDiscovery = env.FirstFootfallLikely;
 
         var genera = confirmed
             ? confirmedGenera!.DistinctBy(g => g.Symbol, StringComparer.OrdinalIgnoreCase)
