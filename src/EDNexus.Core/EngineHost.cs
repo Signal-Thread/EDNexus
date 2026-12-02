@@ -59,8 +59,8 @@ public sealed class EngineHost : IDisposable
     /// <summary>The own carrier bar's on-foot stock, as of the last time it was opened.</summary>
     public Holdings.CarrierBarTracker CarrierBar { get; }
 
-    /// <summary>What the commander carries on foot.</summary>
-    public Holdings.BackpackTracker Backpack { get; }
+    /// <summary>On-foot materials in the ship locker and in the backpack, kept apart.</summary>
+    public Holdings.OnFootHoldingsTracker OnFootHoldings { get; }
     public MarketTracker Market { get; }
 
     /// <summary>Engineering planner: pinned-blueprint material/engineer guidance. Reads static reference data.</summary>
@@ -163,7 +163,7 @@ public sealed class EngineHost : IDisposable
         CarrierCargo = new CarrierCargoTracker(Bus, State);
         CarrierOrders = new Holdings.CarrierOrdersTracker(Bus, State);
         CarrierBar = new Holdings.CarrierBarTracker(Bus, State);
-        Backpack = new Holdings.BackpackTracker(Bus);
+        OnFootHoldings = new Holdings.OnFootHoldingsTracker(Bus);
         Market = new MarketTracker(Bus, State);
         Engineering = new EngineeringTracker(Bus);
         Exobiology = new ExobiologyTracker(Bus, State);

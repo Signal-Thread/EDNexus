@@ -19,6 +19,7 @@ public sealed class CarrierOrdersTracker
     {
         _state = state;
         bus.Subscribe("CarrierTradeOrder", OnTradeOrder);
+        _ = new CommanderSwitch(bus, _saleOrders.Clear);
     }
 
     /// <summary>Canonical commodity key (see <see cref="CommodityName"/>) → tons offered for sale.</summary>

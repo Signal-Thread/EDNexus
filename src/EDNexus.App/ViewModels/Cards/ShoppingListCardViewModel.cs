@@ -96,7 +96,8 @@ public sealed partial class ShoppingListCardViewModel : CardViewModel
             entries.AddRange(EDNexus.Core.Dev.ShoppingListSampleSource.SampleEntries);
 
         var host = Context.Host;
-        var holdings = new ShoppingHoldings(host.CarrierCargo.Stock, host.CarrierOrders.SaleOrders, host.CarrierBar.Stock, host.Backpack.Count);
+        var holdings = new ShoppingHoldings(host.CarrierCargo.Stock, host.CarrierOrders.SaleOrders, host.CarrierBar.Stock,
+            host.OnFootHoldings.Locker, host.OnFootHoldings.Backpack);
         var rows = ShoppingListService.Build(entries, s, settings.HideCompleted, holdings);
         IsAllDone = rows.Count == 0 && settings.HideCompleted && ShoppingListService.Build(entries, s).Count > 0;
 

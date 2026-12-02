@@ -89,33 +89,81 @@ public class HoldingsTrackerTests
         Assert.Empty(bar.Stock);
     }
 
-    // --- Backpack ---
+    // --- Ship locker and backpack ---
 
     [Fact]
-    public void The_backpack_snapshot_and_its_changes_are_tracked_by_symbol()
+    public void Locker_and_backpack_are_kept_apart_whatever_order_replay_sends_them()
     {
         var bus = new JournalEventBus();
-        var backpack = new BackpackTracker(bus);
+        var onFoot = new OnFootHoldingsTracker(bus);
 
-        Publish(bus, """{ "timestamp":"2026-12-02T09:00:00Z", "event":"Backpack", "Items":[ { "Name":"healthmonitor", "OwnerID":0, "Count":2 } ], "Components":[ { "Name":"aerogel", "OwnerID":0, "Count":3 } ], "Consumables":[], "Data":[] }""");
-        Assert.Equal(2, backpack.Count("healthmonitor"));
-        Assert.Equal(3, backpack.Count("aerogel"));
+        // Startup replay sends Backpack.json, then ShipLocker.json last.
+        Publish(bus, """{ "timestamp":"2026-12-02T09:00:00Z", "event":"Backpack", "Items":[ { "Name":"healthmonitor", "OwnerID":0, "Count":2 } ], "Components":[ { "Name":"aerogel", "OwnerID":0, "Count":2 } ], "Consumables":[], "Data":[] }""");
+        Publish(bus, """{ "timestamp":"2026-12-02T09:00:01Z", "event":"ShipLocker", "Items":[], "Components":[ { "Name":"aerogel", "OwnerID":0, "Count":3 } ], "Consumables":[], "Data":[] }""");
 
-        Publish(bus, """{ "timestamp":"2026-12-02T09:01:00Z", "event":"BackpackChange", "Added":[ { "Name":"aerogel", "OwnerID":0, "Count":2, "Type":"Component" } ] }""");
-        Publish(bus, """{ "timestamp":"2026-12-02T09:02:00Z", "event":"BackpackChange", "Removed":[ { "Name":"healthmonitor", "OwnerID":0, "Count":2, "Type":"Item" } ] }""");
-
-        Assert.Equal(5, backpack.Count("aerogel"));
-        Assert.Equal(0, backpack.Count("healthmonitor"));
+        Assert.Equal(3, onFoot.Locker("aerogel"));
+        Assert.Equal(2, onFoot.Backpack("aerogel"));
+        Assert.Equal(0, onFoot.Locker("healthmonitor"));
+        Assert.Equal(2, onFoot.Backpack("healthmonitor"));
     }
 
     [Fact]
-    public void A_backpack_line_without_arrays_keeps_what_it_had()
+    public void Backpack_changes_move_only_the_backpack()
     {
         var bus = new JournalEventBus();
-        var backpack = new BackpackTracker(bus);
+        var onFoot = new OnFootHoldingsTracker(bus);
+        Publish(bus, """{ "timestamp":"2026-12-02T09:00:00Z", "event":"ShipLocker", "Components":[ { "Name":"aerogel", "Count":3 } ] }""");
+
+        Publish(bus, """{ "timestamp":"2026-12-02T09:01:00Z", "event":"BackpackChange", "Added":[ { "Name":"aerogel", "OwnerID":0, "Count":2, "Type":"Component" } ] }""");
+        Publish(bus, """{ "timestamp":"2026-12-02T09:02:00Z", "event":"BackpackChange", "Removed":[ { "Name":"aerogel", "OwnerID":0, "Count":1, "Type":"Component" } ] }""");
+
+        Assert.Equal(3, onFoot.Locker("aerogel"));
+        Assert.Equal(1, onFoot.Backpack("aerogel"));
+    }
+
+    [Fact]
+    public void A_snapshot_line_without_arrays_keeps_what_it_had()
+    {
+        var bus = new JournalEventBus();
+        var onFoot = new OnFootHoldingsTracker(bus);
         Publish(bus, """{ "timestamp":"2026-12-02T09:00:00Z", "event":"Backpack", "Items":[ { "Name":"healthmonitor", "Count":2 } ] }""");
         Publish(bus, """{ "timestamp":"2026-12-02T09:01:00Z", "event":"Backpack" }""");
 
-        Assert.Equal(2, backpack.Count("healthmonitor"));
+        Assert.Equal(2, onFoot.Backpack("healthmonitor"));
+    }
+
+    // --- Switching commander ---
+
+    [Fact]
+    public void Switching_commander_clears_carrier_and_on_foot_holdings()
+    {
+        var (bus, state) = Setup();
+        var orders = new CarrierOrdersTracker(bus, state);
+        var bar = new CarrierBarTracker(bus, state);
+        var onFoot = new OnFootHoldingsTracker(bus);
+
+        Publish(bus, """{ "timestamp":"2026-12-02T08:59:00Z", "event":"Commander", "FID":"F1", "Name":"Alpha" }""");
+        Publish(bus, $$"""{ "timestamp":"2026-12-02T09:00:00Z", "event":"CarrierTradeOrder", "CarrierID":{{OwnCarrier}}, "Commodity":"gold", "SaleOrder":10, "Price":9000 }""");
+        Publish(bus, $$"""{ "timestamp":"2026-12-02T09:00:00Z", "event":"FCMaterials", "MarketID":{{OwnCarrier}}, "Items":[ { "Name":"$aerogel_name;", "Price":500, "Stock":12, "Demand":0 } ] }""");
+        Publish(bus, """{ "timestamp":"2026-12-02T09:00:00Z", "event":"Backpack", "Items":[ { "Name":"healthmonitor", "Count":2 } ] }""");
+
+        Publish(bus, """{ "timestamp":"2026-12-02T10:00:00Z", "event":"Commander", "FID":"F2", "Name":"Bravo" }""");
+
+        Assert.Empty(orders.SaleOrders);
+        Assert.Empty(bar.Stock);
+        Assert.Null(bar.SeenAt);
+        Assert.Equal(0, onFoot.Backpack("healthmonitor"));
+    }
+
+    [Fact]
+    public void Logging_back_in_as_the_same_commander_keeps_holdings()
+    {
+        var bus = new JournalEventBus();
+        var onFoot = new OnFootHoldingsTracker(bus);
+        Publish(bus, """{ "timestamp":"2026-12-02T08:59:00Z", "event":"Commander", "Name":"Alpha" }""");
+        Publish(bus, """{ "timestamp":"2026-12-02T09:00:00Z", "event":"Backpack", "Items":[ { "Name":"healthmonitor", "Count":2 } ] }""");
+        Publish(bus, """{ "timestamp":"2026-12-02T10:00:00Z", "event":"LoadGame", "Commander":"Alpha" }""");
+
+        Assert.Equal(2, onFoot.Backpack("healthmonitor"));
     }
 }

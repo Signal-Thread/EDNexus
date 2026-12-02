@@ -133,11 +133,6 @@
 
     <!-- Engineers card status pill: dim by default, Good once unlocked, Bad when a referral or a bar
          stands in the way. -->
-    <!-- Shopping list: a commodity listed for sale on the own carrier, which someone could buy. -->
-    <Style Selector="TextBlock.forSale">
-      <Setter Property="Foreground" Value="{StaticResource Bad}" />
-    </Style>
-
     <Style Selector="TextBlock.engPill">
       <Setter Property="Foreground" Value="{StaticResource InkDim}" />
       <Setter Property="FontSize" Value="10" />
@@ -150,6 +145,11 @@
       <Setter Property="Foreground" Value="{StaticResource Bad}" />
     </Style>
     <Style Selector="TextBlock.engPill.barred">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
+
+    <!-- Shopping list: a commodity listed for sale on the own carrier, which someone could buy. -->
+    <Style Selector="TextBlock.forSale">
       <Setter Property="Foreground" Value="{StaticResource Bad}" />
     </Style>
 

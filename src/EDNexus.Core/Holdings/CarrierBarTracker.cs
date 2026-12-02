@@ -12,20 +12,23 @@ public sealed record BarItem(string Name, int Stock, long Price);
 /// </summary>
 public sealed class CarrierBarTracker
 {
+    private sealed record Snapshot(IReadOnlyDictionary<string, BarItem> Stock, DateTimeOffset? SeenAt);
+
     private readonly CommanderState _state;
-    private volatile IReadOnlyDictionary<string, BarItem> _stock = new Dictionary<string, BarItem>();
+    private volatile Snapshot _snapshot = new(new Dictionary<string, BarItem>(), null);
 
     public CarrierBarTracker(JournalEventBus bus, CommanderState state)
     {
         _state = state;
         bus.Subscribe("FCMaterials", OnBar);
+        _ = new CommanderSwitch(bus, () => _snapshot = new(new Dictionary<string, BarItem>(), null));
     }
 
     /// <summary>On-foot material symbol (e.g. "aerogel") → stock and price, for items in stock only.</summary>
-    public IReadOnlyDictionary<string, BarItem> Stock => _stock;
+    public IReadOnlyDictionary<string, BarItem> Stock => _snapshot.Stock;
 
     /// <summary>When the bar was last opened; null if it hasn't been this session.</summary>
-    public DateTimeOffset? SeenAt { get; private set; }
+    public DateTimeOffset? SeenAt => _snapshot.SeenAt;
 
     private void OnBar(JournalEntry e)
     {
@@ -43,8 +46,7 @@ public sealed class CarrierBarTracker
             var price = item.TryGetProperty("Price", out var p) && p.TryGetInt64(out var v) ? v : 0;
             stock[symbol] = new BarItem(name, count, price);
         }
-        _stock = stock;
-        SeenAt = e.Timestamp;
+        _snapshot = new Snapshot(stock, e.Timestamp);
     }
 
     /// <summary>"$aerogel_name;" → "aerogel", matching the Odyssey catalog's keys.</summary>

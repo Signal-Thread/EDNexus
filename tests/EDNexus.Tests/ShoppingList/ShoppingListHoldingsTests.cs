@@ -11,8 +11,10 @@ public class ShoppingListHoldingsTests
 {
     private static ShoppingHoldings Holdings(
         Dictionary<string, int>? carrier = null, Dictionary<string, int>? forSale = null,
-        Dictionary<string, BarItem>? bar = null, Dictionary<string, int>? backpack = null)
-        => new(carrier ?? new(), forSale ?? new(), bar ?? new(), s => backpack is not null && backpack.TryGetValue(s, out var n) ? n : 0);
+        Dictionary<string, BarItem>? bar = null, Dictionary<string, int>? backpack = null, Dictionary<string, int>? locker = null)
+        => new(carrier ?? new(), forSale ?? new(), bar ?? new(),
+            s => locker is not null && locker.TryGetValue(s, out var n) ? n : 0,
+            s => backpack is not null && backpack.TryGetValue(s, out var n) ? n : 0);
 
     private static ShoppingRow Row(ShoppingEntry entry, CommanderState state, ShoppingHoldings holdings)
         => Assert.Single(ShoppingListService.Build(new[] { entry }, state, holdings: holdings));
@@ -38,15 +40,25 @@ public class ShoppingListHoldingsTests
     }
 
     [Fact]
-    public void An_on_foot_material_splits_locker_and_backpack_and_shows_the_bar()
+    public void An_on_foot_material_shows_locker_backpack_and_bar_as_the_trackers_report_them()
     {
+        // As replay leaves it: the state holds the locker count only, the backpack is separate.
         var state = new CommanderState();
-        state.OnFoot.Components["aerogel"] = 5;   // the combined total the state keeps
+        state.OnFoot.Components["aerogel"] = 3;
         var row = Row(new ShoppingEntry(ShoppingItemKind.Component, "aerogel", "Aerogel", 20), state,
-            Holdings(backpack: new() { ["aerogel"] = 2 }, bar: new() { ["aerogel"] = new BarItem("Aerogel", 12, 500) }));
+            Holdings(locker: new() { ["aerogel"] = 3 }, backpack: new() { ["aerogel"] = 2 },
+                bar: new() { ["aerogel"] = new BarItem("Aerogel", 12, 500) }));
 
-        Assert.Equal(5, row.Held);
         Assert.Equal("locker 3 · backpack 2 · carrier bar 12 at 500 cr", row.Where);
+    }
+
+    [Fact]
+    public void A_backpack_only_material_still_shows_the_backpack()
+    {
+        var row = Row(new ShoppingEntry(ShoppingItemKind.Item, "healthmonitor", "Health Monitor", 5), new CommanderState(),
+            Holdings(backpack: new() { ["healthmonitor"] = 2 }));
+
+        Assert.Equal("backpack 2", row.Where);
     }
 
     [Fact]

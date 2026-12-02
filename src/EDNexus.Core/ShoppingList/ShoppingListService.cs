@@ -80,9 +80,10 @@ public static class ShoppingListService
                 break;
 
             case ShoppingItemKind.Component or ShoppingItemKind.Data or ShoppingItemKind.Item or ShoppingItemKind.Consumable:
-                // The state keeps one on-foot total; the backpack's share of it is on the person.
-                var backpack = Math.Clamp(holdings.Backpack(row.Key), 0, row.Held);
-                if (row.Held - backpack > 0) parts.Add($"locker {row.Held - backpack:N0}");
+                // Straight from the locker and backpack snapshots; Held is left as the state reports it.
+                var locker = holdings.Locker(row.Key);
+                var backpack = holdings.Backpack(row.Key);
+                if (locker > 0) parts.Add($"locker {locker:N0}");
                 if (backpack > 0) parts.Add($"backpack {backpack:N0}");
                 if (holdings.Bar.TryGetValue(row.Key, out var bar))
                     parts.Add($"carrier bar {bar.Stock:N0} at {bar.Price:N0} cr");

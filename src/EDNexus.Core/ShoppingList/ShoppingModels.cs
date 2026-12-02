@@ -66,10 +66,11 @@ public sealed record ShoppingRow(
 
 /// <summary>
 /// What the commander holds outside the ship's hold and material store: own-carrier cargo and sell
-/// orders (canonical commodity keys), own-carrier bar stock and backpack counts (on-foot symbols).
+/// orders (canonical commodity keys), own-carrier bar stock, ship locker and backpack counts (on-foot symbols).
 /// </summary>
 public sealed record ShoppingHoldings(
     IReadOnlyDictionary<string, int> CarrierStock,
     IReadOnlyDictionary<string, int> SaleOrders,
     IReadOnlyDictionary<string, Holdings.BarItem> Bar,
+    Func<string, int> Locker,
     Func<string, int> Backpack);
