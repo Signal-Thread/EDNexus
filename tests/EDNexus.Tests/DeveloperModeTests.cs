@@ -57,6 +57,24 @@ public class DeveloperModeTests
     }
 
     [Fact]
+    public void The_exploration_sample_fills_the_location_and_the_system_survey()
+    {
+        var bus = new JournalEventBus();
+        var state = new CommanderState();
+        _ = new StateTracker(bus, state);
+        var survey = new EDNexus.Core.Exploration.SystemSurveyTracker(bus);
+
+        new DeveloperMode().Randomize(bus, Seeded(), cardKey: "exobio");
+
+        Assert.False(string.IsNullOrEmpty(state.StarSystem));   // the old Location card's sampler runs with it
+        Assert.NotNull(survey.Current);
+        Assert.True(survey.Current!.BodyCount > 0);
+        Assert.Contains(survey.Current.Bodies, b => b.IsStar);
+        Assert.Contains(survey.Current.Bodies, b => b.Terraformable);
+        Assert.Contains(survey.Current.Bodies, b => b.BioSignals > 0);
+    }
+
+    [Fact]
     public void Randomize_single_card_only_touches_that_card()
     {
         var bus = new JournalEventBus();

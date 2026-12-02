@@ -77,6 +77,9 @@ public readonly record struct CardDefaults(string Id, double DefaultWidth);
 /// </remarks>
 public static class DashboardLayout
 {
+    /// <summary>Retired card id, and the card that took over its job.</summary>
+    private static readonly (string Retired, string Successor)[] RetiredInto = { ("location", "exobio") };
+
     /// <summary>
     /// Produce the effective layout for <paramref name="known"/>, applying <paramref name="saved"/>
     /// where it still applies. Returns one entry per known card, in display order.
@@ -86,6 +89,19 @@ public static class DashboardLayout
         var savedById = new Dictionary<string, CardLayout>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in saved ?? Enumerable.Empty<CardLayout>())
             if (entry.Id is { Length: > 0 }) savedById[entry.Id] = entry;
+
+        // A retired card that was showing hands its slot to the card that absorbed it, if that one
+        // was hidden, so the commander doesn't silently lose what the retired card showed.
+        foreach (var (retired, successor) in RetiredInto)
+        {
+            if (savedById.TryGetValue(retired, out var old) && old.Visible
+                && savedById.TryGetValue(successor, out var next) && !next.Visible)
+                savedById[successor] = new CardLayout
+                {
+                    Id = successor, Order = old.Order, Visible = true, Width = next.Width,
+                    Collapsed = old.Collapsed, Column = old.Column,
+                };
+        }
 
         // New cards sort after every arranged one, in the order the app declared them.
         var nextOrder = savedById.Count == 0 ? 0 : savedById.Values.Max(c => c.Order) + 1;

@@ -331,32 +331,6 @@
 
         <ItemsControl.DataTemplates>
 
-          <!-- Location -->
-          <DataTemplate DataType="vm:LocationCardViewModel">
-            <Border Classes="card">
-              <StackPanel>
-                <Grid ColumnDefinitions="*,Auto,Auto">
-                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
-                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
-                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
-                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
-                          CommandParameter="{Binding Id}" />
-                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
-                          Command="{Binding ToggleCollapseCommand}" />
-                </Grid>
-                <StackPanel IsVisible="{Binding !IsCollapsed}">
-                  <TextBlock Classes="big" Text="{Binding SystemName}" />
-                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
-                    <TextBlock Classes="label" Text="Body" />
-                    <TextBlock Classes="value" FontSize="13" Text="{Binding Body}" />
-                  </StackPanel>
-                  <TextBlock Classes="value" FontSize="13" Foreground="{StaticResource AmberBrush}"
-                             Text="{Binding LocationStatus}" Margin="0,8,0,0" />
-                </StackPanel>
-              </StackPanel>
-            </Border>
-          </DataTemplate>
-
           <!-- Ship -->
           <DataTemplate DataType="vm:ShipCardViewModel">
             <Border Classes="card">
@@ -1369,8 +1343,8 @@
             </Border>
           </DataTemplate>
 
-          <!-- Exobiology -->
-          <DataTemplate DataType="vm:ExobiologyCardViewModel">
+          <!-- Exploration: the system's bodies and their value, then biology underfoot -->
+          <DataTemplate DataType="vm:ExplorationCardViewModel">
             <Border Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
@@ -1384,7 +1358,73 @@
                 </Grid>
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" IsVisible="{Binding NoExobio}" TextWrapping="Wrap"
-                             Text="No biology tracked yet. Scan a system with the FSS, then map a landable body with the DSS to see its bio signals and what they are worth." />
+                             Text="Nothing tracked yet. Jump into a system and honk to see its bodies and what they are worth; map a landable body with the DSS to see its biology." />
+
+                  <!-- Where you are: what the Location card used to show. -->
+                  <StackPanel IsVisible="{Binding ShowHeader}">
+                    <TextBlock Classes="big" Text="{Binding SystemName}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                      <TextBlock Classes="value" FontSize="12" Text="{Binding Body}"
+                                 IsVisible="{Binding Body, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <TextBlock Classes="value" FontSize="12" Foreground="{StaticResource AmberBrush}"
+                                 Text="{Binding LocationStatus}" />
+                    </StackPanel>
+                  </StackPanel>
+
+                  <!-- The system: every known body, valued for mapping and biology. -->
+                  <StackPanel IsVisible="{Binding HasSystem}" Margin="0,4,0,12">
+                    <TextBlock Classes="label" Text="{Binding BodiesFound}" />
+                    <Grid ColumnDefinitions="*,*" Margin="0,6,0,0">
+                      <StackPanel Grid.Column="0" ToolTip.Tip="Cartography value still to earn here: bodies you haven't mapped (stars you haven't scanned)">
+                        <TextBlock Classes="value" FontSize="15" Text="{Binding UnclaimedMap}" />
+                        <TextBlock Classes="label" FontSize="10" Text="TO MAP" LetterSpacing="1" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" IsVisible="{Binding BioTotal, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                  ToolTip.Tip="Estimated exobiology payout across the system's bio signals">
+                        <TextBlock Classes="value" FontSize="15" Text="{Binding BioTotal}" Foreground="{StaticResource AmberBrush}" />
+                        <TextBlock Classes="label" FontSize="10" Text="BIOLOGY" LetterSpacing="1" />
+                      </StackPanel>
+                    </Grid>
+                    <TextBlock Classes="label" FontSize="11" Margin="0,4,0,0" Text="{Binding LookupNote}" TextWrapping="Wrap"
+                               IsVisible="{Binding LookupNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+                      <ItemsControl ItemsSource="{Binding SystemBodies}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:SurveyBodyLine">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                              <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                  <TextBlock Classes="value" FontSize="13" Text="{Binding Name}" VerticalAlignment="Center" />
+                                  <Border IsVisible="{Binding Terraformable}" BorderBrush="{StaticResource Good}"
+                                          BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center"
+                                          ToolTip.Tip="Terraformable: mapping it pays far more than most bodies">
+                                    <TextBlock Text="TF" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"
+                                               Foreground="{StaticResource Good}" />
+                                  </Border>
+                                  <TextBlock Classes="label" FontSize="11" Text="{Binding Class}" VerticalAlignment="Center" />
+                                  <TextBlock Classes="label" FontSize="11" Text="{Binding Distance}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                  <TextBlock Classes="label" FontSize="10" Text="{Binding Source}"
+                                             ToolTip.Tip="Journal: your own scan. Spansh: reported by other commanders, values estimated" />
+                                  <TextBlock Classes="label" FontSize="10" Text="{Binding Tags}" TextWrapping="Wrap" />
+                                </StackPanel>
+                              </StackPanel>
+                              <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding MapValue}" Classes="value" FontSize="12" HorizontalAlignment="Right"
+                                           ToolTip.Tip="{Binding ValueTip}" />
+                                <TextBlock Text="{Binding BioValue}" Foreground="{StaticResource AmberBrush}" FontSize="11"
+                                           HorizontalAlignment="Right"
+                                           IsVisible="{Binding BioValue, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </StackPanel>
 
                   <!-- What is on this body. -->
                   <StackPanel IsVisible="{Binding HasBody}">
@@ -1394,8 +1434,8 @@
                                  Foreground="{StaticResource AmberBrush}" Text="{Binding BodySignals}" />
                       <Border IsVisible="{Binding IsFirstDiscovery}" BorderBrush="{StaticResource AmberBrush}"
                               BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center"
-                              ToolTip.Tip="Nobody had scanned this body — first-logged samples pay five times the base">
-                        <TextBlock Text="UNDISCOVERED · ×5" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"
+                              ToolTip.Tip="Nobody has set foot on this body yet, so first-logged samples likely pay five times the base">
+                        <TextBlock Text="FIRST FOOTFALL · ×5" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"
                                    Foreground="{StaticResource AmberBrush}" />
                       </Border>
                     </StackPanel>

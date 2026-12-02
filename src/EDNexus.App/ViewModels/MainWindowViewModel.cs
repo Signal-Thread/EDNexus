@@ -84,7 +84,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             goals => _boot.ApplyGoals(goals));
         _allCards = new List<CardViewModel>
         {
-            new LocationCardViewModel(_context),
+            // First by default: it took over the Location card, which used to lead the dashboard.
+            new ExplorationCardViewModel(_context),
             new ShipCardViewModel(_context),
             new MaterialsCardViewModel(_context),
             new EngineeringCardViewModel(_context),
@@ -96,7 +97,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new ShoppingListCardViewModel(_context),
             new MarketCardViewModel(_context),
             new MiningCardViewModel(_context),
-            new ExobiologyCardViewModel(_context),
             new MissionsCardViewModel(_context),
             new GoalsCardViewModel(_context),
             new CommunityGoalsCardViewModel(_context),

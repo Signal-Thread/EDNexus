@@ -4,6 +4,7 @@ using EDNexus.Core.Colonisation;
 using EDNexus.Core.Discord;
 using EDNexus.Core.Engineering;
 using EDNexus.Core.Exobio;
+using EDNexus.Core.Exploration;
 using EDNexus.Core.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Materials;
@@ -24,6 +25,9 @@ using EDNexus.Core.Voice;
 //   --plan <blueprint-id> [grade] [rolls]
 //               cost an engineering roll against the live inventory and print the shopping list.
 //               With no blueprint id, lists what can be planned.
+//   --lookup-system
+//               also look the current system's bodies up on Spansh after the replay (the one network
+//               request the harness makes, and only when asked) and print them in the Exploration section.
 //   --twitch-card [--show-credits]
 //               print the StreamCardSnapshot the Twitch extension would show viewers, exactly as
 //               it goes on the wire. Credits are withheld unless --show-credits is passed, matching
@@ -100,6 +104,12 @@ var colonisation = new ColonisationTracker(bus, state);
 var carrierCargo = new CarrierCargoTracker(bus, state);
 var market = new MarketTracker(bus, state);
 var exobio = new ExobiologyTracker(bus, state);
+// Offline unless --lookup-system asks for the one Spansh request (uncached: this is for checking it).
+using var lookupHttp = args.Contains("--lookup-system") ? new HttpClient { Timeout = TimeSpan.FromSeconds(20) } : null;
+var exploration = new SystemSurveyTracker(
+    bus,
+    lookupHttp is null ? null : new SpanshSystemBodySource(new EliteDangerous.Spansh.SpanshClient(
+        new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookupHttp)));
 var engineering = new EngineeringTracker(bus);
 var ranks = new RankTracker(bus);
 var mining = new MiningTracker(bus);
@@ -147,6 +157,8 @@ var watcher = new JournalWatcher(dir, bus);
 status.WriteLine("Replaying latest journal to warm up state...\n");
 watcher.Replay();
 plugins?.Drain(PluginHarness.ReplayDrainTimeout);
+exploration.RequestLookup();
+await exploration.WhenLookupSettledAsync();
 
 // Projects the app remembered for this commander: read-only here (the harness never writes), merged
 // under whatever the replayed journal just showed, so a project not in the latest journal still lists.
@@ -180,6 +192,7 @@ PrintColonisation(colonisation, carrierCargo, state);
 PrintShoppingList(colonisation, engineering, state);
 PrintMarket(market, state);
 PrintMaterials(state);
+PrintExploration(exploration);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
@@ -209,6 +222,7 @@ PrintColonisation(colonisation, carrierCargo, state);
 PrintShoppingList(colonisation, engineering, state);
 PrintMarket(market, state);
 PrintMaterials(state);
+PrintExploration(exploration);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
@@ -418,6 +432,30 @@ static void PrintMaterials(CommanderState s)
         Console.WriteLine($"      {"G" + stock.Grade,5}  {stock.Held,6:N0}  {stock.Name}");
 }
 
+static void PrintExploration(SystemSurveyTracker tracker)
+{
+    if (tracker.Current is not { } survey) return;
+
+    Console.WriteLine("\n======== Exploration ========");
+    Console.WriteLine($"  System    : {survey.SystemName} — {survey.Found}{(survey.BodyCount is int n ? $"/{n}" : "")} bodies, Spansh: {survey.Lookup}");
+    Console.WriteLine($"  To map    : {survey.UnclaimedMapValue:N0} cr");
+    if (survey.BioValue.Max > 0)
+        Console.WriteLine($"  Biology   : {survey.BioValue.Min:N0} – {survey.BioValue.Max:N0} cr");
+    foreach (var b in survey.Bodies)
+    {
+        var tags = string.Join(" ", new[]
+        {
+            b.Terraformable ? "[TF]" : null,
+            b.FirstDiscovery ? "[first discovery]" : null,
+            b.FirstFootfall && b.BioSignals > 0 ? "[first footfall]" : null,
+            b.BioSignals > 0 ? $"[{b.BioSignals} bio{(b.GeneraFromApi ? ", Spansh genera" : "")}]" : null,
+            b.MappedByMe ? "[mapped]" : null,
+        }.Where(t => t is not null));
+        var bio = b.BioRange is { } r ? $"  bio {r.Min:N0}–{r.Max:N0}" : "";
+        Console.WriteLine($"    {b.Source,-7} {b.Name,-28} {b.Class,-28} {b.DistanceLs,8:N0} ls  map {b.MapValue,11:N0}{bio}  {tags}");
+    }
+}
+
 static void PrintExobiology(ExobiologyTracker tracker)
 {
     var session = tracker.Session;
@@ -432,7 +470,7 @@ static void PrintExobiology(ExobiologyTracker tracker)
             ? string.Join(", ", here.Genera.Select(g => $"{g.Name} ({g.SampleDistanceMeters} m)"))
             : "(not mapped)";
         Console.WriteLine($"  Here      : {here.BodyName} — {here.SignalCount} bio signal(s): {genera}"
-                          + (here.IsUndiscovered ? "  [undiscovered — 5× first-logged]" : ""));
+                          + (here.IsUndiscovered ? "  [first footfall likely — 5× first-logged]" : ""));
         if (here.ValueRange is { } r)
             Console.WriteLine($"  Estimate  : {r.Min:N0} – {r.Max:N0} cr");
         if (here.Environment is { } env)

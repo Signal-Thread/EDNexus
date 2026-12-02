@@ -334,4 +334,26 @@ public class ExobiologyCatalogTests
         var values = Catalog.Predict(World(wasDiscovered: false)).Select(p => p.EstimatedValue).ToList();
         Assert.Equal(values.OrderByDescending(v => v), values);
     }
+
+    [Theory]
+    [InlineData(true, false, true)]    // discovered, but nobody has walked on it: the bonus is still there
+    [InlineData(false, true, false)]   // undiscovered by the scanner, yet someone has set foot: no bonus
+    [InlineData(true, true, false)]
+    [InlineData(false, null, true)]    // older journals without WasFootfalled fall back to WasDiscovered
+    [InlineData(true, null, false)]
+    public void First_footfall_decides_the_bonus_when_the_journal_reports_it(bool wasDiscovered, bool? wasFootfalled, bool expectBonus)
+    {
+        var env = new BodyEnvironment(
+            PlanetClass: "High metal content body",
+            Atmosphere: "carbon dioxide atmosphere",
+            AtmosphereType: "CarbonDioxide",
+            SurfaceGravityG: 0.35,
+            SurfaceTemperatureK: 210.0,
+            Landable: true,
+            WasDiscovered: wasDiscovered,
+            WasFootfalled: wasFootfalled);
+
+        Assert.Equal(expectBonus, env.FirstFootfallLikely);
+        Assert.All(Catalog.Predict(env), p => Assert.Equal(expectBonus, p.IsFirstDiscovery));
+    }
 }

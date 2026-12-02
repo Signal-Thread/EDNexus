@@ -122,3 +122,11 @@ Researched 2026-09-14 for system-context rules (star class, Guardian zones, nebu
    research. Record whichever is chosen here.
 4. If the region map is adopted, add its MIT notice to the app's third-party notices.
 5. Settle EDNexus's own licence (the packaging TODO). It decides how strict items 1–3 must be.
+
+## Exploration card (added 2026-12-02)
+
+| Data | Where | Source | Status |
+|---|---|---|---|
+| Cartography values | `../../Exploration/CartographyValue.cs` | MattG's "Exploration value formulae" (Frontier forums, updated for Odyssey): per-class `k` values, terraform bonuses, `q = 0.56591828`, mapping multipliers (3.699622554 / 8.0956 / 3.3333333, ×1.25 efficiency), Odyssey `+max(v·0.3, 555)`, floor 500, ×2.6 first discovery, star `k + m·k/66.25`. Written from the published description; no code copied. | **Community-derived estimate.** Not checked against `SellExplorationData`/`MultiSellExplorationData` from real journals yet — do that and record it here. The system-wide "all bodies found" and "all mapped" bonuses are not included. |
+| First-footfall bonus | `ExobiologyModels.cs` (`BodyEnvironment.FirstFootfallLikely`) | The journal's `WasFootfalled` on `Scan`; falls back to `!WasDiscovered` when absent. | **Community reading** of when the 5× first-logged bonus pays; Frontier does not publish the rule. |
+| Other commanders' bodies | `../../Exploration/SpanshSystemBodySource.cs` | Spansh `GET /api/dump/<id64>`, fetched at runtime for the commander's current system, cached on disk one day, never bundled. Field names from Spansh's published galaxy schema. | **Unverified against the live endpoint** (not reachable from the environment it was written in). Validate with `dotnet run --project src/EDNexus.Cli -- --once --lookup-system`. Displaying a per-system lookup is not deriving rules from Spansh data, so open action 3 does not apply; no Spansh terms were found either way. |

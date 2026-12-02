@@ -11,7 +11,7 @@ namespace EDNexus.Core.Dev;
 /// </summary>
 public abstract class JournalSampleSource
 {
-    /// <summary>Stable key matching the card in the UI (e.g. "location", "colonisation").</summary>
+    /// <summary>Stable key matching the card in the UI (e.g. "exobio", "colonisation").</summary>
     public abstract string CardKey { get; }
 
     /// <summary>Human-facing label, for logging and dev tooltips.</summary>

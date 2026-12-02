@@ -242,6 +242,13 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>Persist whether arriving in a system looks its bodies up on Spansh for the Exploration card.</summary>
+    public void ApplySystemBodyLookup(bool enabled)
+    {
+        Settings.Exploration.LookupSystemBodies = enabled;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist whether docking at a construction site looks up a shared project on Raven Colonial.</summary>
     public void ApplySharedProjectLookup(bool enabled)
     {

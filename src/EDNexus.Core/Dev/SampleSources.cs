@@ -179,10 +179,13 @@ internal static class SamplePools
     }
 }
 
-/// <summary>Random star system, body, and docked/in-flight state for the Location card.</summary>
+/// <summary>
+/// Random star system, body, and docked/in-flight state for the Exploration card's header (the old
+/// Location card, now folded into it).
+/// </summary>
 public sealed class LocationSampleSource : JournalSampleSource
 {
-    public override string CardKey => "location";
+    public override string CardKey => "exobio";
     public override string DisplayName => "Location";
 
     public override IReadOnlyList<string> Sample(Random rng)
@@ -357,13 +360,14 @@ public sealed class MaterialsSampleSource : JournalSampleSource
 }
 
 /// <summary>
-/// A random body with biological signals, a part-finished sample run and a Vista Genomics sale,
-/// so the Exobiology card can be driven without flying to a landable world.
+/// A random system with a star, a terraformable world and a landable body carrying biological
+/// signals, plus a part-finished sample run and a Vista Genomics sale, so the Exploration card can be
+/// driven without flying anywhere.
 /// </summary>
 public sealed class ExobiologySampleSource : JournalSampleSource
 {
     public override string CardKey => "exobio";
-    public override string DisplayName => "Exobiology";
+    public override string DisplayName => "Exploration";
 
     public override IReadOnlyList<string> Sample(Random rng)
     {
@@ -386,9 +390,52 @@ public sealed class ExobiologySampleSource : JournalSampleSource
 
         var lines = new List<string>
         {
+            // The system section: the honk (which the survey takes as arrival, so no FSDJump moves the
+            // other cards' location), the main star and a terraformable world.
+            Event("FSSDiscoveryScan", o =>
+            {
+                o["Progress"] = 0.5;
+                o["BodyCount"] = rng.Next(6, 30);
+                o["NonBodyCount"] = rng.Next(0, 10);
+                o["SystemName"] = system;
+                o["SystemAddress"] = systemAddress;
+            }),
+            Event("Scan", o =>
+            {
+                o["ScanType"] = "AutoScan";
+                o["BodyName"] = system;
+                o["BodyID"] = 0;
+                o["StarSystem"] = system;
+                o["SystemAddress"] = systemAddress;
+                o["DistanceFromArrivalLS"] = 0.0;
+                o["StarType"] = Pick(rng, new[] { "G", "K", "M", "F", "DA", "N" });
+                o["StellarMass"] = Math.Round(0.3 + rng.NextDouble() * 1.5, 2);
+                o["WasDiscovered"] = rng.Next(3) != 0;
+                o["WasMapped"] = false;
+            }),
             Event("Scan", o =>
             {
                 o["ScanType"] = "Detailed";
+                o["BodyName"] = system + " " + rng.Next(10, 20);   // never one of the BodySuffixes names
+                o["BodyID"] = bodyId + 1;
+                o["StarSystem"] = system;
+                o["SystemAddress"] = systemAddress;
+                o["DistanceFromArrivalLS"] = Math.Round(50 + rng.NextDouble() * 3000, 1);
+                o["TerraformState"] = "Terraformable";
+                o["PlanetClass"] = Pick(rng, new[] { "High metal content body", "Water world", "Rocky body" });
+                o["MassEM"] = Math.Round(0.1 + rng.NextDouble() * 2, 3);
+                o["Landable"] = false;
+                o["WasDiscovered"] = rng.Next(2) == 0;
+                o["WasMapped"] = false;
+            }),
+            Event("Scan", o =>
+            {
+                o["ScanType"] = "Detailed";
+                o["StarSystem"] = system;
+                o["DistanceFromArrivalLS"] = Math.Round(100 + rng.NextDouble() * 2000, 1);
+                o["MassEM"] = Math.Round(0.02 + rng.NextDouble() * 0.3, 3);
+                o["WasMapped"] = rng.Next(3) == 0;
+                o["WasFootfalled"] = rng.Next(2) == 0;
                 o["BodyName"] = bodyName;
                 o["SystemAddress"] = systemAddress;
                 o["BodyID"] = bodyId;
