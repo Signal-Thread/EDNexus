@@ -15,7 +15,7 @@ public static class ShoppingListService
     /// <summary>Builds the merged, sorted rows for <paramref name="entries"/>.</summary>
     /// <param name="hideCompleted">Drop rows whose requirement is already met.</param>
     public static IReadOnlyList<ShoppingRow> Build(
-        IEnumerable<ShoppingEntry> entries, CommanderState state, bool hideCompleted = false)
+        IEnumerable<ShoppingEntry> entries, CommanderState state, bool hideCompleted = false, ShoppingHoldings? holdings = null)
     {
         var groups = new Dictionary<(ShoppingItemKind, string), (string Name, int Needed, List<ShoppingItemSource> Sources, bool NameAuthoritative)>();
         var order = new List<(ShoppingItemKind, string)>();
@@ -50,7 +50,9 @@ public static class ShoppingListService
             rows.Add(new ShoppingRow(id.Item1, id.Item2, name, needed, HeldNormalised(id.Item1, id.Item2, hold, state), sources, string.Empty));
             var row = rows[^1];
             if (!row.Satisfied && row.Kind != ShoppingItemKind.Commodity)
-                rows[^1] = row with { Hint = CatalogSource(row.Kind, row.Key) };
+                row = rows[^1] = row with { Hint = CatalogSource(row.Kind, row.Key) };
+            if (holdings is not null)
+                rows[^1] = WithWhere(row, holdings);
         }
 
         IEnumerable<ShoppingRow> result = rows;
@@ -62,6 +64,37 @@ public static class ShoppingListService
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
+
+    /// <summary>Annotates a row with where it is held off the ship, and flags carrier sell orders.</summary>
+    private static ShoppingRow WithWhere(ShoppingRow row, ShoppingHoldings holdings)
+    {
+        var parts = new List<string>();
+        var forSale = false;
+        switch (row.Kind)
+        {
+            case ShoppingItemKind.Commodity:
+                var carrier = Lookup(holdings.CarrierStock, row.Key);
+                if (carrier > 0) parts.Add($"carrier {carrier:N0}");
+                var listed = Lookup(holdings.SaleOrders, row.Key);
+                if (listed > 0) { forSale = true; parts.Add($"{listed:N0} listed for sale on your carrier"); }
+                break;
+
+            case ShoppingItemKind.Component or ShoppingItemKind.Data or ShoppingItemKind.Item or ShoppingItemKind.Consumable:
+                // Straight from the locker and backpack snapshots; Held is left as the state reports it.
+                var locker = holdings.Locker(row.Key);
+                var backpack = holdings.Backpack(row.Key);
+                if (locker > 0) parts.Add($"locker {locker:N0}");
+                if (backpack > 0) parts.Add($"backpack {backpack:N0}");
+                if (holdings.Bar.TryGetValue(row.Key, out var bar))
+                    parts.Add($"carrier bar {bar.Stock:N0} at {bar.Price:N0} cr");
+                break;
+        }
+        return row with { Where = string.Join(" · ", parts), ListedForSale = forSale };
+    }
+
+    /// <summary>A commodity count keyed however the source keys it, matched the way rows are keyed.</summary>
+    private static int Lookup(IReadOnlyDictionary<string, int> byCommodity, string rowKey)
+        => byCommodity.Where(kv => Normalise(ShoppingItemKind.Commodity, kv.Key) == rowKey).Sum(kv => kv.Value);
 
     /// <summary>Commodity entries for every outstanding line of a colonisation depot; empty for no site.</summary>
     public static IReadOnlyList<ShoppingEntry> FromColonisation(ColonisationSite? site)

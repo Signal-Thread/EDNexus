@@ -53,6 +53,15 @@ public sealed class EngineHost : IDisposable
     public CommanderState State { get; } = new();
     public ColonisationTracker Colonisation { get; }
     public CarrierCargoTracker CarrierCargo { get; }
+
+    /// <summary>Commodities listed for sale on the commander's own carrier.</summary>
+    public Holdings.CarrierOrdersTracker CarrierOrders { get; }
+
+    /// <summary>The own carrier bar's on-foot stock, as of the last time it was opened.</summary>
+    public Holdings.CarrierBarTracker CarrierBar { get; }
+
+    /// <summary>On-foot materials in the ship locker and in the backpack, kept apart.</summary>
+    public Holdings.OnFootHoldingsTracker OnFootHoldings { get; }
     public MarketTracker Market { get; }
 
     /// <summary>Engineering planner: pinned-blueprint material/engineer guidance. Reads static reference data.</summary>
@@ -156,6 +165,9 @@ public sealed class EngineHost : IDisposable
                 new ColonisationProjectStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
                 reportingSuppressed);
         CarrierCargo = new CarrierCargoTracker(Bus, State);
+        CarrierOrders = new Holdings.CarrierOrdersTracker(Bus, State);
+        CarrierBar = new Holdings.CarrierBarTracker(Bus, State);
+        OnFootHoldings = new Holdings.OnFootHoldingsTracker(Bus);
         Market = new MarketTracker(Bus, State);
         Engineering = new EngineeringTracker(Bus);
         Exobiology = new ExobiologyTracker(Bus, State);

@@ -95,11 +95,14 @@ public sealed partial class ShoppingListCardViewModel : CardViewModel
         if (Context.DevEnabled && entries.Count == 0)
             entries.AddRange(EDNexus.Core.Dev.ShoppingListSampleSource.SampleEntries);
 
-        var rows = ShoppingListService.Build(entries, s, settings.HideCompleted);
+        var host = Context.Host;
+        var holdings = new ShoppingHoldings(host.CarrierCargo.Stock, host.CarrierOrders.SaleOrders, host.CarrierBar.Stock,
+            host.OnFootHoldings.Locker, host.OnFootHoldings.Backpack);
+        var rows = ShoppingListService.Build(entries, s, settings.HideCompleted, holdings);
         IsAllDone = rows.Count == 0 && settings.HideCompleted && ShoppingListService.Build(entries, s).Count > 0;
 
         var signature = string.Join("|", rows.Select(r =>
-            $"{r.Kind}:{r.Key}:{r.Name}:{r.Needed}:{r.Held}:{string.Join(',', r.Sources)}:{r.Hint}"));
+            $"{r.Kind}:{r.Key}:{r.Name}:{r.Needed}:{r.Held}:{string.Join(',', r.Sources)}:{r.Hint}:{r.Where}:{r.ListedForSale}"));
         if (signature == _signature) return;
         _signature = signature;
 
@@ -162,6 +165,8 @@ public sealed class ShoppingRowViewModel
         Satisfied = row.Satisfied;
         CanFind = row.CanFind;
         Hint = row.Hint;
+        Where = row.Where;
+        ListedForSale = row.ListedForSale;
         Progress = row.Fraction;
         IsManual = row.Sources.Contains(ShoppingItemSource.Manual);
         SourceText = string.Join(" · ", row.Sources.Select(SourceLabel));
@@ -181,6 +186,13 @@ public sealed class ShoppingRowViewModel
     public bool CanFind { get; }
     public string Hint { get; }
     public bool HasHint => Hint.Length > 0;
+
+    /// <summary>Where it is held off the ship ("carrier 30", "locker 3 · backpack 2"); empty when nowhere else.</summary>
+    public string Where { get; }
+    public bool HasWhere => Where.Length > 0;
+
+    /// <summary>Listed for sale on the commander's own carrier — pull the order before someone buys it.</summary>
+    public bool ListedForSale { get; }
 
     /// <summary>Fraction held of needed, 0..1.</summary>
     public double Progress { get; }
