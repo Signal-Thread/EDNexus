@@ -80,21 +80,17 @@ public static class ShoppingListService
         sites.SelectMany(s => FromColonisation(s)).ToList();
 
     /// <summary>
-    /// Entries for the pinned ship blueprint (costed at one roll) and the pinned on-foot suit or weapon
-    /// upgrade. Materials in an unrecognised category are skipped. Empty when nothing is pinned.
+    /// Entries for every ship engineering goal (each costed from its next grade to its target) and the
+    /// pinned on-foot suit or weapon upgrade. Materials in an unrecognised category are skipped. Empty when nothing is pinned.
     /// </summary>
     public static IReadOnlyList<ShoppingEntry> FromEngineering(
         EngineeringSettings pin, EngineeringTracker engineering, CommanderState state)
     {
         var entries = new List<ShoppingEntry>();
 
-        if (!string.IsNullOrWhiteSpace(pin.PinnedBlueprintId))
-        {
-            var plan = engineering.BuildPlan(pin.PinnedBlueprintId, pin.PinnedGrade, state, 1);
-            if (plan is not null)
-                foreach (var m in plan.Materials)
-                    AddEngineering(entries, m.Category, m.Symbol, m.Name, m.Needed);
-        }
+        // Every ship goal, combined; settings from before goals existed carry their single pin over.
+        foreach (var m in EngineeringGoals.Plan(EngineeringGoals.Migrate(pin, DateTimeOffset.UtcNow), state, engineering.Catalog).Materials)
+            AddEngineering(entries, m.Category, m.Symbol, m.Name, m.Needed);
 
         if (!string.IsNullOrWhiteSpace(pin.PinnedOnFootId))
         {

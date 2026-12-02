@@ -33,6 +33,39 @@ public sealed class EngineeringTracker
         _catalog = catalog ?? EngineeringCatalog.Default;
         _odyssey = odyssey ?? OdysseyCatalog.Default;
         bus.Subscribe("EngineerProgress", OnEngineerProgress);
+        bus.Subscribe("EngineerCraft", OnEngineerCraft);
+    }
+
+    // Recent EngineerCraft entries, so the goals list can catch up on rolls on its next refresh.
+    private const int MaxCrafts = 200;
+    private readonly object _craftGate = new();
+    private readonly List<JournalEntry> _crafts = new();
+    private int _craftCount;
+
+    /// <summary>How many <c>EngineerCraft</c> events this tracker has seen in total.</summary>
+    public int CraftCount { get { lock (_craftGate) return _craftCount; } }
+
+    /// <summary>
+    /// The crafts after the first <paramref name="seen"/> (as counted by <see cref="CraftCount"/>), oldest
+    /// first. Only the most recent ones are kept, so a reader that falls far behind gets those.
+    /// </summary>
+    public IReadOnlyList<JournalEntry> CraftsSince(int seen)
+    {
+        lock (_craftGate)
+        {
+            var missed = Math.Clamp(_craftCount - seen, 0, _crafts.Count);
+            return _crafts.GetRange(_crafts.Count - missed, missed);
+        }
+    }
+
+    private void OnEngineerCraft(JournalEntry e)
+    {
+        lock (_craftGate)
+        {
+            _crafts.Add(e);
+            if (_crafts.Count > MaxCrafts) _crafts.RemoveAt(0);
+            _craftCount++;
+        }
     }
 
     public EngineeringCatalog Catalog => _catalog;

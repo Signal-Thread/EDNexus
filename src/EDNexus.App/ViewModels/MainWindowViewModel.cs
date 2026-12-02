@@ -66,7 +66,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             () => _boot.Dev.Enabled,
             _rng,
             () => _boot.Settings.Engineering,
-            (id, grade) => _boot.ApplyEngineeringPin(id, grade),
+            goals => _boot.ApplyEngineeringGoals(goals),
             onFootMode => _boot.ApplyEngineeringOnFootMode(onFootMode),
             (kind, id, grade) => _boot.ApplyOnFootPin(kind, id, grade),
             () => _boot.Settings.Route,

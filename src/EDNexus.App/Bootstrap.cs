@@ -99,11 +99,14 @@ public sealed class Bootstrap
         System.Diagnostics.Trace.TraceInformation($"Settings: AutoDownloadUpdates set to {enabled}");
     }
 
-    /// <summary>Persist the pinned engineering blueprint (null id clears the pin).</summary>
-    public void ApplyEngineeringPin(string? blueprintId, int grade)
+    /// <summary>
+    /// Persist the ship engineering goals list. The old single pin has been carried into it by now, so
+    /// it is cleared rather than migrated again.
+    /// </summary>
+    public void ApplyEngineeringGoals(IReadOnlyList<EngineeringGoal> goals)
     {
-        Settings.Engineering.PinnedBlueprintId = blueprintId;
-        Settings.Engineering.PinnedGrade = grade;
+        Settings.Engineering.Goals = goals.ToList();
+        Settings.Engineering.PinnedBlueprintId = null;
         Store.Save(Settings);
     }
 

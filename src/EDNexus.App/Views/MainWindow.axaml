@@ -565,76 +565,76 @@
                   <!-- SHIP SIDE -->
                   <StackPanel IsVisible="{Binding !OnFootMode}">
 
-                  <!-- Picker: shown until a blueprint is pinned -->
-                  <StackPanel IsVisible="{Binding NoPin}">
-                    <TextBlock Classes="label" TextWrapping="Wrap" Margin="0,0,0,10"
-                               Text="Pin one blueprint to focus on. The card then shows where to unlock its engineer and where to farm each material." />
-                    <TextBlock Classes="label" Text="BLUEPRINT" />
-                    <ComboBox ItemsSource="{Binding Blueprints}" SelectedItem="{Binding SelectedBlueprint}"
-                              HorizontalAlignment="Stretch" Margin="0,2,0,8">
+                  <!-- Add a goal: type to filter "Module — Blueprint", pick the module when it fits several. -->
+                  <TextBlock Classes="label" TextWrapping="Wrap" Margin="0,0,0,8" IsVisible="{Binding NoGoals}"
+                             Text="Add what you want engineered. Every goal's materials are added up below and sent to the Shopping list, and a goal clears itself once you roll it." />
+                  <TextBlock Classes="label" Text="ADD A GOAL" />
+                  <AutoCompleteBox ItemsSource="{Binding Blueprints}" SelectedItem="{Binding SelectedBlueprint}"
+                                   FilterMode="Contains" MinimumPrefixLength="1" ValueMemberBinding="{Binding Label, x:DataType=vm:BlueprintOption}"
+                                   PlaceholderText="Type a module or blueprint — e.g. dirty, increased range"
+                                   HorizontalAlignment="Stretch" Margin="0,2,0,6">
+                    <AutoCompleteBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:BlueprintOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </AutoCompleteBox.ItemTemplate>
+                  </AutoCompleteBox>
+                  <ComboBox ItemsSource="{Binding ModuleChoices}" SelectedItem="{Binding SelectedModule}"
+                            PlaceholderText="Which module?" IsVisible="{Binding NeedsModule}"
+                            HorizontalAlignment="Stretch" Margin="0,0,0,6" />
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                    <ComboBox Grid.Column="0" ItemsSource="{Binding GradeChoices}" SelectedItem="{Binding SelectedGrade}"
+                              HorizontalAlignment="Stretch" Margin="0,0,10,0">
                       <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:BlueprintOption">
-                          <TextBlock Text="{Binding Label}" />
+                        <DataTemplate x:DataType="x:Int32">
+                          <TextBlock Text="{Binding StringFormat='Up to grade {0}'}" />
                         </DataTemplate>
                       </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
-                      <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Classes="label" Text="GRADE" />
-                        <ComboBox ItemsSource="{Binding GradeChoices}" SelectedItem="{Binding SelectedGrade}"
-                                  HorizontalAlignment="Stretch" Margin="0,2,0,0">
-                          <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="x:Int32">
-                              <TextBlock Text="{Binding StringFormat='Grade {0}'}" />
-                            </DataTemplate>
-                          </ComboBox.ItemTemplate>
-                        </ComboBox>
-                      </StackPanel>
-                      <Button Grid.Column="1" Classes="action" Content="Pin goal" VerticalAlignment="Bottom"
-                              Command="{Binding PinCommand}" />
-                    </Grid>
-                  </StackPanel>
+                    <Button Grid.Column="1" Classes="action" Content="Add goal" Command="{Binding AddGoalCommand}" />
+                  </Grid>
 
-                  <!-- Pinned goal -->
-                  <StackPanel IsVisible="{Binding HasPin}">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <StackPanel Grid.Column="0">
-                        <TextBlock Classes="value" Text="{Binding PinnedTitle}" FontSize="15" />
-                        <TextBlock Classes="label" Text="{Binding PinnedGradeLabel}"
-                                   Foreground="{StaticResource AmberBrush}" />
-                      </StackPanel>
-                      <Button Grid.Column="1" Classes="mini" Content="Change" VerticalAlignment="Top"
-                              Command="{Binding UnpinCommand}" ToolTip.Tip="Unpin and choose a different blueprint" />
-                    </Grid>
+                  <!-- Goals -->
+                  <ItemsControl ItemsSource="{Binding Goals}" IsVisible="{Binding HasGoals}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:EngineeringGoalRow">
+                        <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,6" Margin="0,0,0,4">
+                          <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                              <TextBlock Grid.Column="0" Text="{Binding Title}" Foreground="{StaticResource Ink}" FontSize="13"
+                                         TextWrapping="Wrap" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Grades}" Foreground="{StaticResource AmberBrush}" FontSize="12"
+                                         VerticalAlignment="Center" Margin="8,0" />
+                              <Button Grid.Column="2" Classes="mini" Content="✕" Padding="6,1" VerticalAlignment="Center"
+                                      Command="{Binding RemoveCommand}" ToolTip.Tip="Remove this goal" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3,0,0">
+                              <TextBlock Grid.Column="0" Text="{Binding Engineer}" Classes="label" FontSize="11"
+                                         TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                         ToolTip.Tip="{Binding OtherEngineers}" />
+                              <Button Grid.Column="1" Classes="mini" Content="⧉" Padding="5,1" FontSize="11" Margin="4,0"
+                                      VerticalAlignment="Center" Command="{Binding CopySystemCommand}"
+                                      ToolTip.Tip="Copy the engineer's system to the clipboard" />
+                              <TextBlock Grid.Column="2" Text="{Binding EngineerStatus}" Classes="engPill"
+                                         Classes.good="{Binding EngineerUnlocked}" Classes.blocked="{Binding !EngineerUnlocked}"
+                                         VerticalAlignment="Center" ToolTip.Tip="{Binding NextStep}" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+                              <Button Classes="mini" Content="−" Padding="7,0" Command="{Binding FewerRollsCommand}"
+                                      ToolTip.Tip="Shop for fewer rolls per grade" />
+                              <TextBlock Text="{Binding Rolls}" Classes="label" FontSize="11" VerticalAlignment="Center" />
+                              <Button Classes="mini" Content="+" Padding="7,0" Command="{Binding MoreRollsCommand}"
+                                      ToolTip.Tip="Shop for more rolls per grade — a good result rarely lands first try" />
+                            </StackPanel>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
 
-                    <!-- Engineer -->
-                    <Border Background="{StaticResource SurfaceField}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
-                            CornerRadius="6" Padding="12,10" Margin="0,10,0,10"
-                            ToolTip.Tip="{Binding EngineerUnlock}">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                          <TextBlock Classes="label" Text="ENGINEER" />
-                          <TextBlock Text="{Binding EngineerName}" Foreground="{StaticResource Ink}"
-                                     FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-                          <TextBlock Text="{Binding EngineerLocation}" Classes="label" FontSize="12" />
-                          <TextBlock Text="{Binding EngineerStatus}" FontSize="12" Margin="0,2,0,0"
-                                     Foreground="{StaticResource Good}" IsVisible="{Binding EngineerUnlocked}" />
-                          <TextBlock Text="{Binding EngineerStatus}" FontSize="12" Margin="0,2,0,0"
-                                     Foreground="{StaticResource Bad}" IsVisible="{Binding !EngineerUnlocked}" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Classes="mini" Content="Copy system" VerticalAlignment="Center"
-                                Command="{Binding CopyEngineerSystemCommand}"
-                                ToolTip.Tip="Copy the engineer's system to the clipboard" />
-                      </Grid>
-                    </Border>
-
-                    <!-- Shopping list: how many rolls to shop for, then held/needed per material. -->
-                    <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,0,0,8">
-                      <TextBlock Grid.Column="0" Classes="label" Text="ROLLS" VerticalAlignment="Center" />
-                      <ComboBox Grid.Column="1" ItemsSource="{Binding RollChoices}" Margin="8,0,0,0"
-                                SelectedItem="{Binding PlannedRolls}" MinWidth="64"
-                                ToolTip.Tip="Shop for this many attempts at the pinned grade" />
-                    </Grid>
+                  <!-- Every goal's materials, combined -->
+                  <StackPanel IsVisible="{Binding HasGoals}" Margin="0,6,0,0">
+                    <TextBlock Classes="label" Text="ALL GOALS NEED" Margin="0,0,0,2" />
                     <TextBlock Classes="label" Text="{Binding MaterialsSummary}" Margin="0,0,0,6" TextWrapping="Wrap" />
                     <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
@@ -672,8 +672,6 @@
                       </ItemsControl>
                     </ScrollViewer>
 
-                    <TextBlock Classes="label" Text="{Binding OtherEngineers}" TextWrapping="Wrap" Margin="0,8,0,0"
-                               IsVisible="{Binding OtherEngineers, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                   </StackPanel>
                   <!-- end SHIP SIDE -->

@@ -1,39 +1,41 @@
+using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EDNexus.Core.Engineering;
+using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 
 namespace EDNexus.App.ViewModels;
 
 /// <summary>
-/// Engineering focus card. The commander pins one blueprint+grade (ship side) or one suit/weapon
-/// grade-upgrade (Odyssey on-foot side, via the <see cref="OnFootMode"/> toggle) and the card collapses
-/// the whole relevant catalogue down to that single goal: which engineer to visit (and whether it's
-/// unlocked) and the material checklist, each row tooltip-annotated with where to farm it. This is the
-/// antidote to being overwhelmed by every blueprint/upgrade at once.
+/// Engineering card. Ship side: a to-do list of engineering goals — "this blueprint to this grade on
+/// this module" — each showing the engineer to visit, all of them combined into one material list
+/// against what is held (and fed to the Shopping list). Goals move on, and drop off, as the journal
+/// reports the rolls. On-foot side (the <see cref="OnFootMode"/> toggle): one pinned suit or weapon
+/// grade upgrade.
 /// </summary>
 public sealed partial class EngineeringCardViewModel : CardViewModel
 {
     private readonly EngineeringCatalog _catalog = EngineeringCatalog.Default;
-    private string? _pinnedId;
-    private int _pinnedGrade;
+    private readonly Func<DateTimeOffset> _now;
+    private List<EngineeringGoal> _goals;
+    private int _craftsSeen;
     private string _signature = "";
 
-    public EngineeringCardViewModel(DashboardContext context) : base(context, "engineering", "ENGINEERING", 452)
+    public EngineeringCardViewModel(DashboardContext context, Func<DateTimeOffset>? now = null)
+        : base(context, "engineering", "ENGINEERING", 452)
     {
+        _now = now ?? (() => DateTimeOffset.UtcNow);
         foreach (var b in _catalog.Blueprints.OrderBy(b => b.Module).ThenBy(b => b.Name))
             Blueprints.Add(new BlueprintOption(b.Id, $"{b.Module} — {b.Name}", b.MaxGrade));
 
         var pin = context.GetEngineeringPin();
-        _pinnedId = pin.PinnedBlueprintId;
-        _pinnedGrade = pin.PinnedGrade is >= 1 and <= 5 ? pin.PinnedGrade : 5;
+        _goals = EngineeringGoals.Migrate(pin, _now()).ToList();
         _onFootMode = pin.OnFootMode;
-
-        SelectedBlueprint = Blueprints.FirstOrDefault(o => o.Id == _pinnedId) ?? Blueprints.FirstOrDefault();
-        SelectedGrade = _pinnedGrade;
 
         InitializeOnFoot(pin);
     }
@@ -50,93 +52,90 @@ public sealed partial class EngineeringCardViewModel : CardViewModel
         Context.SaveEngineeringOnFootMode(OnFootMode);
     }
 
-    // --- Picker (shown when nothing is pinned) ---
+    // --- Adding a goal ---
+
+    /// <summary>Every blueprint as "Module — Blueprint", for the type-to-filter picker.</summary>
     public ObservableCollection<BlueprintOption> Blueprints { get; } = new();
     public int[] GradeChoices { get; } = { 1, 2, 3, 4, 5 };
 
-    [ObservableProperty] private BlueprintOption? _selectedBlueprint;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddGoalCommand))]
+    private BlueprintOption? _selectedBlueprint;
+
     [ObservableProperty] private int _selectedGrade = 5;
 
-    // --- Pinned goal ---
-    [ObservableProperty] private bool _hasPin;
-    [ObservableProperty] private string _pinnedTitle = "—";
-    [ObservableProperty] private string _pinnedGradeLabel = "";
-    [ObservableProperty] private string _engineerName = "—";
-    [ObservableProperty] private string _engineerLocation = "";
-    [ObservableProperty] private string _engineerUnlock = "";
-    [ObservableProperty] private string _engineerStatus = "";
-    [ObservableProperty] private bool _engineerUnlocked;
-    [ObservableProperty] private string _otherEngineers = "";
-    [ObservableProperty] private string _materialsSummary = "";
+    /// <summary>The modules the selected blueprint fits, when it fits more than one (weapons, scanners, utilities).</summary>
+    public ObservableCollection<string> ModuleChoices { get; } = new();
 
-    private string _engineerSystem = "";
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddGoalCommand))]
+    private string? _selectedModule;
 
-    public ObservableCollection<MaterialRow> Materials { get; } = new();
-
-    /// <summary>Inverse of <see cref="HasPin"/> for the picker's visibility.</summary>
-    public bool NoPin => !HasPin;
-
-    partial void OnHasPinChanged(bool value) => OnPropertyChanged(nameof(NoPin));
+    /// <summary>The selected blueprint goes on several modules, so one has to be picked.</summary>
+    [ObservableProperty] private bool _needsModule;
 
     partial void OnSelectedBlueprintChanged(BlueprintOption? value)
     {
         // Keep the requested grade within the blueprint's range.
         if (value is not null && SelectedGrade > value.MaxGrade) SelectedGrade = value.MaxGrade;
+
+        ModuleChoices.Clear();
+        var modules = value is null ? Array.Empty<string>() : _catalog.Blueprint(value.Id)?.Modules ?? Array.Empty<string>();
+        NeedsModule = modules.Count > 1;
+        if (NeedsModule)
+            foreach (var m in modules) ModuleChoices.Add(m);
+        SelectedModule = null;
     }
+
+    private bool CanAddGoal() => SelectedBlueprint is not null && (!NeedsModule || SelectedModule is not null);
+
+    [RelayCommand(CanExecute = nameof(CanAddGoal))]
+    private void AddGoal()
+    {
+        if (SelectedBlueprint is not { } option) return;
+        _goals.Add(new EngineeringGoal
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            BlueprintId = option.Id,
+            Module = NeedsModule ? SelectedModule : null,
+            TargetGrade = Math.Clamp(SelectedGrade, 1, option.MaxGrade),
+            CreatedAt = _now(),
+        });
+        SaveGoals();
+        SelectedBlueprint = null;
+    }
+
+    // --- The goals list and its combined materials ---
+
+    public ObservableCollection<EngineeringGoalRow> Goals { get; } = new();
+    public ObservableCollection<MaterialRow> Materials { get; } = new();
+
+    [ObservableProperty] private bool _hasGoals;
+    [ObservableProperty] private string _materialsSummary = "";
+
+    /// <summary>Inverse of <see cref="HasGoals"/>, for the empty-state hint.</summary>
+    public bool NoGoals => !HasGoals;
+
+    partial void OnHasGoalsChanged(bool value) => OnPropertyChanged(nameof(NoGoals));
 
     public override void Update(CommanderState s)
     {
         UpdateOnFoot(s);
 
-        if (_pinnedId is null)
-        {
-            if (HasPin) { HasPin = false; Materials.Clear(); _signature = ""; }
-            return;
-        }
+        var tracker = Context.Host.Engineering;
+        CatchUpOnCrafts(tracker);
 
-        var plan = Context.Host.Engineering.BuildPlan(_pinnedId, _pinnedGrade, s, PlannedRolls);
-        if (plan is null)
-        {
-            // Pinned id no longer in the catalogue — fall back to the picker.
-            if (HasPin) { HasPin = false; Materials.Clear(); _signature = ""; }
-            return;
-        }
-
-        var signature = _pinnedId + "|" + _pinnedGrade + "|" + PlannedRolls + "|" + (plan.Engineer?.Name ?? "")
-            + "|" + plan.EngineerUnlocked
+        var plan = EngineeringGoals.Plan(_goals, s, _catalog);
+        var signature = string.Join(";", _goals.Select(g => $"{g.Id}:{g.DoneGrade}:{g.TargetGrade}:{g.RollsPerGrade}"))
+            + "|" + string.Join(",", tracker.UnlockedRanks.OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Value}"))
             + "|" + string.Join(",", plan.Materials.Select(m => $"{m.Symbol}:{m.Needed}:{m.Held}"));
         if (signature == _signature) return;
         _signature = signature;
 
-        HasPin = true;
-        PinnedTitle = $"{plan.Blueprint.Module} — {plan.Blueprint.Name}";
-        PinnedGradeLabel = $"Grade {plan.Grade}";
-
-        if (plan.Engineer is { } eng)
-        {
-            EngineerName = eng.Name;
-            EngineerLocation = $"{eng.System} · {eng.Base}";
-            EngineerUnlock = eng.Unlock;
-            _engineerSystem = eng.System;
-            EngineerUnlocked = plan.EngineerUnlocked;
-            EngineerStatus = plan.EngineerUnlocked
-                ? (Context.Host.Engineering.UnlockedRanks.TryGetValue(eng.Name, out var rk)
-                    ? $"✓ Unlocked (rank {rk})" : "✓ Unlocked")
-                : "Locked — hover for how to unlock";
-        }
-        else
-        {
-            EngineerName = "—";
-            EngineerLocation = "";
-            EngineerUnlock = "";
-            _engineerSystem = "";
-            EngineerUnlocked = false;
-            EngineerStatus = "No engineer data for this grade";
-        }
-
-        OtherEngineers = plan.OtherEngineers.Count == 0
-            ? ""
-            : "Also offered by: " + string.Join(", ", plan.OtherEngineers.Select(e => $"{e.Name} ({e.System})"));
+        HasGoals = _goals.Count > 0;
+        Goals.Clear();
+        foreach (var goal in _goals)
+            Goals.Add(EngineeringGoalRow.From(goal, tracker, _catalog, RemoveGoal, ChangeRolls, CopyToClipboardAsync));
 
         Materials.Clear();
         foreach (var m in plan.Materials)
@@ -151,20 +150,47 @@ public sealed partial class EngineeringCardViewModel : CardViewModel
                 m.Source));
 
         var short_ = plan.Materials.Count(m => !m.Satisfied);
-        MaterialsSummary = plan.Ready
-            ? $"All {plan.Materials.Count} materials aboard — ready to roll"
-            : $"{short_} of {plan.Materials.Count} materials short ({plan.Materials.Sum(m => m.Shortfall):N0} units to find)";
+        MaterialsSummary = !HasGoals ? ""
+            : plan.Ready ? $"All {plan.Materials.Count} materials aboard for every goal — ready to roll"
+            : $"{short_} of {plan.Materials.Count} materials short ({plan.TotalShortfall:N0} units to find)";
     }
 
-    /// <summary>
-    /// How many rolls at the pinned grade to shop for. A good roll rarely lands first try, so the
-    /// honest shopping list is "enough for the attempts I expect", not "enough for one".
-    /// </summary>
-    [ObservableProperty] private int _plannedRolls = 1;
+    /// <summary>Moves goals on for any rolls the journal has reported since the last refresh.</summary>
+    private void CatchUpOnCrafts(EngineeringTracker tracker)
+    {
+        if (tracker.CraftCount < _craftsSeen) _craftsSeen = 0;   // the host was rebuilt
+        var crafts = tracker.CraftsSince(_craftsSeen);
+        _craftsSeen = tracker.CraftCount;
+        if (crafts.Count == 0 || _goals.Count == 0) return;
 
-    public int[] RollChoices { get; } = { 1, 3, 5, 10 };
+        IReadOnlyList<EngineeringGoal> goals = _goals;
+        foreach (var craft in crafts) goals = EngineeringGoals.ApplyCraft(goals, craft, _catalog);
 
-    partial void OnPlannedRollsChanged(int value) => _signature = "";   // recost on the next tick
+        var changed = goals.Count != _goals.Count
+                      || goals.Zip(_goals).Any(p => p.First.DoneGrade != p.Second.DoneGrade);
+        if (!changed) return;
+        _goals = goals.ToList();
+        SaveGoals();
+    }
+
+    private void RemoveGoal(string id)
+    {
+        if (_goals.RemoveAll(g => g.Id == id) > 0) SaveGoals();
+    }
+
+    private void ChangeRolls(string id, int delta)
+    {
+        var goal = _goals.FirstOrDefault(g => g.Id == id);
+        if (goal is null) return;
+        goal.RollsPerGrade = Math.Clamp(goal.RollsPerGrade + delta, 1, 20);
+        SaveGoals();
+    }
+
+    private void SaveGoals()
+    {
+        Context.SaveEngineeringGoals(_goals.ToList());
+        _signature = "";   // recost on the next tick
+    }
 
     /// <summary>
     /// The cheapest trader swap that would cover a shortfall, phrased as one line. Empty when the
@@ -176,35 +202,11 @@ public sealed partial class EngineeringCardViewModel : CardViewModel
         return best.Count == 0 ? "" : $"or trade {best[0].Cost:N0} × {best[0].Source.Name}";
     }
 
-    [RelayCommand]
-    private void Pin()
-    {
-        if (SelectedBlueprint is not { } option) return;
-        _pinnedId = option.Id;
-        _pinnedGrade = SelectedGrade is >= 1 and <= 5 ? SelectedGrade : option.MaxGrade;
-        Context.SaveEngineeringPin(_pinnedId, _pinnedGrade);
-        _signature = "";   // force the next Update to repopulate
-    }
-
-    [RelayCommand]
-    private void Unpin()
-    {
-        _pinnedId = null;
-        Context.SaveEngineeringPin(null, _pinnedGrade);
-        HasPin = false;
-        Materials.Clear();
-        _signature = "";
-    }
-
-    [RelayCommand]
-    private async Task CopyEngineerSystem()
-    {
-        if (_engineerSystem.Length > 0) await CopyToClipboardAsync(_engineerSystem);
-    }
-
     public override void Reset()
     {
         _signature = "";
+        _craftsSeen = 0;
+        Goals.Clear();
         Materials.Clear();
         ResetOnFoot();
     }
@@ -222,7 +224,7 @@ public sealed partial class EngineeringCardViewModel : CardViewModel
 public sealed record BlueprintOption(string Id, string Label, int MaxGrade);
 
 /// <param name="CategoryTag">RAW / MANU / ENC badge.</param>
-/// <param name="Held">"held / needed" for the whole queue.</param>
+/// <param name="Held">"held / needed" across every goal.</param>
 /// <param name="Short">"need N" when the hold does not cover it, otherwise empty.</param>
 /// <param name="Satisfied">The hold already covers this material.</param>
 /// <param name="Fraction">Progress towards the requirement, for the row bar.</param>
@@ -231,3 +233,81 @@ public sealed record BlueprintOption(string Id, string Label, int MaxGrade);
 public sealed record MaterialRow(
     string Name, string CategoryTag, string Held, string Short, bool Satisfied,
     double Fraction, string TradeHint, string Source);
+
+/// <summary>
+/// One goal on the Engineering card: what it is, which grades are left, rolls per grade, and the best
+/// engineer for it (unlocked first) with where to find them.
+/// </summary>
+public sealed partial class EngineeringGoalRow
+{
+    private readonly Action<string> _remove;
+    private readonly Action<string, int> _changeRolls;
+    private readonly Func<string, Task> _copy;
+
+    private EngineeringGoalRow(Action<string> remove, Action<string, int> changeRolls, Func<string, Task> copy)
+    {
+        _remove = remove;
+        _changeRolls = changeRolls;
+        _copy = copy;
+    }
+
+    public string Id { get; private init; } = "";
+
+    /// <summary>"Thrusters — Dirty Drive Tuning".</summary>
+    public string Title { get; private init; } = "";
+
+    /// <summary>"G1 → G5", or "G5" when only the last grade is left.</summary>
+    public string Grades { get; private init; } = "";
+
+    /// <summary>"1 roll per grade" / "3 rolls per grade".</summary>
+    public string Rolls { get; private init; } = "";
+
+    /// <summary>"Professor Palin · Arque", or why there is none.</summary>
+    public string Engineer { get; private init; } = "";
+
+    /// <summary>"G3" / "LOCKED" — the commander's standing with that engineer.</summary>
+    public string EngineerStatus { get; private init; } = "";
+
+    public bool EngineerUnlocked { get; private init; }
+
+    /// <summary>Everyone else who can do it, for the tooltip.</summary>
+    public string OtherEngineers { get; private init; } = "";
+
+    /// <summary>How to unlock the engineer when locked, for the tooltip.</summary>
+    public string NextStep { get; private init; } = "";
+
+    public string System { get; private init; } = "";
+
+    [RelayCommand] private void Remove() => _remove(Id);
+    [RelayCommand] private void MoreRolls() => _changeRolls(Id, +1);
+    [RelayCommand] private void FewerRolls() => _changeRolls(Id, -1);
+    [RelayCommand] private Task CopySystem() => System.Length > 0 ? _copy(System) : Task.CompletedTask;
+
+    internal static EngineeringGoalRow From(
+        EngineeringGoal goal, EngineeringTracker tracker, EngineeringCatalog catalog,
+        Action<string> remove, Action<string, int> changeRolls, Func<string, Task> copy)
+    {
+        var blueprint = catalog.Blueprint(goal.BlueprintId);
+        var module = EngineeringGoals.ModuleOf(goal, catalog) ?? goal.Module ?? blueprint?.Module ?? "?";
+        var from = Math.Max(0, goal.DoneGrade) + 1;
+        var engineers = EngineeringGoals.Engineers(goal, tracker);
+        var best = engineers.FirstOrDefault();
+        var rolls = Math.Max(1, goal.RollsPerGrade);
+
+        return new EngineeringGoalRow(remove, changeRolls, copy)
+        {
+            Id = goal.Id,
+            Title = $"{module} — {blueprint?.Name ?? goal.BlueprintId}",
+            Grades = from >= goal.TargetGrade ? $"G{goal.TargetGrade}" : $"G{from} → G{goal.TargetGrade}",
+            Rolls = rolls == 1 ? "1 roll per grade" : $"{rolls} rolls per grade",
+            Engineer = best is null ? $"No engineer takes {module} to G{goal.TargetGrade}" : $"{best.Engineer.Name} · {best.Engineer.System}",
+            EngineerStatus = best is null ? "" : best.IsUnlocked ? best.StatusLabel : "LOCKED",
+            EngineerUnlocked = best?.IsUnlocked ?? false,
+            NextStep = best is { IsUnlocked: false } ? best.NextStep : "",
+            OtherEngineers = engineers.Count > 1
+                ? "Also: " + string.Join(", ", engineers.Skip(1).Select(e => $"{e.Engineer.Name} ({e.Engineer.System})"))
+                : "",
+            System = best?.Engineer.System ?? "",
+        };
+    }
+}
