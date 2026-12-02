@@ -184,3 +184,56 @@ public sealed class SpanshServiceStationsResult
     public static SpanshServiceStationsResult Ok(IReadOnlyList<SpanshServiceStation> stations) => new() { IsOk = true, Stations = stations };
     public static SpanshServiceStationsResult Failure(string message) => new() { IsOk = false, Error = message };
 }
+
+/// <summary>
+/// One body from a Spansh system dump. Fields follow Spansh's published galaxy schema; any of them may
+/// be missing for a body Spansh knows only partly, so the optional ones are nullable.
+/// </summary>
+/// <param name="BodyId">The journal <c>BodyID</c>, when Spansh has it.</param>
+/// <param name="Type">"Star", "Planet", or another kind Spansh reports.</param>
+/// <param name="SubType">e.g. "High metal content world", "G (White-Yellow) Star".</param>
+/// <param name="SpectralClass">Stars only, e.g. "G2", "DA4", "N0".</param>
+/// <param name="GravityG">Surface gravity in g (not m/s² as the journal reports it).</param>
+/// <param name="AtmosphereType">e.g. "Thin Carbon dioxide", "No atmosphere".</param>
+/// <param name="TerraformingState">e.g. "Candidate for terraforming", "Not terraformable".</param>
+/// <param name="BiologicalSignals">Count of biological signals, 0 when none reported.</param>
+/// <param name="Genuses">Genus codex symbols, when someone has mapped the body.</param>
+public sealed record SpanshDumpBody(
+    int? BodyId,
+    string Name,
+    string Type,
+    string? SubType,
+    string? SpectralClass,
+    double? DistanceToArrivalLs,
+    double? EarthMasses,
+    double? SolarMasses,
+    double? GravityG,
+    double? SurfaceTemperatureK,
+    string? AtmosphereType,
+    string? VolcanismType,
+    string? TerraformingState,
+    bool IsLandable,
+    int BiologicalSignals,
+    IReadOnlyList<string> Genuses);
+
+/// <summary>A system and the bodies Spansh knows in it.</summary>
+/// <param name="BodyCount">Total bodies in the system, when Spansh knows it.</param>
+public sealed record SpanshSystemDump(
+    long SystemAddress,
+    string Name,
+    int? BodyCount,
+    IReadOnlyList<SpanshDumpBody> Bodies);
+
+/// <summary>
+/// The result of a system dump lookup; failures never throw. An OK result with a null
+/// <see cref="Value"/> means Spansh does not know the system.
+/// </summary>
+public sealed class SpanshSystemDumpResult
+{
+    public bool IsOk { get; init; }
+    public string? Error { get; init; }
+    public SpanshSystemDump? Value { get; init; }
+
+    public static SpanshSystemDumpResult Ok(SpanshSystemDump? value) => new() { IsOk = true, Value = value };
+    public static SpanshSystemDumpResult Failure(string message) => new() { IsOk = false, Error = message };
+}
