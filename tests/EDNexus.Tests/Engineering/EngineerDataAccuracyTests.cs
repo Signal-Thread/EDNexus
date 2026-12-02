@@ -48,6 +48,19 @@ public class EngineerDataAccuracyTests
     }
 
     [Fact]
+    public void An_update_with_neither_Progress_nor_Rank_keeps_the_rank()
+    {
+        var (bus, tracker) = NewTracker();
+        Publish(bus, Snapshot("""{ "Engineer":"Felicity Farseer", "Progress":"Unlocked", "Rank":3, "RankProgress":50 }"""));
+        Publish(bus, """{ "timestamp":"2026-12-02T01:00:00Z", "event":"EngineerProgress", "Engineer":"Felicity Farseer", "RankProgress":60 }""");
+
+        var farseer = Standing(tracker, "farseer");
+        Assert.Equal(EngineerStatus.Unlocked, farseer.Status);
+        Assert.Equal(3, farseer.Rank);
+        Assert.Equal(3, tracker.UnlockedRanks["Felicity Farseer"]);
+    }
+
+    [Fact]
     public void McQuinn_matches_whichever_quotes_the_journal_uses()
     {
         var (bus, tracker) = NewTracker();
