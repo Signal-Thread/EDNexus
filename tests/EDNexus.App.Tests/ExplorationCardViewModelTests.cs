@@ -1,6 +1,7 @@
 using EDNexus.App.ViewModels;
 using EDNexus.Core.Exobio;
 using EDNexus.Core.Exploration;
+using EDNexus.Core.State;
 
 namespace EDNexus.App.Tests;
 
@@ -103,5 +104,43 @@ public sealed class ExplorationCardViewModelTests
 
         Assert.False(card.HasSystem);
         Assert.Empty(card.SystemBodies);
+    }
+
+    // --- Where the commander is: what the Location card used to show. ---
+
+    [Fact]
+    public void Before_any_survey_the_header_shows_the_journal_location()
+    {
+        var card = Card();
+        card.UpdateSystem(null);
+        card.UpdateLocation(new CommanderState { StarSystem = "Sol", Body = "Earth" });
+
+        Assert.True(card.HasLocation);
+        Assert.Equal("Sol", card.SystemName);
+        Assert.Equal("Earth", card.Body);
+        Assert.Equal("In flight", card.LocationStatus);
+        Assert.False(card.NoExobio);
+    }
+
+    [Fact]
+    public void Docked_shows_the_station()
+    {
+        var card = Card();
+        card.UpdateSystem(new SystemSurvey(1, "Nervi", null, Array.Empty<SurveyBody>(), LookupStatus.Off));
+        card.UpdateLocation(new CommanderState { StarSystem = "Nervi", Body = "Nervi 2", Docked = true, StationName = "Test Port" });
+
+        Assert.Equal("Nervi", card.SystemName);
+        Assert.Equal("Docked · Test Port", card.LocationStatus);
+    }
+
+    [Fact]
+    public void Nothing_known_explains_itself()
+    {
+        var card = Card();
+        card.UpdateSystem(null);
+        card.UpdateLocation(new CommanderState());
+
+        Assert.False(card.HasLocation);
+        Assert.True(card.NoExobio);
     }
 }

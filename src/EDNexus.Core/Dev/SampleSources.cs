@@ -177,10 +177,13 @@ internal static class SamplePools
     }
 }
 
-/// <summary>Random star system, body, and docked/in-flight state for the Location card.</summary>
+/// <summary>
+/// Random star system, body, and docked/in-flight state for the Exploration card's header (the old
+/// Location card, now folded into it).
+/// </summary>
 public sealed class LocationSampleSource : JournalSampleSource
 {
-    public override string CardKey => "location";
+    public override string CardKey => "exobio";
     public override string DisplayName => "Location";
 
     public override IReadOnlyList<string> Sample(Random rng)

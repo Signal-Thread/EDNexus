@@ -8,7 +8,8 @@ using EDNexus.Core.State;
 namespace EDNexus.App.ViewModels;
 
 /// <summary>
-/// Exploration card: the Discovery Estimator and the biology screen in one. Leads with the system —
+/// Exploration card: where you are, the Discovery Estimator and the biology screen in one. Leads with
+/// the system and your place in it (what the Location card used to show) —
 /// every body known from the journal or Spansh, valued for mapping and for biology, terraformables
 /// first — then what is on the body underfoot, how far the current three-sample run has got, and the
 /// credits riding on the sampler. Keeps the old Exobiology card's id so saved layouts keep its slot.
@@ -24,6 +25,11 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
     private string _systemSignature = "";
 
     public ExplorationCardViewModel(DashboardContext context) : base(context, "exobio", "EXPLORATION", 452) { }
+
+    // --- Where the commander is: what the Location card used to show. ---
+    [ObservableProperty] private bool _hasLocation;
+    [ObservableProperty] private string _body = "";
+    [ObservableProperty] private string _locationStatus = "";
 
     // --- The system: what the Discovery Estimator shows. ---
     [ObservableProperty] private bool _hasSystem;
@@ -69,21 +75,49 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
     public ObservableCollection<BioLine> Pending { get; } = new();
 
     /// <summary>True when there is nothing at all to show, so the card can explain itself.</summary>
-    public bool NoExobio => !HasSystem && !HasBody && !HasScan && Pending.Count == 0;
+    public bool NoExobio => !HasLocation && !HasSystem && !HasBody && !HasScan && Pending.Count == 0;
 
-    partial void OnHasSystemChanged(bool value) => OnPropertyChanged(nameof(NoExobio));
+    /// <summary>The header (system name, body, docked status) shows once either the journal or the survey names a system.</summary>
+    public bool ShowHeader => HasLocation || HasSystem;
+
+    partial void OnHasLocationChanged(bool value)
+    {
+        OnPropertyChanged(nameof(NoExobio));
+        OnPropertyChanged(nameof(ShowHeader));
+    }
+
+    partial void OnHasSystemChanged(bool value)
+    {
+        OnPropertyChanged(nameof(NoExobio));
+        OnPropertyChanged(nameof(ShowHeader));
+    }
     partial void OnHasBodyChanged(bool value) => OnPropertyChanged(nameof(NoExobio));
     partial void OnHasScanChanged(bool value) => OnPropertyChanged(nameof(NoExobio));
 
     public override void Update(CommanderState s)
     {
         UpdateSystem(Context.Host.Exploration.Current);
+        UpdateLocation(s);
 
         var exo = Context.Host.Exobiology;
 
         UpdateBody(exo.CurrentBody);
         UpdateScan(exo.ActiveScan);
         UpdateSession(exo.Session, exo.NewDiscoveries);
+    }
+
+    /// <summary>
+    /// The commander's whereabouts from the journal. The survey's system name wins when there is one
+    /// (they agree in play); before any survey, this is what names the system.
+    /// </summary>
+    internal void UpdateLocation(CommanderState s)
+    {
+        HasLocation = s.StarSystem is { Length: > 0 };
+        if (!HasSystem) SystemName = s.StarSystem ?? "—";
+        Body = s.Body ?? "";
+        // StationDisplayName, not StationName: on the commander's own carrier the journal reports
+        // only the callsign, and "Docked · K7Q-B3L" tells them nothing they don't already know.
+        LocationStatus = s.Docked ? $"Docked · {s.StationDisplayName}" : "In flight";
     }
 
     /// <summary>Refresh the system section; the body list is rebuilt only when a row actually changed.</summary>
@@ -232,6 +266,7 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
         Pending.Clear();
         SystemBodies.Clear();
         HasSystem = false;
+        HasLocation = false;
         PredictedSpecies.Clear();
         HasBody = false;
         HasScan = false;

@@ -57,7 +57,7 @@ public class DeveloperModeTests
     }
 
     [Fact]
-    public void The_exploration_sample_fills_the_system_survey_without_moving_the_commander()
+    public void The_exploration_sample_fills_the_location_and_the_system_survey()
     {
         var bus = new JournalEventBus();
         var state = new CommanderState();
@@ -66,6 +66,7 @@ public class DeveloperModeTests
 
         new DeveloperMode().Randomize(bus, Seeded(), cardKey: "exobio");
 
+        Assert.False(string.IsNullOrEmpty(state.StarSystem));   // the old Location card's sampler runs with it
         Assert.NotNull(survey.Current);
         Assert.True(survey.Current!.BodyCount > 0);
         Assert.Contains(survey.Current.Bodies, b => b.IsStar);

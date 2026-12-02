@@ -209,7 +209,7 @@ public abstract partial class CardViewModel : CommunityToolkit.Mvvm.ComponentMod
         if (!_applyingLayout) LayoutChanged?.Invoke(this);
     }
 
-    /// <summary>Stable key, aligned with the dev-mode sample source keys (e.g. "location", "market").</summary>
+    /// <summary>Stable key, aligned with the dev-mode sample source keys (e.g. "exobio", "market").</summary>
     public string Id { get; }
 
     private readonly string _baseTitle;
