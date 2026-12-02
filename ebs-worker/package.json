@@ -13,13 +13,16 @@
     "db:migrate:remote": "wrangler d1 migrations apply ednexus-ebs --remote"
   },
   "dependencies": {
-    "hono": "^4.7.0"
+    "hono": "^4.13.23"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261110.1",
-    "@types/node": "^24.0.0",
-    "typescript": "^5.7.0",
-    "vitest": "^3.0.0",
-    "wrangler": "^4.0.0"
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.170.0"
+  },
+  "overrides": {
+    "ws": "^8.23.0"
   }
 }
