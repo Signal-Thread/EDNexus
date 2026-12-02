@@ -96,4 +96,22 @@ public class SpanshSystemBodySourceTests
         public string? Get(string key) => _store.TryGetValue(key, out var v) ? v : null;
         public void Put(string key, string body) => _store[key] = body;
     }
+
+    [Fact]
+    public async Task Only_stars_and_planets_become_bodies()
+    {
+        const string withBarycentre = """
+        { "system": { "id64": 42, "name": "Nervi", "bodyCount": 2, "bodies": [
+            { "bodyId": 0, "name": "Nervi", "type": "Star", "subType": "G (White-Yellow) Star", "solarMasses": 0.98 },
+            { "bodyId": 1, "name": "Nervi AB", "type": "Barycentre" },
+            { "bodyId": 12, "name": "Nervi 2 a", "type": "Planet", "subType": "Icy body" }
+        ] } }
+        """;
+        var (source, _) = New(body: withBarycentre);
+
+        var system = await source.GetAsync(42, CancellationToken.None);
+
+        Assert.Equal(new[] { "Nervi", "Nervi 2 a" }, system!.Bodies.Select(b => b.Name));
+    }
 }
+

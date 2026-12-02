@@ -418,4 +418,40 @@ public class SystemSurveyTrackerTests
 
         Assert.Equal(LookupStatus.Failed, t.Current!.Lookup);
     }
+
+    [Fact]
+    public async Task Spansh_fills_in_a_body_the_journal_only_knows_from_its_signals()
+    {
+        // After a restart mid-system the old Scan isn't replayed, but FSS signals or a DSS pass
+        // may be. The body exists with no class; Spansh's physical data must still fill it in.
+        var reply = new TaskCompletionSource<RemoteSystem?>();
+        var source = new FakeSource { Respond = _ => reply.Task };
+        var (bus, t) = New(source);
+        Publish(bus, Jump());
+        Publish(bus, FssSignals);
+        Publish(bus, Mapped(5, 6));
+        reply.SetResult(Remote(RemotePlanet()));
+        await t.WhenLookupSettledAsync();
+
+        var p = Body(t, "Nervi 2 a");
+        Assert.Equal(BodySource.Spansh, p.Source);
+        Assert.True(p.MappedByMe);
+        Assert.True(p.Terraformable);
+        Assert.Equal(400, p.DistanceLs);
+        Assert.True(p.MapValue > 0);
+        Assert.Equal(2, p.BioSignals);
+    }
+
+    [Fact]
+    public async Task A_reply_that_cannot_be_merged_reports_failed_instead_of_hanging()
+    {
+        var source = new FakeSource { Respond = _ => Task.FromResult<RemoteSystem?>(new RemoteSystem(14, null!)) };
+        var (bus, t) = New(source);
+
+        Publish(bus, Jump());
+        await t.WhenLookupSettledAsync();
+
+        Assert.Equal(LookupStatus.Failed, t.Current!.Lookup);
+    }
 }
+

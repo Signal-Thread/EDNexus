@@ -128,7 +128,15 @@ public sealed class SystemSurveyTracker
         {
             if (_address != address) return;   // the commander has moved on; this answer is stale
             _lookup = status;
-            if (remote is not null) Merge(remote);
+            if (remote is not null)
+            {
+                try { Merge(remote); }
+                catch (Exception ex)   // a reply whose shape drifted must not leave the card on "Checking"
+                {
+                    System.Diagnostics.Trace.TraceWarning($"System body lookup could not be merged: {ex.Message}");
+                    _lookup = LookupStatus.Failed;
+                }
+            }
         }
         Changed?.Invoke();
     }
@@ -272,7 +280,21 @@ public sealed class SystemSurveyTracker
         foreach (var r in remote.Bodies)
         {
             var genera = r.GenusSymbols.Select(_catalog.Genus).OfType<BioGenus>().ToList();
-            if (Find(r.BodyId, r.Name) is { } existing)
+            var existing = Find(r.BodyId, r.Name);
+            if (existing is { Class.Length: 0 })
+            {
+                // The journal only knows this body from its signals or mapping (its Scan predates the
+                // current journal): take the physical data from Spansh, keep what the journal learned.
+                var filled = FromRemote(r, genera);
+                filled.BioSignals = existing.BioSignals > 0 ? existing.BioSignals : r.BioSignals;
+                if (existing.Genera.Count > 0) { filled.Genera = existing.Genera; filled.GeneraFromApi = existing.GeneraFromApi; }
+                filled.MappedByMe = existing.MappedByMe;
+                filled.Efficient = existing.Efficient;
+                _bodies.Remove(existing);
+                _bodies.Add(filled);
+                continue;
+            }
+            if (existing is not null)
             {
                 // The journal wins, but a body the commander only FSS-scanned can still learn its
                 // genera from someone else's DSS.
@@ -285,36 +307,41 @@ public sealed class SystemSurveyTracker
                 continue;
             }
 
-            var planetClass = r.PlanetClass ?? "";
-            _bodies.Add(new BodyState
-            {
-                Id = r.BodyId,
-                Name = r.Name,
-                Source = BodySource.Spansh,
-                IsStar = r.IsStar,
-                Class = r.IsStar ? r.StarType ?? "" : planetClass,
-                DistanceLs = r.DistanceLs,
-                Mass = r.IsStar ? r.SolarMasses : r.MassEm,
-                Terraformable = CartographyValue.IsTerraformable(r.TerraformState),
-                // Someone reported it, so it is discovered; whether it was mapped or walked on is unknown.
-                WasDiscovered = true,
-                WasMapped = true,
-                Environment = r.IsStar ? null : new BodyEnvironment(
-                    // Spansh spells "Metal-rich body"; the spawn rules read "metal rich".
-                    PlanetClass: planetClass.Replace('-', ' '),
-                    Atmosphere: r.Atmosphere ?? "",
-                    AtmosphereType: null,
-                    SurfaceGravityG: r.GravityG ?? 0,
-                    SurfaceTemperatureK: r.TemperatureK ?? 0,
-                    Landable: r.Landable,
-                    WasDiscovered: true,
-                    Volcanism: r.Volcanism,
-                    WasFootfalled: null),
-                BioSignals = r.BioSignals,
-                Genera = genera,
-                GeneraFromApi = genera.Count > 0,
-            });
+            _bodies.Add(FromRemote(r, genera));
         }
+    }
+
+    private static BodyState FromRemote(RemoteBody r, List<BioGenus> genera)
+    {
+        var planetClass = r.PlanetClass ?? "";
+        return new BodyState
+        {
+            Id = r.BodyId,
+            Name = r.Name,
+            Source = BodySource.Spansh,
+            IsStar = r.IsStar,
+            Class = r.IsStar ? r.StarType ?? "" : planetClass,
+            DistanceLs = r.DistanceLs,
+            Mass = r.IsStar ? r.SolarMasses : r.MassEm,
+            Terraformable = CartographyValue.IsTerraformable(r.TerraformState),
+            // Someone reported it, so it is discovered; whether it was mapped or walked on is unknown.
+            WasDiscovered = true,
+            WasMapped = true,
+            Environment = r.IsStar ? null : new BodyEnvironment(
+                // Spansh spells "Metal-rich body"; the spawn rules read "metal rich".
+                PlanetClass: planetClass.Replace('-', ' '),
+                Atmosphere: r.Atmosphere ?? "",
+                AtmosphereType: null,
+                SurfaceGravityG: r.GravityG ?? 0,
+                SurfaceTemperatureK: r.TemperatureK ?? 0,
+                Landable: r.Landable,
+                WasDiscovered: true,
+                Volcanism: r.Volcanism,
+                WasFootfalled: null),
+            BioSignals = r.BioSignals,
+            Genera = genera,
+            GeneraFromApi = genera.Count > 0,
+        };
     }
 
     // --- Snapshot. ---

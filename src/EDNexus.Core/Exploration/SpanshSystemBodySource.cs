@@ -41,7 +41,8 @@ public sealed class SpanshSystemBodySource : ISystemBodySource
 
     private static RemoteSystem Map(SpanshSystemDump dump) => new(
         dump.BodyCount,
-        dump.Bodies.Select(b =>
+        // Spansh also lists barycentres; only stars and planets are bodies to scan.
+        dump.Bodies.Where(b => b.Type.Equals("Star", StringComparison.OrdinalIgnoreCase) || b.Type.Equals("Planet", StringComparison.OrdinalIgnoreCase)).Select(b =>
         {
             var isStar = string.Equals(b.Type, "Star", StringComparison.OrdinalIgnoreCase);
             return new RemoteBody(
