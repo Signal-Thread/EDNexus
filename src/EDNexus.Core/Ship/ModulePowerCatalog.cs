@@ -579,6 +579,7 @@ public static class ModulePowerCatalog
         "int_hyperdrive_size7_class3|0.6|0",
         "int_hyperdrive_size7_class4|0.75|0",
         "int_hyperdrive_size7_class5|0.9|0",
+        "int_largecargorack_size6_class1|0|0",
         "int_largecargorack_size7_class1|0|0",
         "int_largecargorack_size8_class1|0|0",
         "int_lifesupport_size1_class1|0.32|0",
@@ -639,6 +640,15 @@ public static class ModulePowerCatalog
         "int_missing_powerdistributor|0|0",
         "int_missing_powerplant|0|0",
         "int_missing_sensors|0|0",
+        "int_mkii_passengercabin_size2_class1|0|0",
+        "int_mkii_passengercabin_size3_class1|0|0",
+        "int_mkii_passengercabin_size3_class2|0|0",
+        "int_mkii_passengercabin_size4_class1|0|0",
+        "int_mkii_passengercabin_size4_class2|0|0",
+        "int_mkii_passengercabin_size5_class1|0|0",
+        "int_mkii_passengercabin_size5_class2|0|0",
+        "int_mkii_passengercabin_size6_class1|0|0",
+        "int_mkii_passengercabin_size6_class2|0|0",
         "int_mkiiagileboost_engine_size5_class5|6.29|0",
         "int_modulereinforcement_size1_class1|0|0",
         "int_modulereinforcement_size1_class2|0|0",
@@ -963,6 +973,18 @@ public static class ModulePowerCatalog
         return map;
     });
 
-    /// <summary>The stock power figures for a module symbol, or null if it isn't in the table.</summary>
-    public static Power? Lookup(string symbol) => Table.Value.TryGetValue(symbol, out var p) ? p : null;
+    /// <summary>
+    /// The stock power figures for a module symbol, or null if it isn't in the table. A "_free" variant
+    /// (the starter Sidewinder's kit, a free hangar entitlement) is the stock module, so it resolves to it.
+    /// </summary>
+    public static Power? Lookup(string symbol)
+    {
+        if (Table.Value.TryGetValue(symbol, out var p)) return p;
+        return symbol.EndsWith(FreeSuffix, StringComparison.OrdinalIgnoreCase)
+               && Table.Value.TryGetValue(symbol[..^FreeSuffix.Length], out var stock)
+            ? stock
+            : null;
+    }
+
+    private const string FreeSuffix = "_free";
 }

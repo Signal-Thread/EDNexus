@@ -1,4 +1,5 @@
 using EDNexus.Core.Missions;
+using EDNexus.Core.Ship;
 using EDNexus.Core.State;
 
 namespace EDNexus.Core.Twitch;
@@ -148,9 +149,10 @@ public static class StreamCardMapper
     {
         if (!visibility.Ship || string.IsNullOrWhiteSpace(state.Ship)) return null;
 
+        var ship = ShipCatalog.DisplayName(state.Ship);
         return string.IsNullOrWhiteSpace(state.ShipIdent)
-            ? $"Flying {state.Ship}"
-            : $"Flying {state.Ship} ({state.ShipIdent})";
+            ? $"Flying {ship}"
+            : $"Flying {ship} ({state.ShipIdent})";
     }
 
     private static StreamCardCommander MapCommander(
@@ -170,7 +172,7 @@ public static class StreamCardMapper
 
     private static StreamCardShip MapShip(CommanderState state) =>
         new(
-            Type: state.Ship,
+            Type: ShipCatalog.DisplayName(state.Ship),
             Name: state.ShipName,
             Ident: state.ShipIdent,
             Fuel: Round(state.FuelMain, 2),

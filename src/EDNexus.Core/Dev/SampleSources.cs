@@ -25,6 +25,8 @@ internal static class SamplePools
         ("anaconda", "Anaconda"), ("python", "Python"), ("federation_corvette", "Federal Corvette"),
         ("cutter", "Imperial Cutter"), ("krait_mkii", "Krait Mk II"), ("type9", "Type-9 Heavy"),
         ("asp", "Asp Explorer"), ("cobramkiii", "Cobra Mk III"), ("ferdelance", "Fer-de-Lance"),
+        ("explorer_nx", "Caspian Explorer"), ("mediumtransport01", "Lynx Highliner"),
+        ("anacondamkii", "Anaconda Mk II"), ("smallcombat01_nx", "Kestrel Mk II"),
     };
 
     public static readonly string[] ShipNames =
@@ -287,8 +289,8 @@ public sealed class ShipSampleSource : JournalSampleSource
             }),
             Event("Loadout", o =>
             {
+                // Like the real journal: Loadout names the ship by symbol only.
                 o["Ship"] = sym;
-                o["Ship_Localised"] = loc;
                 o["ShipName"] = name;
                 o["ShipIdent"] = ident;
                 o["FuelCapacity"] = new JsonObject { ["Main"] = capacity, ["Reserve"] = 0.5 };
