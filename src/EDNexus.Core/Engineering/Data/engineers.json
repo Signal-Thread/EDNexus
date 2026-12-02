@@ -7,8 +7,15 @@
     "referredBy": [],
     "invite": "Reach exploration rank Scout or higher.",
     "unlock": "Gift 1 unit of Meta Alloys.",
-    "specialities": ["Frame Shift Drives", "Thrusters", "Sensors", "Detailed Surface Scanner"],
-    "topSpecialities": ["Frame Shift Drives"]
+    "modules": {
+      "Frame Shift Drive": 5,
+      "Detailed Surface Scanner": 3,
+      "Sensors": 3,
+      "Thrusters": 3,
+      "Frame Shift Drive Interdictor": 1,
+      "Power Plant": 1,
+      "Shield Booster": 1
+    }
   },
   {
     "id": "martuuk",
@@ -18,8 +25,12 @@
     "referredBy": [],
     "invite": "Travel at least 300 ly from your starting system.",
     "unlock": "Gift 3 units of Soontill Relics.",
-    "specialities": ["Frame Shift Drives", "Shield Generators", "Thrusters", "Shield Boosters"],
-    "topSpecialities": ["Frame Shift Drives"]
+    "modules": {
+      "Frame Shift Drive": 5,
+      "Shield Generator": 3,
+      "Thrusters": 2,
+      "Shield Cell Bank": 1
+    }
   },
   {
     "id": "dweller",
@@ -29,8 +40,12 @@
     "referredBy": [],
     "invite": "Deal with black markets at least 5 times.",
     "unlock": "Pay 500,000 CR.",
-    "specialities": ["Power Distributors", "Pulse Lasers", "Burst Lasers"],
-    "topSpecialities": ["Power Distributors"]
+    "modules": {
+      "Power Distributor": 5,
+      "Pulse Laser": 4,
+      "Beam Laser": 3,
+      "Burst Laser": 3
+    }
   },
   {
     "id": "mcquinn",
@@ -40,8 +55,12 @@
     "referredBy": [],
     "invite": "Redeem at least 15 bounty vouchers.",
     "unlock": "Redeem 100,000 CR of bounty vouchers with him.",
-    "specialities": ["Multi-cannons", "Cannons", "Rail Guns", "Fragment Cannons"],
-    "topSpecialities": ["Multi-cannons", "Rail Guns"]
+    "modules": {
+      "Multi-cannon": 5,
+      "Rail Gun": 5,
+      "Fragment Cannon": 3,
+      "Cannon": 2
+    }
   },
   {
     "id": "ryder",
@@ -49,229 +68,392 @@
     "system": "Eurybia",
     "base": "Demolition Unlimited",
     "referredBy": [],
-    "invite": "Reach Cordial or better with the Eurybia Blue Mafia.",
+    "invite": "Reach Friendly with the Eurybia Blue Mafia.",
     "unlock": "Gift 200 units of Landmines.",
-    "specialities": ["Missile Racks", "Torpedo Pylons", "Mine Launchers", "Hull Reinforcement"],
-    "topSpecialities": ["Hull Reinforcement"]
+    "modules": {
+      "Missile Rack": 5,
+      "Torpedo Pylon": 5,
+      "Mine Launcher": 3,
+      "Bulkheads": 1,
+      "Hull Reinforcement": 1
+    }
   },
   {
     "id": "qwent",
     "name": "Marco Qwent",
     "system": "Sirius",
     "base": "Qwent Research Base",
-    "referredBy": [],
-    "invite": "Reach Allied with Sirius Corporation (needs the Sirius permit).",
+    "referredBy": [
+      "martuuk"
+    ],
+    "invite": "Earn a referral from Elvira Martuuk, then reach Allied with Sirius Corporation (needs the Sirius permit).",
     "unlock": "Gift 25 units of Modular Terminals.",
-    "specialities": ["Power Plants", "Power Distributors"],
-    "topSpecialities": ["Power Plants"]
+    "modules": {
+      "Power Plant": 4,
+      "Power Distributor": 3
+    }
   },
   {
     "id": "nemo",
     "name": "Zacariah Nemo",
     "system": "Yoru",
     "base": "Nemo Cyber Party Base",
-    "referredBy": [],
-    "invite": "Gain an invitation from the Party of Yoru.",
+    "referredBy": [
+      "martuuk"
+    ],
+    "invite": "Earn a referral from Elvira Martuuk, then gain an invitation from the Party of Yoru.",
     "unlock": "Gift 25 units of Xihe Companions.",
-    "specialities": ["Fragment Cannons", "Multi-cannons"],
-    "topSpecialities": ["Fragment Cannons"]
-  },
-  {
-    "id": "brandon",
-    "name": "Mel Brandon",
-    "system": "Luchtaine",
-    "base": "The Brig",
-    "referredBy": [],
-    "invite": "Gain an invitation from the Colonia Council.",
-    "unlock": "Redeem 100,000 CR of bounty vouchers with him.",
-    "specialities": ["Frame Shift Drives", "Thrusters", "Shield Generators", "Shield Cell Banks", "Beam Lasers", "Pulse Lasers", "Burst Lasers"],
-    "topSpecialities": []
+    "modules": {
+      "Fragment Cannon": 5,
+      "Multi-cannon": 3,
+      "Plasma Accelerator": 2
+    }
   },
   {
     "id": "ishmaak",
     "name": "Juri Ishmaak",
     "system": "Giryak",
     "base": "Pater's Memorial",
-    "referredBy": ["farseer"],
-    "invite": "Earn a referral from Felicity Farseer.",
+    "referredBy": [
+      "farseer"
+    ],
+    "invite": "Earn a referral from Felicity Farseer, then earn 50 combat bonds.",
     "unlock": "Redeem at least 100,000 CR of combat bonds with him.",
-    "specialities": ["Sensors", "Mine Launchers", "Frame Shift Drive Interdictor", "Detailed Surface Scanner"],
-    "topSpecialities": []
+    "modules": {
+      "Detailed Surface Scanner": 5,
+      "Mine Launcher": 5,
+      "Sensors": 5,
+      "Frame Shift Wake Scanner": 3,
+      "Kill Warrant Scanner": 3,
+      "Manifest Scanner": 3,
+      "Missile Rack": 3,
+      "Torpedo Pylon": 3
+    }
   },
   {
     "id": "selene",
     "name": "Selene Jean",
     "system": "Kuk",
     "base": "Prospector's Rest",
-    "referredBy": ["mcquinn"],
-    "invite": "Earn a referral from Tod \"The Blaster\" McQuinn.",
+    "referredBy": [
+      "mcquinn"
+    ],
+    "invite": "Earn a referral from Tod \"The Blaster\" McQuinn, then mine 500 tonnes of ore.",
     "unlock": "Gift 10 units of Painite.",
-    "specialities": ["Hull Reinforcement", "Armour", "Bulkheads"],
-    "topSpecialities": ["Hull Reinforcement", "Armour"]
+    "modules": {
+      "Bulkheads": 5,
+      "Hull Reinforcement": 5
+    }
   },
   {
     "id": "tani",
     "name": "Hera Tani",
     "system": "Kuwemaki",
     "base": "The Jet's Hole",
-    "referredBy": ["ryder"],
+    "referredBy": [
+      "ryder"
+    ],
     "invite": "Earn a referral from Liz Ryder and reach Empire rank Outsider or higher.",
     "unlock": "Gift 50 units of Kamitra Cigars.",
-    "specialities": ["Power Plants", "Power Distributors", "Detailed Surface Scanner", "Sensors"],
-    "topSpecialities": ["Power Plants"]
+    "modules": {
+      "Detailed Surface Scanner": 5,
+      "Power Plant": 5,
+      "Power Distributor": 3,
+      "Sensors": 3
+    }
   },
   {
     "id": "cheung",
     "name": "Lei Cheung",
     "system": "Laksak",
     "base": "Trader's Rest",
-    "referredBy": ["dweller"],
+    "referredBy": [
+      "dweller"
+    ],
     "invite": "Earn a referral from The Dweller and trade with 50 different markets.",
     "unlock": "Gift 200 units of Gold.",
-    "specialities": ["Shield Generators", "Shield Boosters", "Detailed Surface Scanner", "Sensors"],
-    "topSpecialities": ["Shield Generators"]
+    "modules": {
+      "Detailed Surface Scanner": 5,
+      "Sensors": 5,
+      "Shield Generator": 5,
+      "Shield Booster": 3
+    }
   },
   {
     "id": "sarge",
     "name": "The Sarge",
     "system": "Beta-3 Tucani",
     "base": "The Beach",
-    "referredBy": ["ishmaak"],
+    "referredBy": [
+      "ishmaak"
+    ],
     "invite": "Earn a referral from Juri Ishmaak and reach Federal rank Midshipman.",
     "unlock": "Gift 50 units of Aberrant Shield Pattern Analysis.",
-    "specialities": ["Cannons", "Rail Guns", "Collector Limpet Controller", "Prospector Limpet Controller"],
-    "topSpecialities": []
+    "modules": {
+      "Cannon": 5,
+      "Collector Limpet Controller": 5,
+      "Fuel Transfer Limpet Controller": 5,
+      "Hatch Breaker Limpet Controller": 5,
+      "Prospector Limpet Controller": 5,
+      "Rail Gun": 3
+    }
   },
   {
     "id": "bris_dekker",
     "name": "Colonel Bris Dekker",
     "system": "Sol",
     "base": "Dekker's Yard",
-    "referredBy": ["ishmaak"],
+    "referredBy": [
+      "ishmaak"
+    ],
     "invite": "Earn a referral from Juri Ishmaak and reach Friendly with the Federation (needs the Sol permit).",
     "unlock": "Redeem at least 1,000,000 CR of Federal combat bonds.",
-    "specialities": ["Frame Shift Drive Interdictor", "Frame Shift Drives"],
-    "topSpecialities": ["Frame Shift Drive Interdictor"]
+    "modules": {
+      "Frame Shift Drive Interdictor": 4,
+      "Frame Shift Drive": 3
+    }
   },
   {
     "id": "vatermann",
     "name": "Didi Vatermann",
     "system": "Leesti",
     "base": "Vatermann LLC",
-    "referredBy": ["selene"],
+    "referredBy": [
+      "selene"
+    ],
     "invite": "Earn a referral from Selene Jean and reach trade rank Merchant.",
     "unlock": "Gift 50 units of Lavian Brandy.",
-    "specialities": ["Shield Boosters", "Shield Generators"],
-    "topSpecialities": ["Shield Boosters"]
+    "modules": {
+      "Shield Booster": 5,
+      "Shield Generator": 3
+    }
   },
   {
     "id": "turner",
     "name": "Bill Turner",
     "system": "Alioth",
     "base": "Turner Metallics Inc",
-    "referredBy": ["selene"],
+    "referredBy": [
+      "selene"
+    ],
     "invite": "Earn a referral from Selene Jean and reach Friendly with the Alliance (needs the Alioth permit).",
     "unlock": "Gift 50 units of Bromellite.",
-    "specialities": ["Plasma Accelerators", "Sensors", "Detailed Surface Scanner", "Auto Field-Maintenance Unit", "Refinery"],
-    "topSpecialities": []
+    "modules": {
+      "Detailed Surface Scanner": 5,
+      "Plasma Accelerator": 5,
+      "Sensors": 5,
+      "Auto Field-Maintenance Unit": 3,
+      "Frame Shift Wake Scanner": 3,
+      "Fuel Scoop": 3,
+      "Kill Warrant Scanner": 3,
+      "Life Support": 3,
+      "Manifest Scanner": 3,
+      "Refinery": 3
+    }
   },
   {
     "id": "tarquin",
     "name": "Broo Tarquin",
     "system": "Muang",
     "base": "Broo's Legacy",
-    "referredBy": ["tani"],
+    "referredBy": [
+      "tani"
+    ],
     "invite": "Earn a referral from Hera Tani and reach combat rank Competent.",
     "unlock": "Gift 50 units of Fujin Tea.",
-    "specialities": ["Pulse Lasers", "Burst Lasers", "Beam Lasers"],
-    "topSpecialities": ["Pulse Lasers", "Burst Lasers", "Beam Lasers"]
+    "modules": {
+      "Beam Laser": 5,
+      "Burst Laser": 5,
+      "Pulse Laser": 5
+    }
   },
   {
     "id": "fortune",
     "name": "Tiana Fortune",
     "system": "Achenar",
     "base": "Fortune's Loss",
-    "referredBy": ["tani"],
+    "referredBy": [
+      "tani"
+    ],
     "invite": "Earn a referral from Hera Tani and reach Friendly with the Empire (needs the Achenar permit).",
     "unlock": "Gift 50 units of Decoded Emission Data.",
-    "specialities": ["Sensors", "Detailed Surface Scanner", "Collector Limpet Controller", "Fuel Transfer Limpet Controller", "Hatch Breaker Limpet Controller"],
-    "topSpecialities": []
+    "modules": {
+      "Collector Limpet Controller": 5,
+      "Frame Shift Wake Scanner": 5,
+      "Fuel Transfer Limpet Controller": 5,
+      "Hatch Breaker Limpet Controller": 5,
+      "Kill Warrant Scanner": 5,
+      "Manifest Scanner": 5,
+      "Prospector Limpet Controller": 5,
+      "Sensors": 5,
+      "Detailed Surface Scanner": 3,
+      "Frame Shift Drive Interdictor": 3
+    }
   },
   {
     "id": "ramtah",
     "name": "Ram Tah",
     "system": "Meene",
     "base": "Phoenix Base",
-    "referredBy": ["cheung"],
+    "referredBy": [
+      "cheung"
+    ],
     "invite": "Earn a referral from Lei Cheung and reach exploration rank Surveyor.",
     "unlock": "Gift 50 units of Classified Scan Databanks.",
-    "specialities": ["Detailed Surface Scanner", "Sensors", "Collector Limpet Controller", "Prospector Limpet Controller", "Hatch Breaker Limpet Controller"],
-    "topSpecialities": []
+    "modules": {
+      "Caustic Sink Launcher": 5,
+      "Chaff Launcher": 5,
+      "Electronic Countermeasure": 5,
+      "Heat Sink Launcher": 5,
+      "Point Defence": 5,
+      "Collector Limpet Controller": 4,
+      "Fuel Transfer Limpet Controller": 4,
+      "Prospector Limpet Controller": 4,
+      "Hatch Breaker Limpet Controller": 3
+    }
   },
   {
     "id": "palin",
     "name": "Professor Palin",
     "system": "Arque",
     "base": "Abel Laboratory",
-    "referredBy": ["qwent"],
+    "referredBy": [
+      "qwent"
+    ],
     "invite": "Earn a referral from Marco Qwent and travel at least 5,000 ly from your starting system.",
     "unlock": "Gift 25 units of Sensor Fragments.",
-    "specialities": ["Thrusters", "Frame Shift Drives"],
-    "topSpecialities": ["Thrusters"]
+    "modules": {
+      "Thrusters": 5,
+      "Frame Shift Drive": 3
+    }
   },
   {
     "id": "jameson",
     "name": "Lori Jameson",
     "system": "Shinrarta Dezhra",
     "base": "Jameson Base",
-    "referredBy": ["qwent"],
+    "referredBy": [
+      "qwent"
+    ],
     "invite": "Earn a referral from Marco Qwent and reach combat rank Dangerous (needs the Shinrarta Dezhra permit).",
     "unlock": "Gift 25 units of Kongga Ale.",
-    "specialities": ["Power Distributors", "Sensors", "Detailed Surface Scanner", "Auto Field-Maintenance Unit", "Life Support", "Refinery"],
-    "topSpecialities": ["Power Distributors"]
+    "modules": {
+      "Detailed Surface Scanner": 5,
+      "Sensors": 5,
+      "Auto Field-Maintenance Unit": 4,
+      "Fuel Scoop": 4,
+      "Life Support": 4,
+      "Refinery": 4,
+      "Frame Shift Wake Scanner": 3,
+      "Kill Warrant Scanner": 3,
+      "Manifest Scanner": 3,
+      "Shield Cell Bank": 3
+    }
   },
   {
     "id": "sedesi",
     "name": "Chloe Sedesi",
     "system": "Shenve",
     "base": "Cinder Dock",
-    "referredBy": ["qwent"],
+    "referredBy": [
+      "qwent"
+    ],
     "invite": "Earn a referral from Marco Qwent and travel at least 5,000 ly from your starting system.",
     "unlock": "Gift 25 units of Sensor Fragments.",
-    "specialities": ["Thrusters", "Frame Shift Drives"],
-    "topSpecialities": ["Thrusters"]
+    "modules": {
+      "Thrusters": 5,
+      "Frame Shift Drive": 3
+    }
+  },
+  {
+    "id": "brandon",
+    "name": "Mel Brandon",
+    "system": "Luchtaine",
+    "base": "The Brig",
+    "referredBy": [
+      "martuuk"
+    ],
+    "invite": "Earn a referral from Elvira Martuuk, then gain an invitation from the Colonia Council.",
+    "unlock": "Redeem 100,000 CR of bounty vouchers with him.",
+    "modules": {
+      "Beam Laser": 5,
+      "Burst Laser": 5,
+      "Frame Shift Drive": 5,
+      "Frame Shift Drive Interdictor": 5,
+      "Pulse Laser": 5,
+      "Shield Booster": 5,
+      "Shield Generator": 5,
+      "Thrusters": 5,
+      "Shield Cell Bank": 4
+    }
   },
   {
     "id": "olmanova",
     "name": "Petra Olmanova",
     "system": "Asura",
     "base": "Sanctuary",
-    "referredBy": ["mcquinn"],
+    "referredBy": [
+      "mcquinn"
+    ],
     "invite": "Earn a referral from Tod \"The Blaster\" McQuinn and reach combat rank Expert.",
     "unlock": "Gift 200 units of Progenitor Cells.",
-    "specialities": ["Armour", "Bulkheads", "Hull Reinforcement", "Auto Field-Maintenance Unit", "Chaff Launcher", "Heat Sink Launcher", "Point Defence"],
-    "topSpecialities": []
+    "modules": {
+      "Auto Field-Maintenance Unit": 5,
+      "Bulkheads": 5,
+      "Caustic Sink Launcher": 5,
+      "Chaff Launcher": 5,
+      "Electronic Countermeasure": 5,
+      "Heat Sink Launcher": 5,
+      "Hull Reinforcement": 5,
+      "Mine Launcher": 5,
+      "Missile Rack": 5,
+      "Point Defence": 5,
+      "Torpedo Pylon": 5
+    }
   },
   {
     "id": "dorn",
     "name": "Etienne Dorn",
     "system": "Los",
     "base": "Kraken's Retreat",
-    "referredBy": ["ryder"],
+    "referredBy": [
+      "ryder"
+    ],
     "invite": "Earn a referral from Liz Ryder and reach trade rank Dealer.",
     "unlock": "Gift 25 units of Occupied Escape Pods.",
-    "specialities": ["Life Support", "Power Distributors", "Power Plants", "Sensors", "Frame Shift Drives"],
-    "topSpecialities": ["Life Support"]
+    "modules": {
+      "Detailed Surface Scanner": 5,
+      "Frame Shift Wake Scanner": 5,
+      "Kill Warrant Scanner": 5,
+      "Life Support": 5,
+      "Manifest Scanner": 5,
+      "Plasma Accelerator": 5,
+      "Power Distributor": 5,
+      "Power Plant": 5,
+      "Rail Gun": 5,
+      "Sensors": 5
+    }
   },
   {
     "id": "hicks",
     "name": "Marsha Hicks",
     "system": "Tir",
     "base": "The Watchtower",
-    "referredBy": ["dweller"],
+    "referredBy": [
+      "dweller"
+    ],
     "invite": "Earn a referral from The Dweller and reach exploration rank Surveyor.",
     "unlock": "Gift 10 tonnes of Osmium you mined yourself.",
-    "specialities": ["Fuel Scoop", "Refinery", "Collector Limpet Controller", "Prospector Limpet Controller", "Cannons", "Multi-cannons"],
-    "topSpecialities": ["Fuel Scoop"]
+    "modules": {
+      "Cannon": 5,
+      "Collector Limpet Controller": 5,
+      "Fragment Cannon": 5,
+      "Fuel Scoop": 5,
+      "Fuel Transfer Limpet Controller": 5,
+      "Hatch Breaker Limpet Controller": 5,
+      "Multi-cannon": 5,
+      "Prospector Limpet Controller": 5,
+      "Refinery": 5
+    }
   }
 ]

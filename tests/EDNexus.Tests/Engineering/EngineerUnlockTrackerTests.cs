@@ -188,15 +188,13 @@ public class EngineerUnlockTrackerTests
     }
 
     [Fact]
-    public void Rank_progress_is_normalised_to_a_fraction_whichever_form_the_journal_uses()
+    public void Rank_progress_percentage_is_normalised_to_a_fraction()
     {
         var (bus, tracker) = NewTracker();
 
+        // The journal reports RankProgress as a whole-number percentage (0–100).
         Publish(bus, Snapshot("""{ "Engineer":"Felicity Farseer", "Progress":"Unlocked", "Rank":2, "RankProgress":40 }"""));
         Assert.Equal(0.4, Standing(tracker, "farseer").RankProgress, 3);
-
-        Publish(bus, Snapshot("""{ "Engineer":"Felicity Farseer", "Progress":"Unlocked", "Rank":2, "RankProgress":0.6 }"""));
-        Assert.Equal(0.6, Standing(tracker, "farseer").RankProgress, 3);
     }
 
     [Fact]

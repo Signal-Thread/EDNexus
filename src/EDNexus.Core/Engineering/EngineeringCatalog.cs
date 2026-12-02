@@ -38,6 +38,10 @@ public sealed class EngineeringCatalog
     public MaterialInfo? Material(string symbol) => _materialsBySymbol.GetValueOrDefault(symbol);
     public Blueprint? Blueprint(string id) => _blueprintsById.GetValueOrDefault(id);
 
+    /// <summary>Every engineer who takes <paramref name="module"/> to at least <paramref name="grade"/>.</summary>
+    public IReadOnlyList<Engineer> EngineersFor(string module, int grade)
+        => Engineers.Where(e => e.MaxGrade(module) >= grade).ToList();
+
     /// <summary>Look up an engineer by the exact in-game name the journal reports (case-insensitive).</summary>
     public Engineer? EngineerByName(string name)
         => Engineers.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -52,15 +56,18 @@ public sealed class EngineeringCatalog
     {
         var engineers = ReadResource<List<EngineerDto>>("engineers.json")
             .Select(d => new Engineer(
-                d.Id, d.Name, d.System, d.Base, d.Unlock, d.Specialities ?? new(),
-                d.Invite ?? "", d.ReferredBy ?? new(), d.TopSpecialities ?? new())).ToList();
+                d.Id, d.Name, d.System, d.Base, d.Unlock,
+                new Dictionary<string, int>(d.Modules ?? new(), StringComparer.OrdinalIgnoreCase),
+                d.Invite ?? "", d.ReferredBy ?? new())).ToList();
         var materials = ReadResource<List<MaterialInfo>>("materials.json");
         var blueprints = ReadResource<List<BlueprintDto>>("blueprints.json")
             .Select(d => new Blueprint(
                 d.Id, d.Name, d.Module,
                 (d.Grades ?? new()).Select(g => new BlueprintGrade(
                     g.Grade,
-                    g.EngineerIds ?? new(),
+                    // Who offers a grade is a property of the module, not the blueprint: every engineer
+                    // working on a module offers all its blueprints up to their grade for it.
+                    engineers.Where(e => e.MaxGrade(d.Module) >= g.Grade).Select(e => e.Id).ToList(),
                     (g.Materials ?? new()).Select(m => new BlueprintMaterial(m.Symbol, m.Count)).ToList())).ToList()))
             .ToList();
         return new EngineeringCatalog(engineers, materials, blueprints);
@@ -78,9 +85,9 @@ public sealed class EngineeringCatalog
 
     // DTOs decouple the JSON shape from the public records (e.g. "grade" vs BlueprintGrade.GradeValue).
     private sealed record EngineerDto(
-        string Id, string Name, string System, string Base, string Unlock, List<string>? Specialities,
-        string? Invite, List<string>? ReferredBy, List<string>? TopSpecialities);
+        string Id, string Name, string System, string Base, string Unlock, Dictionary<string, int>? Modules,
+        string? Invite, List<string>? ReferredBy);
     private sealed record BlueprintDto(string Id, string Name, string Module, List<BlueprintGradeDto>? Grades);
-    private sealed record BlueprintGradeDto(int Grade, List<string>? EngineerIds, List<BlueprintMaterialDto>? Materials);
+    private sealed record BlueprintGradeDto(int Grade, List<BlueprintMaterialDto>? Materials);
     private sealed record BlueprintMaterialDto(string Symbol, int Count);
 }

@@ -19,11 +19,11 @@ public sealed class EngineeringTracker
     // engineer in-game name → unlocked rank (1–5). Only unlocked engineers appear here.
     // Odyssey engineers report through the same EngineerProgress event as ship engineers, so one
     // dictionary covers both.
-    private readonly ConcurrentDictionary<string, int> _unlockedRanks = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, int> _unlockedRanks = new(EngineerNameComparer.Instance);
 
     // The full picture, including the stages before Unlocked. Kept separately from _unlockedRanks so
     // existing "can I craft with them" checks stay a single lookup.
-    private readonly ConcurrentDictionary<string, EngineerProgressEntry> _progress = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, EngineerProgressEntry> _progress = new(EngineerNameComparer.Instance);
 
     /// <summary>Raised after an <c>EngineerProgress</c> event changes the unlocked picture.</summary>
     public event Action? Changed;
@@ -64,21 +64,25 @@ public sealed class EngineeringTracker
         if (string.IsNullOrEmpty(name)) return;
 
         var progress = item.TryGetProperty("Progress", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+        var rank = item.TryGetProperty("Rank", out var r) && r.ValueKind == JsonValueKind.Number && r.TryGetInt32(out var v) ? v : 0;
+        // An update that names neither keeps what was known before.
+        if (progress is null && rank == 0) rank = _progress.GetValueOrDefault(name).Rank;
+
         var status = progress?.ToLowerInvariant() switch
         {
             "unlocked" => EngineerStatus.Unlocked,
             "invited" => EngineerStatus.Invited,
-            "known" => EngineerStatus.Known,
+            "known" or "acquainted" => EngineerStatus.Known,
+            "barred" => EngineerStatus.Barred,
+            // A rank-up update carries Rank and RankProgress but no Progress: a rank means unlocked.
+            null when rank > 0 => EngineerStatus.Unlocked,
+            null => _progress.GetValueOrDefault(name).Status,
             _ => EngineerStatus.Unknown,
         };
 
-        var rank = item.TryGetProperty("Rank", out var r) && r.ValueKind == JsonValueKind.Number && r.TryGetInt32(out var v) ? v : 0;
+        // RankProgress is a whole-number percentage towards the next rank (0–100).
         var rankProgress = item.TryGetProperty("RankProgress", out var rp) && rp.ValueKind == JsonValueKind.Number
-                           && rp.TryGetDouble(out var d) ? d : 0;
-
-        // The journal reports RankProgress as a percentage in some versions and a 0–1 fraction in
-        // others; normalise so the UI can treat it as a fraction either way.
-        if (rankProgress > 1) rankProgress /= 100.0;
+                           && rp.TryGetDouble(out var d) ? d / 100.0 : 0;
 
         if (status == EngineerStatus.Unlocked)
             _unlockedRanks[name] = rank > 0 ? rank : 1;
@@ -86,6 +90,22 @@ public sealed class EngineeringTracker
             _unlockedRanks.TryRemove(name, out _);   // Invited / Known — not yet usable
 
         _progress[name] = new EngineerProgressEntry(status, rank, Math.Clamp(rankProgress, 0, 1));
+    }
+
+    /// <summary>
+    /// Engineer names compared case-insensitively and ignoring quote marks: the journal writes
+    /// <c>Tod 'The Blaster' McQuinn</c> where the catalog has double quotes.
+    /// </summary>
+    private sealed class EngineerNameComparer : IEqualityComparer<string>
+    {
+        public static readonly EngineerNameComparer Instance = new();
+
+        private static string Key(string s) => s.Replace("'", "").Replace("\"", "");
+
+        public bool Equals(string? x, string? y)
+            => x is null || y is null ? x == y : StringComparer.OrdinalIgnoreCase.Equals(Key(x), Key(y));
+
+        public int GetHashCode(string s) => StringComparer.OrdinalIgnoreCase.GetHashCode(Key(s));
     }
 
     /// <summary>What <c>EngineerProgress</c> last said about one engineer.</summary>
@@ -98,7 +118,7 @@ public sealed class EngineeringTracker
 
         // An engineer reached only by referral is blocked until the referrer is unlocked. Report the
         // first such referrer, since that is where the commander actually has to start.
-        var blockedBy = entry.Status >= EngineerStatus.Known
+        var blockedBy = entry.Status != EngineerStatus.Unknown
             ? null
             : engineer.Referrals
                 .Select(_catalog.Engineer)
@@ -157,6 +177,7 @@ public sealed class EngineeringTracker
 
         return entry.Status switch
         {
+            EngineerStatus.Barred => $"Barred from {engineer.Name}'s base for now.",
             EngineerStatus.Unlocked when entry.Rank >= 5 => "Fully levelled — grade 5 available.",
             EngineerStatus.Unlocked =>
                 $"Craft with {engineer.Name} to reach grade {entry.Rank + 1} of 5.",
