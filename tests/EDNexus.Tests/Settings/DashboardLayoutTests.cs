@@ -329,4 +329,49 @@ public class DashboardLayoutTests
         Assert.Equal(2, reloaded.Single(c => c.Id == "ship").Column);
         Assert.Equal(CardLayout.AutoColumn, reloaded.Single(c => c.Id == "location").Column);
     }
+
+    // --- Retired cards. ---
+
+    [Fact]
+    public void A_visible_Location_card_hands_its_slot_to_a_hidden_Exploration_card()
+    {
+        // Location was folded into the Exploration card (id "exobio"). A commander who showed
+        // Location but hid Exobiology must not lose their location display.
+        var merged = DashboardLayout.Merge(
+            Known("market", "exobio"),
+            new[]
+            {
+                new CardLayout { Id = "location", Order = 0, Visible = true, Column = 1, Collapsed = false },
+                Saved("market", 1),
+                Saved("exobio", 2, visible: false, collapsed: true),
+            });
+
+        Assert.Equal(new[] { "exobio", "market" }, merged.Select(c => c.Id));
+        var exploration = merged.Single(c => c.Id == "exobio");
+        Assert.True(exploration.Visible);
+        Assert.False(exploration.Collapsed);
+        Assert.Equal(1, exploration.Column);
+    }
+
+    [Fact]
+    public void A_visible_Exploration_card_keeps_its_own_slot_when_Location_retires()
+    {
+        var merged = DashboardLayout.Merge(
+            Known("market", "exobio"),
+            new[] { Saved("location", 0), Saved("market", 1), Saved("exobio", 2, width: 600) });
+
+        Assert.Equal(new[] { "market", "exobio" }, merged.Select(c => c.Id));
+        Assert.Equal(600, merged.Single(c => c.Id == "exobio").Width);
+    }
+
+    [Fact]
+    public void A_hidden_Location_card_leaves_a_hidden_Exploration_card_hidden()
+    {
+        var merged = DashboardLayout.Merge(
+            Known("market", "exobio"),
+            new[] { Saved("location", 0, visible: false), Saved("market", 1), Saved("exobio", 2, visible: false) });
+
+        Assert.False(merged.Single(c => c.Id == "exobio").Visible);
+    }
 }
+
