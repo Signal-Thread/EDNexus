@@ -117,18 +117,7 @@ public sealed class ExobiologyTracker
         if (KeyOf(e) is not BodyKey key) return;
         if (e.GetString("PlanetClass") is not { Length: > 0 } planetClass) return;   // stars, belts
 
-        var env = new BodyEnvironment(
-            PlanetClass: planetClass,
-            Atmosphere: e.GetString("Atmosphere") ?? "",
-            AtmosphereType: e.GetString("AtmosphereType"),
-            SurfaceGravityG: (e.GetDouble("SurfaceGravity") ?? 0) / StandardGravity,
-            SurfaceTemperatureK: e.GetDouble("SurfaceTemperature") ?? 0,
-            Landable: e.GetBool("Landable") ?? false,
-            // Absent on pre-3.3 journals; assume discovered rather than promise a bonus.
-            WasDiscovered: e.GetBool("WasDiscovered") ?? true,
-            Volcanism: e.GetString("Volcanism"),
-            // Absent before the game started logging footfall; null keeps the WasDiscovered fallback.
-            WasFootfalled: e.GetBool("WasFootfalled"));
+        var env = ReadEnvironment(e, planetClass);
 
         bool changed;
         lock (_gate)
@@ -151,6 +140,20 @@ public sealed class ExobiologyTracker
 
     /// <summary>The journal reports surface gravity in m/s²; the spawn rules are written in g.</summary>
     private const double StandardGravity = 9.80665;
+
+    /// <summary>A planet <c>Scan</c>'s physics, in the terms the spawn rules use. Shared with the system survey.</summary>
+    internal static BodyEnvironment ReadEnvironment(JournalEntry e, string planetClass) => new(
+        PlanetClass: planetClass,
+        Atmosphere: e.GetString("Atmosphere") ?? "",
+        AtmosphereType: e.GetString("AtmosphereType"),
+        SurfaceGravityG: (e.GetDouble("SurfaceGravity") ?? 0) / StandardGravity,
+        SurfaceTemperatureK: e.GetDouble("SurfaceTemperature") ?? 0,
+        Landable: e.GetBool("Landable") ?? false,
+        // Absent on pre-3.3 journals; assume discovered rather than promise a bonus.
+        WasDiscovered: e.GetBool("WasDiscovered") ?? true,
+        Volcanism: e.GetString("Volcanism"),
+        // Absent before the game started logging footfall; null keeps the WasDiscovered fallback.
+        WasFootfalled: e.GetBool("WasFootfalled"));
 
     /// <summary>
     /// A surface (DSS) mapping. Unlike the FSS pass this names the genera present, which is the
