@@ -1,10 +1,10 @@
 {
-  "generated": "2026-11-01",
+  "generated": "2026-12-02",
   "entries": [
     {
       "kind": "package",
       "name": "Avalonia",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -22,7 +22,7 @@
     {
       "kind": "package",
       "name": "Avalonia.BuildServices",
-      "version": "11.3.2",
+      "version": "12.0.0",
       "license": "MIT",
       "url": "https://avaloniaui.net/",
       "authors": "Avalonia Team",
@@ -31,7 +31,7 @@
     {
       "kind": "package",
       "name": "Avalonia.Desktop",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -40,7 +40,7 @@
     {
       "kind": "package",
       "name": "Avalonia.Fonts.Inter",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -49,7 +49,7 @@
     {
       "kind": "package",
       "name": "Avalonia.FreeDesktop",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -58,7 +58,7 @@
     {
       "kind": "package",
       "name": "Avalonia.FreeDesktop.AtSpi",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -67,7 +67,7 @@
     {
       "kind": "package",
       "name": "Avalonia.HarfBuzz",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -76,7 +76,7 @@
     {
       "kind": "package",
       "name": "Avalonia.Native",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -85,7 +85,7 @@
     {
       "kind": "package",
       "name": "Avalonia.Remote.Protocol",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -94,7 +94,7 @@
     {
       "kind": "package",
       "name": "Avalonia.Skia",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -103,7 +103,7 @@
     {
       "kind": "package",
       "name": "Avalonia.Themes.Fluent",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -112,7 +112,7 @@
     {
       "kind": "package",
       "name": "Avalonia.Win32",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -121,7 +121,7 @@
     {
       "kind": "package",
       "name": "Avalonia.X11",
-      "version": "12.1.4",
+      "version": "12.2.1",
       "license": "MIT",
       "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "authors": "Avalonia Team",
@@ -202,7 +202,7 @@
     {
       "kind": "package",
       "name": "MicroCom.Runtime",
-      "version": "0.11.6",
+      "version": "0.11.7",
       "license": "MIT",
       "url": "https://github.com/kekekeks/MicroCom",
       "authors": "MicroCom.Runtime",
@@ -220,7 +220,7 @@
     {
       "kind": "package",
       "name": "Sentry",
-      "version": "6.12.1",
+      "version": "7.1.0",
       "license": "MIT",
       "url": "https://sentry.io/",
       "authors": "Sentry Team and Contributors",
