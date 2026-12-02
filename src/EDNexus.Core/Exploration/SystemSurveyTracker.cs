@@ -135,7 +135,22 @@ public sealed class SystemSurveyTracker
 
     // --- Journal. ---
 
-    private void OnArrival(JournalEntry e)
+    private void OnArrival(JournalEntry e) => EnterSystem(e, e.GetString("StarSystem"));
+
+    /// <summary>
+    /// The FSS honk names the system it was made in. Normally that is the one the last arrival named;
+    /// if not (a journal that starts mid-visit, developer mode), the honk itself is the arrival.
+    /// </summary>
+    private void OnHonk(JournalEntry e)
+    {
+        if (!IsCurrent(e)) EnterSystem(e, e.GetString("SystemName"));
+        if (!IsCurrent(e)) return;
+        if (e.GetInt64("BodyCount") is long count)
+            lock (_gate) _bodyCount = (int)count;
+        Changed?.Invoke();
+    }
+
+    private void EnterSystem(JournalEntry e, string? name)
     {
         if (e.GetInt64("SystemAddress") is not long address) return;
         lock (_gate)
@@ -148,18 +163,10 @@ public sealed class SystemSurveyTracker
                 _lookup = LookupStatus.Off;
                 _lookupAttempted = false;
             }
-            _name = e.GetString("StarSystem") ?? _name;
+            _name = name ?? _name;
         }
         Changed?.Invoke();
         if (!e.IsHistorical) RequestLookup();
-    }
-
-    private void OnHonk(JournalEntry e)
-    {
-        if (!IsCurrent(e)) return;
-        if (e.GetInt64("BodyCount") is long count)
-            lock (_gate) _bodyCount = (int)count;
-        Changed?.Invoke();
     }
 
     private void OnAllBodiesFound(JournalEntry e)

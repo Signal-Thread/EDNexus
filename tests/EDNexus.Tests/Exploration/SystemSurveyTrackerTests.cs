@@ -95,6 +95,18 @@ public class SystemSurveyTrackerTests
     }
 
     [Fact]
+    public void A_honk_in_a_system_the_journal_never_named_starts_a_survey_of_it()
+    {
+        var (bus, t) = New();
+        Publish(bus, Jump(Other, "Elsewhere"));
+        Publish(bus, Honk);
+
+        Assert.Equal(Nervi, t.Current!.SystemAddress);
+        Assert.Equal("Nervi", t.Current.SystemName);
+        Assert.Equal(14, t.Current.BodyCount);
+    }
+
+    [Fact]
     public void A_planet_scan_is_a_journal_body_valued_for_scan_and_map_with_its_terraform_bonus()
     {
         var (bus, t) = New();

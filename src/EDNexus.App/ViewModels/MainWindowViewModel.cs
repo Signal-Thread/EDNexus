@@ -96,7 +96,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new ShoppingListCardViewModel(_context),
             new MarketCardViewModel(_context),
             new MiningCardViewModel(_context),
-            new ExobiologyCardViewModel(_context),
+            new ExplorationCardViewModel(_context),
             new MissionsCardViewModel(_context),
             new GoalsCardViewModel(_context),
             new CommunityGoalsCardViewModel(_context),
