@@ -135,12 +135,22 @@ public sealed record MaterialInfo(
 }
 
 /// <summary>A blueprint and its per-grade ingredient lists. Reference data, loaded from JSON.</summary>
+/// <param name="JournalName">The journal's <c>BlueprintName</c> for it (e.g. <c>Engine_Dirty</c>).</param>
+/// <param name="AppliesTo">
+/// For blueprints shared by several module types (weapons, scanners, utilities), every module it can
+/// go on; empty when <paramref name="Module"/> is the only one.
+/// </param>
 public sealed record Blueprint(
     string Id,
     string Name,
     string Module,
-    IReadOnlyList<BlueprintGrade> Grades)
+    IReadOnlyList<BlueprintGrade> Grades,
+    string JournalName = "",
+    IReadOnlyList<string>? AppliesTo = null)
 {
+    /// <summary>The modules this blueprint can go on.</summary>
+    public IReadOnlyList<string> Modules => AppliesTo is { Count: > 0 } a ? a : new[] { Module };
+
     public BlueprintGrade? Grade(int grade) => Grades.FirstOrDefault(g => g.GradeValue == grade);
 
     /// <summary>Highest grade defined for this blueprint (usually 5).</summary>

@@ -68,7 +68,8 @@ public sealed class EngineeringCatalog
                     // Who offers a grade is a property of the module, not the blueprint: every engineer
                     // working on a module offers all its blueprints up to their grade for it.
                     engineers.Where(e => e.MaxGrade(d.Module) >= g.Grade).Select(e => e.Id).ToList(),
-                    (g.Materials ?? new()).Select(m => new BlueprintMaterial(m.Symbol, m.Count)).ToList())).ToList()))
+                    (g.Materials ?? new()).Select(m => new BlueprintMaterial(m.Symbol, m.Count)).ToList())).ToList(),
+                d.JournalName ?? "", d.AppliesTo))
             .ToList();
         return new EngineeringCatalog(engineers, materials, blueprints);
     }
@@ -87,7 +88,8 @@ public sealed class EngineeringCatalog
     private sealed record EngineerDto(
         string Id, string Name, string System, string Base, string Unlock, Dictionary<string, int>? Modules,
         string? Invite, List<string>? ReferredBy);
-    private sealed record BlueprintDto(string Id, string Name, string Module, List<BlueprintGradeDto>? Grades);
+    private sealed record BlueprintDto(
+        string Id, string Name, string Module, List<BlueprintGradeDto>? Grades, string? JournalName, List<string>? AppliesTo);
     private sealed record BlueprintGradeDto(int Grade, List<BlueprintMaterialDto>? Materials);
     private sealed record BlueprintMaterialDto(string Symbol, int Count);
 }
