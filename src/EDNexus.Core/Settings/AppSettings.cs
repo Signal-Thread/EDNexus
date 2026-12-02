@@ -494,9 +494,15 @@ public sealed class SavedRouteHop
     public bool HasIcyRing { get; set; }
 }
 
-/// <summary>The single pinned blueprint the Engineering card focuses on. Null id means nothing pinned.</summary>
+/// <summary>
+/// The Engineering card's state: the ship engineering goals list, plus the on-foot pin. The old single
+/// pinned blueprint is kept only so it can be carried over into <see cref="Goals"/>.
+/// </summary>
 public sealed class EngineeringSettings
 {
+    /// <summary>What the commander wants engineered, in the order they added it.</summary>
+    public List<EngineeringGoal> Goals { get; set; } = new();
+
     /// <summary>Blueprint id from the engineering catalog (e.g. "fsd_increased_range"), or null.</summary>
     public string? PinnedBlueprintId { get; set; }
 
@@ -514,6 +520,33 @@ public sealed class EngineeringSettings
 
     /// <summary>Target grade for the pinned suit/weapon, 1–5.</summary>
     public int PinnedOnFootGrade { get; set; } = 5;
+}
+
+/// <summary>One "I want this" on the engineering goals list: a blueprint taken to a grade on a module.</summary>
+public sealed class EngineeringGoal
+{
+    public string Id { get; set; } = "";
+
+    /// <summary>Blueprint id from the engineering catalog.</summary>
+    public string BlueprintId { get; set; } = "";
+
+    /// <summary>
+    /// The module the blueprint goes on, for blueprints that apply to several (weapons, scanners,
+    /// utilities). Null for single-module blueprints, which carry their own module.
+    /// </summary>
+    public string? Module { get; set; }
+
+    /// <summary>Grade wanted, 1–5.</summary>
+    public int TargetGrade { get; set; } = 5;
+
+    /// <summary>Highest grade already completed on this module (0 = none). Only higher grades are costed.</summary>
+    public int DoneGrade { get; set; }
+
+    /// <summary>Rolls to shop for at each remaining grade.</summary>
+    public int RollsPerGrade { get; set; } = 1;
+
+    /// <summary>When the goal was added; only crafts after this move it on.</summary>
+    public DateTimeOffset CreatedAt { get; set; }
 }
 
 /// <summary>Per-service opt-in for outbound data reporting. Nothing is sent unless enabled.</summary>

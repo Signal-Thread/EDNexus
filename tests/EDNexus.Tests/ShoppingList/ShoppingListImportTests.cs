@@ -83,7 +83,8 @@ public class ShoppingListImportTests
             Assert.False(e.Name.StartsWith('$'));
         });
 
-        var plan = engineering.BuildPlan("fsd_increased_range", 5, new CommanderState())!;
+        // An old single pin is costed as a goal: every grade from 1 up to the pinned one.
+        var plan = EngineeringGoals.Plan(EngineeringGoals.Migrate(pin, DateTimeOffset.UnixEpoch), new CommanderState());
         foreach (var m in plan.Materials)
         {
             var expected = m.Category.ToLowerInvariant() switch
@@ -94,6 +95,25 @@ public class ShoppingListImportTests
             };
             Assert.Contains(entries, e => e.Kind == expected && e.Key == m.Symbol && e.Needed == m.Needed);
         }
+    }
+
+    [Fact]
+    public void Engineering_goals_are_combined_into_one_set_of_entries()
+    {
+        var engineering = new EngineeringTracker(new JournalEventBus());
+        var goals = new List<EngineeringGoal>
+        {
+            new() { Id = "a", BlueprintId = "thrusters_dirty", TargetGrade = 5 },
+            new() { Id = "b", BlueprintId = "weapon_overcharged", Module = "Pulse Laser", TargetGrade = 3 },
+        };
+        var settings = new EngineeringSettings { Goals = goals };
+
+        var entries = ShoppingListService.FromEngineering(settings, engineering, new CommanderState());
+
+        var plan = EngineeringGoals.Plan(goals, new CommanderState());
+        Assert.Equal(plan.Materials.Count, entries.Count);
+        foreach (var m in plan.Materials)
+            Assert.Contains(entries, e => e.Key == m.Symbol && e.Needed == m.Needed);
     }
 
     [Fact]

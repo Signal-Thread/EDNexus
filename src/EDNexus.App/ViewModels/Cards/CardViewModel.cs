@@ -25,7 +25,7 @@ public sealed class DashboardContext
     private readonly Func<EngineHost> _host;
     private readonly Func<bool> _devEnabled;
     private readonly Func<EngineeringSettings> _getEngineeringPin;
-    private readonly Action<string?, int> _saveEngineeringPin;
+    private readonly Action<IReadOnlyList<EngineeringGoal>> _saveEngineeringGoals;
     private readonly Action<bool> _saveEngineeringOnFootMode;
     private readonly Action<string?, string?, int> _saveOnFootPin;
     private readonly Func<RouteSettings> _getSavedRoute;
@@ -46,7 +46,7 @@ public sealed class DashboardContext
         Func<bool> devEnabled,
         Random rng,
         Func<EngineeringSettings> getEngineeringPin,
-        Action<string?, int> saveEngineeringPin,
+        Action<IReadOnlyList<EngineeringGoal>> saveEngineeringGoals,
         Action<bool> saveEngineeringOnFootMode,
         Action<string?, string?, int> saveOnFootPin,
         Func<RouteSettings> getSavedRoute,
@@ -68,7 +68,7 @@ public sealed class DashboardContext
         _devEnabled = devEnabled;
         Rng = rng;
         _getEngineeringPin = getEngineeringPin;
-        _saveEngineeringPin = saveEngineeringPin;
+        _saveEngineeringGoals = saveEngineeringGoals;
         _saveEngineeringOnFootMode = saveEngineeringOnFootMode;
         _saveOnFootPin = saveOnFootPin;
         _getSavedRoute = getSavedRoute;
@@ -99,11 +99,11 @@ public sealed class DashboardContext
     /// </summary>
     public RadioPlayerSelector Radio { get; }
 
-    /// <summary>Read the persisted engineering pin (blueprint id + grade, and the on-foot pin/mode).</summary>
+    /// <summary>Read the persisted engineering settings (ship goals, and the on-foot pin/mode).</summary>
     public EngineeringSettings GetEngineeringPin() => _getEngineeringPin();
 
-    /// <summary>Persist the engineering pin; a null blueprint id clears it.</summary>
-    public void SaveEngineeringPin(string? blueprintId, int grade) => _saveEngineeringPin(blueprintId, grade);
+    /// <summary>Persist the ship engineering goals list.</summary>
+    public void SaveEngineeringGoals(IReadOnlyList<EngineeringGoal> goals) => _saveEngineeringGoals(goals);
 
     /// <summary>Persist the Engineering card's Ship / On-foot toggle.</summary>
     public void SaveEngineeringOnFootMode(bool onFootMode) => _saveEngineeringOnFootMode(onFootMode);
