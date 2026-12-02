@@ -6,11 +6,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "turner",
-          "jameson",
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -20,11 +15,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "turner",
-          "jameson",
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -38,11 +28,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "turner",
-          "jameson",
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -60,11 +45,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "turner",
-          "jameson",
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -82,11 +62,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "turner",
-          "jameson",
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -111,9 +86,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -123,9 +95,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -139,9 +108,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "salvagedalloys",
@@ -155,9 +121,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "galvanisingalloys",
@@ -175,9 +138,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -202,9 +162,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -214,9 +171,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -230,9 +184,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -250,9 +201,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -270,9 +218,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -297,9 +242,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -309,9 +251,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -325,9 +264,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "highdensitycomposites",
@@ -345,9 +281,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "galvanisingalloys",
@@ -365,9 +298,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "fedcorecomposites",
@@ -392,9 +322,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "iron",
@@ -404,9 +331,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -420,9 +344,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -440,9 +361,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -460,9 +378,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -487,9 +402,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "heatconductionwiring",
@@ -499,9 +411,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "heatdispersionplate",
@@ -515,9 +424,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "heatexchangers",
@@ -535,9 +441,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "galvanisingalloys",
@@ -555,9 +458,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -582,9 +482,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -609,9 +506,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -621,9 +515,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "manganese",
@@ -637,9 +528,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -657,9 +545,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -677,9 +562,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -704,9 +586,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -716,9 +595,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -732,9 +608,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -752,9 +625,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -772,9 +642,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "highdensitycomposites",
@@ -799,9 +666,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -811,9 +675,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -827,9 +688,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -847,9 +705,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -867,9 +722,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -894,12 +746,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -909,12 +755,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "manganese",
@@ -928,12 +768,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -951,12 +785,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -974,12 +802,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -1004,12 +826,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -1019,12 +835,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -1038,12 +848,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -1061,12 +865,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -1084,12 +882,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "highdensitycomposites",
@@ -1114,12 +906,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -1129,12 +915,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -1148,12 +928,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -1171,12 +945,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -1194,12 +962,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "sarge",
-          "fortune",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -1224,11 +986,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -1238,11 +995,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "germanium",
@@ -1256,11 +1008,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "germanium",
@@ -1278,11 +1025,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "mechanicalequipment",
@@ -1300,11 +1042,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "mechanicalcomponents",
@@ -1329,13 +1066,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "bris_dekker",
-          "dorn",
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "gridresistors",
@@ -1345,13 +1075,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "bris_dekker",
-          "dorn",
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "chromium",
@@ -1365,13 +1088,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "bris_dekker",
-          "dorn",
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "gridresistors",
@@ -1389,13 +1105,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "bris_dekker",
-          "dorn",
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "cadmium",
@@ -1413,13 +1122,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "bris_dekker",
-          "dorn",
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "electrochemicalarrays",
@@ -1444,10 +1146,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "farseer",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "disruptedwakeechoes",
@@ -1457,10 +1155,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "farseer",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "disruptedwakeechoes",
@@ -1474,10 +1168,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "farseer",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "chemicalprocessors",
@@ -1495,10 +1185,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "farseer",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "chemicaldistillery",
@@ -1516,10 +1202,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "farseer",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "arsenic",
@@ -1544,13 +1226,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "bris_dekker",
-          "dorn",
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -1560,13 +1235,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "bris_dekker",
-          "dorn",
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -1580,13 +1248,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "bris_dekker",
-          "dorn",
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -1604,13 +1265,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "bris_dekker",
-          "dorn",
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -1628,13 +1282,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "bris_dekker",
-          "dorn",
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "imperialshielding",
@@ -1659,9 +1306,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "bris_dekker"
-        ],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -1671,9 +1315,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "bris_dekker"
-        ],
         "materials": [
           {
             "symbol": "mechanicalequipment",
@@ -1687,9 +1328,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "bris_dekker"
-        ],
         "materials": [
           {
             "symbol": "gridresistors",
@@ -1707,9 +1345,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "bris_dekker"
-        ],
         "materials": [
           {
             "symbol": "encodedscandata",
@@ -1727,9 +1362,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "bris_dekker"
-        ],
         "materials": [
           {
             "symbol": "classifiedscandata",
@@ -1754,9 +1386,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "bris_dekker"
-        ],
         "materials": [
           {
             "symbol": "encryptedfiles",
@@ -1766,9 +1395,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "bris_dekker"
-        ],
         "materials": [
           {
             "symbol": "disruptedwakeechoes",
@@ -1782,9 +1408,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "bris_dekker"
-        ],
         "materials": [
           {
             "symbol": "bulkscandata",
@@ -1802,9 +1425,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "bris_dekker"
-        ],
         "materials": [
           {
             "symbol": "encryptionarchives",
@@ -1822,9 +1442,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "bris_dekker"
-        ],
         "materials": [
           {
             "symbol": "adaptiveencryptors",
@@ -1849,9 +1466,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -1861,9 +1475,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -1877,9 +1488,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -1897,9 +1505,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -1917,9 +1522,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -1944,9 +1546,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -1956,9 +1555,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "manganese",
@@ -1972,9 +1568,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -1992,9 +1585,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -2012,9 +1602,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -2039,9 +1626,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -2051,9 +1635,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -2067,9 +1648,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -2087,9 +1665,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -2107,9 +1682,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "highdensitycomposites",
@@ -2134,9 +1706,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -2146,9 +1715,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -2162,9 +1728,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -2182,9 +1745,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -2202,9 +1762,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "fortune"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -2229,10 +1786,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -2242,10 +1795,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "manganese",
@@ -2259,10 +1808,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -2280,10 +1825,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -2301,10 +1842,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -2329,10 +1866,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -2342,10 +1875,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -2359,10 +1888,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -2380,10 +1905,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -2401,10 +1922,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "highdensitycomposites",
@@ -2429,10 +1946,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -2442,10 +1955,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -2459,10 +1968,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -2480,10 +1985,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -2501,10 +2002,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "fortune",
-          "ramtah"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -2529,9 +2026,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -2556,10 +2050,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -2569,10 +2059,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -2586,10 +2072,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "salvagedalloys",
@@ -2607,10 +2089,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "galvanisingalloys",
@@ -2628,10 +2106,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -2656,10 +2130,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -2669,10 +2139,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -2686,10 +2152,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -2707,10 +2169,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -2728,10 +2186,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -2756,10 +2210,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -2769,10 +2219,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -2786,10 +2232,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "highdensitycomposites",
@@ -2807,10 +2249,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "galvanisingalloys",
@@ -2828,10 +2266,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "fedcorecomposites",
@@ -2856,10 +2290,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "iron",
@@ -2869,10 +2299,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -2886,10 +2312,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -2907,10 +2329,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -2928,10 +2346,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -2956,10 +2370,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "heatconductionwiring",
@@ -2969,10 +2379,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "heatdispersionplate",
@@ -2986,10 +2392,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "heatexchangers",
@@ -3007,10 +2409,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "galvanisingalloys",
@@ -3028,10 +2426,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "ryder",
-          "selene"
-        ],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -3056,9 +2450,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -3068,9 +2459,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "manganese",
@@ -3084,9 +2472,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -3104,9 +2489,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -3124,9 +2506,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -3151,9 +2530,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -3163,9 +2539,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -3179,9 +2552,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -3199,9 +2569,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -3219,9 +2586,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "highdensitycomposites",
@@ -3246,9 +2610,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -3258,9 +2619,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -3274,9 +2632,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -3294,9 +2649,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -3314,9 +2666,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dorn"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -3341,9 +2690,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "olmanova"
-        ],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -3368,12 +2714,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "legacyfirmware",
@@ -3383,12 +2723,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "chemicalprocessors",
@@ -3402,12 +2736,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "chemicaldistillery",
@@ -3425,12 +2753,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "chemicalmanipulators",
@@ -3448,12 +2770,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "chemicalmanipulators",
@@ -3478,11 +2794,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "sulphur",
@@ -3492,11 +2803,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -3510,11 +2816,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "bulkscandata",
@@ -3532,11 +2833,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "polymercapacitors",
@@ -3554,11 +2850,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "cadmium",
@@ -3583,12 +2874,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "sulphur",
@@ -3598,12 +2883,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "chromium",
@@ -3617,12 +2896,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "chromium",
@@ -3640,12 +2913,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "consumerfirmware",
@@ -3663,12 +2930,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "industrialfirmware",
@@ -3693,12 +2954,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -3708,12 +2963,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -3727,12 +2976,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -3750,12 +2993,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -3773,12 +3010,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -3803,12 +3034,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "sulphur",
@@ -3818,12 +3043,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -3837,12 +3056,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "bulkscandata",
@@ -3860,12 +3073,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "polymercapacitors",
@@ -3883,12 +3090,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "cadmium",
@@ -3913,12 +3114,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "sulphur",
@@ -3928,12 +3123,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -3947,12 +3136,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "bulkscandata",
@@ -3970,12 +3153,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "cadmium",
@@ -3993,12 +3170,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dorn",
-          "dweller",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "scandatabanks",
@@ -4023,11 +3194,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dorn",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -4037,11 +3203,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dorn",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -4055,11 +3216,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dorn",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -4077,11 +3233,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dorn",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -4099,11 +3250,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dorn",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -4128,11 +3274,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "dorn",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "iron",
@@ -4142,11 +3283,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "dorn",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "iron",
@@ -4160,11 +3296,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "dorn",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "heatexchangers",
@@ -4182,11 +3313,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "dorn",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "germanium",
@@ -4204,11 +3330,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "dorn",
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "decodedemissiondata",
@@ -4233,10 +3354,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "sulphur",
@@ -4246,10 +3363,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -4263,10 +3376,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -4284,10 +3393,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "cadmium",
@@ -4305,10 +3410,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "qwent",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "chemicalmanipulators",
@@ -4333,11 +3434,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -4347,11 +3443,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "manganese",
@@ -4365,11 +3456,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -4387,11 +3473,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -4409,11 +3490,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -4438,11 +3514,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -4452,11 +3523,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -4470,11 +3536,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "nickel",
@@ -4492,11 +3553,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -4514,11 +3570,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "highdensitycomposites",
@@ -4543,11 +3594,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -4557,11 +3603,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -4575,11 +3616,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -4597,11 +3633,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -4619,11 +3650,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "sarge",
-          "ramtah",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -4648,11 +3674,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "turner",
-          "jameson",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "wornshieldemitters",
@@ -4662,11 +3683,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "turner",
-          "jameson",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -4680,11 +3696,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "turner",
-          "jameson",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -4702,11 +3713,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "turner",
-          "jameson",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "fedproprietarycomposites",
@@ -4724,11 +3730,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "turner",
-          "jameson",
-          "hicks"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -4753,12 +3754,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -4768,12 +3763,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "manganese",
@@ -4787,12 +3776,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -4810,12 +3793,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -4833,12 +3810,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -4863,12 +3834,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "iron",
@@ -4878,12 +3843,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "hybridcapacitors",
@@ -4897,12 +3856,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "hybridcapacitors",
@@ -4920,12 +3873,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "decodedemissiondata",
@@ -4943,12 +3890,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "compactemissionsdata",
@@ -4973,12 +3914,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -4988,12 +3923,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "germanium",
@@ -5007,12 +3936,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "scandatabanks",
@@ -5030,12 +3953,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "encodedscandata",
@@ -5053,12 +3970,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "dorn",
-          "farseer",
-          "tani"
-        ],
         "materials": [
           {
             "symbol": "classifiedscandata",
@@ -5083,10 +3994,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "iron",
@@ -5096,10 +4003,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -5113,10 +4016,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -5134,10 +4033,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "germanium",
@@ -5155,10 +4050,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldpatternanalysis",
@@ -5183,10 +4074,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "gridresistors",
@@ -5196,10 +4083,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -5213,10 +4096,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -5234,10 +4113,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "electrochemicalarrays",
@@ -5255,10 +4130,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "antimony",
@@ -5283,10 +4154,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "iron",
@@ -5296,10 +4163,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "germanium",
@@ -5313,10 +4176,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "focuscrystals",
@@ -5334,10 +4193,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "galvanisingalloys",
@@ -5355,10 +4210,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldpatternanalysis",
@@ -5383,10 +4234,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -5396,10 +4243,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -5413,10 +4256,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -5434,10 +4273,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -5455,10 +4290,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -5483,10 +4314,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "iron",
@@ -5496,10 +4323,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "germanium",
@@ -5513,10 +4336,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "focuscrystals",
@@ -5534,10 +4353,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "heatdispersionplate",
@@ -5555,10 +4370,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldpatternanalysis",
@@ -5583,9 +4394,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "brandon"
-        ],
         "materials": [
           {
             "symbol": "sulphur",
@@ -5595,9 +4403,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "brandon"
-        ],
         "materials": [
           {
             "symbol": "chromium",
@@ -5611,9 +4416,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "brandon"
-        ],
         "materials": [
           {
             "symbol": "hybridcapacitors",
@@ -5631,9 +4433,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "brandon"
-        ],
         "materials": [
           {
             "symbol": "hybridcapacitors",
@@ -5658,9 +4457,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "brandon"
-        ],
         "materials": [
           {
             "symbol": "legacyfirmware",
@@ -5670,9 +4466,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "brandon"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -5686,9 +4479,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "brandon"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -5706,9 +4496,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "brandon"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -5733,10 +4520,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -5746,10 +4529,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -5763,10 +4542,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -5784,10 +4559,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldsoakanalysis",
@@ -5805,10 +4576,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "militarygradealloys",
@@ -5833,10 +4600,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -5846,10 +4609,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -5863,10 +4622,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -5884,10 +4639,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "focuscrystals",
@@ -5905,10 +4656,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "refinedfocuscrystals",
@@ -5933,10 +4680,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -5946,10 +4689,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -5963,10 +4702,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -5984,10 +4719,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -6005,10 +4736,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "arsenic",
@@ -6033,10 +4760,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -6046,10 +4769,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -6063,10 +4782,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "shieldcyclerecordings",
@@ -6084,10 +4799,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "focuscrystals",
@@ -6105,10 +4816,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "cheung",
-          "martuuk"
-        ],
         "materials": [
           {
             "symbol": "refinedfocuscrystals",
@@ -6133,11 +4840,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "sulphur",
@@ -6147,11 +4849,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -6165,11 +4862,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -6187,11 +4879,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -6209,11 +4896,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "compactemissionsdata",
@@ -6238,11 +4920,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "legacyfirmware",
@@ -6252,11 +4929,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "mechanicalequipment",
@@ -6270,11 +4942,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "chromium",
@@ -6292,11 +4959,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "configurablecomponents",
@@ -6314,11 +4976,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "cadmium",
@@ -6343,11 +5000,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "carbon",
@@ -6357,11 +5009,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "heatconductionwiring",
@@ -6375,11 +5022,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "heatconductionwiring",
@@ -6397,11 +5039,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "compoundshielding",
@@ -6419,11 +5056,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [
-          "farseer",
-          "martuuk",
-          "palin"
-        ],
         "materials": [
           {
             "symbol": "heatexchangers",
@@ -6448,7 +5080,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -6458,7 +5089,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "uncutfocuscrystals",
@@ -6472,7 +5102,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "uncutfocuscrystals",
@@ -6490,7 +5119,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "encryptionarchives",
@@ -6508,7 +5136,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "adaptiveencryptors",
@@ -6533,7 +5160,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "iron",
@@ -6543,7 +5169,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "hybridcapacitors",
@@ -6557,7 +5182,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "hybridcapacitors",
@@ -6575,7 +5199,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "decodedemissiondata",
@@ -6593,7 +5216,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "compactemissionsdata",
@@ -6618,7 +5240,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -6628,7 +5249,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "germanium",
@@ -6642,7 +5262,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "scandatabanks",
@@ -6660,7 +5279,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "encodedscandata",
@@ -6678,7 +5296,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "classifiedscandata",
@@ -6703,7 +5320,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "carbon",
@@ -6713,7 +5329,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "carbon",
@@ -6727,7 +5342,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "carbon",
@@ -6745,7 +5359,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "mechanicalcomponents",
@@ -6763,7 +5376,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "configurablecomponents",
@@ -6788,7 +5400,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "sulphur",
@@ -6798,7 +5409,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "heatdispersionplate",
@@ -6812,7 +5422,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "chromium",
@@ -6830,7 +5439,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "heatvanes",
@@ -6848,7 +5456,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "cadmium",
@@ -6873,7 +5480,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "iron",
@@ -6883,7 +5489,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -6897,7 +5502,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "chromium",
@@ -6915,7 +5519,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "focuscrystals",
@@ -6933,7 +5536,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "militarysupercapacitors",
@@ -6958,7 +5560,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -6968,7 +5569,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -6982,7 +5582,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -7000,7 +5599,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "highdensitycomposites",
@@ -7018,7 +5616,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "mechanicalcomponents",
@@ -7043,7 +5640,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "phosphorus",
@@ -7053,7 +5649,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "manganese",
@@ -7067,7 +5662,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -7085,7 +5679,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -7103,7 +5696,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -7128,7 +5720,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "sulphur",
@@ -7138,7 +5729,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "consumerfirmware",
@@ -7152,7 +5742,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "focuscrystals",
@@ -7170,7 +5759,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductivepolymers",
@@ -7188,7 +5776,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "biotechconductors",
@@ -7213,7 +5800,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "nickel",
@@ -7223,7 +5809,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -7237,7 +5822,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -7255,7 +5839,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -7273,7 +5856,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductivepolymers",
@@ -7298,7 +5880,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "nickel",
@@ -7308,7 +5889,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -7322,7 +5902,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductivecomponents",
@@ -7340,7 +5919,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductiveceramics",
@@ -7358,7 +5936,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductivepolymers",
@@ -7383,7 +5960,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "mechanicalscrap",
@@ -7393,7 +5969,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "heatdispersionplate",
@@ -7407,7 +5982,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "mechanicalequipment",
@@ -7425,7 +5999,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "mechanicalcomponents",
@@ -7443,7 +6016,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "configurablecomponents",
@@ -7468,7 +6040,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "nickel",
@@ -7478,7 +6049,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "consumerfirmware",
@@ -7492,7 +6062,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "electrochemicalarrays",
@@ -7510,7 +6079,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "conductivepolymers",
@@ -7528,7 +6096,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "biotechconductors",
@@ -7553,7 +6120,6 @@
     "grades": [
       {
         "grade": 1,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "nickel",
@@ -7563,7 +6129,6 @@
       },
       {
         "grade": 2,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "nickel",
@@ -7577,7 +6142,6 @@
       },
       {
         "grade": 3,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "nickel",
@@ -7595,7 +6159,6 @@
       },
       {
         "grade": 4,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "molybdenum",
@@ -7613,7 +6176,6 @@
       },
       {
         "grade": 5,
-        "engineerIds": [],
         "materials": [
           {
             "symbol": "highdensitycomposites",

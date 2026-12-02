@@ -9,23 +9,30 @@ namespace EDNexus.Core.Engineering;
 /// Engineers whose reputation unlocks the referral to this one. Most engineers past the starting
 /// few are reached only through someone else, so this is what makes the path to them computable.
 /// </param>
-/// <param name="TopSpecialities">Specialities this engineer takes all the way to grade 5.</param>
+/// <param name="Modules">
+/// Every module this engineer works on, with the highest grade they take it to. The single source of
+/// truth for "who can do what": blueprint grades derive their engineers from it.
+/// </param>
 public sealed record Engineer(
     string Id,
     string Name,
     string System,
     string Base,
     string Unlock,
-    IReadOnlyList<string> Specialities,
+    IReadOnlyDictionary<string, int> Modules,
     string Invite = "",
-    IReadOnlyList<string>? ReferredBy = null,
-    IReadOnlyList<string>? TopSpecialities = null)
+    IReadOnlyList<string>? ReferredBy = null)
 {
     public IReadOnlyList<string> Referrals => ReferredBy ?? Array.Empty<string>();
-    public IReadOnlyList<string> Top => TopSpecialities ?? Array.Empty<string>();
+
+    /// <summary>Modules this engineer takes all the way to grade 5.</summary>
+    public IReadOnlyList<string> Top => Modules.Where(m => m.Value >= 5).Select(m => m.Key).ToList();
 
     /// <summary>"Deciat · Farseer Inc" — where to point the ship.</summary>
     public string Location => $"{System} · {Base}";
+
+    /// <summary>Highest grade this engineer takes <paramref name="module"/> to; 0 when they don't work on it.</summary>
+    public int MaxGrade(string module) => Modules.TryGetValue(module, out var grade) ? grade : 0;
 }
 
 /// <summary>
@@ -45,6 +52,9 @@ public enum EngineerStatus
 
     /// <summary>Unlocked and usable, at some rank 1–5.</summary>
     Unlocked = 3,
+
+    /// <summary>The journal reports access as barred. Not usable; sorts below every other status.</summary>
+    Barred = -1,
 }
 
 /// <summary>
@@ -78,6 +88,7 @@ public sealed record EngineerStanding(
         EngineerStatus.Unlocked => Rank >= 5 ? "G5" : $"G{Rank}",
         EngineerStatus.Invited => "INVITED",
         EngineerStatus.Known => "KNOWN",
+        EngineerStatus.Barred => "BARRED",
         _ => "UNKNOWN",
     };
 
@@ -138,7 +149,11 @@ public sealed record Blueprint(
 
 /// <summary>One grade of a blueprint: which engineers can apply it and what it consumes.</summary>
 /// <param name="GradeValue">The grade number, 1–5.</param>
-/// <param name="EngineerIds">Ids of engineers offering this blueprint at (at least) this grade.</param>
+/// <param name="EngineerIds">
+/// Ids of engineers offering this blueprint at (at least) this grade, derived from each engineer's
+/// module grades. Empty for blueprints shared by several module types ("Weapon", "Wake Scanner"), whose
+/// engineers depend on which module is picked — see <see cref="EngineeringCatalog.EngineersFor"/>.
+/// </param>
 /// <param name="Materials">What one roll at this grade consumes, with quantities.</param>
 public sealed record BlueprintGrade(
     int GradeValue,
