@@ -48,6 +48,19 @@ public class EngineerDataAccuracyTests
     }
 
     [Fact]
+    public void An_update_with_neither_Progress_nor_Rank_keeps_the_rank()
+    {
+        var (bus, tracker) = NewTracker();
+        Publish(bus, Snapshot("""{ "Engineer":"Felicity Farseer", "Progress":"Unlocked", "Rank":3, "RankProgress":50 }"""));
+        Publish(bus, """{ "timestamp":"2026-12-02T01:00:00Z", "event":"EngineerProgress", "Engineer":"Felicity Farseer", "RankProgress":60 }""");
+
+        var farseer = Standing(tracker, "farseer");
+        Assert.Equal(EngineerStatus.Unlocked, farseer.Status);
+        Assert.Equal(3, farseer.Rank);
+        Assert.Equal(3, tracker.UnlockedRanks["Felicity Farseer"]);
+    }
+
+    [Fact]
     public void McQuinn_matches_whichever_quotes_the_journal_uses()
     {
         var (bus, tracker) = NewTracker();
@@ -153,5 +166,17 @@ public class EngineerDataAccuracyTests
     {
         var ids = EngineeringCatalog.Default.EngineersFor("Pulse Laser", 5).Select(e => e.Id).OrderBy(x => x);
         Assert.Equal(new[] { "brandon", "tarquin" }, ids);
+    }
+
+    [Fact]
+    public void A_bubble_engineer_is_offered_before_a_Colonia_one()
+    {
+        // BuildPlan falls back to the first engineer listed, so a fresh commander must not be sent
+        // 22,000 ly to Colonia for a roll a bubble engineer can do.
+        var colonia = new HashSet<string> { "sedesi", "brandon", "olmanova", "dorn", "hicks" };
+        foreach (var bp in EngineeringCatalog.Default.Blueprints)
+        foreach (var g in bp.Grades.Where(g => g.EngineerIds.Any(id => !colonia.Contains(id))))
+            Assert.False(colonia.Contains(g.EngineerIds[0]),
+                $"{bp.Id} G{g.GradeValue} lists Colonia engineer {g.EngineerIds[0]} first.");
     }
 }

@@ -33,6 +33,9 @@ public sealed partial class EngineersCardViewModel : CardViewModel
     /// <summary>Free-text filter: a module, blueprint, engineer or system, optionally with "g5".</summary>
     [ObservableProperty] private string _query = "";
 
+    /// <summary>A search is active; "Hide done" doesn't apply while it is.</summary>
+    [ObservableProperty] private bool _isSearching;
+
     /// <summary>A search is active but nobody matches it.</summary>
     [ObservableProperty] private bool _noMatches;
 
@@ -54,6 +57,7 @@ public sealed partial class EngineersCardViewModel : CardViewModel
     {
         var standings = Context.Host.Engineering.Standings();
         var searching = !string.IsNullOrWhiteSpace(Query);
+        IsSearching = searching;
 
         var matches = EngineerSearch.Find(standings, Query);
         // A search wants every engineer who can do the job, grade 5 ones most of all.

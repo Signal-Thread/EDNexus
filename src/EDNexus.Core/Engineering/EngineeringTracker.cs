@@ -98,6 +98,8 @@ public sealed class EngineeringTracker
 
         var progress = item.TryGetProperty("Progress", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
         var rank = item.TryGetProperty("Rank", out var r) && r.ValueKind == JsonValueKind.Number && r.TryGetInt32(out var v) ? v : 0;
+        // An update that names neither keeps what was known before.
+        if (progress is null && rank == 0) rank = _progress.GetValueOrDefault(name).Rank;
 
         var status = progress?.ToLowerInvariant() switch
         {
