@@ -53,15 +53,31 @@ settings.Voice.Enabled = false;
 
 using var crash = new CrashReporting();
 var boot = new Bootstrap(store, settings, crash);
+// On before anything starts: cards that load once (Galnet) pick their sample source on the first
+// refresh, and reporting is suppressed from the very first event.
+boot.Dev.Enabled = true;
 var vm = new MainWindowViewModel(boot);
 var window = new MainWindow { DataContext = vm, Width = width, Height = height };
 window.Show();
 vm.Start();
 
-// Wait for the (empty) journal replay, then fabricate state through the real bus.
-Pump(TimeSpan.FromSeconds(3));
-vm.SetDeveloperMode(true);
-Pump(TimeSpan.FromSeconds(1));
+// Wait for the (empty) journal replay to finish; randomizing before then is silently ignored.
+var ready = DateTime.UtcNow + TimeSpan.FromSeconds(60);
+while (vm.JournalStatus.Length == 0 || vm.JournalStatus.StartsWith('⏳'))
+{
+    if (DateTime.UtcNow > ready)
+    {
+        Console.Error.WriteLine($"The engine did not finish starting: {vm.JournalStatus}");
+        return 1;
+    }
+    Pump(TimeSpan.FromMilliseconds(200));
+}
+if (!vm.JournalStatus.StartsWith('●'))
+{
+    Console.Error.WriteLine($"The engine is not watching the sample journal folder: {vm.JournalStatus}");
+    return 1;
+}
+Pump(TimeSpan.FromMilliseconds(500));
 vm.RandomizeAllCommand.Execute(null);
 Pump(TimeSpan.FromSeconds(2));
 
