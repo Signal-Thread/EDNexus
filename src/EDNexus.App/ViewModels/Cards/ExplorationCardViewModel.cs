@@ -12,15 +12,21 @@ namespace EDNexus.App.ViewModels;
 /// the system and your place in it (what the Location card used to show) —
 /// every body known from the journal or Spansh, valued for mapping and for biology, terraformables
 /// first — then what is on the body underfoot, how far the current three-sample run has got, and the
-/// credits riding on the sampler. Keeps the old Exobiology card's id so saved layouts keep its slot.
+/// credits riding on the sampler. Down on the surface of a body with biology, the system section
+/// steps aside so the card is about that body alone. Keeps the old Exobiology card's id so saved
+/// layouts keep its slot.
 /// </summary>
 public sealed partial class ExplorationCardViewModel : CardViewModel
 {
-    /// <summary>Candidates listed on the card; the rest are long-shots not worth the space.</summary>
+    /// <summary>Candidates listed for an unmapped body; the rest are long-shots not worth the space.</summary>
     private const int MaxPredictionLines = 6;
 
-    private string _signature = "";
+    /// <summary>The run drawn on a body row, so it is not drawn again in its own block.</summary>
+    private (BodyKey Body, string Species)? _runOnRow;
+
     private string _predictionSignature = "";
+    private BodyKey? _focusBody;
+
 
     private string _systemSignature = "";
 
@@ -42,6 +48,9 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
     /// <summary>Every body known in the system, terraformables first, then by estimated value.</summary>
     public ObservableCollection<SurveyBodyLine> SystemBodies { get; } = new();
 
+    /// <summary>Landed, in the SRV or on foot on a body with biology: only that body is of interest.</summary>
+    [ObservableProperty] private bool _surfaceFocus;
+
     // --- "Bio signals here", from the FSS count or the richer DSS mapping. ---
     [ObservableProperty] private bool _hasBody;
     [ObservableProperty] private string _bodyName = "—";
@@ -54,7 +63,10 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
     /// <summary>The body was undiscovered when scanned — the heuristic for the 5× first-logged bonus.</summary>
     [ObservableProperty] private bool _isFirstDiscovery;
 
-    /// <summary>Species the body's physics can grow, richest first, with how far apart to sample each.</summary>
+    /// <summary>
+    /// Once mapped, one row per genus on the body. Before that, the species its physics can grow.
+    /// Richest first, with how far apart to sample each.
+    /// </summary>
     public ObservableCollection<PredictedBioLine> PredictedSpecies { get; } = new();
 
     // --- The run in progress. ---
@@ -71,14 +83,17 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
     [ObservableProperty] private string _soldValue = "0 cr";
     [ObservableProperty] private string _soldSummary = "";
 
-    /// <summary>Completed samples waiting for a Vista Genomics terminal, most valuable first.</summary>
-    public ObservableCollection<BioLine> Pending { get; } = new();
+    /// <summary>Finished samples are being carried to a Vista Genomics terminal.</summary>
+    [ObservableProperty] private bool _hasSamples;
 
     /// <summary>True when there is nothing at all to show, so the card can explain itself.</summary>
-    public bool NoExobio => !HasLocation && !HasSystem && !HasBody && !HasScan && Pending.Count == 0;
+    public bool NoExobio => !HasLocation && !HasSystem && !HasBody && !HasScan && !HasSamples;
 
     /// <summary>The header (system name, body, docked status) shows once either the journal or the survey names a system.</summary>
-    public bool ShowHeader => HasLocation || HasSystem;
+    public bool ShowHeader => (HasLocation || HasSystem) && !SurfaceFocus;
+
+    /// <summary>The system section: bodies found, what is left to map, and the body list.</summary>
+    public bool ShowSystem => HasSystem && !SurfaceFocus;
 
     partial void OnHasLocationChanged(bool value)
     {
@@ -90,9 +105,17 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
     {
         OnPropertyChanged(nameof(NoExobio));
         OnPropertyChanged(nameof(ShowHeader));
+        OnPropertyChanged(nameof(ShowSystem));
+    }
+
+    partial void OnSurfaceFocusChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowHeader));
+        OnPropertyChanged(nameof(ShowSystem));
     }
     partial void OnHasBodyChanged(bool value) => OnPropertyChanged(nameof(NoExobio));
     partial void OnHasScanChanged(bool value) => OnPropertyChanged(nameof(NoExobio));
+    partial void OnHasSamplesChanged(bool value) => OnPropertyChanged(nameof(NoExobio));
 
     public override void Update(CommanderState s)
     {
@@ -101,7 +124,7 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
 
         var exo = Context.Host.Exobiology;
 
-        UpdateBody(exo.CurrentBody);
+        UpdateBody(s, exo.CurrentBody, exo.Scans);
         UpdateScan(exo.ActiveScan);
         UpdateSession(exo.Session, exo.NewDiscoveries);
     }
@@ -157,13 +180,17 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
         foreach (var line in lines) SystemBodies.Add(line);
     }
 
-    private void UpdateBody(BodyBioSignals? body)
+    internal void UpdateBody(CommanderState s, BodyBioSignals? body, IReadOnlyList<OrganicScan> scans)
     {
+        SurfaceFocus = OnSurface(s) && body is { SignalCount: > 0 };
+        _focusBody = SurfaceFocus ? body!.Key : null;
+        _runOnRow = null;
+
         if (body is null)
         {
             HasBody = false;
             IsFirstDiscovery = false;
-            UpdatePredictions(Array.Empty<BioPrediction>());
+            ShowLines(Array.Empty<PredictedBioLine>());
             return;
         }
 
@@ -172,9 +199,10 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
         IsFirstDiscovery = body.IsUndiscovered;
         BodySignals = body.SignalCount == 1 ? "1 bio signal" : $"{body.SignalCount} bio signals";
 
-        // An FSS pass gives a count and nothing else; only the DSS names what is down there.
-        BodyGenera = body.Genera.Count > 0
-            ? string.Join(" · ", body.Genera.Select(g => $"{g.Name} ({g.SampleDistanceMeters} m)"))
+        // An FSS pass gives a count and nothing else; only the DSS names what is down there. Once it
+        // has, the rows below name every genus, so there is nothing to add here.
+        var mapped = body.Genera.Count > 0;
+        BodyGenera = mapped ? ""
             : body.Predictions.Count > 0
                 ? "Map the body (DSS) to confirm which of these are here"
                 : "Map the body (DSS) to identify the genera";
@@ -183,35 +211,128 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
             ? Range(range.Min, range.Max)
             : "";
 
-        // Physics alone roughly doubles the genera actually present, so only call it "likely" once a DSS narrows it.
-        PredictionsHeader = body.Genera.Count > 0 ? "LIKELY SPECIES · SAMPLE DISTANCE" : "POSSIBLE SPECIES · SAMPLE DISTANCE";
-        UpdatePredictions(body.Predictions);
+        // Physics alone roughly doubles the genera actually present, so only call it "possible" until a DSS narrows it.
+        PredictionsHeader = mapped ? "BIOLOGICALS · SAMPLE DISTANCE" : "POSSIBLE SPECIES · SAMPLE DISTANCE";
+        var lines = mapped
+            ? GenusLines(body, scans)
+            : body.Predictions.Take(MaxPredictionLines)
+                .Select(p => Marked(SpeciesLine(p, ""), body, p.Species, scans))
+                .ToList();
+        var run = scans.FirstOrDefault(s => !s.Complete);
+        if (run?.Species is { } species && run.Key == body.Key && lines.Any(l => l.IsSampling))
+            _runOnRow = (body.Key, species.Symbol);
+        ShowLines(lines);
     }
 
-    /// <summary>Rebuild the candidate list only when it actually changed, so the card doesn't flicker every tick.</summary>
-    private void UpdatePredictions(IReadOnlyList<BioPrediction> predictions)
-    {
-        var shown = predictions.Take(MaxPredictionLines).ToList();
-        HasPredictions = shown.Count > 0;
+    private static bool OnSurface(CommanderState s)
+        => s.Flight is FlightMode.Landed or FlightMode.Srv || (s.Flight == FlightMode.OnFoot && !s.Docked);
 
-        var signature = string.Join("|", shown.Select(p => $"{p.Species.Symbol}:{p.EstimatedValue}"));
+    /// <summary>
+    /// One row for each genus the DSS found: the sampled species where there is one, the only species
+    /// that fits where there is one, otherwise the genus with its candidates and the spread of payouts.
+    /// </summary>
+    private static List<PredictedBioLine> GenusLines(BodyBioSignals body, IReadOnlyList<OrganicScan> scans)
+    {
+        var lines = new List<(long Max, PredictedBioLine Line)>();
+        foreach (var genus in body.Genera.DistinctBy(g => g.Symbol))
+        {
+            var candidates = body.Predictions.Where(p => p.Genus.Symbol == genus.Symbol).ToList();
+            var sampled = body.Identified.FirstOrDefault(s => s.GenusSymbol == genus.Symbol);
+            var distance = Metres(genus.SampleDistanceMeters);
+
+            if (sampled is not null)
+            {
+                var prediction = candidates.FirstOrDefault();
+                var value = prediction?.EstimatedValue
+                    ?? scans.FirstOrDefault(s => s.Key == body.Key && s.Species?.Symbol == sampled.Symbol)?.Value
+                    ?? sampled.Value;
+                var line = prediction is not null
+                    ? SpeciesLine(prediction, "")
+                    : new PredictedBioLine(sampled.Name, distance, Money(value), $"{Money(sampled.Value)} base");
+                lines.Add((value, Marked(line, body, sampled, scans)));
+            }
+            else if (candidates.Count == 1)
+            {
+                lines.Add((candidates[0].EstimatedValue, SpeciesLine(candidates[0], "")));
+            }
+            else if (candidates.Count > 1)
+            {
+                // Candidates arrive richest first; name them alphabetically.
+                var names = string.Join(" or ", candidates.Select(p => ShortName(p.Species)).OrderBy(n => n, StringComparer.Ordinal));
+                var min = candidates.Min(p => p.EstimatedValue);
+                var max = candidates.Max(p => p.EstimatedValue);
+                lines.Add((max, new PredictedBioLine(
+                    genus.Name, distance, Range(min, max),
+                    PayoutTip(candidates.Min(p => p.BaseValue), candidates.Max(p => p.BaseValue), candidates[0].IsFirstDiscovery),
+                    names)));
+            }
+            else
+            {
+                // No body scan to predict from: all that is known is the genus's own spread.
+                lines.Add((genus.MaxValue, new PredictedBioLine(
+                    genus.Name, distance, Range(genus.MinValue, genus.MaxValue),
+                    PayoutTip(genus.MinValue, genus.MaxValue, false), "species unknown")));
+            }
+        }
+
+        return lines.OrderByDescending(l => l.Max).ThenBy(l => l.Line.Name, StringComparer.Ordinal).Select(l => l.Line).ToList();
+    }
+
+    /// <summary>
+    /// What the commander has done about a species on this body: finished with it (crossed out, whether
+    /// the data is still carried or already sold), part-way through it, or neither — including data
+    /// lost by dying, which has to be collected again.
+    /// </summary>
+    private static PredictedBioLine Marked(
+        PredictedBioLine line, BodyBioSignals body, BioSpecies species, IReadOnlyList<OrganicScan> scans)
+    {
+        if (body.Identified.All(s => s.Symbol != species.Symbol)) return line;
+
+        var run = scans.FirstOrDefault(s => s.Key == body.Key && s.Species?.Symbol == species.Symbol);
+        if (run?.Complete == true || body.Sold.Any(s => s.Symbol == species.Symbol))
+            return line with { IsCollected = true };
+        if (run is null) return line with { Detail = "identified" };
+
+        // Scans arrive newest first: only the latest unfinished run is the one the suit is on.
+        var current = ReferenceEquals(run, scans.FirstOrDefault(s => !s.Complete));
+        return line with { Detail = $"sampling {run.Progress}", SampleFraction = current ? run.Samples / 3.0 : 0 };
+    }
+
+    private static PredictedBioLine SpeciesLine(BioPrediction p, string detail) => new(
+        p.Species.Name,
+        Metres(p.SampleDistanceMeters),
+        Money(p.EstimatedValue),
+        PayoutTip(p.BaseValue, p.BaseValue, p.IsFirstDiscovery),
+        detail);
+
+    private static string PayoutTip(long minBase, long maxBase, bool firstDiscovery)
+        => firstDiscovery ? $"{Range(minBase, maxBase)} base × 5 if first logged" : $"{Range(minBase, maxBase)} base";
+
+    private static string Metres(int metres) => metres > 0 ? $"{metres} m" : "";
+
+    /// <summary>"Concha Labiata" reads as "Labiata" on a row already headed "Concha".</summary>
+    private static string ShortName(BioSpecies s)
+        => s.Name.StartsWith(s.Genus + " ", StringComparison.OrdinalIgnoreCase) ? s.Name[(s.Genus.Length + 1)..] : s.Name;
+
+    /// <summary>Rebuild the list only when it actually changed, so the card doesn't flicker every tick.</summary>
+    private void ShowLines(IReadOnlyList<PredictedBioLine> lines)
+    {
+        HasPredictions = lines.Count > 0;
+
+        var signature = string.Join("|", lines);
         if (signature == _predictionSignature) return;
         _predictionSignature = signature;
 
         PredictedSpecies.Clear();
-        foreach (var p in shown)
-            PredictedSpecies.Add(new PredictedBioLine(
-                p.Species.Name,
-                p.SampleDistanceMeters > 0 ? $"{p.SampleDistanceMeters} m" : "",
-                Money(p.EstimatedValue),
-                p.IsFirstDiscovery
-                    ? $"{Money(p.BaseValue)} base × 5 if first logged"
-                    : $"{Money(p.BaseValue)} base"));
+        foreach (var line in lines) PredictedSpecies.Add(line);
     }
 
-    private void UpdateScan(OrganicScan? scan)
+    internal void UpdateScan(OrganicScan? scan)
     {
-        if (scan is null)
+        // Down on one body, a run left unfinished on another is not what the card is about; and a run
+        // already drawn on its body's row needs no second block.
+        if (scan is null || (_focusBody is BodyKey here && scan.Key != here)
+            || (scan.Species is { } species && _runOnRow == (scan.Key, species.Symbol)))
         {
             HasScan = false;
             ScanDistance = "";
@@ -226,8 +347,9 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
         ScanDistance = scan.SampleDistanceMeters > 0 ? $"{scan.SampleDistanceMeters} m between samples" : "";
     }
 
-    private void UpdateSession(ExobiologySession session, int newDiscoveries)
+    internal void UpdateSession(ExobiologySession session, int newDiscoveries)
     {
+        HasSamples = session.Pending.Count > 0;
         PendingValue = Money(session.PendingValue);
         PendingSummary = session.Pending.Count switch
         {
@@ -247,23 +369,14 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
             SoldSummary += newDiscoveries == 1
                 ? " · 1 new discovery"
                 : $" · {newDiscoveries} new discoveries";
-
-        var signature = string.Join("|", session.Pending.Select(p => $"{p.SpeciesName}:{p.BodyName}:{p.Value}"));
-        if (signature == _signature) return;
-        _signature = signature;
-
-        Pending.Clear();
-        foreach (var p in session.Pending)
-            Pending.Add(new BioLine(p.SpeciesName, p.BodyName, Money(p.Value), Money(p.Value * 5)));
-        OnPropertyChanged(nameof(NoExobio));
     }
 
     public override void Reset()
     {
-        _signature = "";
+        _runOnRow = null;
         _predictionSignature = "";
         _systemSignature = "";
-        Pending.Clear();
+        HasSamples = false;
         SystemBodies.Clear();
         HasSystem = false;
         HasLocation = false;
@@ -272,6 +385,8 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
         HasScan = false;
         HasPredictions = false;
         IsFirstDiscovery = false;
+        SurfaceFocus = false;
+        _focusBody = null;
     }
 
     /// <summary>"3M – 95.1M cr": a low–high estimate, with the unit once.</summary>
@@ -289,16 +404,20 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
 }
 
 /// <summary>
-/// One predicted species on the card: its name, how far apart to take its samples, and the expected
-/// payout — five times the base on an undiscovered body — with the base spelled out in <see cref="PayoutTip"/>.
+/// One biology row on the card: a species (or a genus whose species is still open), how far apart to
+/// take its samples, and the expected payout — five times the base on a first-footfall body — with
+/// the base spelled out in <see cref="PayoutTip"/>.
 /// </summary>
-public sealed record PredictedBioLine(string Name, string Distance, string Payout, string PayoutTip);
-
-/// <summary>
-/// One analysed sample waiting to be sold: what it is, where it came from, and what it pays —
-/// with <see cref="FirstLogged"/> showing the five-times figure if nobody has logged it before.
-/// </summary>
-public sealed record BioLine(string Species, string Body, string Value, string FirstLogged);
+/// <param name="Detail">The sampling state, or the species still in the running. Empty when there is nothing to add.</param>
+/// <param name="SampleFraction">How far the run in progress has got, 0 to 1; 0 on every other row.</param>
+/// <param name="IsCollected">All three samples are in, so the row is crossed out.</param>
+public sealed record PredictedBioLine(
+    string Name, string Distance, string Payout, string PayoutTip, string Detail = "", double SampleFraction = 0,
+    bool IsCollected = false)
+{
+    /// <summary>This row is the run the suit is part-way through, so it carries the progress bar.</summary>
+    public bool IsSampling => SampleFraction > 0;
+}
 
 /// <summary>
 /// One body in the system list: a short name, its class, distance, what mapping it pays (stars: the

@@ -24,6 +24,7 @@ public sealed class SystemSurveyTracker
     private readonly object _gate = new();
 
     private readonly List<BodyState> _bodies = new();
+    private readonly IdentifiedSpecies _identified = new();   // kept across visits
     private long? _address;
     private string _name = "";
     private int? _bodyCount;
@@ -57,6 +58,7 @@ public sealed class SystemSurveyTracker
         bus.Subscribe("FSSBodySignals", OnSignals);
         bus.Subscribe("SAASignalsFound", OnSignals);
         bus.Subscribe("SAAScanComplete", OnMapped);
+        bus.Subscribe("ScanOrganic", OnScanOrganic);
     }
 
     /// <summary>The current system, or null before the journal names one.</summary>
@@ -271,6 +273,15 @@ public sealed class SystemSurveyTracker
         Changed?.Invoke();
     }
 
+    /// <summary>A sample settles which species of its genus grows on that body, narrowing its estimate.</summary>
+    private void OnScanOrganic(JournalEntry e)
+    {
+        if (e.GetInt64("SystemAddress") is not long address || e.GetInt64("Body") is not long body) return;
+        if (_catalog.Resolve(e.GetString("Species"), e.GetLocalised("Species")) is not { } species) return;
+        lock (_gate) _identified.Add(new BodyKey(address, (int)body), species);
+        Changed?.Invoke();
+    }
+
     // --- Online data. ---
 
     private void Merge(RemoteSystem remote)
@@ -378,10 +389,14 @@ public sealed class SystemSurveyTracker
     {
         if (b.BioSignals <= 0 && b.Genera.Count == 0) return null;
 
+        var identified = _address is long address && b.Id is int id
+            ? _identified.On(new BodyKey(address, id))
+            : Array.Empty<BioSpecies>();
+
         (long Min, long Max)? RangeFor(BodyEnvironment? env)
         {
-            var predictions = env is null ? Array.Empty<BioPrediction>() : _catalog.Predict(env, b.Genera);
-            return new BodyBioSignals(default, b.Name, b.BioSignals, b.Genera, b.Genera.Count > 0, predictions, env).ValueRange;
+            var predictions = env is null ? Array.Empty<BioPrediction>() : _catalog.Predict(env, b.Genera, identified);
+            return new BodyBioSignals(default, b.Name, b.BioSignals, b.Genera, b.Genera.Count > 0, predictions, env, identified).ValueRange;
         }
 
         // Footfall unknown (online data): run from the plain base value up to the 5x first-footfall value.

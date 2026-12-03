@@ -62,15 +62,16 @@ public static class OverlayContentBuilder
 
         if (body is not { SignalCount: > 0 }) return null;
 
-        if (body.Predictions.Count > 0)
+        // A genus already sampled here is no longer something to look for.
+        var sampled = new HashSet<string>(body.Identified.Select(s => s.GenusSymbol), StringComparer.OrdinalIgnoreCase);
+
+        if (body.Predictions.FirstOrDefault(p => !sampled.Contains(p.Genus.Symbol)) is { } top)
         {
-            var top = body.Predictions[0];
             return $"Top candidate: {top.Species.Name} · {top.SampleDistanceMeters} m · ~{Money(top.EstimatedValue)}";
         }
 
-        if (body.Genera.Count > 0)
+        if (body.Genera.Where(g => !sampled.Contains(g.Symbol)).OrderByDescending(g => g.MaxValue).FirstOrDefault() is { } richest)
         {
-            var richest = body.Genera.OrderByDescending(g => g.MaxValue).First();
             return $"Richest genus: {richest.Name} · {richest.SampleDistanceMeters} m";
         }
 

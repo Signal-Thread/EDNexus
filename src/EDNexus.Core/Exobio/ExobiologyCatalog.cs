@@ -68,27 +68,45 @@ public sealed class ExobiologyCatalog
     /// <param name="confirmedGenera">
     /// Genera a DSS pass named. The DSS is authoritative, so these replace the genus-level guess and
     /// only the species within them are filtered; a confirmed genus the rules can't place still lists
-    /// every species rather than vanishing.
+    /// species rather than vanishing: those its atmosphere allows if only the temperature rules them
+    /// out, otherwise all of them.
     /// </param>
-    public IReadOnlyList<BioPrediction> Predict(BodyEnvironment env, IReadOnlyList<BioGenus>? confirmedGenera = null)
+    /// <param name="identified">
+    /// Species the commander has already sampled on this body. A body grows one species per genus, so
+    /// each of these is the only candidate of its genus, whatever the rules say.
+    /// </param>
+    public IReadOnlyList<BioPrediction> Predict(
+        BodyEnvironment env,
+        IReadOnlyList<BioGenus>? confirmedGenera = null,
+        IReadOnlyList<BioSpecies>? identified = null)
     {
         var confirmed = confirmedGenera is { Count: > 0 };
-        if (!confirmed && !env.Landable)
+        identified ??= Array.Empty<BioSpecies>();
+        if (!confirmed && !env.Landable && identified.Count == 0)
             return Array.Empty<BioPrediction>();
 
         var conditions = ExobiologyPredictionRules.Classify(env);
         var isFirstDiscovery = env.FirstFootfallLikely;
 
-        var genera = confirmed
-            ? confirmedGenera!.DistinctBy(g => g.Symbol, StringComparer.OrdinalIgnoreCase)
-            : Genera.Where(g => ExobiologyPredictionRules.GenusMatches(g, conditions));
+        var genera = (confirmed
+                ? confirmedGenera!
+                : Genera.Where(g => env.Landable && ExobiologyPredictionRules.GenusMatches(g, conditions)))
+            .Concat(identified.Select(s => Genus(s.GenusSymbol)).OfType<BioGenus>())
+            .DistinctBy(g => g.Symbol, StringComparer.OrdinalIgnoreCase);
 
         var predictions = new List<BioPrediction>();
         foreach (var genus in genera)
         {
-            var species = genus.Species.Where(s => ExobiologyPredictionRules.SpeciesMatches(s, conditions)).ToList();
+            var species = identified
+                .Where(s => string.Equals(s.GenusSymbol, genus.Symbol, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (species.Count == 0)
+                species = Matching(genus, conditions);
             if (species.Count == 0 && confirmed)
-                species = genus.Species.ToList();
+            {
+                species = Matching(genus, conditions with { TemperatureK = 0 });   // 0 reads as unknown
+                if (species.Count == 0) species = genus.Species.ToList();
+            }
 
             foreach (var s in species)
                 predictions.Add(new BioPrediction(
@@ -105,6 +123,9 @@ public sealed class ExobiologyCatalog
             .ThenBy(p => p.Species.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
+
+    private static List<BioSpecies> Matching(BioGenus genus, ExobiologyPredictionRules.Conditions conditions)
+        => genus.Species.Where(s => ExobiologyPredictionRules.SpeciesMatches(s, conditions)).ToList();
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

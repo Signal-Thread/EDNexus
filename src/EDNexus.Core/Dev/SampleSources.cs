@@ -362,7 +362,8 @@ public sealed class MaterialsSampleSource : JournalSampleSource
 /// <summary>
 /// A random system with a star, a terraformable world and a landable body carrying biological
 /// signals, plus a part-finished sample run and a Vista Genomics sale, so the Exploration card can be
-/// driven without flying anywhere.
+/// driven without flying anywhere. Reshuffles alternate between landed on that body (the card's
+/// surface view) and flying near it.
 /// </summary>
 public sealed class ExobiologySampleSource : JournalSampleSource
 {
@@ -386,7 +387,7 @@ public sealed class ExobiologySampleSource : JournalSampleSource
         var growable = catalog.Predict(environment).Select(p => p.Genus).DistinctBy(g => g.Symbol).ToList();
         var pool = growable.Count > 0 ? growable : catalog.Genera.ToList();
         var genera = SamplePools.PickDistinct(rng, pool, rng.Next(1, Math.Min(3, pool.Count) + 1));
-        var species = Pick(rng, genera[0].Species);
+        var species = Pick(rng, catalog.Predict(environment, genera.Take(1).ToList()).Select(p => p.Species).ToList());
 
         var lines = new List<string>
         {
@@ -475,6 +476,27 @@ public sealed class ExobiologySampleSource : JournalSampleSource
                 o["BodyID"] = bodyId;
             }),
         };
+
+        // Down on the body or flying near it: the card shows a different view for each.
+        var landed = rng.Next(2) == 0;
+        if (landed)
+            lines.Add(Event("Touchdown", o =>
+            {
+                o["StarSystem"] = system;
+                o["SystemAddress"] = systemAddress;
+                o["Body"] = bodyName;
+                o["BodyID"] = bodyId;
+            }));
+        lines.Add(Event("Status", o =>
+        {
+            // InMainShip, plus Landed and HasLatLong when down.
+            o["Flags"] = (1L << 24) | (landed ? (1L << 1) | (1L << 21) : 0L);
+            o["Flags2"] = 0;
+            if (!landed) return;
+            o["BodyName"] = bodyName;
+            o["Latitude"] = Math.Round(rng.NextDouble() * 140 - 70, 4);
+            o["Longitude"] = Math.Round(rng.NextDouble() * 360 - 180, 4);
+        }));
 
         // Walk a sample run part-way, or all the way, so both the in-progress and pending-sale
         // states show up across reshuffles.

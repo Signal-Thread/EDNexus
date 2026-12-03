@@ -95,6 +95,7 @@ public sealed record BioPrediction(
 /// <param name="Genera">Genera the DSS identified. Empty after an FSS-only pass.</param>
 /// <param name="Predictions">Candidate species predicted from planetary physics, highest payout first.</param>
 /// <param name="Environment">Planetary physics from the body's Scan event, if seen.</param>
+/// <param name="Identified">Species the commander has sampled here, at most one per genus.</param>
 public sealed record BodyBioSignals(
     BodyKey Key,
     string BodyName,
@@ -102,17 +103,24 @@ public sealed record BodyBioSignals(
     IReadOnlyList<BioGenus> Genera,
     bool Mapped,
     IReadOnlyList<BioPrediction>? Predictions = null,
-    BodyEnvironment? Environment = null)
+    BodyEnvironment? Environment = null,
+    IReadOnlyList<BioSpecies>? Identified = null)
 {
     public IReadOnlyList<BioPrediction> Predictions { get; init; } = Predictions ?? Array.Empty<BioPrediction>();
+
+    public IReadOnlyList<BioSpecies> Identified { get; init; } = Identified ?? Array.Empty<BioSpecies>();
+
+    /// <summary>Species whose finished sample from this body has been sold.</summary>
+    public IReadOnlyList<BioSpecies> Sold { get; init; } = Array.Empty<BioSpecies>();
 
     /// <summary>Whether the 5× first-logged bonus is likely here (nobody has set foot on the body yet).</summary>
     public bool IsUndiscovered => Environment?.FirstFootfallLikely == true;
 
     /// <summary>
     /// Lowest and highest the body's signals could be worth. After a DSS pass this sums each named
-    /// genus, narrowed to its predicted species when the body's physics are known. Before one, it
-    /// takes the cheapest and richest <see cref="SignalCount"/> candidate genera from the prediction.
+    /// genus, narrowed to its predicted species when the body's physics are known and to the sampled
+    /// species once one is. Before one, it counts the genera already sampled and fills the remaining
+    /// signals with the cheapest and richest candidate genera from the prediction.
     /// Null when neither the genera nor the physics are known — a bare FSS count says nothing about value.
     /// </summary>
     public (long Min, long Max)? ValueRange
@@ -131,7 +139,10 @@ public sealed record BodyBioSignals(
                 long min = 0, max = 0;
                 foreach (var genus in Genera)
                 {
-                    var (gMin, gMax) = byGenus.TryGetValue(genus.Symbol, out var r) ? r : (genus.MinValue, genus.MaxValue);
+                    var (gMin, gMax) = byGenus.TryGetValue(genus.Symbol, out var r) ? r
+                        : Identified.FirstOrDefault(s => string.Equals(s.GenusSymbol, genus.Symbol, StringComparison.OrdinalIgnoreCase)) is { } sampled
+                            ? (sampled.Value, sampled.Value)
+                            : (genus.MinValue, genus.MaxValue);
                     min += gMin;
                     max += gMax;
                 }
@@ -140,10 +151,14 @@ public sealed record BodyBioSignals(
 
             if (byGenus.Count == 0 || SignalCount <= 0) return null;
 
-            var n = Math.Min(SignalCount, byGenus.Count);
+            var sampledGenera = new HashSet<string>(Identified.Select(s => s.GenusSymbol), StringComparer.OrdinalIgnoreCase);
+            var certain = byGenus.Where(kv => sampledGenera.Contains(kv.Key)).Select(kv => kv.Value).ToList();
+            var open = byGenus.Where(kv => !sampledGenera.Contains(kv.Key)).Select(kv => kv.Value).ToList();
+
+            var n = Math.Clamp(SignalCount - certain.Count, 0, open.Count);
             return (
-                byGenus.Values.Select(r => r.Min).OrderBy(v => v).Take(n).Sum(),
-                byGenus.Values.Select(r => r.Max).OrderByDescending(v => v).Take(n).Sum());
+                certain.Sum(r => r.Min) + open.Select(r => r.Min).OrderBy(v => v).Take(n).Sum(),
+                certain.Sum(r => r.Max) + open.Select(r => r.Max).OrderByDescending(v => v).Take(n).Sum());
         }
     }
 }
@@ -154,6 +169,7 @@ public sealed record BodyBioSignals(
 /// </summary>
 /// <param name="Samples">Samples taken so far, 1–3.</param>
 /// <param name="SampleDistanceMeters">Distance to move before the next sample counts, from the genus. 0 when the genus is unknown.</param>
+/// <param name="FirstFootfall">Nobody had set foot on the body, so the data likely pays the 5× first-logged bonus.</param>
 public sealed record OrganicScan(
     BodyKey Key,
     string BodyName,
@@ -162,7 +178,8 @@ public sealed record OrganicScan(
     string GenusName,
     int Samples,
     DateTimeOffset Updated,
-    int SampleDistanceMeters = 0)
+    int SampleDistanceMeters = 0,
+    bool FirstFootfall = false)
 {
     /// <summary>The three-sample run is finished and the data can be sold.</summary>
     public bool Complete => Samples >= 3;
@@ -171,7 +188,10 @@ public sealed record OrganicScan(
     public string Progress => $"{Math.Min(Samples, 3)}/3";
 
     /// <summary>Base payout once complete, or 0 for a species the catalog doesn't know.</summary>
-    public long Value => Species?.Value ?? 0;
+    public long BaseValue => Species?.Value ?? 0;
+
+    /// <summary>Expected payout once complete: the base, or five times it on a first-footfall body.</summary>
+    public long Value => FirstFootfall ? Species?.FirstLoggedValue ?? 0 : BaseValue;
 }
 
 /// <summary>

@@ -476,12 +476,14 @@ static void PrintExobiology(ExobiologyTracker tracker)
         if (here.Environment is { } env)
             Console.WriteLine($"  Physics   : {env.PlanetClass}, {(env.Atmosphere.Length > 0 ? env.Atmosphere : "no atmosphere")}, "
                               + $"{env.SurfaceTemperatureK:0} K, {env.SurfaceGravityG:0.00} g");
-        foreach (var p in here.Predictions.Take(8))
-            Console.WriteLine($"    candidate {p.EstimatedValue,12:N0} cr  {p.SampleDistanceMeters,4} m  {p.Species.Name}");
+        // A mapped body's list is already narrow; an unmapped one can run long.
+        foreach (var p in here.Predictions.Take(here.Genera.Count > 0 ? int.MaxValue : 8))
+            Console.WriteLine($"    candidate {p.EstimatedValue,12:N0} cr  {p.SampleDistanceMeters,4} m  {p.Species.Name}"
+                              + (here.Identified.Any(s => s.Symbol == p.Species.Symbol) ? "  (sampled)" : ""));
     }
 
     if (tracker.ActiveScan is { } scan)
-        Console.WriteLine($"  Sampling  : {scan.SpeciesName} {scan.Progress} on {scan.BodyName}"
+        Console.WriteLine($"  Sampling  : {scan.SpeciesName} {scan.Progress} on {scan.BodyName}, {scan.Value:N0} cr when complete"
                           + (scan.SampleDistanceMeters > 0 ? $" — {scan.SampleDistanceMeters} m between samples" : ""));
 
     Console.WriteLine($"  Pending   : {session.PendingValue:N0} cr across {session.Pending.Count} sample(s)");
@@ -494,9 +496,10 @@ static void PrintExobiology(ExobiologyTracker tracker)
     if (session.Pending.Count > 0)
     {
         Console.WriteLine("  --- analysed, waiting on Vista Genomics ---");
-        Console.WriteLine($"      {"value cr",12}  {"if first",12}  species");
+        Console.WriteLine($"      {"expected cr",12}  {"base cr",12}  species");
         foreach (var p in session.Pending)
-            Console.WriteLine($"      {p.Value,12:N0}  {p.Value * 5,12:N0}  {p.SpeciesName} ({p.BodyName})");
+            Console.WriteLine($"      {p.Value,12:N0}  {p.BaseValue,12:N0}  {p.SpeciesName} ({p.BodyName})"
+                              + (p.FirstFootfall ? "  [first footfall]" : ""));
     }
 
     if (bodies.Count > 0)

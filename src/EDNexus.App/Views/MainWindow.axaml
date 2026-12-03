@@ -41,6 +41,17 @@
       <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+    <!-- Exploration card biology rows: a species already collected is crossed out and dimmed. -->
+    <Style Selector="Grid.bio TextBlock.payout">
+      <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Grid.bio.collected TextBlock">
+      <Setter Property="TextDecorations" Value="Strikethrough" />
+      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
     <Style Selector="TextBlock.big">
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
       <Setter Property="FontSize" Value="22" />
@@ -1404,7 +1415,7 @@
                   </StackPanel>
 
                   <!-- The system: every known body, valued for mapping and biology. -->
-                  <StackPanel IsVisible="{Binding HasSystem}" Margin="0,4,0,12">
+                  <StackPanel IsVisible="{Binding ShowSystem}" Margin="0,4,0,12">
                     <TextBlock Classes="label" Text="{Binding BodiesFound}" />
                     <Grid ColumnDefinitions="*,*" Margin="0,6,0,0">
                       <StackPanel Grid.Column="0" ToolTip.Tip="Cartography value still to earn here: bodies you haven't mapped (stars you haven't scanned)">
@@ -1471,23 +1482,33 @@
                                    Foreground="{StaticResource AmberBrush}" />
                       </Border>
                     </StackPanel>
-                    <TextBlock Classes="label" Text="{Binding BodyGenera}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    <TextBlock Classes="label" Text="{Binding BodyGenera}" TextWrapping="Wrap" Margin="0,2,0,0"
+                               IsVisible="{Binding BodyGenera, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Classes="value" FontSize="13" Margin="0,4,0,0" Text="{Binding BodyValue}"
                                IsVisible="{Binding BodyValue, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-                    <!-- Species the body's physics can grow, predicted offline, with their sample distances. -->
+                    <!-- Mapped: a row per genus. Unmapped: the species the body's physics can grow. -->
                     <StackPanel IsVisible="{Binding HasPredictions}" Margin="0,8,0,0">
                       <TextBlock Classes="label" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"
                                  Text="{Binding PredictionsHeader}" />
                       <ItemsControl ItemsSource="{Binding PredictedSpecies}" Margin="0,3,0,0">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:PredictedBioLine">
-                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
-                              <TextBlock Grid.Column="0" Classes="value" FontSize="12" Text="{Binding Name}"
-                                         TextTrimming="CharacterEllipsis" />
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" Margin="0,2"
+                                  Classes="bio" Classes.collected="{Binding IsCollected}">
+                              <StackPanel Grid.Column="0">
+                                <TextBlock Classes="value" FontSize="12" Text="{Binding Name}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="label" FontSize="10" Text="{Binding Detail}" TextWrapping="Wrap"
+                                           IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
                               <TextBlock Grid.Column="1" Classes="label" Text="{Binding Distance}" Margin="8,0" />
-                              <TextBlock Grid.Column="2" Text="{Binding Payout}" Foreground="{StaticResource AmberBrush}"
-                                         FontSize="12" FontWeight="SemiBold" ToolTip.Tip="{Binding PayoutTip}" />
+                              <TextBlock Grid.Column="2" Classes="payout" Text="{Binding Payout}"
+                                         ToolTip.Tip="{Binding PayoutTip}" />
+                              <ProgressBar Grid.Row="1" Grid.ColumnSpan="3" IsVisible="{Binding IsSampling}"
+                                           Minimum="0" Maximum="1" Value="{Binding SampleFraction}" Height="6"
+                                           Foreground="{StaticResource AmberBrush}"
+                                           Background="{StaticResource SurfaceRaised}" Margin="0,3,0,2" />
                             </Grid>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -1527,28 +1548,6 @@
                       <TextBlock Classes="label" Text="{Binding SoldSummary}" TextWrapping="Wrap" />
                     </StackPanel>
                   </Grid>
-
-                  <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto"
-                                HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
-                    <ItemsControl ItemsSource="{Binding Pending}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:BioLine">
-                          <Grid ColumnDefinitions="*,Auto" Margin="0,4">
-                            <StackPanel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
-                              <TextBlock Text="{Binding Species}" Classes="value" FontSize="13" TextWrapping="Wrap" />
-                              <TextBlock Text="{Binding Body}" Classes="label" FontSize="11" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                              <TextBlock Text="{Binding Value}" Foreground="{StaticResource AmberBrush}"
-                                         FontSize="13" HorizontalAlignment="Right" />
-                              <TextBlock Text="{Binding FirstLogged}" Classes="label" FontSize="10"
-                                         HorizontalAlignment="Right" ToolTip.Tip="If first logged (×5)" />
-                            </StackPanel>
-                          </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </ScrollViewer>
                 </StackPanel>
               </StackPanel>
             </Border>

@@ -321,9 +321,10 @@ public class ExobiologyTrackerTests
         Assert.NotEmpty(body.Predictions);
 
         // At 0.3 g only Stratum and Bacterium clear the gravity cap, so the three signals can be at most
-        // those two genera: cheapest is Stratum Limaxus + Bacterium Aurasus, richest Stratum Tectonicas
-        // + Bacterium Scopulum — all at the 5× first-logged rate on this undiscovered body.
-        Assert.Equal(((1362000L + 1000000L) * 5, (19010800L + 4934500L) * 5), body.ValueRange);
+        // those two genera, and Bacterium Aurasus is its only carbon dioxide species without volcanism:
+        // cheapest is Stratum Paleas, richest Stratum Tectonicas, all at the 5× first-logged rate on
+        // this undiscovered body.
+        Assert.Equal(((1362000L + 1000000L) * 5, (19010800L + 1000000L) * 5), body.ValueRange);
 
         // Stratum Tectonicas predicted on this CO2 HMC planet with 5x first discovery bonus
         var tectonicas = body.Predictions.FirstOrDefault(p => p.Species.Name == "Stratum Tectonicas");
@@ -353,7 +354,7 @@ public class ExobiologyTrackerTests
         Publish(bus, Dss);
 
         // The DSS range narrows each genus to the species this CO2 world can grow, at the 5× rate.
-        Assert.Equal(((1362000L + 1000000L) * 5, (19010800L + 4934500L) * 5), tracker.Bodies.Single().ValueRange);
+        Assert.Equal(((1362000L + 1000000L) * 5, (19010800L + 1000000L) * 5), tracker.Bodies.Single().ValueRange);
     }
 
     [Fact]
