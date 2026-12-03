@@ -901,6 +901,24 @@ public class TwitchStreamCardServiceTests
     }
 
     [Fact]
+    public async Task Closing_the_app_queues_the_clear_before_any_waiting_so_a_busy_pool_cannot_lose_it()
+    {
+        using var env = new QueueEnv();
+        var client = new HangingClearClient();
+
+        using var service = new TwitchStreamCardService(
+            new CommanderState { StarSystem = "Nervi" }, StreamCardSources.Empty, client,
+            static () => Endpoint, static () => "ebs-token",
+            null, null, FastInterval, clock: null, refreshInterval: null, cleanup: env.Queue);
+        service.RequestPublish();
+        await WaitUntilAsync(() => client.Published > 0);
+
+        // No time at all for anything handed to the thread pool: the entry must already be there.
+        Assert.False(service.TakeOffAirForExit(TimeSpan.Zero));
+        Assert.Single(env.Queue.Pending);
+    }
+
+    [Fact]
     public async Task Closing_the_app_clears_even_while_developer_mode_is_on()
     {
         var state = new CommanderState { StarSystem = "Nervi" };
