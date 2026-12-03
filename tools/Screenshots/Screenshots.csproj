@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Renders the real EDNexus dashboard off-screen (Avalonia headless + Skia) in developer mode and
+    saves PNGs for the website. Never opens a window, never reads the commander's settings or journal.
+    Usage is in Program.cs.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EDNexus.App\EDNexus.App.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.1" />
+  </ItemGroup>
+
+</Project>

@@ -287,6 +287,19 @@
   details.faq p { margin: 0; padding: 14px 18px; color: var(--muted); }
   details.faq pre { margin: 14px 18px; }
 
+  figure.hero-shot { margin: 40px auto 0; max-width: 1100px; padding: 0 24px; }
+  figure.hero-shot img, .shots img {
+    display: block; width: 100%; height: auto;
+    border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  }
+  figure.hero-shot figcaption, .shots figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 10px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; align-items: start; }
+  .shots figure { margin: 0; }
+  .shots figure.wide { grid-column: 1 / -1; }
+  .shots img { box-shadow: none; border: none; border-radius: 0; }
+  .shots figcaption strong { color: var(--text); }
+
   footer {
     padding: 32px 0 56px;
     text-align: center;
@@ -312,6 +325,7 @@
     </div>
     <nav class="sections" aria-label="Sections">
       <a href="#how-it-works">How it works</a>
+      <a href="#screenshots">Screenshots</a>
       <a href="#features">Features</a>
       <a href="#roadmap">Coming soon</a>
       <a href="#data">Your data</a>
@@ -319,6 +333,11 @@
       <a href="#install">Get started</a>
     </nav>
   </div>
+  <figure class="hero-shot">
+    <img src="assets/screenshots/dashboard.png" width="2880" height="1800" fetchpriority="high"
+         alt="The EDNexus dashboard: exploration, ship, materials, engineering, trade finder and engineers cards side by side.">
+    <figcaption>The dashboard, shown with demo-mode sample data.</figcaption>
+  </figure>
 </header>
 
 <section id="how-it-works">
@@ -329,6 +348,48 @@
       hook into the game and no account to create. It follows what you do as you play and keeps one live picture
       of your commander that every feature draws from.
     </p>
+  </div>
+</section>
+
+<section id="screenshots">
+  <div class="wrap">
+    <h2>See it in <span class="accent">action</span></h2>
+    <p class="lead">
+      Every feature is a card on one dashboard. Arrange, resize and collapse them to suit how you play.
+      All screenshots use the app's demo mode, so the commander and numbers are made up.
+    </p>
+    <div class="shots">
+      <figure class="wide">
+        <img src="assets/screenshots/card-colonisation.png" width="1888" height="586" loading="lazy"
+             alt="Colonisation card: a construction site's progress and the commodities still to deliver.">
+        <figcaption><strong>Colonisation.</strong> Depot progress and what is left to haul.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/screenshots/card-exobio.png" width="944" height="1042" loading="lazy"
+             alt="Exploration card: system scan values, bodies worth mapping and biological signals with sample distances.">
+        <figcaption><strong>Exploration &amp; exobiology.</strong> What the system is worth and what to sample.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/screenshots/card-missions.png" width="944" height="998" loading="lazy"
+             alt="Missions card: massacre mission stacks with kills to clear, rewards and where to hand them in.">
+        <figcaption><strong>Missions.</strong> Massacre stacks, kills to clear and where to turn in.</figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="assets/screenshots/card-market.png" width="1888" height="974" loading="lazy"
+             alt="Market card: the docked station's best sells with demand, price and difference from the galactic mean.">
+        <figcaption><strong>Market.</strong> The best sells where you are docked, against the galactic average.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/screenshots/card-mining.png" width="944" height="504" loading="lazy"
+             alt="Mining card: the latest prospector result with material percentages.">
+        <figcaption><strong>Mining.</strong> Prospector results as you fire them.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/screenshots/card-ranks.png" width="944" height="666" loading="lazy"
+             alt="Ranks card: Combat, Trade, Explorer, Exobiologist and Mercenary ranks with progress bars.">
+        <figcaption><strong>Ranks.</strong> Progress to your next rank in every discipline.</figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 
