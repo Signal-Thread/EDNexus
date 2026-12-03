@@ -12,6 +12,9 @@ public class EddnBridgeTests
     private static readonly EddnClientOptions Options = new()
     {
         SoftwareName = "T", SoftwareVersion = "1", RetryDelay = TimeSpan.Zero,
+        // These tests dispose the bridge to drain the uploader, but Dispose only waits DisposeGrace
+        // before cancelling, which a busy CI runner can outlast. It returns as soon as the queue drains.
+        DisposeGrace = TimeSpan.FromMinutes(1),
     };
 
     private static AppSettings EnabledSettings()

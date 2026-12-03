@@ -529,9 +529,12 @@ public sealed class TwitchStreamCardService : IDisposable
     /// A clear that survives failure: recorded in the cleanup queue (and so on disk) before it is
     /// sent, and dropped from it once the EBS has acknowledged. Without a queue it is just a clear.
     /// </summary>
-    private async Task<StreamStatePublishResult> ClearAndRecordAsync(string endpoint, string token, CancellationToken ct)
+    private Task<StreamStatePublishResult> ClearAndRecordAsync(string endpoint, string token, CancellationToken ct) =>
+        SendRecordedClearAsync(_cleanup?.Enqueue(EbsCleanupKind.ClearCard, endpoint, token), endpoint, token, ct);
+
+    private async Task<StreamStatePublishResult> SendRecordedClearAsync(
+        PendingEbsCleanup? entry, string endpoint, string token, CancellationToken ct)
     {
-        var entry = _cleanup?.Enqueue(EbsCleanupKind.ClearCard, endpoint, token);
         var result = await TakeOffAirAsync(endpoint, token, ct).ConfigureAwait(false);
         if (entry is not null) _cleanup!.Complete(entry, result);
         return result;
@@ -553,12 +556,15 @@ public sealed class TwitchStreamCardService : IDisposable
         if (ClosedCleared && _lastPublishedKey is null) return true;
 
         var endpoint = _endpoint();
+        // Recorded here, before the deadline starts: a busy thread pool may not run the send within it,
+        // and the app exits when this returns.
+        var entry = _cleanup?.Enqueue(EbsCleanupKind.ClearCard, endpoint, token);
         using var cts = new CancellationTokenSource(timeout);
         try
         {
             // Off the caller's thread: it is the UI thread, which must not be what a continuation of
             // the clear is waiting to re-enter.
-            var clear = Task.Run(() => ClearAndRecordAsync(endpoint, token, cts.Token));
+            var clear = Task.Run(() => SendRecordedClearAsync(entry, endpoint, token, cts.Token));
             return clear.Wait(timeout) && IsClearDone(clear.Result);
         }
         catch (AggregateException) { return false; }  // cancelled at the deadline, or the client threw
