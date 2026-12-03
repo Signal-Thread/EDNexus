@@ -75,6 +75,38 @@ public class DeveloperModeTests
     }
 
     [Fact]
+    public void The_exploration_sample_exercises_the_landed_view_with_a_species_the_body_can_grow()
+    {
+        var landedSeen = false;
+        var flyingSeen = false;
+
+        for (var seed = 0; seed < 40; seed++)
+        {
+            var bus = new JournalEventBus();
+            var state = new CommanderState();
+            _ = new StateTracker(bus, state);
+            var exobio = new EDNexus.Core.Exobio.ExobiologyTracker(bus, state);
+
+            new DeveloperMode().Randomize(bus, new Random(seed), cardKey: "exobio");
+
+            var body = exobio.CurrentBody!;
+            var landed = state.Flight == FlightMode.Landed;
+            landedSeen |= landed;
+            flyingSeen |= !landed;
+
+            var sampled = Assert.Single(body.Identified);
+            Assert.Contains(body.Genera, g => g.Symbol == sampled.GenusSymbol);
+            // Predicted from the physics alone, the sampled species is one this world can grow.
+            Assert.Contains(
+                EDNexus.Core.Exobio.ExobiologyCatalog.Default.Predict(body.Environment!),
+                p => p.Species.Symbol == sampled.Symbol);
+        }
+
+        Assert.True(landedSeen);
+        Assert.True(flyingSeen);
+    }
+
+    [Fact]
     public void Randomize_single_card_only_touches_that_card()
     {
         var bus = new JournalEventBus();

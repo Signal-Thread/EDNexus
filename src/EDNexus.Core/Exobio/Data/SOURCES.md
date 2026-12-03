@@ -27,7 +27,7 @@ A proprietary product cannot incorporate code or data files distributed under GP
 | Species list and codex symbols | `exobiology-species.json` | Journal codex symbols (`ScanOrganic`, `SAASignalsFound`) — Frontier game data | Game data, © Frontier Developments | OK — symbols are what the game emits |
 | Vista Genomics payouts | `exobiology-species.json` | [EDMC-BioScan](https://github.com/Silarn/EDMC-BioScan), cross-checked against [StratumFinder](https://github.com/lynnel1/StratumFinder); two conflicts settled against [ed-dsn.net](https://ed-dsn.net/en/vista-genomics-values/) (see PR #107) | BioScan **GPL-2.0**; StratumFinder **AGPL-3.0**; ed-dsn.net no terms stated, and says its list is "taken from the list from Cannon with their autorization" | **Partly re-verified.** Payouts are Frontier's figures (facts), but the first source was a GPL project. On 2026-09-14, the `Value` in the maintainer's own `SellOrganicData` events matched the catalog exactly for all **24 species sold** (of 118). The other 94 still rest on the original sources. |
 | Genus sample distance (`sampleDistance`) | `exobiology-species.json` | Re-checked 2026-11-01 against the Elite Dangerous Wiki (Fandom) page [Exobiology Sample Values and Details](https://elite-dangerous.fandom.com/wiki/Exobiology_Sample_Values_and_Details) (revision 170549, last edited 2026-06-21), which states a "colony range" per genus. Retrieved via the MediaWiki API (`api.php?action=parse&page=Exobiology_Sample_Values_and_Details&prop=wikitext`). | Fandom community content, CC BY-SA by default; only the numeric facts are used, nothing is copied. | **21 of 22 genera confirmed, values unchanged** (Aleoida 150, Amphora Plant 100, Anemone 100, Bacterium 500, Bark Mound 100, Brain Tree 100, Cactoida 300, Clypeus 150, Concha 150, Crystalline Shards 100, Electricae 1000, Fonticulua 500, Frutexa 150, Fumerola 100, Fungoida 300, Osseus 800, Recepta 150, Sinuous Tubers 100, Stratum 500, Tubus 800, Tussock 200). Pinned by `ExobiologySampleDistanceTests`. **Radicoida (100) is still UNCONFIRMED**: the wiki's Radicoida page says "clonal colony range of ? m", so no source supports our 100. A community wiki is a secondary source; an in-game codex screenshot or a Canonn publication would be the primary one. |
-| Spawn rules | `../ExobiologyPredictionRules.cs` | Community Odyssey biology research, written from general knowledge while implementing issue #96. Not copied from any file. | — | **Mostly unverified; partial check 2026-11-01** (see "Spawn-rule check" below). No rule was changed: the only source found is a secondary community wiki, and it disagrees with the rules in one place that our own journals cannot settle. |
+| Spawn rules | `../ExobiologyPredictionRules.cs` | Community Odyssey biology research, written from general knowledge while implementing issue #96. Species temperature bands and volcanism types added 2026-12-02 (see below). | — | **Partly verified**: partial check 2026-11-01 (see "Spawn-rule check"), species bands 2026-12-02. |
 
 Validation so far: replaying the maintainer's local journals, physics-only prediction included
 53/58 DSS-confirmed genera and 45/51 sampled species. Every miss was Brain Tree, which the rules
@@ -63,6 +63,34 @@ catalog values are the ones to re-verify against `SellOrganicData` (open action 
 Not reachable on 2026-11-01 (so not used): canonn.science (no response from this environment), EDSM web
 pages (Cloudflare challenge), Frontier forums (search is JavaScript-only). Canonn's in-game-confirmed
 tables remain the better primary source if access can be arranged.
+
+## Species temperature bands and volcanism types (2026-12-02)
+
+Until this date `ExobiologyPredictionRules` left species temperature bands out and let the volcanic
+bacteria inherit "any atmosphere". On a 181 K carbon dioxide world that listed species which cannot
+grow there (Stratum Cucumisis, Aleoida Gravis, Tussock Triticum, Osseus Discus, a water species) and
+inflated the estimate: one such body's upper figure fell from 313.4M to 125.7M cr once these rules
+and the sampled species were applied.
+
+| Rules added | Source | Terms | Check against our journals |
+|---|---|---|---|
+| Temperature bands (Aleoida, Cactoida, Concha Renibus, Fungoida Gelata/Stabitis, Osseus, Stratum, Tussock); Osseus Discus water only; Stratum Frigus and Paleas atmospheres; volcanism types for Bacterium Omentum/Scopulum/Tela/Verrata and the Fumerola species | [ed-dsn.net, conditions of emergence of exobiological species on thin-atmosphere planets](https://ed-dsn.net/en/conditions-of-emergence-of-exobiological-species-on-planets-a-atmosphere-fine/) | No terms stated. Its companion value list says it is taken from Canonn's with their authorization. | See below. |
+| Tussock Capillum on rocky ice bodies; 0.275 g margin on the 0.27 g cap | Our own journals (one sample each) | The player's own game output | Direct observation. |
+
+Replaying the maintainer's journals (species sampled, joined to that body's `Scan`; local analysis,
+nothing committed): physics-only prediction includes **all 125 body/species pairs outside Brain
+Tree** (never predicted from physics). The first run found 123; the two misses are the second row.
+This shows the bands exclude nothing observed. It cannot show they are tight enough: unobserved
+species (Aleoida Gravis, Tussock Triticum and others) rest on ed-dsn alone. A sampled species always
+replaces its genus's candidates, so a wrong band cannot hide what the commander has actually found.
+
+These values come from one compiled table, which is weaker ground than our own derivation (see "Why
+this matters" above); they belong to open action 3. The Elite Dangerous Wiki refused automated
+fetches (HTTP 402) on this date, so it was not used to cross-check.
+
+First-footfall bonus, checked the same day against `SellOrganicData` in those journals: sales from
+bodies scanned with `WasFootfalled: false` paid a bonus of exactly 4× the value in 115 of 119 cases;
+from bodies with `WasFootfalled: true`, in 0 of 6.
 
 ## POI data (EDAstro Galactic Exploration Catalog)
 
@@ -128,5 +156,5 @@ Researched 2026-09-14 for system-context rules (star class, Guardian zones, nebu
 | Data | Where | Source | Status |
 |---|---|---|---|
 | Cartography values | `../../Exploration/CartographyValue.cs` | MattG's "Exploration value formulae" (Frontier forums, updated for Odyssey): per-class `k` values, terraform bonuses, `q = 0.56591828`, mapping multipliers (3.699622554 / 8.0956 / 3.3333333, ×1.25 efficiency), Odyssey `+max(v·0.3, 555)`, floor 500, ×2.6 first discovery, star `k + m·k/66.25`. Written from the published description; no code copied. | **Community-derived estimate.** Not checked against `SellExplorationData`/`MultiSellExplorationData` from real journals yet — do that and record it here. The system-wide "all bodies found" and "all mapped" bonuses are not included. |
-| First-footfall bonus | `ExobiologyModels.cs` (`BodyEnvironment.FirstFootfallLikely`) | The journal's `WasFootfalled` on `Scan`; falls back to `!WasDiscovered` when absent. | **Community reading** of when the 5× first-logged bonus pays; Frontier does not publish the rule. |
+| First-footfall bonus | `ExobiologyModels.cs` (`BodyEnvironment.FirstFootfallLikely`) | The journal's `WasFootfalled` on `Scan`; falls back to `!WasDiscovered` when absent. | **Community reading** of when the 5× first-logged bonus pays; Frontier does not publish the rule. Matched 121 of 125 sales in the maintainer's journals (see above). |
 | Other commanders' bodies | `../../Exploration/SpanshSystemBodySource.cs` | Spansh `GET /api/dump/<id64>`, fetched at runtime for the commander's current system, cached on disk one day, never bundled. Field names from Spansh's published galaxy schema. | **Unverified against the live endpoint** (not reachable from the environment it was written in). Validate with `dotnet run --project src/EDNexus.Cli -- --once --lookup-system`. Displaying a per-system lookup is not deriving rules from Spansh data, so open action 3 does not apply; no Spansh terms were found either way. |
