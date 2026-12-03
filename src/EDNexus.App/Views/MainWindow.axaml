@@ -142,6 +142,23 @@
       </Style.Animations>
     </Style>
 
+    <!-- Materials card row: the held/cap count and its bar turn Bad once a material is at its cap,
+         since further pickups of it are thrown away. -->
+    <Style Selector="TextBlock.matHeld">
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.matHeld.full">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="ProgressBar.matBar">
+      <Setter Property="Foreground" Value="{StaticResource AmberDim}" />
+    </Style>
+    <Style Selector="ProgressBar.matBar.full">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
+
     <!-- Engineers card status pill: dim by default, Good once unlocked, Bad when a referral or a bar
          stands in the way. -->
     <Style Selector="TextBlock.engPill">
@@ -479,17 +496,15 @@
                               <StackPanel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Name}" Classes="value" FontSize="13" />
                                 <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="4"
-                                             Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}"
+                                             Classes="matBar" Classes.full="{Binding IsFull}"
+                                             Background="{StaticResource SurfaceRaised}"
                                              Margin="0,3,0,0" />
                               </StackPanel>
                               <TextBlock Grid.Column="1" Text="{Binding Grade}" Classes="label" FontSize="12"
                                          HorizontalAlignment="Right" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="2" Text="{Binding Held}" FontSize="12"
-                                         HorizontalAlignment="Right" VerticalAlignment="Center"
-                                         Foreground="{StaticResource Ink}" />
-                              <TextBlock Grid.Column="2" Text="FULL" FontSize="10" FontWeight="SemiBold"
-                                         IsVisible="{Binding IsFull}" Foreground="{StaticResource Bad}"
-                                         HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                              <TextBlock Grid.Column="2" Text="{Binding Held}"
+                                         Classes="matHeld" Classes.full="{Binding IsFull}"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
                           </Button>
                         </DataTemplate>
