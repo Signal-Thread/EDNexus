@@ -98,6 +98,7 @@ public partial class SettingsWindow : Window
         InaraApiKey.Text = boot.Settings.Reporting.Inara.ApiKey;
         WatchInaraRateLimit(dashboard?.Inara);
         AutoDownloadToggle.IsChecked = boot.Settings.AutoDownloadUpdates;
+        CloseWithGameToggle.IsChecked = boot.Settings.CloseWhenGameExits;
         MiningThresholdBox.Text = boot.Settings.Mining.MinValueThreshold > 0
             ? boot.Settings.Mining.MinValueThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : "";
@@ -305,6 +306,7 @@ public partial class SettingsWindow : Window
                 InaraToggle.IsChecked == true,
                 InaraApiKey.Text ?? string.Empty);
             _boot.ApplyAutoDownloadChoice(AutoDownloadToggle.IsChecked == true);
+            _boot.ApplyCloseWhenGameExits(CloseWithGameToggle.IsChecked == true);
             _boot.ApplySystemBodyLookup(SystemBodyLookupToggle.IsChecked == true);
             _boot.ApplySharedProjectLookup(RavenLookupToggle.IsChecked == true);
             // An opt-in to send data is never kept alive behind a disabled checkbox.

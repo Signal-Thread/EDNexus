@@ -15,6 +15,9 @@ public sealed class AppSettings
     /// </summary>
     public bool AutoDownloadUpdates { get; set; } = false;
 
+    /// <summary>Close EDNexus a few seconds after the commander quits Elite Dangerous. Off by default.</summary>
+    public bool CloseWhenGameExits { get; set; }
+
     /// <summary>
     /// Random, locally-generated correlation id. It is the only stable key attached to reports and
     /// maps to nothing outside this machine — it is not derived from the commander or the OS user.
