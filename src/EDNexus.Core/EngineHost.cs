@@ -85,6 +85,9 @@ public sealed class EngineHost : IDisposable
     /// <summary>Prospected-asteroid history for the current mining session.</summary>
     public MiningTracker Mining { get; }
 
+    /// <summary>Whether the app should now close because the commander quit the game.</summary>
+    public GameExitMonitor GameExit { get; }
+
     /// <summary>
     /// Publishes the commander's state to their Twitch extension for viewers. Null unless the
     /// commander has logged in to Twitch <em>and</em> switched the stream card on — see
@@ -179,6 +182,8 @@ public sealed class EngineHost : IDisposable
         this.CommunityGoals = new CommunityGoalTracker(Bus);
         Ranks = new RankTracker(Bus);
         Mining = new MiningTracker(Bus);
+        // Never due without settings: the CLI has nothing to close.
+        GameExit = new GameExitMonitor(Bus, () => settings?.CloseWhenGameExits == true, reportingSuppressed);
 
         // Wired after Exobiology/Colonisation so their trackers have already folded the same event
         // into their own state by the time this one's handler for it runs (see VoiceCalloutTracker's

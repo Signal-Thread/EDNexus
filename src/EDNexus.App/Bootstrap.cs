@@ -99,6 +99,13 @@ public sealed class Bootstrap
         System.Diagnostics.Trace.TraceInformation($"Settings: AutoDownloadUpdates set to {enabled}");
     }
 
+    /// <summary>Persist whether EDNexus closes when the commander quits the game.</summary>
+    public void ApplyCloseWhenGameExits(bool enabled)
+    {
+        Settings.CloseWhenGameExits = enabled;
+        Store.Save(Settings);
+    }
+
     /// <summary>
     /// Persist the ship engineering goals list. The old single pin has been carried into it by now, so
     /// it is cleared rather than migrated again.

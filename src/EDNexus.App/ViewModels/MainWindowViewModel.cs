@@ -374,7 +374,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_boot.Settings.Overlay.Enabled) _boot.Overlay.Show();
         _radioService.RestoreAsync().Forget("Radio: restore"); // resumes the last station off the UI thread
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        _timer.Tick += (_, _) => Refresh();
+        _timer.Tick += (_, _) =>
+        {
+            Refresh();
+            CloseIfGameExited();
+        };
         _timer.Start();
 
         // Warm the engine from the journal in the background; the window is already up and shows
@@ -807,6 +811,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         await StartHostAsync(host);
+    }
+
+    /// <summary>
+    /// Honour "close EDNexus when you quit Elite". Shutting down takes the usual exit path, which
+    /// takes the stream card off the air and flushes the reporters.
+    /// </summary>
+    private void CloseIfGameExited()
+    {
+        if (EngineUnavailable || !_host.GameExit.ExitDue) return;
+
+        _timer?.Stop();
+        Trace.TraceInformation("Elite Dangerous was quit; closing EDNexus as chosen in Settings");
+        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
     }
 
     private void Refresh()
