@@ -81,12 +81,16 @@
       "featureList": [
         "Market and trade route search",
         "Engineering material shopping lists",
+        "Exploration: system body values from your scans and Spansh",
         "Exobiology tracking and species prediction",
+        "Shopping list across colonisation and engineering goals",
+        "Goals with checklists and due dates",
         "Colonisation depot tracker with Raven Colonial lookups",
         "Mining tracker",
         "Missions, community goals and Galnet",
         "In-game overlay and voice callouts (Windows)",
         "Twitch stream card",
+        "Plugins, with per-plugin permissions",
         "Optional EDDN and Inara contributions"
       ]
     },
@@ -131,7 +135,7 @@
           "name": "What can it do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Trade and route plotting, engineering material shopping lists, exobiology tracking and species prediction, colonisation depot tracking with Raven Colonial lookups, mining, missions, community goals, Galnet news, ranks, a radio player, Discord Rich Presence and an optional Twitch stream card."
+            "text": "Trade and route plotting, engineering goals with material shopping lists, exploration values and exobiology tracking, colonisation depot tracking with Raven Colonial lookups, one shopping list for everything you need, mining, missions, community goals, Galnet news, ranks, your own goals, a radio player, Discord Rich Presence, plugins and an optional Twitch stream card."
           }
         },
         {
@@ -404,8 +408,8 @@
     <div class="grid">
       <div class="card">
         <h3>Colonisation tracker</h3>
-        <p>Construction depot progress, commodity shopping lists and hauling progress as you deliver.</p>
-        <p>Looks up the shared project on <a href="https://ravencolonial.com/">Raven Colonial</a> so you see what the whole squadron still owes (you can turn that off in Settings).</p>
+        <p>Construction depot progress, commodity shopping lists and hauling progress as you deliver. Track several projects at once, one at a time or as a combined list.</p>
+        <p>Looks up the shared project on <a href="https://ravencolonial.com/">Raven Colonial</a> so you see what the whole squadron still owes (you can turn that off in Settings). You can also choose to report your own deliveries and your fleet carrier's cargo to it.</p>
       </div>
 
       <div class="card">
@@ -415,7 +419,8 @@
 
       <div class="card">
         <h3>Engineering</h3>
-        <p>Pin a blueprint and get a material shopping list across every grade and roll count, with trader hints. Includes Odyssey on-foot suit and weapon upgrades.</p>
+        <p>Keep a list of the upgrades you want and get one material shopping list across every grade and roll count, with trader hints. Each goal clears itself once you roll it. Includes Odyssey on-foot suit and weapon upgrades.</p>
+        <p>The engineers list shows who you have unlocked and where they are, searchable by module or blueprint.</p>
         <p>Headless: <code>--plan</code> in the CLI costs a roll against your live inventory.</p>
       </div>
 
@@ -425,14 +430,30 @@
       </div>
 
       <div class="card">
-        <h3>Exobiology</h3>
-        <p>Track your sampling progress by species, see which organisms a planet is likely to hold, and know the distances and payouts before you land.</p>
-        <p class="fine">Reference data is community-derived and still being verified.</p>
+        <h3>Exploration &amp; exobiology</h3>
+        <p>Every body in the system you are in, from your own scans and from <a href="https://spansh.co.uk/">Spansh</a>, with what it is worth to map and to sample. Terraformable worlds and likely first-footfall bonuses stand out.</p>
+        <p>Track your sampling progress by species, see which organisms a planet is likely to hold, and know the sample distances and payouts before you land.</p>
+        <p class="fine">Exobiology reference data is community-derived and still being verified.</p>
+      </div>
+
+      <div class="card">
+        <h3>Shopping list</h3>
+        <p>One list of everything you need to buy, gathered from your colonisation depots and engineering goals, plus anything you add yourself. It counts what you already hold in your ship, fleet carrier, bar, locker and backpack.</p>
+      </div>
+
+      <div class="card">
+        <h3>Ship</h3>
+        <p>Jump range at your current load, fuel and full-range jumps, and power use with hardpoints in and out. Open the build in Coriolis with one click.</p>
+      </div>
+
+      <div class="card">
+        <h3>Goals</h3>
+        <p>Your own goals, like "Get an Asp Explorer", each with a checklist of steps and optional due dates. The card shows what is next and flags anything due soon.</p>
       </div>
 
       <div class="card">
         <h3>Missions, community goals &amp; Galnet</h3>
-        <p>Held missions with massacre stacks and turn-in grouping, active community goals, and the Galnet news feed in its own window.</p>
+        <p>Held missions with massacre stacks and turn-in grouping, a War Board window with every mission's countdown, active community goals, and the Galnet news feed in its own window.</p>
       </div>
 
       <div class="card">
@@ -477,6 +498,11 @@
       </div>
 
       <div class="card">
+        <h3>Plugins <span class="tag dev">early</span></h3>
+        <p>Add plugins from other developers. Nothing runs until you allow it in Settings, where you also choose what each plugin may see and can switch it off again. <a href="https://github.com/Signal-Thread/EDNexus/blob/main/docs/PLUGINS.md">Write your own</a>.</p>
+      </div>
+
+      <div class="card">
         <h3>Demo mode <span class="tag dev">built in</span></h3>
         <p>Try every card with sample data, no game running. Nothing generated this way is ever shared with anyone.</p>
       </div>
@@ -501,22 +527,12 @@
 
       <div class="card">
         <h3>Help when you are off the ship</h3>
-        <p>More guidance on foot and in the SRV: sampling help while you collect biological samples, a compass to places you want to find, and tools to survey what you discover.</p>
+        <p>More guidance on foot and in the SRV: a compass to places you want to find, and tools to survey what you discover.</p>
       </div>
 
       <div class="card">
-        <h3>Explore with confidence</h3>
-        <p>A live view of what your scans are worth and how far you have travelled, with planet details at a glance.</p>
-      </div>
-
-      <div class="card">
-        <h3>Smarter colonisation</h3>
-        <p>Closer ties with community colonisation tools, so your squadron's progress and your own hauling stay in step.</p>
-      </div>
-
-      <div class="card">
-        <h3>Built with the community</h3>
-        <p>A plugin system so players and developers can add their own cards, overlays and data sources, with you in control of what each one can see.</p>
+        <h3>Plugins on your dashboard</h3>
+        <p>Plugins already run in EDNexus. Next, they will be able to add their own cards and overlays, with you still in control of what each one can see.</p>
       </div>
 
       <div class="card">
@@ -526,7 +542,7 @@
 
       <div class="card">
         <h3>More sources, safer updates</h3>
-        <p>More route finders and data sources, even more trustworthy updates, and media-key control for the radio.</p>
+        <p>More route finders, faction and background-simulation data, exobiology points of interest, a signed Windows installer, and media-key control for the radio.</p>
       </div>
     </div>
 
@@ -569,7 +585,7 @@
     <details class="faq"><summary>Does it need an account or an API key?</summary><p>No. It reads the journal files Elite Dangerous writes on your own computer. Syncing to Inara needs your own Inara API key and is optional, as are EDDN contributions and crash reports.</p></details>
     <details class="faq"><summary>Does it read the game's memory or change the game?</summary><p>No. EDNexus only reads the journal and status files the game writes for third-party tools. There is no memory reading and no injection.</p></details>
     <details class="faq"><summary>Which platforms does it support?</summary><p>Windows (installer) and Linux (Flatpak bundle). The in-game overlay and spoken callouts are Windows-only. macOS is not supported yet.</p></details>
-    <details class="faq"><summary>What can it do?</summary><p>Trade and route plotting, engineering material shopping lists, exobiology tracking and species prediction, colonisation depot tracking with Raven Colonial lookups, mining, missions, community goals, Galnet news, ranks, a radio player, Discord Rich Presence and an optional Twitch stream card.</p></details>
+    <details class="faq"><summary>What can it do?</summary><p>Trade and route plotting, engineering goals with material shopping lists, exploration values and exobiology tracking, colonisation depot tracking with Raven Colonial lookups, one shopping list for everything you need, mining, missions, community goals, Galnet news, ranks, your own goals, a radio player, Discord Rich Presence, plugins and an optional Twitch stream card.</p></details>
     <details class="faq"><summary>What data leaves my computer?</summary><p>EDDN and Inara uploads, crash reports and the Twitch stream card are optional and off until you turn them on. Features that look things up (Spansh, EDSM, Raven Colonial, Galnet and the update check) send only what the lookup needs. The README lists everything.</p></details>
     <details class="faq"><summary>Does it work with Odyssey and the colonisation update?</summary><p>Yes. On-foot engineering upgrades, the on-foot inventory, exobiology and the colonisation tracker are built in.</p></details>
   </div>
