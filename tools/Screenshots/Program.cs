@@ -72,7 +72,7 @@ while (vm.JournalStatus.Length == 0 || vm.JournalStatus.StartsWith('⏳'))
     }
     Pump(TimeSpan.FromMilliseconds(200));
 }
-if (!vm.JournalStatus.StartsWith('●'))
+if (!vm.JournalStatus.StartsWith('●') || !vm.JournalStatus.Contains(journal.FullName, StringComparison.OrdinalIgnoreCase))
 {
     Console.Error.WriteLine($"The engine is not watching the sample journal folder: {vm.JournalStatus}");
     return 1;
@@ -80,6 +80,14 @@ if (!vm.JournalStatus.StartsWith('●'))
 Pump(TimeSpan.FromMilliseconds(500));
 vm.RandomizeAllCommand.Execute(null);
 Pump(TimeSpan.FromSeconds(2));
+
+// The status line says "Watching" even when the engine's start failed and was only logged, so
+// check that the sample events actually reached the dashboard before saving anything.
+if (vm.CommanderName is "—" or "")
+{
+    Console.Error.WriteLine("The sample data did not reach the dashboard; nothing was saved.");
+    return 1;
+}
 
 // Hide the developer-mode bar and per-card dice for the picture only; developer mode itself stays on.
 // The status line would show the temp folder (and so the local user name): show the usual wording.
