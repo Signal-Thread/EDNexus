@@ -16,6 +16,13 @@ public sealed class EddnClientOptions
     /// <summary>The EDDN upload endpoint. Overridable for tests; defaults to the live relay.</summary>
     public string UploadEndpoint { get; init; } = "https://eddn.edcd.io:4430/upload/";
 
+    /// <summary>
+    /// When true, every message cites the <c>/test</c> form of its schema, which EDDN accepts but listeners
+    /// such as Spansh ignore. EDDN requires this whenever the sending code is being tested, so development
+    /// builds set it. Beta/alpha game clients get the same treatment regardless (see <see cref="EddnState.IsBeta"/>).
+    /// </summary>
+    public bool UseTestSchemas { get; init; }
+
     /// <summary>When true, gzip the request body and set <c>Content-Encoding: gzip</c>.</summary>
     public bool UseGzip { get; init; }
 

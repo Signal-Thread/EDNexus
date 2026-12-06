@@ -19,6 +19,14 @@ public sealed class EddnState
     /// <summary>Game build string, from <c>Fileheader</c> / <c>LoadGame</c>.</summary>
     public string? GameBuild { get; set; }
 
+    /// <summary>
+    /// True when the game version names an alpha or beta client. EDDN forbids sending such data to the
+    /// live schemas, so the transformer cites their <c>/test</c> forms instead.
+    /// </summary>
+    public bool IsBeta =>
+        GameVersion is { } v
+        && (v.Contains("beta", StringComparison.OrdinalIgnoreCase) || v.Contains("alpha", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Whether the current session is Horizons, from <c>LoadGame</c>. Null until known.</summary>
     public bool? Horizons { get; set; }
 

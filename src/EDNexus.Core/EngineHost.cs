@@ -273,9 +273,12 @@ public sealed class EngineHost : IDisposable
         if (settings is not null)
         {
             // Every EDDN/Inara upload attempt is recorded here for troubleshooting and validation.
-            var log = new FileReportingLog(Path.Combine(
-                Path.GetDirectoryName(SettingsStore.DefaultPath())!, "logs", "reporting.log"));
-            _reporters = new ReporterHost(Bus, settings, ResolveVersion(), IsDevelopmentBuild, reportingSuppressed, log);
+            var dataDir = Path.GetDirectoryName(SettingsStore.DefaultPath())!;
+            var log = new FileReportingLog(Path.Combine(dataDir, "logs", "reporting.log"));
+            // Remembers the newest journal event handled, so events logged while EDNexus was closed
+            // (e.g. while an update installed) can still reach EDDN on the next start.
+            var catchUp = new EddnCatchUp(Path.Combine(dataDir, "eddn-catchup.txt"));
+            _reporters = new ReporterHost(Bus, settings, ResolveVersion(), IsDevelopmentBuild, reportingSuppressed, log, catchUp);
         }
 
         // Discord Rich Presence: a local IPC integration to the commander's own Discord client, not a

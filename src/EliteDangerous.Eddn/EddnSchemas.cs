@@ -25,6 +25,12 @@ public static class EddnSchemas
     public const string ScanBaryCentre = Base + "/scanbarycentre/1";
 
     /// <summary>
+    /// The test form of <paramref name="schemaRef"/>: EDDN validates it like the live one but listeners
+    /// ignore it. Required for data from non-live game clients and while testing the sending code.
+    /// </summary>
+    public static string Test(string schemaRef) => schemaRef + "/test";
+
+    /// <summary>
     /// Journal events permitted on the <see cref="Journal"/> schema (its <c>event</c> enum). Every other
     /// uploadable event has its own schema — sending it here gets the message rejected with a 400.
     /// </summary>
