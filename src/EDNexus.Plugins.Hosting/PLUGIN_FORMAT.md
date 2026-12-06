@@ -16,7 +16,7 @@ Each installed plugin is a folder named after its id under the per-user plugins 
 |---|---|
 | Windows | `%LOCALAPPDATA%\EDNexus\plugins\` |
 | Linux | `~/.local/share/EDNexus/plugins/` (Flatpak: `~/.var/app/<app-id>/data/EDNexus/plugins/`) |
-| macOS | **Unverified** (tracked in #259). `PluginPaths.DefaultRoot` uses whatever .NET reports as `Environment.SpecialFolder.LocalApplicationData` and does not special-case macOS; `~/Library/Application Support/EDNexus/plugins/` is the intended location per the code comments but has not been checked on a Mac. Set `EDNEXUS_PLUGINS_DIR` rather than rely on it |
+| macOS | **Unverified** (tracked in #295). `PluginPaths.DefaultRoot` uses whatever .NET reports as `Environment.SpecialFolder.LocalApplicationData` and does not special-case macOS; `~/Library/Application Support/EDNexus/plugins/` is the intended location per the code comments but has not been checked on a Mac. Set `EDNEXUS_PLUGINS_DIR` rather than rely on it |
 
 The default root is `<LocalApplicationData>/EDNexus/plugins` (on Linux `$XDG_DATA_HOME`, i.e.
 `~/.local/share` by default), falling back to `~/.local/share` when the OS reports no such folder, and
@@ -186,7 +186,7 @@ If the host is disposed during a load pass (app shutdown), the pass stops: plugi
 constructed are not constructed, and the report says so in `Errors`.
 
 **Limits.** A load context isolates dependency *versions*; it is **not a security boundary** —
-plugin code runs in-process with the host's full trust (consent is given in the app's Settings → Plugins; the trust and signing model is #66). "Failed" and
+plugin code runs in-process with the host's full trust (consent is given in the app's Settings → Plugins; plugin signing is #294). "Failed" and
 "unloaded" mean the host has released everything it holds; they do not guarantee plugin code has
 stopped. Threads or timers the plugin started, or references held outside the host (for example
 a handler the plugin added to a static event such as `AppDomain.ProcessExit`), keep running and
@@ -342,7 +342,8 @@ plugin manager (Settings → Plugins, `PluginsViewModel` through `PluginService.
 `PluginConsentRequest` it showed (`PluginConsentRequest.TryRead(folder, ...)` builds the same request
 the host would; `Grant(folder, capabilities)` does both steps). There is deliberately no overload
 that takes only a manifest. Nothing else records a grant in the desktop app (the CLI harness is
-different: it grants everything declared, and says so). The trust and signing model is #66.
+different: it grants everything declared, and says so; whether it should honour the app's grants is #295).
+Plugin signing is #294.
 
 Consent is applied in one place, `PluginHost`, on every load, **including a reload**: the host
 re-reads `plugin.json`, the entry assembly and the folder from disk, then asks the consent callback

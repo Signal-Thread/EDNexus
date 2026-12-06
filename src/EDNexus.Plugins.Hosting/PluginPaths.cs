@@ -8,7 +8,7 @@ namespace EDNexus.Plugins.Hosting;
 /// which stays read-only. Each installed plugin is a folder <c>&lt;root&gt;/&lt;id&gt;/</c>.
 /// </summary>
 /// <remarks>
-/// <b>macOS is unverified (tracked in #259).</b> The code does not special-case it: the location is
+/// <b>macOS is unverified (tracked in #295).</b> The code does not special-case it: the location is
 /// whatever .NET returns there, which has not been checked on a Mac. It is expected, but not
 /// confirmed, to be under <c>~/Library/Application Support</c>. Set <see cref="OverrideEnvVar"/>
 /// rather than rely on it.

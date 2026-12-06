@@ -106,7 +106,7 @@ folder there:
 |---|---|
 | Windows | `%LOCALAPPDATA%\EDNexus\plugins\` |
 | Linux | `~/.local/share/EDNexus/plugins/` |
-| macOS | Unverified: the code uses .NET's `LocalApplicationData` and has not been checked on a Mac (tracked in #259); set `EDNEXUS_PLUGINS_DIR` instead |
+| macOS | Unverified: the code uses .NET's `LocalApplicationData` and has not been checked on a Mac (tracked in #295); set `EDNEXUS_PLUGINS_DIR` instead |
 
 ```sh
 mkdir -p ~/.local/share/EDNexus/plugins
