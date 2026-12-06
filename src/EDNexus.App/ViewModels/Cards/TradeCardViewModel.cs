@@ -127,6 +127,7 @@ public sealed partial class TradeCardViewModel : CardViewModel
         }
 
         var mode = selling ? TradeMode.Sell : TradeMode.Buy;
+        Context.Usage?.Count(Telemetry.UsageMetrics.TradeSearch, ("mode", mode.ToString()));
         TradeBusy = true;
         TradeHasResults = false;
         TradeResults.Clear();

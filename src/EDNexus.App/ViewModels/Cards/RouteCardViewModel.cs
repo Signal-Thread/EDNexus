@@ -238,6 +238,7 @@ public sealed partial class RouteCardViewModel : CardViewModel
 
             ShowPlan(plan);
             RouteStatus = $"via {Plotter.SourceName}";
+            Context.Usage?.Count(Telemetry.UsageMetrics.RoutePlotted, ("mode", CurrentMode.ToString()));
             SetRouteStep(Math.Min(1, RouteHops.Count - 1));   // first target after the origin
 
             // Straight-line context is a nice-to-have; a failed EDSM lookup must not spoil the plot.

@@ -118,6 +118,7 @@ public sealed partial class ServicesCardViewModel : CardViewModel
         HasResults = false;
         Results.Clear();
         Status = $"Nearest {label} to {reference} …";
+        Context.Usage?.Count(Telemetry.UsageMetrics.ServicesSearch, ("service", service.Id));
 
         try
         {

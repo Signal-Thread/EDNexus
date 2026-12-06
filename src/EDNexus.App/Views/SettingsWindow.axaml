@@ -40,6 +40,10 @@
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="App version, OS, and errors with stack traces, plus a random install id. Never your commander name, systems, journal contents, or user name / paths." />
+              <CheckBox x:Name="UsageToggle" Content="Send anonymous usage statistics"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Which features are switched on, and counts such as radio plays, searches and route plots, plus the same random install id. Never what you typed or searched for, your commander name, systems, or journal contents." />
               <TextBlock x:Name="StatusLine" Foreground="{StaticResource InkDim}" FontSize="11" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
