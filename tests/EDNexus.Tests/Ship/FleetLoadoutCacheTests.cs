@@ -300,6 +300,23 @@ public sealed class FleetLoadoutCacheTests : IDisposable
     }
 
     [Fact]
+    public void The_ship_sample_source_fills_a_fleet_with_exportable_and_unflown_ships()
+    {
+        var bus = new JournalEventBus();
+        var cache = new FleetLoadoutCache(bus, isSuppressed: () => true);
+
+        new EDNexus.Core.Dev.DeveloperMode().Randomize(bus, new Random(305), "ship");
+
+        var fleet = cache.Snapshot();
+        Assert.Equal(4, fleet.Count);
+        Assert.Equal(3, fleet.Count(s => s.HasLoadout));
+        Assert.True(fleet[0].IsCurrent);
+        Assert.All(fleet.Where(s => s.HasLoadout), s => Assert.NotNull(EdsyShareLink.Build(s.LoadoutJson)));
+        Assert.Contains(fleet, s => !s.HasLoadout && s.StationName is not null);
+        Assert.Contains(fleet, s => !s.IsCurrent && s.StationName is null && s.StarSystem is not null);
+    }
+
+    [Fact]
     public void Developer_mode_events_never_reach_the_real_fleet_or_disk()
     {
         var store = new FleetLoadoutStore(_dir);
