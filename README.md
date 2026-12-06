@@ -136,6 +136,27 @@ you can change your mind any time in **Settings**.
 - Your commander name, systems visited, or any journal contents
 - Your OS/user name, or file paths that contain it (scrubbed before sending — see `PiiScrubber`)
 
+### Usage statistics
+
+Separately, EDNexus can send **anonymous usage statistics** (as Sentry metrics, to the same project)
+so effort goes into the features people actually use. This is a **separate opt-in**, off by default:
+you are asked once (existing installs too) and can change it any time in **Settings**. Nothing is
+counted in developer mode.
+
+**What is sent** (only with your consent), all defined in `src/EDNexus.App/Telemetry/UsageStats.cs`:
+- `app.launch`: once per launch, with the on/off state of each feature in `FeatureStates`
+  (radio, Twitch sign-in and stream card, Discord Rich Presence and its privacy options, overlay,
+  voice callouts, EDDN, Inara, EliteBGS, Raven Colonial options, system-body lookup, mining
+  announcements, auto-update, close with game, crash reports)
+- `settings.feature_toggled`: when one of those features is switched on or off (`feature`, `enabled`)
+- `settings.opened`, `twitch.sign_in` (with its outcome), `twitch.sign_out`
+- `radio.play_started` and `radio.listen_duration` (seconds), with the station id
+- `route.plotted` (plotter mode), `services.search` (service id), `trade.search` (buy or sell)
+- App version and the same random install id as crash reports
+
+**What is never sent:** what you typed or searched for (systems, commodities), API keys or tokens,
+your commander name, or any journal contents.
+
 The Sentry DSN is **not stored in this repository**. It is injected at release-build time from a CI
 secret (`SENTRY_DSN`), so source builds have no DSN and reporting stays disabled. Developers can set
 `EDNEXUS_SENTRY_DSN` locally to test.
@@ -148,6 +169,7 @@ that is not listed here.
 | What | Where | Sent when | Contents |
 |---|---|---|---|
 | Crash reports | Sentry | **Opt-in** (first-run prompt / Settings) | See above |
+| Usage statistics | Sentry | **Opt-in**, separate from crash reports (prompt / Settings) | Feature on/off states and usage counts; see above |
 | Market/scan/travel data | EDDN | **Opt-in**, live events, plus ones the game logged while EDNexus was closed (from its first run on; never ones logged while EDDN was off) | Anonymized game-world data |
 | Commander sync | Inara | **Opt-in**, needs your Inara API key | Identity, credits, ranks, travel (see below) |
 | Stream card | EDNexus EBS (`ednexus.signal-and-thread.com`) → Twitch viewers | **Opt-in**: you log in with Twitch and switch the card on | A public snapshot of the sections you enable: commander name and rank, ship, location, carrier, exobiology, mining, missions, cargo. The credit balance is off by default. Cleared when you switch it off or sign out |

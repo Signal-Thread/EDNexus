@@ -10,6 +10,13 @@ public sealed class AppSettings
     public bool? CrashReportingEnabled { get; set; }
 
     /// <summary>
+    /// Anonymous usage statistics consent (which features are switched on, how often some are used).
+    /// Separate from crash reporting. <c>null</c> = not yet asked (prompted once); <c>false</c> =
+    /// declined; <c>true</c> = opted in.
+    /// </summary>
+    public bool? UsageStatsEnabled { get; set; }
+
+    /// <summary>
     /// When true, downloaded updates are automatically fetched at startup (platform-specific asset
     /// from the GitHub Releases feed). Default is false to avoid surprise network activity.
     /// </summary>

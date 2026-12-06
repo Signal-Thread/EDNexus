@@ -26,6 +26,7 @@ public partial class SettingsWindow : Window
     // The crash-reporting answer the dialog opened with. Null means the commander has not been asked
     // yet (or dismissed the prompt), which a Save must not turn into a "no".
     private bool? _crashConsentAtOpen;
+    private bool? _usageConsentAtOpen;
 
     // Set by "Test voice", which applies the voice and volume live; a dialog closed without saving puts
     // the saved ones back.
@@ -93,6 +94,9 @@ public partial class SettingsWindow : Window
         if (dashboard is not null) CardList.ItemsSource = dashboard.Cards;
         _crashConsentAtOpen = boot.Settings.CrashReportingEnabled;
         CrashToggle.IsChecked = boot.Settings.CrashReportingEnabled == true;
+        _usageConsentAtOpen = boot.Settings.UsageStatsEnabled;
+        UsageToggle.IsChecked = boot.Settings.UsageStatsEnabled == true;
+        boot.Usage.Count(EDNexus.App.Telemetry.UsageMetrics.SettingsOpened);
         EddnToggle.IsChecked = boot.Settings.Reporting.Eddn.Enabled;
         InaraToggle.IsChecked = boot.Settings.Reporting.Inara.Enabled;
         InaraApiKey.Text = boot.Settings.Reporting.Inara.ApiKey;
@@ -186,13 +190,14 @@ public partial class SettingsWindow : Window
     private void UpdateStatus()
     {
         if (_boot is null) return;
-        var active = _boot.Crash.IsActive;
-        var chosen = _boot.Settings.CrashReportingEnabled;
-        StatusLine.Text = chosen switch
+        StatusLine.Text = "Crash reports: " + Describe(_boot.Settings.CrashReportingEnabled, _boot.Crash.IsActive)
+                          + "  Usage statistics: " + Describe(_boot.Settings.UsageStatsEnabled, _boot.Crash.IsUsageActive);
+
+        static string Describe(bool? chosen, bool active) => chosen switch
         {
-            true when active => "Status: reporting active.",
-            true => "Status: enabled, but no DSN is configured in this build — nothing will be sent.",
-            _ => "Status: reporting is off.",
+            true when active => "active.",
+            true => "enabled, but no DSN is configured in this build, so nothing will be sent.",
+            _ => "off.",
         };
     }
 
@@ -301,6 +306,10 @@ public partial class SettingsWindow : Window
             // unanswered prompt is not a refusal.
             if (_crashConsentAtOpen is not null || CrashToggle.IsChecked == true)
                 _boot.ApplyCrashReportingChoice(CrashToggle.IsChecked == true);
+            if (_usageConsentAtOpen is not null || UsageToggle.IsChecked == true)
+                _boot.ApplyUsageStatsChoice(UsageToggle.IsChecked == true);
+            // Captured after the consent choices, so opting out in this save sends nothing from it.
+            var featuresBefore = EDNexus.App.Telemetry.FeatureStates.Capture(_boot.Settings);
             _boot.ApplyReportingChoice(
                 EddnToggle.IsChecked == true,
                 InaraToggle.IsChecked == true,
@@ -355,6 +364,7 @@ public partial class SettingsWindow : Window
             // down the fabricated engine before reporting is un-suppressed.
             if (_dashboard is not null) _dashboard.SetDeveloperMode(DevModeToggle.IsChecked == true);
             else _boot.Dev.Enabled = DevModeToggle.IsChecked == true;
+            _boot.Usage.ReportChanges(featuresBefore, EDNexus.App.Telemetry.FeatureStates.Capture(_boot.Settings));
             UpdateStatus();
             UpdateVersionAndUpdateLine();
             System.Diagnostics.Trace.TraceInformation("Settings: saved by user");
@@ -637,6 +647,14 @@ public partial class SettingsWindow : Window
         try
         {
             var result = await _boot.Twitch.LoginAsync(_twitchLogin.Token);
+            _boot.Usage.Count(EDNexus.App.Telemetry.UsageMetrics.TwitchSignIn, ("result", result.Status switch
+            {
+                TwitchAuthStatus.Success => "success",
+                TwitchAuthStatus.Denied => "denied",
+                TwitchAuthStatus.Timeout => "timeout",
+                TwitchAuthStatus.Cancelled => "cancelled",
+                _ => "failed",
+            }));
             ShowTwitchAuthStatus(result.Status switch
             {
                 TwitchAuthStatus.Success => $"Signed in as {result.Username}.",
@@ -673,6 +691,7 @@ public partial class SettingsWindow : Window
         try
         {
             await _boot.Twitch.LogoutAsync();
+            _boot.Usage.Count(EDNexus.App.Telemetry.UsageMetrics.TwitchSignOut);
             // Signing out must also stop publishing, or the card would keep going on the next login.
             // Only that: the rest of the dialog is still unsaved and stays the commander's to save
             // or discard.

@@ -8,10 +8,13 @@ using Sentry;
 namespace EDNexus.App.Telemetry;
 
 /// <summary>
-/// Opt-in, anonymized crash &amp; error reporting via Sentry. Nothing is sent unless BOTH are true:
-/// the user has consented (<see cref="AppSettings.CrashReportingEnabled"/>), and a DSN was baked in
-/// at release build time (or supplied via the dev env var). Every outgoing event is run through a
-/// <see cref="PiiScrubber"/> and stripped of user/host identity.
+/// The app's one Sentry client, shared by two separate opt-ins: anonymized crash &amp; error reports
+/// (<see cref="AppSettings.CrashReportingEnabled"/>) and anonymous usage statistics
+/// (<see cref="AppSettings.UsageStatsEnabled"/>, sent as Sentry metrics by <see cref="UsageStats"/>).
+/// The SDK starts when either is on and a DSN was baked in at release build time (or supplied via the
+/// dev env var). Each kind of data is only sent while its own consent is on: errors are dropped in
+/// <see cref="ScrubEvent"/> and metrics in <see cref="FilterMetric"/> otherwise. Every outgoing event
+/// is run through a <see cref="PiiScrubber"/> and stripped of user/host identity.
 /// </summary>
 public sealed class CrashReporting : IDisposable
 {
@@ -19,24 +22,35 @@ public sealed class CrashReporting : IDisposable
     private PiiScrubber _scrubber = new();
     private string _installId = "";
 
-    // Where the scrubber reads the Inara API key and CMDR name from each time it runs. Set on the UI
-    // thread but read on whichever thread Sentry scrubs from, hence volatile.
+    // Where the scrubber reads the Inara API key and CMDR name from each time it runs, and where both
+    // consents are read live. Set on the UI thread but read on whichever thread Sentry sends from,
+    // hence volatile.
     private volatile AppSettings? _settings;
     private volatile CommanderState? _commander;
 
-    public bool IsActive { get; private set; }
+    /// <summary>True while the Sentry SDK is running, for either consent.</summary>
+    public bool IsSdkActive { get; private set; }
+
+    /// <summary>True while crash &amp; error reports are being sent.</summary>
+    public bool IsActive => IsSdkActive && _settings?.CrashReportingEnabled == true;
+
+    /// <summary>True while usage statistics are being sent.</summary>
+    public bool IsUsageActive => IsSdkActive && _settings?.UsageStatsEnabled == true;
 
     /// <summary>
-    /// Start reporting if consent is granted and a DSN is available; otherwise no-op and return false.
-    /// The Inara API key is read from <paramref name="settings"/> whenever a report is scrubbed, so a
-    /// key saved after reporting starts is still redacted.
+    /// Start the SDK if either consent is granted and a DSN is available; otherwise no-op and return
+    /// false. The Inara API key is read from <paramref name="settings"/> whenever a report is scrubbed,
+    /// so a key saved after reporting starts is still redacted.
     /// </summary>
     public bool TryStart(AppSettings settings)
     {
-        if (IsActive) return true;
-        if (settings.CrashReportingEnabled != true)
+        if (IsSdkActive) return true;
+        var crash = settings.CrashReportingEnabled == true;
+        var usage = settings.UsageStatsEnabled == true;
+        if (!crash && !usage)
         {
             System.Diagnostics.Trace.TraceInformation("Crash reporting: off (the user has not opted in)");
+            System.Diagnostics.Trace.TraceInformation("Usage statistics: off (the user has not opted in)");
             return false;
         }
 
@@ -57,19 +71,26 @@ public sealed class CrashReporting : IDisposable
             o.Dsn = dsn;
             o.SendDefaultPii = false;         // no IP address, OS user, or machine name
             o.AttachStacktrace = true;
-            o.AutoSessionTracking = true;     // release health — aggregate only, no PII
+            // Release health (crash-free sessions) belongs to crash reporting; aggregate only, no PII.
+            // Read once here, so a change of consent restarts the SDK (see Restart).
+            o.AutoSessionTracking = crash;
             o.Release = AppVersion();
             o.Environment = "production";
             o.MaxBreadcrumbs = 50;
             o.SetBeforeSend(ScrubEvent);
             o.SetBeforeBreadcrumb(ScrubBreadcrumb);
+            o.SetBeforeSendMetric(FilterMetric);
+            // Only the counters UsageStats emits are wanted, not the runtime's own System.Diagnostics meters.
+            o.DisableSystemDiagnosticsMetricsIntegration();
         });
 
         SentrySdk.ConfigureScope(s => s.User = new SentryUser { Id = _installId });
-        IsActive = true;
+        IsSdkActive = true;
         // The DSN itself is never logged, only where it came from.
         var source = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SentryConfig.DsnEnvVar)) ? "build" : SentryConfig.DsnEnvVar;
-        System.Diagnostics.Trace.TraceInformation($"Crash reporting: on (release {AppVersion()}, DSN from {source})");
+        System.Diagnostics.Trace.TraceInformation(
+            $"Crash reporting: {(crash ? "on" : "off (the user has not opted in)")}; " +
+            $"usage statistics: {(usage ? "on" : "off (the user has not opted in)")} (release {AppVersion()}, DSN from {source})");
 
         // Also register global unhandled exception handlers so the local log file records crashes.
         RegisterGlobalHandlers();
@@ -82,11 +103,26 @@ public sealed class CrashReporting : IDisposable
     {
         // Unhook first, so an opt-out/opt-in cycle leaves exactly one set of handlers registered.
         UnregisterGlobalHandlers();
-        if (IsActive) System.Diagnostics.Trace.TraceInformation("Crash reporting: stopped");
+        if (IsSdkActive) System.Diagnostics.Trace.TraceInformation("Crash reporting / usage statistics: stopped");
         _sentry?.Dispose();
         _sentry = null;
-        IsActive = false;
+        IsSdkActive = false;
     }
+
+    /// <summary>
+    /// Apply a change to either consent: the SDK's options (session tracking) are fixed at start, so
+    /// it is stopped, flushed and started again with the current choices.
+    /// </summary>
+    public void Restart(AppSettings settings)
+    {
+        Stop();
+        TryStart(settings);
+    }
+
+    // Metrics are only ever emitted while usage consent is on, but one emitted just before an opt-out
+    // may still be queued; this drops it. Null settings (not started) has nothing to send anyway.
+    internal SentryMetric? FilterMetric(SentryMetric metric)
+        => _settings?.UsageStatsEnabled == true ? metric : null;
 
     // Named handlers (not lambdas) so they can be removed again; guarded so registering twice is a no-op.
     private bool _globalHandlersRegistered;
@@ -225,6 +261,10 @@ public sealed class CrashReporting : IDisposable
     // exception that came from plugin code is dropped here (returning null), whoever raised it.
     internal SentryEvent? ScrubEvent(SentryEvent e, SentryHint hint)
     {
+        // The SDK may be running for usage statistics alone; errors then stay on this machine.
+        if (_settings is { CrashReportingEnabled: not true })
+            return null;
+
         if (!PluginCrashAttribution.ShouldSendToSentry(e.Exception))
             return null;
 

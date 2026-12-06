@@ -7,23 +7,23 @@
         WindowStartupLocation="CenterOwner"
         CanResize="False" Background="{StaticResource CardBg}">
   <StackPanel Margin="24" Spacing="14">
-    <TextBlock Text="Share anonymous crash reports?" Foreground="{StaticResource AmberBrush}"
+    <TextBlock x:Name="HeadingText" Text="Share anonymous crash reports?" Foreground="{StaticResource AmberBrush}"
                FontSize="17" FontWeight="SemiBold" />
-    <TextBlock Foreground="{StaticResource Ink}" TextWrapping="Wrap" FontSize="13" LineHeight="20"
+    <TextBlock x:Name="BodyText" Foreground="{StaticResource Ink}" TextWrapping="Wrap" FontSize="13" LineHeight="20"
                Text="EDNexus can send anonymized crash and error reports so bugs get fixed faster. Reporting is off unless you turn it on, and you can change this any time in Settings." />
     <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="14">
       <StackPanel Spacing="6">
         <TextBlock Text="What is sent" Foreground="{StaticResource InkDim}" FontSize="11" FontWeight="SemiBold" />
-        <TextBlock Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap"
+        <TextBlock x:Name="SentText" Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap"
                    Text="• App version, OS, and the error with its stack trace&#x0a;• A random install id (not linked to your commander or account)" />
         <TextBlock Text="What is never sent" Foreground="{StaticResource InkDim}" FontSize="11" FontWeight="SemiBold" Margin="0,6,0,0" />
-        <TextBlock Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap"
+        <TextBlock x:Name="NeverSentText" Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap"
                    Text="• Your commander name, systems, or journal contents&#x0a;• Your Windows/user name or file paths that contain it" />
       </StackPanel>
     </Border>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
       <Button Content="No thanks" Click="OnDecline" Padding="16,8" />
-      <Button Content="Enable reporting" Click="OnEnable" Padding="16,8"
+      <Button x:Name="EnableButton" Content="Enable reporting" Click="OnEnable" Padding="16,8"
               Background="{StaticResource AmberBrush}" Foreground="{StaticResource OnBrand}" FontWeight="SemiBold" />
     </StackPanel>
   </StackPanel>

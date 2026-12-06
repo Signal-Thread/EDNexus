@@ -16,6 +16,9 @@ public sealed class Bootstrap
     public AppSettings Settings { get; }
     public CrashReporting Crash { get; }
 
+    /// <summary>Opt-in anonymous usage statistics; every call is a no-op without consent or in developer mode.</summary>
+    public UsageStats Usage { get; }
+
     /// <summary>Runtime developer-tools state (not persisted; off every launch).</summary>
     public DeveloperOptions Dev { get; } = new();
 
@@ -51,6 +54,7 @@ public sealed class Bootstrap
         Store = store;
         Settings = settings;
         Crash = crash;
+        Usage = new UsageStats(() => crash.IsUsageActive && !Dev.Enabled);
         // Settings are saved on the UI thread, where the rest of the app edits them.
         Plugins = new PluginService(
             settings,
@@ -68,15 +72,30 @@ public sealed class Bootstrap
         // Apply the saved voice choice up front so the very first callout already uses it.
         Voice.SetVoice(Settings.Voice.VoiceName);
         Voice.SetVolume(Settings.Voice.Volume);
+
+        Usage.ReportLaunch(FeatureStates.Capture(Settings));
     }
 
-    /// <summary>Persist the current consent choice and start/stop reporting to match.</summary>
+    /// <summary>Persist the crash-report consent choice and restart reporting to match.</summary>
     public void ApplyCrashReportingChoice(bool enabled)
     {
+        if (Settings.CrashReportingEnabled == enabled) return;
         Settings.CrashReportingEnabled = enabled;
         Store.Save(Settings);
-        if (enabled) Crash.TryStart(Settings);
-        else Crash.Stop();
+        Crash.Restart(Settings);
+    }
+
+    /// <summary>
+    /// Persist the usage-statistics consent choice and restart reporting to match. Opting in also sends
+    /// the current feature states, as a launch would, so they are known without waiting for a restart.
+    /// </summary>
+    public void ApplyUsageStatsChoice(bool enabled)
+    {
+        if (Settings.UsageStatsEnabled == enabled) return;
+        Settings.UsageStatsEnabled = enabled;
+        Store.Save(Settings);
+        Crash.Restart(Settings);
+        if (enabled) Usage.ReportLaunch(FeatureStates.Capture(Settings));
     }
 
     /// <summary>
@@ -419,6 +438,7 @@ public sealed class Bootstrap
         if (!Settings.Twitch.StreamCardEnabled) return;
         Settings.Twitch.StreamCardEnabled = false;
         Store.Save(Settings);
+        Usage.Count(UsageMetrics.FeatureToggled, ("feature", "twitch_stream_card"), ("enabled", false));
     }
 
     private TwitchAuthService BuildTwitchAuth() =>

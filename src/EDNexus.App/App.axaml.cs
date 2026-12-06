@@ -38,8 +38,9 @@ public partial class App : Application
 
             vm.Start();
 
-            // First run only: ask for consent (opt-in). Closing the dialog leaves it unasked.
-            if (boot.Settings.CrashReportingEnabled is null)
+            // Ask once for each opt-in not yet answered (usage statistics came later, so existing users
+            // are asked about that alone). Closing a dialog leaves that choice unasked.
+            if (boot.Settings.CrashReportingEnabled is null || boot.Settings.UsageStatsEnabled is null)
                 window.Opened += async (_, _) => await PromptConsentAsync(window, boot);
         }
 
@@ -63,8 +64,12 @@ public partial class App : Application
 
     private static async Task PromptConsentAsync(Window owner, Bootstrap boot)
     {
-        var result = await new ConsentWindow().ShowDialog<bool?>(owner);
-        if (result is bool choice)
-            boot.ApplyCrashReportingChoice(choice);
+        if (boot.Settings.CrashReportingEnabled is null
+            && await new ConsentWindow(ConsentPrompt.CrashReports).ShowDialog<bool?>(owner) is bool crash)
+            boot.ApplyCrashReportingChoice(crash);
+
+        if (boot.Settings.UsageStatsEnabled is null
+            && await new ConsentWindow(ConsentPrompt.UsageStats).ShowDialog<bool?>(owner) is bool usage)
+            boot.ApplyUsageStatsChoice(usage);
     }
 }

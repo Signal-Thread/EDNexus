@@ -32,6 +32,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     // The radio lives as long as the app, not the engine host: it isn't journal-driven, and the host
     // is rebuilt on "reset to live" / leaving developer mode, which must not stop the music.
+    private readonly Telemetry.RadioUsageTracker _radioUsage;
     private readonly RadioPlayerService _radioService;
     private readonly RadioPlayerSelector _radio;
 
@@ -58,6 +59,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _radio = new RadioPlayerSelector(_radioService, () => _boot.Dev.Enabled);
         // Stream events arrive off the UI thread, independent of the 250 ms refresh tick.
         _radio.Changed += () => Dispatcher.UIThread.Post(RefreshRadio);
+        // Usage statistics follow the real player only; the developer-mode one is simulated.
+        _radioUsage = new Telemetry.RadioUsageTracker(_boot.Usage);
+        _radioService.Changed += () => _radioUsage.Observe(_radioService.Snapshot);
         _host = BuildHost();
         // Reads `_host` at event time, so a host swapped in by ResetToLive() is the one updated.
         _boot.DiscordSettingsChanged += OnDiscordSettingsChanged;
@@ -82,6 +86,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             shopping => _boot.ApplyShoppingSettings(shopping),
             () => _boot.Settings.Goals,
             goals => _boot.ApplyGoals(goals));
+        _context.Usage = _boot.Usage;
         _allCards = new List<CardViewModel>
         {
             // First by default: it took over the Location card, which used to lead the dashboard.
@@ -398,6 +403,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _boot.Overlay.Hide();
         try
         {
+            _radioUsage.Flush();     // the listen in progress, before crash reporting flushes on exit
             _radioService.Dispose(); // also flushes a debounced volume save
         }
         finally
