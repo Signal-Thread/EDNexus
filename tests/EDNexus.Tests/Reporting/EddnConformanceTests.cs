@@ -145,7 +145,10 @@ public class EddnConformanceTests
             new EddnClientOptions
             {
                 SoftwareName = "T", SoftwareVersion = "1",
-                BacklogInterval = TimeSpan.FromMilliseconds(300), MaxMessageAge = TimeSpan.FromMilliseconds(100),
+                // The backlog waits (2 s, 4 s) well past the age limit, proving it never ages out, while
+                // the limit stays loose enough that a slow CI runner finishing old-1's send can't age
+                // the live message out (100 ms flaked on Windows runners).
+                BacklogInterval = TimeSpan.FromSeconds(2), MaxMessageAge = TimeSpan.FromSeconds(1),
             },
             new HttpClient(handler));
 
