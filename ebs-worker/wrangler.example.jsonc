@@ -9,6 +9,9 @@
   "name": "ednexus-ebs",
   "main": "src/index.ts",
   "compatibility_date": "2025-01-01",
+  // Serve on https://<name>.<your-subdomain>.workers.dev. Preview URLs are off: they would be a second public copy of the API.
+  "workers_dev": true,
+  "preview_urls": false,
   "d1_databases": [
     // Run `npx wrangler d1 create ednexus-ebs`, then paste the database_id it prints.
     { "binding": "DB", "database_name": "ednexus-ebs", "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID", "migrations_dir": "migrations" }
