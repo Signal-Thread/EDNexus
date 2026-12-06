@@ -67,6 +67,17 @@ public class PowerplayStateTests
     }
 
     [Fact]
+    public void A_time_pledged_reaching_before_year_one_on_an_offset_timestamp_is_ignored()
+    {
+        var (bus, state) = NewState();
+        Publish(bus, """{ "timestamp":"0001-01-01T00:00:00-01:00", "event":"Powerplay", "Power":"Li Yong-Rui", "Rank":3, "Merits":5500, "TimePledged":1 }""");
+
+        Assert.Equal(3, state.PowerplayRank);
+        Assert.Equal(5500, state.PowerplayMerits);
+        Assert.Null(state.PowerplayPledgedSince);
+    }
+
+    [Fact]
     public void Merits_and_rank_events_move_the_totals()
     {
         var (bus, state) = NewState();

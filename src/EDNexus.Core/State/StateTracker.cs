@@ -123,7 +123,9 @@ public sealed class StateTracker
         // the state half-updated: the event is applied whole, with an unusable value simply ignored.
         DateTimeOffset? pledgedSince = null;
         if (e.GetInt64("TimePledged") is long seconds and >= 0 && e.Timestamp != default
-            && seconds <= (e.Timestamp - DateTimeOffset.MinValue).TotalSeconds)
+            // Both the local and UTC clock times must stay at or after year 1 after the subtraction,
+            // so check against the smaller of the two (an offset timestamp near the minimum differs).
+            && seconds <= Math.Min(e.Timestamp.Ticks, e.Timestamp.UtcTicks) / TimeSpan.TicksPerSecond)
             pledgedSince = e.Timestamp - TimeSpan.FromSeconds(seconds);
 
         // A snapshot naming a different power must not carry the old power's rank, merits or pledge
