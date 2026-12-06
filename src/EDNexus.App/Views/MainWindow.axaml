@@ -375,7 +375,7 @@
           <Style Selector="ItemsControl#CardHost > ContentPresenter" x:DataType="vm:CardViewModel">
             <Setter Property="controls:MasonryPanel.Column" Value="{Binding Column}" />
             <Setter Property="controls:MasonryPanel.ColumnSpan" Value="{Binding ColumnSpan}" />
-            <Setter Property="IsVisible" Value="{Binding IsVisible}" />
+            <Setter Property="IsVisible" Value="{Binding IsShown}" />
           </Style>
         </ItemsControl.Styles>
 
@@ -1830,6 +1830,124 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
+          <!-- Powerplay — pledge, rank progress, merits this session/cycle by activity with the tick
+               countdown, and the current system's Powerplay state. Only shown while pledged; rows the
+               journal leaves out are hidden rather than shown as zero. -->
+          <DataTemplate DataType="vm:PowerplayCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="value" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{StaticResource AmberBrush}" Text="{Binding Power}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Classes="value" FontSize="14" Text="{Binding Rank}"
+                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
+                    <TextBlock Grid.Column="0" Classes="label" Text="{Binding Merits}" />
+                    <TextBlock Grid.Column="1" Classes="label" Text="{Binding Pledged}" IsVisible="{Binding HasPledged}" />
+                  </Grid>
+                  <ProgressBar Minimum="0" Maximum="1" Value="{Binding RankFraction}" Height="4"
+                               IsVisible="{Binding ShowRankBar}"
+                               Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}"
+                               Margin="0,6,0,0" />
+                  <TextBlock Classes="label" Text="{Binding NextRank}" Margin="0,3,0,0"
+                             IsVisible="{Binding NextRank, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                  <Grid ColumnDefinitions="*,*" Margin="0,10,0,0">
+                    <Border Grid.Column="0" Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="0,0,3,0">
+                      <StackPanel>
+                        <TextBlock Classes="label" FontSize="11" Text="{Binding SessionLabel}" />
+                        <TextBlock Classes="value" FontSize="14" Text="{Binding SessionTotal}" />
+                      </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="3,0,0,0">
+                      <StackPanel>
+                        <TextBlock Classes="label" FontSize="11" Text="{Binding CycleLabel}" />
+                        <TextBlock Classes="value" FontSize="14" Text="{Binding CycleTotal}" />
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+                  <TextBlock Classes="label" Text="{Binding TickCountdown}" Margin="0,4,0,0" Foreground="{StaticResource InkDim}" />
+
+                  <TextBlock Classes="label" Text="{Binding ActivityHeader}" Margin="0,10,0,4" IsVisible="{Binding HasBreakdown}" />
+                  <TextBlock Classes="label" Text="{Binding NoMeritsNote}" Margin="0,8,0,0" IsVisible="{Binding !HasBreakdown}" />
+                  <ItemsControl ItemsSource="{Binding Activities}" IsVisible="{Binding HasBreakdown}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PowerplayActivityRow">
+                        <Grid ColumnDefinitions="*,80,80" Margin="0,2">
+                          <TextBlock Grid.Column="0" Classes="value" FontSize="13" Text="{Binding Label}" TextWrapping="Wrap" />
+                          <TextBlock Grid.Column="1" Classes="label" Text="{Binding Session}" HorizontalAlignment="Right" />
+                          <TextBlock Grid.Column="2" Classes="value" FontSize="13" Text="{Binding Cycle}" HorizontalAlignment="Right" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <TextBlock Classes="label" Text="{Binding SystemHeader}" Margin="0,12,0,4" />
+                  <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="value" FontSize="13" Text="{Binding SystemName}" TextWrapping="Wrap" />
+                      <TextBlock Classes="label" Text="{Binding NoSystemNote}" IsVisible="{Binding !HasSystem}" TextWrapping="Wrap" />
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasControllingPower}">
+                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding ControllingLabel}" MinWidth="110" />
+                        <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding ControllingPower}" TextWrapping="Wrap" />
+                      </Grid>
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasSystemState}">
+                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding StateLabel}" MinWidth="110" />
+                        <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding SystemState}" />
+                      </Grid>
+                      <StackPanel IsVisible="{Binding HasControlProgress}">
+                        <Grid ColumnDefinitions="Auto,*">
+                          <TextBlock Grid.Column="0" Classes="label" Text="{Binding ControlLabel}" MinWidth="110" />
+                          <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding ControlProgress}" />
+                        </Grid>
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding ControlFraction}" Height="4"
+                                     Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}"
+                                     Margin="0,3,0,2" />
+                      </StackPanel>
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasReinforcement}">
+                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding ReinforcementLabel}" MinWidth="110" />
+                        <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Reinforcement}" Foreground="{StaticResource Good}" />
+                      </Grid>
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasUndermining}">
+                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding UnderminingLabel}" MinWidth="110" />
+                        <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Undermining}" Foreground="{StaticResource Bad}" />
+                      </Grid>
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasPowers}">
+                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding PowersLabel}" MinWidth="110" />
+                        <TextBlock Grid.Column="1" Classes="label" Text="{Binding Powers}" TextWrapping="Wrap" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Conflicts}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:PowerplayConflictRow">
+                            <StackPanel Margin="0,3,0,0">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="label" Text="{Binding Power}" />
+                                <TextBlock Grid.Column="1" Classes="label" Text="{Binding Progress}" />
+                              </Grid>
+                              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="3"
+                                           Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
                 </StackPanel>
               </StackPanel>
             </Border>
