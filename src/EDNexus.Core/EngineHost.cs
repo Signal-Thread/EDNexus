@@ -18,6 +18,7 @@ using EDNexus.Core.Reporting;
 using EDNexus.Core.Routes;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
+using EDNexus.Core.Stations;
 using EDNexus.Core.Trade;
 using EDNexus.Core.Twitch;
 using EDNexus.Core.Voice;
@@ -114,6 +115,12 @@ public sealed class EngineHost : IDisposable
 
     /// <summary>Long-distance route plotting (neutron highway). Backed by Spansh; swappable via <see cref="IRoutePlotter"/>.</summary>
     public IRoutePlotter Routes { get; }
+
+    /// <summary>
+    /// "Where is the nearest station with X" lookups: material traders, shipyards, Vista Genomics.
+    /// Backed by Spansh; swappable via <see cref="IStationServiceFinder"/>.
+    /// </summary>
+    public IStationServiceFinder StationServices { get; }
 
     /// <summary>System position / nearby lookups. Backed by EDSM; swappable via <see cref="ISystemLookup"/>.</summary>
     public ISystemLookup Navigation { get; }
@@ -215,6 +222,10 @@ public sealed class EngineHost : IDisposable
         CommodityMeanPrices = new CommodityMeanPriceEstimator(
             new SpanshTradeSearch(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "commodity-mean"), TimeSpan.FromDays(3))));
         Routes = new SpanshRoutePlotter(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "routes"), TimeSpan.FromDays(30)));
+        // Station services change far more slowly than prices (a port keeps its shipyard between
+        // sessions), so this cache can be long-lived without going stale in any way that matters.
+        StationServices = new SpanshStationServiceFinder(
+            spansh, new DiskResponseCache(Path.Combine(cacheRoot, "services"), TimeSpan.FromDays(7)));
         // Bodies other commanders reported in the current system. Wired only with settings, so the
         // CLI's replay never transmits; silent while developer mode fabricates systems; and it reads
         // the opt-out live, so switching it off in Settings applies at the next arrival.
