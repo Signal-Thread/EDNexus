@@ -1,81 +1,115 @@
 using System.Globalization;
-using EDNexus.Core.Journal;
 
 namespace EDNexus.Core.Reporting;
 
 /// <summary>
-/// Lets EDDN still receive journal events the game wrote while EDNexus was closed — while an update
-/// installed, or before the commander opened the app. On start-up those events arrive as replayed
-/// history, which is otherwise never uploaded. This remembers (on disk) the newest event EDNexus has
-/// handled; a replayed event newer than the previous run's mark, and no older than <see cref="Window"/>,
-/// is sent after all.
+/// The on-disk mark behind EDDN catch-up: the timestamp up to which journal events have been handled.
+/// On the next start, everything the game logged after it (while EDNexus was closed, for any length of
+/// time) is read back from the journal files and sent (see <see cref="EddnBackfill"/>).
 /// </summary>
 /// <remarks>
-/// The mark advances on every event handled whether or not EDDN is enabled, so switching EDDN on never
-/// uploads what was logged while it was off. With no mark on disk yet (first run) nothing is caught
-/// up. A crash can lose the last few seconds of the mark, so at worst a handful of events are sent
-/// twice; EDDN's own duplicate detection absorbs that.
+/// <para>First run (no mark on disk): nothing is caught up; the mark is stamped with the current time.</para>
+/// <para>Live events move the mark whether or not EDDN is enabled, so switching EDDN on never sends what
+/// was logged while it was off.</para>
+/// <para>While a backfill is running the saved mark is held at the backfill's own progress, the newest
+/// event whose upload has finished, so closing EDNexus part-way resumes next time instead of skipping
+/// the rest. The cost is that live events sent during that run are sent again then; EDDN's duplicate
+/// detection absorbs that.</para>
+/// <para>A crash can lose the last few seconds of the mark, likewise re-sending a handful of events.</para>
 /// </remarks>
 public sealed class EddnCatchUp
 {
-    /// <summary>How old a missed event may be and still be sent: covers an update install or a late start, not yesterday's session.</summary>
-    public static readonly TimeSpan DefaultWindow = TimeSpan.FromHours(1);
-
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(5);
 
+    private readonly object _gate = new();
     private readonly string? _path;
     private readonly Func<DateTimeOffset> _clock;
-    private readonly DateTimeOffset? _startMark;
-    private DateTimeOffset? _mark;
+    private DateTimeOffset _liveMark;
+    private DateTimeOffset? _backfillProgress;   // non-null while a backfill is running
     private DateTimeOffset? _savedMark;
     private DateTimeOffset _lastSave;
 
     /// <param name="path">The file the mark is kept in; null keeps it in memory only (tests).</param>
-    /// <param name="startMark">The mark to start from when <paramref name="path"/> is null.</param>
-    /// <param name="window">Overrides <see cref="DefaultWindow"/>.</param>
+    /// <param name="startMark">With no <paramref name="path"/>: the previous run's mark, or null for a first run.</param>
     /// <param name="clock">The wall clock; the current UTC time when omitted.</param>
-    public EddnCatchUp(string? path, DateTimeOffset? startMark = null, TimeSpan? window = null, Func<DateTimeOffset>? clock = null)
+    public EddnCatchUp(string? path, DateTimeOffset? startMark = null, Func<DateTimeOffset>? clock = null)
     {
         _path = path;
         _clock = clock ?? (static () => DateTimeOffset.UtcNow);
-        Window = window ?? DefaultWindow;
-        _startMark = path is null ? startMark : Load(path);
-        _mark = _savedMark = _startMark;
+        StartMark = path is null ? startMark : Load(path);
+        _savedMark = StartMark;
+
+        // First run: stamp "now", so the next start catches up from here and not from all of history.
+        _liveMark = StartMark ?? _clock();
+        if (StartMark is null) Save(_clock());
     }
 
-    /// <summary>The longest a missed event may have waited and still be sent.</summary>
-    public TimeSpan Window { get; }
+    /// <summary>The previous run's mark: events after it were never handled. Null on the first run.</summary>
+    public DateTimeOffset? StartMark { get; }
 
-    /// <summary>The newest event handled by the previous run, or null when there was none.</summary>
-    public DateTimeOffset? StartMark => _startMark;
-
-    /// <summary>
-    /// Whether a replayed (historical) event was missed by the previous run and is recent enough to send now.
-    /// Live events are never "caught up": they are sent the normal way.
-    /// </summary>
-    public bool ShouldCatchUp(JournalEntry e)
-        => e.IsHistorical
-           && _startMark is { } mark
-           && e.Timestamp > mark
-           && _clock() - e.Timestamp <= Window;
-
-    /// <summary>Record that EDNexus has handled <paramref name="e"/>; saves the mark every few seconds.</summary>
-    public void Advance(JournalEntry e)
+    /// <summary>The mark as it would be saved now.</summary>
+    public DateTimeOffset Current
     {
-        if (e.Timestamp == default) return;
-        if (_mark is null || e.Timestamp > _mark) _mark = e.Timestamp;
+        get { lock (_gate) return _backfillProgress ?? _liveMark; }
+    }
 
+    /// <summary>Record a live event as handled; saves the mark every few seconds.</summary>
+    public void AdvanceLive(DateTimeOffset timestamp)
+    {
+        if (timestamp == default) return;
+        lock (_gate)
+        {
+            if (timestamp > _liveMark) _liveMark = timestamp;
+            SaveIfDue();
+        }
+    }
+
+    /// <summary>A backfill has started: hold the saved mark at <see cref="StartMark"/> until it makes progress.</summary>
+    public void BeginBackfill()
+    {
+        lock (_gate) _backfillProgress = StartMark ?? _liveMark;
+    }
+
+    /// <summary>Every backfilled event up to <paramref name="timestamp"/> has finished uploading.</summary>
+    public void BackfillProgress(DateTimeOffset timestamp)
+    {
+        lock (_gate)
+        {
+            if (_backfillProgress is not { } p || timestamp <= p) return;
+            _backfillProgress = timestamp;
+            SaveIfDue();
+        }
+    }
+
+    /// <summary>The backfill finished everything up to <paramref name="reachedUpTo"/>: the mark is live again.</summary>
+    public void EndBackfill(DateTimeOffset reachedUpTo)
+    {
+        lock (_gate)
+        {
+            _backfillProgress = null;
+            if (reachedUpTo > _liveMark) _liveMark = reachedUpTo;
+            Save(_clock());
+        }
+    }
+
+    /// <summary>Write the mark now if it moved (on shutdown).</summary>
+    public void Flush()
+    {
+        lock (_gate) Save(_clock());
+    }
+
+    private void SaveIfDue()
+    {
         var now = _clock();
         if (now - _lastSave >= SaveInterval) Save(now);
     }
 
-    /// <summary>Write the mark now if it moved (on shutdown).</summary>
-    public void Flush() => Save(_clock());
-
+    // Caller holds _gate (or is the constructor).
     private void Save(DateTimeOffset now)
     {
         _lastSave = now;
-        if (_path is null || _mark is not { } mark || mark == _savedMark) return;
+        var mark = _backfillProgress ?? _liveMark;
+        if (_path is null || mark == _savedMark) return;
         try
         {
             var dir = Path.GetDirectoryName(_path);
@@ -87,7 +121,7 @@ public sealed class EddnCatchUp
         }
         catch
         {
-            // Best effort: without the mark the next start simply catches up less, or not at all.
+            // Best effort: a mark that failed to save only means re-sending a little next time.
         }
     }
 

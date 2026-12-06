@@ -136,6 +136,36 @@ public class EddnConformanceTests
         Assert.Equal(new[] { second, first }, results.Select(r => r.Message));
     }
 
+    [Fact]
+    public async Task Live_messages_go_ahead_of_a_paced_backlog_which_never_ages_out()
+    {
+        var handler = new RecordingHandler(HttpStatusCode.OK);
+        var sent = handler.Bodies;
+        await using var uploader = new EddnUploader(
+            new EddnClientOptions
+            {
+                SoftwareName = "T", SoftwareVersion = "1",
+                BacklogInterval = TimeSpan.FromMilliseconds(300), MaxMessageAge = TimeSpan.FromMilliseconds(100),
+            },
+            new HttpClient(handler));
+
+        uploader.EnqueueBacklog(Message("old-1"));
+        uploader.EnqueueBacklog(Message("old-2"));
+        uploader.EnqueueBacklog(Message("old-3"));
+        await WaitFor(() => handler.CallCount >= 1);
+        uploader.Enqueue(Message("live"));
+        await uploader.FlushAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(new[] { "old-1", "live", "old-2", "old-3" },
+            sent.Select(b => JsonDocument.Parse(b).RootElement.GetProperty("message").GetProperty("tag").GetString()));
+    }
+
+    private static async Task WaitFor(Func<bool> condition)
+    {
+        for (var i = 0; i < 500 && !condition(); i++) await Task.Delay(10);
+        Assert.True(condition());
+    }
+
     private static EddnMessage Message(string tag) => new()
     {
         SchemaRef = EddnSchemas.Journal,
@@ -144,91 +174,162 @@ public class EddnConformanceTests
 
     // --- Catch-up of events logged while EDNexus was closed ---
 
+    private static readonly DateTimeOffset Mark = new(2026, 8, 1, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Now = new(2026, 12, 4, 4, 2, 52, TimeSpan.Zero);
-    private static readonly DateTimeOffset LastSeen = new(2026, 12, 4, 3, 24, 30, TimeSpan.Zero);
 
-    private static JournalEntry Entry(string json, bool historical)
-    {
-        Assert.True(JournalEntry.TryParse(json, historical, out var e));
-        return e;
-    }
-
-    private static string JumpAt(DateTimeOffset t, string system) => $$"""
-    { "timestamp": "{{t:yyyy-MM-ddTHH:mm:ssZ}}", "event": "FSDJump", "StarSystem": "{{system}}", "SystemAddress": 7, "StarPos": [1.0, 2.0, 3.0] }
+    private static string JumpAt(DateTimeOffset t, string system, double x = 1.0) => $$"""
+    { "timestamp": "{{t:yyyy-MM-ddTHH:mm:ssZ}}", "event": "FSDJump", "StarSystem": "{{system}}", "SystemAddress": 7, "StarPos": [{{x}}, 2.0, 3.0] }
     """;
 
-    private static async Task<List<string>> Replay(EddnCatchUp? catchUp, bool enabled, params (string Json, bool Historical)[] events)
+    private static string DockedAt(DateTimeOffset t, string system) => $$"""
+    { "timestamp": "{{t:yyyy-MM-ddTHH:mm:ssZ}}", "event": "Docked", "StationName": "Port", "StationType": "Coriolis", "MarketID": 1, "StarSystem": "{{system}}", "SystemAddress": 7 }
+    """;
+
+    /// <summary>A temp journal folder: one file per session, named the way the game names them.</summary>
+    private sealed class JournalFolder : IDisposable
+    {
+        public string Dir { get; } = Directory.CreateTempSubdirectory("ednexus-backfill-").FullName;
+
+        public void Session(DateTimeOffset start, params string[] lines)
+        {
+            var name = $"Journal.{start.ToLocalTime():yyyy-MM-ddTHHmmss}.01.log";
+            File.WriteAllLines(Path.Combine(Dir, name), lines.Select(l => l.Replace("\r", "").Replace("\n", " ").Trim()));
+        }
+
+        public void Dispose()
+        {
+            try { Directory.Delete(Dir, recursive: true); } catch { }
+        }
+    }
+
+    private sealed record BackfillRun(List<string> Bodies, EddnCatchUp CatchUp);
+
+    /// <summary>
+    /// Starts the app the way EngineHost does: replays <paramref name="replayed"/> (the latest file) as
+    /// history, starts the backfill, and waits for it and every upload it queued.
+    /// </summary>
+    private static async Task<BackfillRun> Start(JournalFolder journal, EddnCatchUp catchUp, bool enabled,
+        HttpStatusCode status = HttpStatusCode.OK, params string[] replayed)
     {
         var settings = new AppSettings();
         settings.Reporting.Eddn.Enabled = enabled;
-        var handler = new RecordingHandler(HttpStatusCode.OK);
-        var bodies = handler.Bodies;
-        var options = new EddnClientOptions { SoftwareName = "T", SoftwareVersion = "1", RetryDelay = TimeSpan.Zero, DisposeGrace = TimeSpan.FromMinutes(1) };
+        var handler = new RecordingHandler(status);
+        var options = new EddnClientOptions
+        {
+            SoftwareName = "T", SoftwareVersion = "1",
+            RetryDelay = TimeSpan.Zero, BacklogInterval = TimeSpan.Zero, DisposeGrace = TimeSpan.FromMinutes(1),
+        };
         var bus = new JournalEventBus();
-        var bridge = new EddnBridge(bus, settings, new EddnUploader(options, new HttpClient(handler)),
-            new EddnJournalTransformer(options), isSuppressed: () => false, log: null, catchUp: catchUp);
-        foreach (var (json, historical) in events) bus.Publish(Entry(json, historical));
+        var uploader = new EddnUploader(options, new HttpClient(handler));
+        var bridge = new EddnBridge(bus, settings, uploader, new EddnJournalTransformer(options),
+            isSuppressed: () => false, log: null, catchUp: catchUp);
+
+        foreach (var line in replayed)
+        {
+            Assert.True(JournalEntry.TryParse(line, historical: true, out var e));
+            bus.Publish(e);
+        }
+        bridge.StartBackfill(journal.Dir);
+        await bridge.BackfillReadTask;
+        await uploader.FlushAsync();
         await bridge.DisposeAsync();
-        return bodies;
+
+        List<string> bodies;
+        lock (handler.Bodies) bodies = handler.Bodies.ToList();
+        return new BackfillRun(bodies, catchUp);
     }
 
     [Fact]
-    public async Task Replayed_jumps_made_while_EDNexus_was_closed_are_uploaded()
+    public async Task Everything_logged_since_the_mark_is_sent_in_order_however_long_ago()
     {
-        var catchUp = new EddnCatchUp(null, startMark: LastSeen, clock: () => Now);
+        using var journal = new JournalFolder();
+        journal.Session(Mark.AddDays(-40), JumpAt(Mark.AddDays(-40), "Long Before"));
+        journal.Session(Mark.AddHours(-1), JumpAt(Mark.AddMinutes(-30), "Sent Last Run"), JumpAt(Mark.AddMinutes(10), "After The Mark"));
+        journal.Session(Mark.AddMonths(2), JumpAt(Mark.AddMonths(2).AddMinutes(1), "October"));
+        var latest = JumpAt(Now.AddMinutes(-5), "December");
+        journal.Session(Now.AddMinutes(-10), latest);
 
-        var bodies = await Replay(catchUp, enabled: true,
-            (JumpAt(LastSeen.AddMinutes(-5), "Already Sent"), true),
-            (JumpAt(LastSeen, "Also Already Sent"), true),
-            (JumpAt(new DateTimeOffset(2026, 12, 4, 3, 31, 21, TimeSpan.Zero), "Traikee YC-N b7-1"), true),
-            (JumpAt(new DateTimeOffset(2026, 12, 4, 3, 56, 15, TimeSpan.Zero), "Traikee UR-W d1-73"), true));
+        var run = await Start(journal, new EddnCatchUp(null, startMark: Mark, clock: () => Now), enabled: true, replayed: latest);
 
-        Assert.Equal(2, bodies.Count);
-        Assert.Contains("Traikee YC-N b7-1", bodies[0]);
-        Assert.Contains("Traikee UR-W d1-73", bodies[1]);
+        Assert.Equal(3, run.Bodies.Count);
+        Assert.Contains("After The Mark", run.Bodies[0]);
+        Assert.Contains("October", run.Bodies[1]);
+        Assert.Contains("December", run.Bodies[2]);
+        Assert.Equal(Now.AddMinutes(-5), run.CatchUp.Current);
     }
 
     [Fact]
-    public async Task Missed_events_older_than_the_window_are_not_uploaded()
+    public async Task A_missed_event_is_augmented_from_its_own_session_not_from_today()
     {
-        var catchUp = new EddnCatchUp(null, startMark: Now.AddHours(-5), clock: () => Now);
+        using var journal = new JournalFolder();
+        journal.Session(Mark.AddHours(-1), JumpAt(Mark.AddMinutes(-30), "Then", x: 42.0), DockedAt(Mark.AddMinutes(5), "Then"));
+        var latest = JumpAt(Now.AddMinutes(-5), "Now", x: 99.0);
+        journal.Session(Now.AddMinutes(-10), latest);
 
-        var bodies = await Replay(catchUp, enabled: true,
-            (JumpAt(Now.AddHours(-2), "Too Old"), true),
-            (JumpAt(Now.AddMinutes(-10), "Recent"), true));
+        var run = await Start(journal, new EddnCatchUp(null, startMark: Mark, clock: () => Now), enabled: true, replayed: latest);
 
-        Assert.Single(bodies);
-        Assert.Contains("Recent", bodies[0]);
+        var docked = Assert.Single(run.Bodies, b => b.Contains("\"Docked\""));
+        Assert.Contains("42", docked);
+        Assert.DoesNotContain("99", docked);
     }
 
     [Fact]
-    public async Task Without_a_mark_from_a_previous_run_nothing_is_caught_up()
+    public async Task The_first_run_sends_nothing_and_marks_now()
     {
-        var catchUp = new EddnCatchUp(null, startMark: null, clock: () => Now);
+        using var journal = new JournalFolder();
+        var latest = JumpAt(Now.AddMinutes(-5), "Before EDNexus");
+        journal.Session(Now.AddMinutes(-10), latest);
+        var path = Path.Combine(journal.Dir, "mark", "eddn-catchup.txt");
 
-        Assert.Empty(await Replay(catchUp, enabled: true, (JumpAt(Now.AddMinutes(-10), "Recent"), true)));
+        var run = await Start(journal, new EddnCatchUp(path, clock: () => Now), enabled: true, replayed: latest);
+
+        Assert.Empty(run.Bodies);
+        Assert.Null(run.CatchUp.StartMark);
+        Assert.Equal(Now, new EddnCatchUp(path).StartMark);
     }
 
     [Fact]
-    public async Task Events_handled_while_EDDN_was_off_are_not_sent_once_it_is_on()
+    public async Task With_EDDN_off_nothing_is_sent_and_the_mark_moves_past_it()
     {
-        var path = Path.Combine(Path.GetTempPath(), "ednexus-catchup-" + Guid.NewGuid().ToString("N") + ".txt");
-        try
-        {
-            File.WriteAllText(path, LastSeen.ToString("O"));
+        using var journal = new JournalFolder();
+        var latest = JumpAt(Now.AddMinutes(-5), "While Off");
+        journal.Session(Now.AddMinutes(-10), latest);
 
-            // EDDN off: the live jump is handled, not sent, and the mark moves past it.
-            var off = new EddnCatchUp(path, clock: () => Now);
-            Assert.Empty(await Replay(off, enabled: false, (JumpAt(Now.AddMinutes(-1), "While Off"), false)));
+        var run = await Start(journal, new EddnCatchUp(null, startMark: Mark, clock: () => Now), enabled: false, replayed: latest);
 
-            // Next start with EDDN on: the same jump, now replayed, is not uploaded after all.
-            var on = new EddnCatchUp(path, clock: () => Now);
-            Assert.Equal(Now.AddMinutes(-1), on.StartMark);
-            Assert.Empty(await Replay(on, enabled: true, (JumpAt(Now.AddMinutes(-1), "While Off"), true)));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        Assert.Empty(run.Bodies);
+        Assert.Equal(Now.AddMinutes(-5), run.CatchUp.Current);
+    }
+
+    [Fact]
+    public async Task When_the_relay_is_down_the_mark_stays_so_the_next_start_sends_it_again()
+    {
+        using var journal = new JournalFolder();
+        var latest = JumpAt(Now.AddMinutes(-5), "Unsent");
+        journal.Session(Now.AddMinutes(-10), JumpAt(Now.AddMinutes(-8), "Also Unsent"), latest);
+        var path = Path.Combine(journal.Dir, "eddn-catchup.txt");
+        File.WriteAllText(path, Mark.ToString("O"));
+
+        var run = await Start(journal, new EddnCatchUp(path, clock: () => Now), enabled: true,
+            status: HttpStatusCode.ServiceUnavailable, replayed: latest);
+
+        Assert.NotEmpty(run.Bodies);
+        Assert.Equal(Mark, run.CatchUp.Current);
+        Assert.Equal(Mark, new EddnCatchUp(path).StartMark);
+    }
+
+    [Fact]
+    public void Live_events_move_the_mark_only_once_the_backfill_is_done()
+    {
+        var catchUp = new EddnCatchUp(null, startMark: Mark, clock: () => Now);
+        catchUp.BeginBackfill();
+        catchUp.AdvanceLive(Now);
+        Assert.Equal(Mark, catchUp.Current);
+
+        catchUp.BackfillProgress(Mark.AddDays(1));
+        Assert.Equal(Mark.AddDays(1), catchUp.Current);
+
+        catchUp.EndBackfill(Now.AddMinutes(-1));
+        Assert.Equal(Now, catchUp.Current);
     }
 }

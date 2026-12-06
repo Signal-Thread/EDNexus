@@ -39,6 +39,12 @@ public sealed class ReporterHost : IAsyncDisposable
         _inara = new InaraBridge(bus, settings, new InaraClient(inaraOptions, _http), isSuppressed, log);
     }
 
+    /// <summary>
+    /// Starts sending to EDDN what the game logged while EDNexus was closed (see
+    /// <see cref="EddnBridge.StartBackfill"/>). Call once, after the journal replay.
+    /// </summary>
+    public void StartEddnBackfill(string journalDir) => _eddn.StartBackfill(journalDir);
+
     /// <summary>The Inara bridge, for surfacing its rate-limit warning in the UI.</summary>
     public InaraBridge Inara => _inara;
 
