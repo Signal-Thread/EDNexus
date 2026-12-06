@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Category_Trade" xml:space="preserve">
+    <value>Trade</value>
+  </data>
+  <data name="Category_Mining" xml:space="preserve">
+    <value>Mining</value>
+  </data>
+  <data name="Category_Missions" xml:space="preserve">
+    <value>Missions</value>
+  </data>
+  <data name="Category_Combat" xml:space="preserve">
+    <value>Bounties and bonds</value>
+  </data>
+  <data name="Category_Exploration" xml:space="preserve">
+    <value>Exploration</value>
+  </data>
+  <data name="Category_Exobiology" xml:space="preserve">
+    <value>Exobiology</value>
+  </data>
+  <data name="Category_Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Category_RunningCosts" xml:space="preserve">
+    <value>Running costs</value>
+  </data>
+  <data name="Category_Losses" xml:space="preserve">
+    <value>Losses</value>
+  </data>
+  <data name="Category_Investment" xml:space="preserve">
+    <value>Investment</value>
+  </data>
+  <data name="CardTitle" xml:space="preserve">
+    <value>SESSION</value>
+    <comment>Dashboard card header (upper case by design).</comment>
+  </data>
+  <data name="Net" xml:space="preserve">
+    <value>Net</value>
+  </data>
+  <data name="PerHour" xml:space="preserve">
+    <value>Per hour</value>
+  </data>
+  <data name="Earned" xml:space="preserve">
+    <value>Earned</value>
+  </data>
+  <data name="Spent" xml:space="preserve">
+    <value>Spent</value>
+  </data>
+  <data name="Invested" xml:space="preserve">
+    <value>Invested (not in the rate)</value>
+  </data>
+  <data name="Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="ActiveTime" xml:space="preserve">
+    <value>Active time</value>
+  </data>
+  <data name="TopActivity" xml:space="preserve">
+    <value>Top activity</value>
+  </data>
+  <data name="BiggestPayout" xml:space="preserve">
+    <value>Biggest payout</value>
+  </data>
+  <data name="Breakdown" xml:space="preserve">
+    <value>By activity</value>
+  </data>
+  <data name="NoSession" xml:space="preserve">
+    <value>No session yet. It starts when Elite Dangerous loads a commander.</value>
+  </data>
+  <data name="InProgressSince" xml:space="preserve">
+    <value>In progress since {0}</value>
+    <comment>{0} = local start time</comment>
+  </data>
+  <data name="EndedAt" xml:space="preserve">
+    <value>Last session, ended {0}</value>
+    <comment>{0} = local end date and time</comment>
+  </data>
+  <data name="Idle" xml:space="preserve">
+    <value>Last session, no journal activity since {0}</value>
+    <comment>{0} = local date and time of last activity</comment>
+  </data>
+  <data name="NoRateYet" xml:space="preserve">
+    <value>Not enough active time yet</value>
+    <comment>Shown in place of a credits-per-hour figure</comment>
+  </data>
+  <data name="NothingYet" xml:space="preserve">
+    <value>Nothing earned or spent yet</value>
+  </data>
+  <data name="CreditsFormat" xml:space="preserve">
+    <value>{0} cr</value>
+    <comment>{0} = credits, already formatted with group separators</comment>
+  </data>
+  <data name="PerHourFormat" xml:space="preserve">
+    <value>{0} cr/h</value>
+    <comment>{0} = compact credits, e.g. 12.4M</comment>
+  </data>
+  <data name="SignedPerHourFormat" xml:space="preserve">
+    <value>{0} cr/h</value>
+    <comment>{0} = signed compact credits, e.g. +12.4M</comment>
+  </data>
+  <data name="CompactThousands" xml:space="preserve">
+    <value>{0:0.#}k</value>
+    <comment>Thousands suffix; {0} = value in thousands</comment>
+  </data>
+  <data name="CompactMillions" xml:space="preserve">
+    <value>{0:0.#}M</value>
+    <comment>Millions suffix; {0} = value in millions</comment>
+  </data>
+  <data name="CompactBillions" xml:space="preserve">
+    <value>{0:0.##}B</value>
+    <comment>Billions suffix; {0} = value in billions</comment>
+  </data>
+  <data name="DurationHoursMinutes" xml:space="preserve">
+    <value>{0} h {1:00} min</value>
+    <comment>{0} = hours, {1} = minutes</comment>
+  </data>
+  <data name="DurationMinutes" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>{0} = minutes</comment>
+  </data>
+  <data name="CategoryRateFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>{0} = total, {1} = rate</comment>
+  </data>
+  <data name="CopySummary" xml:space="preserve">
+    <value>Copy summary</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="SummaryHeading" xml:space="preserve">
+    <value>SESSION SUMMARY</value>
+    <comment>Pinned on the card when a session ends</comment>
+  </data>
+  <data name="SummaryTitle" xml:space="preserve">
+    <value>Elite Dangerous session summary</value>
+    <comment>First line of the copied text</comment>
+  </data>
+  <data name="SummaryLineNet" xml:space="preserve">
+    <value>Net: {0} over {1} ({2} active)</value>
+    <comment>{0} = credits, {1} = duration, {2} = active time</comment>
+  </data>
+  <data name="SummaryLinePerHour" xml:space="preserve">
+    <value>Per hour: {0}</value>
+    <comment>{0} = rate</comment>
+  </data>
+  <data name="SummaryLineTop" xml:space="preserve">
+    <value>Top activity: {0} ({1})</value>
+    <comment>{0} = activity, {1} = credits</comment>
+  </data>
+  <data name="SummaryLineBiggest" xml:space="preserve">
+    <value>Biggest payout: {0} ({1})</value>
+    <comment>{0} = credits, {1} = what paid it</comment>
+  </data>
+  <data name="SummaryLineEarned" xml:space="preserve">
+    <value>Earned {0} · Spent {1} · Invested {2}</value>
+    <comment>credits</comment>
+  </data>
+  <data name="SummaryLineCategory" xml:space="preserve">
+    <value>  {0}: {1}</value>
+    <comment>{0} = activity, {1} = credits (and rate)</comment>
+  </data>
+  <data name="SummaryFooter" xml:space="preserve">
+    <value>Tracked with EDNexus</value>
+  </data>
+  <data name="DiscordRate" xml:space="preserve">
+    <value>{0} cr/h this session</value>
+    <comment>Discord presence line; {0} = compact credits</comment>
+  </data>
+  <data name="Setting_TwitchSessionEarnings" xml:space="preserve">
+    <value>Session earnings &amp; credits per hour</value>
+  </data>
+  <data name="Setting_DiscordSessionEarnings" xml:space="preserve">
+    <value>Show this session's credits per hour</value>
+  </data>
+  <data name="Setting_OverlayCreditsPerHour" xml:space="preserve">
+    <value>Show this session's credits per hour</value>
+  </data>
+  <data name="Setting_SessionEarningsHint" xml:space="preserve">
+    <value>Off by default, and separate from the credit balance: some commanders would rather not share what they earn.</value>
+  </data>
+  <data name="NothingToCopy" xml:space="preserve">
+    <value>Nothing to copy yet</value>
+  </data>
+  <data name="CopyLedger" xml:space="preserve">
+    <value>Copy as text</value>
+  </data>
+</root>

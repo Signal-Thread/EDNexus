@@ -115,6 +115,7 @@ public partial class SettingsWindow : Window
 
         OverlayToggle.IsChecked = boot.Settings.Overlay.Enabled;
         OverlayGameOnlyToggle.IsChecked = boot.Settings.Overlay.OnlyWhenGameFocused;
+        OverlayCreditsPerHourToggle.IsChecked = boot.Settings.Overlay.ShowCreditsPerHour;
 
         VoiceToggle.IsChecked = boot.Settings.Voice.Enabled;
         VoiceNameCombo.ItemsSource = boot.Voice.AvailableVoices;
@@ -135,6 +136,7 @@ public partial class SettingsWindow : Window
         DiscordToggle.IsChecked = boot.Settings.Discord.Enabled;
         DiscordShowSystemToggle.IsChecked = boot.Settings.Discord.ShowSystem;
         DiscordShowCommanderToggle.IsChecked = boot.Settings.Discord.ShowCommander;
+        DiscordShowEarningsToggle.IsChecked = boot.Settings.Discord.ShowSessionEarnings;
         UpdateDiscordPrivacyEnabled();
 
         WatchPlugins(boot.Plugins);
@@ -321,6 +323,7 @@ public partial class SettingsWindow : Window
             _boot.ApplyMiningThreshold(miningThreshold);
             _boot.ApplyMiningSpotAnnouncements(MiningSpotAnnounceToggle.IsChecked == true);
             _boot.ApplyOverlayOnlyWhenGameFocused(OverlayGameOnlyToggle.IsChecked == true);
+            _boot.ApplyOverlayCreditsPerHour(OverlayCreditsPerHourToggle.IsChecked == true);
             _boot.ApplyOverlayChoice(OverlayToggle.IsChecked == true);
             _boot.ApplyVoiceChoice(
                 VoiceToggle.IsChecked == true,
@@ -353,7 +356,8 @@ public partial class SettingsWindow : Window
             _boot.ApplyDiscordChoice(
                 DiscordToggle.IsChecked == true,
                 DiscordShowSystemToggle.IsChecked == true,
-                DiscordShowCommanderToggle.IsChecked == true);
+                DiscordShowCommanderToggle.IsChecked == true,
+                DiscordShowEarningsToggle.IsChecked == true);
             // Runtime-only; not persisted. The dashboard owns the switch so leaving dev mode can tear
             // down the fabricated engine before reporting is un-suppressed.
             if (_dashboard is not null) _dashboard.SetDeveloperMode(DevModeToggle.IsChecked == true);
@@ -399,6 +403,7 @@ public partial class SettingsWindow : Window
         var enabled = DiscordToggle.IsChecked == true;
         DiscordShowSystemToggle.IsEnabled = enabled;
         DiscordShowCommanderToggle.IsEnabled = enabled;
+        DiscordShowEarningsToggle.IsEnabled = enabled;
     }
 
     // Sharing deliveries talks to the same service as the lookup, so it only makes sense with the lookup on.
@@ -495,6 +500,7 @@ public partial class SettingsWindow : Window
         TwitchMiningToggle.IsChecked = card.Mining;
         TwitchMissionsToggle.IsChecked = card.Missions;
         TwitchCargoToggle.IsChecked = card.Cargo;
+        TwitchSessionToggle.IsChecked = card.SessionEarnings;
 
         // Blank rather than the literal default, so the placeholder does the explaining and saving an
         // untouched box doesn't pin the commander to today's hosted URL.
@@ -531,6 +537,7 @@ public partial class SettingsWindow : Window
         Mining = TwitchMiningToggle.IsChecked == true,
         Missions = TwitchMissionsToggle.IsChecked == true,
         Cargo = TwitchCargoToggle.IsChecked == true,
+        SessionEarnings = TwitchSessionToggle.IsChecked == true,
     };
 
     /// <summary>The EBS box as it will be saved: blank means the hosted default, as in <c>ApplyTwitchChoice</c>.</summary>

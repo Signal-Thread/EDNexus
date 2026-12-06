@@ -26,6 +26,7 @@
       <TextBlock x:Name="NextJumpLine" Foreground="{StaticResource Ink}" FontSize="13" IsVisible="False" />
       <TextBlock x:Name="FuelLine" Foreground="{StaticResource Ink}" FontSize="13" />
       <TextBlock x:Name="CarrierLine" FontSize="13" IsVisible="False" />
+      <TextBlock x:Name="RateLine" Foreground="{StaticResource AmberBrush}" FontSize="13" IsVisible="False" />
       <TextBlock x:Name="BioLine" Foreground="{StaticResource Good}" FontSize="13" IsVisible="False" />
       <TextBlock x:Name="ShortfallHeader" Text="COLONISATION SHORTFALL" Foreground="{StaticResource InkDim}" FontSize="10"
                  FontWeight="SemiBold" LetterSpacing="1" Margin="0,4,0,0" IsVisible="False" />

@@ -64,6 +64,7 @@ public sealed class DiscordPresenceService : IDisposable
     private readonly PresenceThrottle _throttle;
     private readonly Func<bool> _isSuppressed;
     private readonly Func<DateTimeOffset> _clock;
+    private readonly Func<double?> _creditsPerHour;
     private readonly TimeProvider _time;
     private readonly DateTimeOffset _sessionStartedAt;
     private readonly object _gate = new();
@@ -92,10 +93,14 @@ public sealed class DiscordPresenceService : IDisposable
     /// The commander's initial privacy choices (everything visible when omitted). Change them live
     /// with <see cref="UpdatePrivacy"/>.
     /// </param>
+    /// <param name="creditsPerHour">
+    /// This session's net credits per hour (null when none), read on every recompute. Shown only when the
+    /// privacy options allow it; call <see cref="Refresh"/> when it changes.
+    /// </param>
     public DiscordPresenceService(
         CommanderState state, IDiscordRpcClient client, Func<bool>? isSuppressed = null,
-        DiscordPrivacyOptions? privacy = null)
-        : this(state, client, DefaultMinInterval, isSuppressed, null, privacy) { }
+        DiscordPrivacyOptions? privacy = null, Func<double?>? creditsPerHour = null)
+        : this(state, client, DefaultMinInterval, isSuppressed, null, privacy, creditsPerHour: creditsPerHour) { }
 
     /// <summary>
     /// Test-only constructor: a shortened throttle window and/or a controllable clock.
@@ -104,8 +109,9 @@ public sealed class DiscordPresenceService : IDisposable
     internal DiscordPresenceService(
         CommanderState state, IDiscordRpcClient client, TimeSpan minInterval,
         Func<bool>? isSuppressed = null, Func<DateTimeOffset>? clock = null,
-        DiscordPrivacyOptions? privacy = null, TimeProvider? time = null)
+        DiscordPrivacyOptions? privacy = null, TimeProvider? time = null, Func<double?>? creditsPerHour = null)
     {
+        _creditsPerHour = creditsPerHour ?? (static () => null);
         _time = time ?? TimeProvider.System;
         _state = state;
         _client = client;
@@ -213,7 +219,12 @@ public sealed class DiscordPresenceService : IDisposable
         }
         _clearedForSuppression = false;
 
-        var payload = DiscordPresenceMapper.Map(_state, _sessionStartedAt, _systemEnteredAt, _privacy);
+        double? rate = null;
+        if (_privacy.ShowEarnings)
+        {
+            try { rate = _creditsPerHour(); } catch { /* never let a feature read break presence */ }
+        }
+        var payload = DiscordPresenceMapper.Map(_state, _sessionStartedAt, _systemEnteredAt, _privacy, rate);
         if (_lastComputed is not null && payload.Equals(_lastComputed)) return;
         _lastComputed = payload;
 

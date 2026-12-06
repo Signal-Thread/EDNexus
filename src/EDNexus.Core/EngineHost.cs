@@ -16,6 +16,7 @@ using EDNexus.Core.Ranks;
 using EDNexus.Core.News;
 using EDNexus.Core.Reporting;
 using EDNexus.Core.Routes;
+using EDNexus.Core.Session;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using EDNexus.Core.Stations;
@@ -76,6 +77,15 @@ public sealed class EngineHost : IDisposable
 
     /// <summary>Exobiology: body bio signals, three-sample scan progress, and the session's Vista Genomics tally.</summary>
     public ExobiologyTracker Exobiology { get; }
+
+    /// <summary>
+    /// Where the current play session starts and ends: the one definition every per-session total reuses.
+    /// Its gap and active threshold come from <see cref="AppSettings.Session"/> when the host is built.
+    /// </summary>
+    public PlaySession PlaySession { get; }
+
+    /// <summary>This session's earnings and outgoings by cause, and the credits-per-hour figures.</summary>
+    public SessionLedger Ledger { get; }
 
     /// <summary>Exploration: every body known in the current system, valued for cartography and exobiology.</summary>
     public SystemSurveyTracker Exploration { get; }
@@ -205,6 +215,9 @@ public sealed class EngineHost : IDisposable
         Market = new MarketTracker(Bus, State);
         Engineering = new EngineeringTracker(Bus);
         Exobiology = new ExobiologyTracker(Bus, State);
+        PlaySession = new PlaySession(Bus, settings?.Session.ToOptions());
+        // After Exobiology: the ledger reads each Vista Genomics sale off the tracker once it has handled it.
+        Ledger = new SessionLedger(Bus, PlaySession, Exobiology, State);
         // Qualified: the property name matches the EDNexus.Core.Missions namespace, which otherwise
         // wins the bare-name lookup from inside EDNexus.Core.
         this.Missions = new MissionTracker(Bus);
@@ -357,8 +370,11 @@ public sealed class EngineHost : IDisposable
             {
                 try { return new DiscordRpcClientAdapter(DiscordPresenceService.ResolveApplicationId(discord.ApplicationId)); }
                 catch { return NoOpDiscordRpcClient.Instance; }   // unsupported platform, etc.
-            }, reportingSuppressed);
+            }, reportingSuppressed, creditsPerHour: () => Ledger.InProgressNetPerHour);
             _discordPresence.Apply(discord);
+            // Only shown when the commander opted in (DiscordSettings.ShowSessionEarnings); the throttle
+            // still bounds how often it is sent.
+            Ledger.Changed += () => _discordPresence?.Refresh();
         }
 
         // Twitch stream card: publishes the sections the broadcaster opted into to their extension,
@@ -375,7 +391,7 @@ public sealed class EngineHost : IDisposable
             _twitchCardClient = new StreamStateApiClient();
             TwitchCard = _twitchCard = new TwitchStreamCardService(
                 State,
-                new StreamCardSources(Ranks, Exobiology, Mining, this.Missions),
+                new StreamCardSources(Ranks, Exobiology, Mining, this.Missions, Ledger),
                 _twitchCardClient,
                 // Live callbacks throughout, so a change made in Settings → Twitch takes effect on
                 // the next publish rather than the next launch.
@@ -390,6 +406,8 @@ public sealed class EngineHost : IDisposable
             Bus.Subscribe("Shutdown", _ => { if (reportingSuppressed?.Invoke() != true) _twitchCard.GameExited(); });
             Bus.Subscribe("Fileheader", _ => { if (reportingSuppressed?.Invoke() != true) _twitchCard.GameStarted(); });
             Bus.Subscribe("LoadGame", _ => { if (reportingSuppressed?.Invoke() != true) _twitchCard.GameStarted(); });
+            // Session earnings are off the card unless the broadcaster opted in; the mapper checks.
+            Ledger.Changed += () => _twitchCard.NotifySourcesChanged();
         }
 
         if (JournalDirectory is not null)

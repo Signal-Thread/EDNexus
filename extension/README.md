@@ -441,9 +441,16 @@ message at 5 KiB, so keys are short and lists are capped app-side.
   "mining":   { "content", "motherlode", "remaining", "materials": […], "prospected", "refined" },
   "missions": { "active", "cap", "reward", "stacks": [{ "target", "faction", "count", "kills", "reward" }] },
   "cargo":    [ { "name", "t" } ],
-  "cargoMore": 0               // lots beyond those listed, so the card can say "+7 more"
+  "cargoMore": 0,              // lots beyond those listed, so the card can say "+7 more"
+  "session":  { "net", "perHour", "activeMin", "top" }  // this play session's earnings (see below)
 }
 ```
+
+`session` is off by default and has its own toggle, separate from the balance (`cmdr.credits`). It is
+sent only while a play session is in progress: `net` is credits earned less running costs and losses,
+`perHour` that net per active hour (absent until there is enough active time), and `top` the
+best-earning activity as a stable token (`trade`, `mining`, `missions`, `combat`, `exploration`,
+`exobiology`, `other`). Adding it did not change the EBS: the relay passes `state` through unread.
 
 **Every section is optional.** A broadcaster opts in per section in the desktop app
 (Settings → Twitch), and anything switched off is never serialized — it does not leave their

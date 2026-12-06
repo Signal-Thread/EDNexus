@@ -13,7 +13,8 @@ public sealed record StreamCardSources(
     RankTracker? Ranks = null,
     ExobiologyTracker? Exobiology = null,
     MiningTracker? Mining = null,
-    MissionTracker? Missions = null)
+    MissionTracker? Missions = null,
+    EDNexus.Core.Session.SessionLedger? Ledger = null)
 {
     public static readonly StreamCardSources Empty = new();
 }

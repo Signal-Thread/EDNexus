@@ -56,7 +56,8 @@ public static class StreamCardMapper
             Mining: visibility.Mining ? MapMining(sources) : null,
             Missions: visibility.Missions ? MapMissions(sources, visibility.Location) : null,
             Cargo: visibility.Cargo ? MapCargo(state) : null,
-            CargoMore: visibility.Cargo ? CargoOverflow(state) : 0);
+            CargoMore: visibility.Cargo ? CargoOverflow(state) : 0,
+            Session: visibility.SessionEarnings ? MapSession(sources) : null);
     }
 
     /// <summary>
@@ -301,6 +302,23 @@ public static class StreamCardMapper
             Cap: MissionTracker.MissionCap,
             Reward: active.Sum(m => m.Reward),
             Stacks: stacks is { Length: > 0 } ? stacks : null);
+    }
+
+    /// <summary>
+    /// The session's earnings, only while a session is in progress: a finished session is yesterday's
+    /// news on a live card. Numbers only; the frontend words them.
+    /// </summary>
+    private static StreamCardSession? MapSession(StreamCardSources sources)
+    {
+        if (sources.Ledger is not { } ledger) return null;
+        var snapshot = ledger.Snapshot;
+        if (!snapshot.InProgress || snapshot.Session is null) return null;
+
+        return new StreamCardSession(
+            Net: snapshot.Net,
+            PerHour: snapshot.NetPerHour is double rate ? (long)Math.Round(rate) : null,
+            ActiveMinutes: (int)snapshot.ActiveTime.TotalMinutes,
+            Top: snapshot.TopActivity?.Category.ToString().ToLowerInvariant());
     }
 
     private static IReadOnlyList<StreamCardCargoItem>? MapCargo(CommanderState state)

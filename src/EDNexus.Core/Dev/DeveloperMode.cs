@@ -31,6 +31,8 @@ public sealed class DeveloperMode
         new MiningSampleSource(),
         new OverlayVoiceSampleSource(),
         new RadioSampleSource(),
+        // Last: it ends with a Shutdown, so the session it plays is the one left on the card.
+        new SessionSampleSource(),
     };
 
     /// <summary>

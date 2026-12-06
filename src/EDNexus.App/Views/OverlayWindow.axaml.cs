@@ -53,6 +53,10 @@ public partial class OverlayWindow : Window
 
         UpdateCarrier(content.Carrier);
 
+        // Opt-in (Settings → Overlay): the session's net per active hour, e.g. "+12.4M cr/h".
+        RateLine.Text = EDNexus.Core.Session.SessionFormat.PerHour(content.CreditsPerHour, signed: true) ?? "";
+        RateLine.IsVisible = content.CreditsPerHour is not null;
+
         // A sample run can be under way on a body the FSS never flagged, so the detail stands alone.
         var bioLines = new List<string>(2);
         if (content.HasBioSignals)

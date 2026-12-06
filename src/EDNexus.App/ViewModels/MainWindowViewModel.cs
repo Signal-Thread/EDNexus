@@ -100,6 +100,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new CarrierCardViewModel(_context),
             new MiningCardViewModel(_context),
             new MissionsCardViewModel(_context),
+            new SessionCardViewModel(_context),
             new GoalsCardViewModel(_context),
             new CommunityGoalsCardViewModel(_context),
             new RanksCardViewModel(_context),
@@ -855,7 +856,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             var content = OverlayContentBuilder.Build(
                 s, _host.Exobiology.CurrentBody, _host.Colonisation.ActiveSite, _boot.Settings.Route,
-                _host.Exobiology.ActiveScan, _host.CarrierCargo.Stock);
+                _host.Exobiology.ActiveScan, _host.CarrierCargo.Stock,
+                creditsPerHour: _boot.Settings.Overlay.ShowCreditsPerHour ? _host.Ledger.InProgressNetPerHour : null);
             _boot.Overlay.Update(content);
         }
     }
