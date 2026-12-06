@@ -320,3 +320,32 @@ public class SessionLedgerTests
             Assert.NotEqual("Category_" + c, SessionStrings.Category(c));   // every category has a string
     }
 }
+
+public class SessionSampleSourceTests
+{
+    [Fact]
+    public void The_developer_mode_sample_plays_a_whole_session_through_the_ledger()
+    {
+        var bus = new JournalEventBus();
+        var state = new CommanderState();
+        _ = new StateTracker(bus, state);
+        var exobio = new ExobiologyTracker(bus, state);
+        var session = new PlaySession(bus);
+        var ledger = new SessionLedger(bus, session, exobio, state);
+        SessionSummary? summary = null;
+        ledger.SessionSummarised += s => summary = s;
+
+        var dev = new EDNexus.Core.Dev.DeveloperMode();
+        Assert.Contains(dev.Sources, s => s.CardKey == "session");
+        dev.Randomize(bus, new Random(304), cardKey: "session");
+
+        Assert.True(summary!.IsLive);
+        var l = summary.Ledger;
+        foreach (var c in new[] { LedgerCategory.Trade, LedgerCategory.Mining, LedgerCategory.Missions, LedgerCategory.Combat,
+                                  LedgerCategory.Exploration, LedgerCategory.Exobiology, LedgerCategory.RunningCosts, LedgerCategory.Investment })
+            Assert.NotNull(l.For(c));
+        Assert.Equal(exobio.Session.SoldValue, l.For(LedgerCategory.Exobiology)!.Total);
+        Assert.NotNull(l.NetPerHour);
+        Assert.Equal(SessionEndReason.Shutdown, l.Session!.EndReason);
+    }
+}
