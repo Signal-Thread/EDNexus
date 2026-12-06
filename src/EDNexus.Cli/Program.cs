@@ -28,6 +28,8 @@ using EDNexus.Core.Voice;
 //   --lookup-system
 //               also look the current system's bodies up on Spansh after the replay (the one network
 //               request the harness makes, and only when asked) and print them in the Exploration section.
+//   --lookahead also look the next systems on the in-game nav route up on Spansh (one batched request,
+//               cached on disk) and print their discovery marks. Without it the section says it is offline.
 //   --twitch-card [--show-credits]
 //               print the StreamCardSnapshot the Twitch extension would show viewers, exactly as
 //               it goes on the wire. Credits are withheld unless --show-credits is passed, matching
@@ -110,6 +112,18 @@ var exploration = new SystemSurveyTracker(
     bus,
     lookupHttp is null ? null : new SpanshSystemBodySource(new EliteDangerous.Spansh.SpanshClient(
         new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookupHttp)));
+// Route lookahead: offline unless --lookahead asks for it; never during the replay itself.
+var lookaheadOnline = args.Contains("--lookahead");
+using var lookaheadHttp = lookaheadOnline ? new HttpClient { Timeout = TimeSpan.FromSeconds(20) } : null;
+var cacheRoot = Path.Combine(Path.GetDirectoryName(SettingsStore.DefaultPath())!, "cache");
+var lookahead = new RouteDiscoveryLookahead(
+    bus,
+    lookaheadHttp is null ? null : new SpanshSystemDiscoverySource(
+        new EliteDangerous.Spansh.SpanshClient(
+            new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookaheadHttp),
+        new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery"), TimeSpan.FromDays(1)),
+        new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery-unknown"), TimeSpan.FromHours(1))));
+var explorationSession = new ExplorationSessionTally(bus);
 var engineering = new EngineeringTracker(bus);
 var ranks = new RankTracker(bus);
 var mining = new MiningTracker(bus);
@@ -159,6 +173,8 @@ watcher.Replay();
 plugins?.Drain(PluginHarness.ReplayDrainTimeout);
 exploration.RequestLookup();
 await exploration.WhenLookupSettledAsync();
+lookahead.RequestLookups();
+await lookahead.WhenSettledAsync();
 
 // Projects the app remembered for this commander: read-only here (the harness never writes), merged
 // under whatever the replayed journal just showed, so a project not in the latest journal still lists.
@@ -193,6 +209,8 @@ PrintShoppingList(colonisation, engineering, state);
 PrintMarket(market, state);
 PrintMaterials(state);
 PrintExploration(exploration);
+PrintLookahead(lookahead, lookaheadOnline);
+PrintExplorationSession(explorationSession);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
@@ -223,6 +241,8 @@ PrintShoppingList(colonisation, engineering, state);
 PrintMarket(market, state);
 PrintMaterials(state);
 PrintExploration(exploration);
+PrintLookahead(lookahead, lookaheadOnline);
+PrintExplorationSession(explorationSession);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
@@ -439,6 +459,8 @@ static void PrintExploration(SystemSurveyTracker tracker)
     Console.WriteLine("\n======== Exploration ========");
     Console.WriteLine($"  System    : {survey.SystemName} — {survey.Found}{(survey.BodyCount is int n ? $"/{n}" : "")} bodies, Spansh: {survey.Lookup}");
     Console.WriteLine($"  To map    : {survey.UnclaimedMapValue:N0} cr");
+    if (survey.Discovery != SystemDiscovery.NotChecked || survey.UnreportedBodies is not null)
+        Console.WriteLine($"  Pre-scan  : {survey.Discovery}{(survey.UnreportedBodies is int u && u > 0 ? $", {u} bodies nobody has reported" : "")}");
     if (survey.BioValue.Max > 0)
         Console.WriteLine($"  Biology   : {survey.BioValue.Min:N0} – {survey.BioValue.Max:N0} cr");
     foreach (var b in survey.Bodies)
@@ -448,12 +470,52 @@ static void PrintExploration(SystemSurveyTracker tracker)
             b.Terraformable ? "[TF]" : null,
             b.FirstDiscovery ? "[first discovery]" : null,
             b.FirstFootfall && b.BioSignals > 0 ? "[first footfall]" : null,
+            b.FootfallUnknown ? "[footfall unknown]" : null,
             b.BioSignals > 0 ? $"[{b.BioSignals} bio{(b.GeneraFromApi ? ", Spansh genera" : "")}]" : null,
             b.MappedByMe ? "[mapped]" : null,
         }.Where(t => t is not null));
         var bio = b.BioRange is { } r ? $"  bio {r.Min:N0}–{r.Max:N0}" : "";
         Console.WriteLine($"    {b.Source,-7} {b.Name,-28} {b.Class,-28} {b.DistanceLs,8:N0} ls  map {b.MapValue,11:N0}{bio}  {tags}");
     }
+}
+
+static void PrintLookahead(RouteDiscoveryLookahead lookahead, bool online)
+{
+    var marks = lookahead.Current;
+    Console.WriteLine("\n======== Route lookahead ========");
+    if (!online)
+    {
+        Console.WriteLine("  Offline: pass --lookahead to look the next route systems up on Spansh.");
+        if (marks.NavRoute.Count > 0) Console.WriteLine($"  Nav route : {marks.NavRoute.Count} upcoming system(s), not checked");
+        return;
+    }
+    if (marks.NavRoute.Count == 0)
+    {
+        Console.WriteLine("  No in-game route plotted (NavRoute.json is empty or cleared).");
+        return;
+    }
+    foreach (var m in marks.NavRoute)
+    {
+        var bodies = m.KnownBodies switch
+        {
+            null => "",
+            0 => "no bodies reported",
+            int known => $"{known}{(m.BodyCount is int n ? $"/{n}" : "/?")} bodies known",
+        };
+        Console.WriteLine($"    {m.Mark,-12} {m.Name,-34} {m.SystemAddress,16}  {bodies}");
+    }
+}
+
+static void PrintExplorationSession(ExplorationSessionTally tally)
+{
+    var t = tally.Current;
+    if (t.IsEmpty) return;
+    Console.WriteLine("\n======== Exploration session ========");
+    Console.WriteLine($"  Session        : {(t.StartedAt is { } at ? $"since {at.LocalDateTime:g}" : "start unknown")}{(t.Ended ? " (ended)" : "")}");
+    Console.WriteLine($"  First discovery: {t.FirstDiscoveries,4}  +{t.FirstDiscoveryBonus:N0} cr");
+    Console.WriteLine($"  First mapped   : {t.FirstMapped,4}  +{t.FirstMappedBonus:N0} cr");
+    Console.WriteLine($"  First footfall : {t.FirstFootfalls,4}  +{t.FirstFootfallBonus:N0} cr (first-logged bio)");
+    Console.WriteLine($"  Total bonus    : {t.TotalBonus:N0} cr");
 }
 
 static void PrintExobiology(ExobiologyTracker tracker)
