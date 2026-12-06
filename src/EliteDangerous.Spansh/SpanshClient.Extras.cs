@@ -132,7 +132,10 @@ public sealed partial class SpanshClient
     /// Request filter names and the <c>services</c> response array are unverified against the live API
     /// (see issue #98); only <c>has_large_pad</c>/<c>large_pads</c> were spot-checked. A row satisfies a
     /// service if its <c>services</c> array lists it or its <c>has_&lt;service&gt;</c> flag (e.g.
-    /// <c>has_shipyard</c>) is true; rows offering neither signal are dropped.
+    /// <c>has_shipyard</c>) is true; rows offering neither signal are dropped. When a flavour is asked
+    /// for (<see cref="SpanshServiceQuery.SubtypeField"/>/<see cref="SpanshServiceQuery.Subtype"/>), a row
+    /// whose flavour field names a different one is dropped; a row without the field is kept, since the
+    /// server already applied the filter.
     /// </remarks>
     public async Task<SpanshServiceStationsResult> SearchStationsByServiceAsync(SpanshServiceQuery query, CancellationToken ct = default)
     {
@@ -146,6 +149,12 @@ public sealed partial class SpanshClient
             ["services"] = wanted.Select(s => new { name = s }).ToArray(),
         };
         if (query.RequireLargePad) filters["has_large_pad"] = new { value = true };
+        // A flavour filter (e.g. material_trader = Raw) only when both halves are set: an empty value
+        // array would match nothing.
+        var subtypeField = string.IsNullOrWhiteSpace(query.SubtypeField) ? null : query.SubtypeField.Trim();
+        var subtype = string.IsNullOrWhiteSpace(query.Subtype) ? null : query.Subtype.Trim();
+        if (subtypeField is not null && subtype is not null)
+            filters[subtypeField] = new { value = new[] { subtype } };
 
         var (body, error) = await PostSearchAsync("stations/search", filters, query.ReferenceSystem, query.MaxResults, ct).ConfigureAwait(false);
         if (body is null) return SpanshServiceStationsResult.Failure(error!);
@@ -172,9 +181,13 @@ public sealed partial class SpanshClient
                     DistanceLy: ReadDouble(r, "distance"),
                     DistanceToArrivalLs: ReadDouble(r, "distance_to_arrival"),
                     HasLargePad: ReadBool(r, "has_large_pad") || ReadInt(r, "large_pads") > 0,
-                    Services: services);
+                    Services: services,
+                    IsPlanetary: ReadBool(r, "is_planetary"),
+                    Subtype: subtypeField is null ? null : ReadString(r, subtypeField),
+                    Updated: ReadDate(r, "updated_at"));
                 // Fail-closed: drop rows the server should have excluded.
                 if (query.RequireLargePad && !station.HasLargePad) continue;
+                if (subtype is not null && station.Subtype is { } got && !string.Equals(got, subtype, StringComparison.OrdinalIgnoreCase)) continue;
                 if (!wanted.All(w => OffersService(r, services, w))) continue;
                 list.Add(station);
             }
