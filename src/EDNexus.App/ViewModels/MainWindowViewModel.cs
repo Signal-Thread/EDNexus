@@ -869,7 +869,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var content = OverlayContentBuilder.Build(
                 s, _host.Exobiology.CurrentBody, _host.Colonisation.ActiveSite, _boot.Settings.Route,
                 _host.Exobiology.ActiveScan, _host.CarrierCargo.Stock,
-                creditsPerHour: _boot.Settings.Overlay.ShowCreditsPerHour ? _host.Ledger.InProgressNetPerHour : null);
+                creditsPerHour: _boot.Settings.Overlay.ShowCreditsPerHour ? _host.Ledger.InProgressNetPerHour : null,
+                carrierRoute: _host.CarrierRoute);
             _boot.Overlay.Update(content);
         }
     }

@@ -1,5 +1,7 @@
+using EDNexus.Core.Carrier;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Exobio;
+using EDNexus.Core.Routes;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 
@@ -33,6 +35,11 @@ public static class OverlayContentBuilder
     /// commander has switched the overlay line on; null otherwise. Rounded to the credit, so the snapshot only
     /// changes when the figure does.
     /// </param>
+    /// <param name="carrierRoute">
+    /// The fleet-carrier route walker. When <paramref name="route"/> is a fleet-carrier route, the next-jump
+    /// line follows its <see cref="CarrierRouteProgress.NextWaypoint"/> (the one the Carrier card shows),
+    /// because carrier arrivals move that, not the Route card's stepper.
+    /// </param>
     public static OverlayContent Build(
         CommanderState state,
         BodyBioSignals? currentBodySignals,
@@ -41,7 +48,8 @@ public static class OverlayContentBuilder
         OrganicScan? activeScan = null,
         IReadOnlyDictionary<string, int>? carrierStock = null,
         DateTimeOffset? now = null,
-        double? creditsPerHour = null)
+        double? creditsPerHour = null,
+        CarrierRouteProgress? carrierRoute = null)
     {
         IReadOnlyList<OverlayShortfallLine> shortfalls = activeSite is null
             ? Array.Empty<OverlayShortfallLine>()
@@ -54,7 +62,7 @@ public static class OverlayContentBuilder
 
         return new OverlayContent(
             StarSystem: state.StarSystem,
-            NextJumpSystem: NextJumpSystem(route),
+            NextJumpSystem: NextJumpSystem(route, carrierRoute),
             FuelMain: state.FuelMain,
             FuelCapacity: state.FuelCapacity,
             BioSignalBody: currentBodySignals is { SignalCount: > 0 } ? currentBodySignals.BodyName : null,
@@ -135,10 +143,15 @@ public static class OverlayContentBuilder
     /// Mirrors the route card's "next system" pointer: the saved route's hop at
     /// <see cref="RouteSettings.StepIndex"/>, clamped to the hop list. That index is left pointing at
     /// the first real waypoint after the origin once a route has been plotted, not the origin itself.
+    /// A fleet-carrier route is the exception: carrier arrivals never move that stepper, so it follows
+    /// <paramref name="carrierRoute"/>'s next waypoint instead (null once the route is done).
     /// </summary>
-    private static string? NextJumpSystem(RouteSettings? route)
+    private static string? NextJumpSystem(RouteSettings? route, CarrierRouteProgress? carrierRoute)
     {
         if (route?.Hops is not { Count: > 0 } hops) return null;
+        if (carrierRoute?.Plan is not null
+            && Enum.TryParse<RouteMode>(route.Mode, out var mode) && mode == RouteMode.FleetCarrier)
+            return carrierRoute.NextWaypoint?.System is { Length: > 0 } waypoint ? waypoint : null;
         var index = Math.Clamp(route.StepIndex, 0, hops.Count - 1);
         var system = hops[index].System;
         return string.IsNullOrWhiteSpace(system) ? null : system;
