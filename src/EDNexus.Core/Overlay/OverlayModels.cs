@@ -41,6 +41,10 @@ public sealed record OverlayCarrierStatus(OverlayCarrierPhase Phase, string? Des
 /// the richest predicted species here with its sample distance. Null when there is nothing to add.
 /// </param>
 /// <param name="Carrier">The fleet-carrier jump countdown or post-jump cooldown, or null when neither is running.</param>
+/// <param name="CreditsPerHour">
+/// This session's net credits per hour, or null when the commander has not switched the line on, no
+/// session is in progress, or there is not enough active time for a rate yet.
+/// </param>
 public sealed record OverlayContent(
     string? StarSystem,
     string? NextJumpSystem,
@@ -50,7 +54,8 @@ public sealed record OverlayContent(
     int BioSignalCount,
     IReadOnlyList<OverlayShortfallLine> ColonisationShortfalls,
     string? BioSignalDetail = null,
-    OverlayCarrierStatus? Carrier = null)
+    OverlayCarrierStatus? Carrier = null,
+    double? CreditsPerHour = null)
 {
     /// <summary>An empty snapshot — nothing known yet, shown before the engine has any state.</summary>
     public static OverlayContent Empty { get; } =
@@ -87,6 +92,7 @@ public sealed record OverlayContent(
             && BioSignalCount == other.BioSignalCount
             && BioSignalDetail == other.BioSignalDetail
             && Carrier == other.Carrier
+            && CreditsPerHour == other.CreditsPerHour
             && ColonisationShortfalls.SequenceEqual(other.ColonisationShortfalls);
     }
 }

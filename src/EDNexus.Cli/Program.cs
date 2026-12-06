@@ -14,6 +14,7 @@ using EDNexus.Core.ShoppingList;
 using EDNexus.Core.Ranks;
 using EDNexus.Core.Mining;
 using EDNexus.Core.Missions;
+using EDNexus.Core.Session;
 using EDNexus.Core.State;
 using EDNexus.Core.Stations;
 using EDNexus.Core.Twitch;
@@ -108,6 +109,8 @@ var colonisation = new ColonisationTracker(bus, state);
 var carrierCargo = new CarrierCargoTracker(bus, state);
 var market = new MarketTracker(bus, state);
 var exobio = new ExobiologyTracker(bus, state);
+var playSession = new PlaySession(bus);
+var ledger = new SessionLedger(bus, playSession, exobio, state);
 // Offline unless --lookup-system asks for the one Spansh request (uncached: this is for checking it).
 using var lookupHttp = args.Contains("--lookup-system") ? new HttpClient { Timeout = TimeSpan.FromSeconds(20) } : null;
 var exploration = new SystemSurveyTracker(
@@ -184,7 +187,7 @@ if (twitchCardOnly)
         ? StreamCardVisibility.Default with { Credits = true }
         : StreamCardVisibility.Default;
     var card = StreamCardMapper.Map(
-        state, new StreamCardSources(ranks, exobio, mining, missions), cardVisibility);
+        state, new StreamCardSources(ranks, exobio, mining, missions, ledger), cardVisibility);
     Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(
         card,
         new System.Text.Json.JsonSerializerOptions(StreamCardSnapshot.SerializerOptions) { WriteIndented = true }));
@@ -202,6 +205,7 @@ PrintEngineers(engineering);
 PrintRanks(ranks);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
 PrintDiscordPresence(state);
+PrintSession(ledger, state, exobio);
 if (planId is not null) PrintEngineeringPlan(planId, planGrade, planRolls, state);
 if (args.Contains("--services")) await PrintNearestServices(state);
 
@@ -233,6 +237,7 @@ PrintEngineers(engineering);
 PrintRanks(ranks);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
 PrintDiscordPresence(state);
+PrintSession(ledger, state, exobio);
 if (liveCounts.Count > 0)
 {
     Console.WriteLine("\nLive events this session:");
@@ -718,4 +723,57 @@ static void PrintRanks(RankTracker tracker)
         var progress = rank.IsMaxed ? "max" : $"{rank.Percent,3}%";
         Console.WriteLine($"  {rank.Label,-13}: {rank.Name,-18} {progress}{(rank.IsElite ? "  *" : "")}");
     }
+}
+
+static void PrintSession(SessionLedger ledger, CommanderState s, ExobiologyTracker exobio)
+{
+    var l = ledger.Snapshot;
+    Console.WriteLine();
+    Console.WriteLine("======== Session ledger ========");
+    if (l.Session is not { } session)
+    {
+        Console.WriteLine("  No session (no LoadGame in the replayed journal).");
+        return;
+    }
+
+    var state = l.InProgress ? "in progress"
+        : session.HasEnded ? $"ended ({session.EndReason}) {session.EndedAt!.Value.LocalDateTime:yyyy-MM-dd HH:mm}"
+        : $"idle since {session.LastActivityAt.LocalDateTime:yyyy-MM-dd HH:mm} (not the current session)";
+    Console.WriteLine($"  Session   : #{session.Number}, {session.StartedAt.LocalDateTime:yyyy-MM-dd HH:mm}, {state}");
+    Console.WriteLine($"  Duration  : {SessionFormat.Duration(session.Duration)}  (active {SessionFormat.Duration(l.ActiveTime)})");
+    Console.WriteLine($"  Earned    : {SessionFormat.Credits(l.Earned)}");
+    Console.WriteLine($"  Spent     : {SessionFormat.Credits(l.Spent)}");
+    Console.WriteLine($"  Net       : {SessionFormat.Credits(l.Net)}");
+    Console.WriteLine($"  Per hour  : {SessionFormat.PerHour(l.NetPerHour) ?? "(not enough active time)"}");
+    Console.WriteLine($"  Invested  : {SessionFormat.Credits(l.Invested)}  (not in the net)");
+    if (l.TopActivity is { } top) Console.WriteLine($"  Top       : {top.Category.DisplayName()} ({SessionFormat.Credits(top.Total)})");
+    if (l.BiggestPayout is { } big) Console.WriteLine($"  Biggest   : {SessionFormat.Credits(big.Amount)} ({big.Event}{(big.Detail is null ? "" : ": " + big.Detail)})");
+
+    Console.WriteLine("  --- by category ---");
+    foreach (var c in l.Categories)
+        Console.WriteLine($"      {c.Category.DisplayName(),-20} {SessionFormat.Credits(c.Total),20}  {c.Lines,4} lines"
+                          + (c.Category.IsEarning() ? $"  active {SessionFormat.Duration(c.ActiveTime)}, {SessionFormat.PerHour(c.PerHour) ?? "no rate"}" : ""));
+    if (l.For(LedgerCategory.Exobiology) is { } exo)
+        Console.WriteLine($"  Exobiology check: ledger {exo.Total:N0} vs ExobiologyTracker.Session.SoldValue {exobio.Session.SoldValue:N0}");
+
+    // Reconciliation against the balance: the ledger counts causes, the balance also moves for transfers,
+    // cargo still held, investment and anything the ledger does not model.
+    if (session.OpeningBalance is long opening)
+    {
+        var delta = s.Balance - opening;
+        Console.WriteLine("  --- reconciliation ---");
+        Console.WriteLine($"      Balance at LoadGame       {opening,20:N0}");
+        Console.WriteLine($"      Balance now               {s.Balance,20:N0}  (last LoadGame/Status seen)");
+        Console.WriteLine($"      Change in balance         {delta,20:N0}");
+        Console.WriteLine($"      Net                       {l.Net,20:N0}");
+        Console.WriteLine($"      - invested                {l.Invested,20:N0}");
+        Console.WriteLine($"      - cargo bought, unsold    {l.CargoOutlay,20:N0}");
+        Console.WriteLine($"      + own-carrier transfers   {l.OwnCarrierTransfers,20:N0}");
+        Console.WriteLine($"      = expected change         {l.ExpectedBalanceChange,20:N0}");
+        Console.WriteLine($"      Unexplained               {delta - l.ExpectedBalanceChange,20:N0}");
+    }
+
+    Console.WriteLine("  --- summary text ---");
+    foreach (var line in SessionFormat.SummaryLines(l))
+        Console.WriteLine("      " + line);
 }

@@ -56,6 +56,10 @@ public sealed class AppSettings
     /// <summary>EliteBGS (faction influence read-back) opt-in. Off by default.</summary>
     public EliteBgsSettings EliteBgs { get; set; } = new();
 
+    /// <summary>Session ledger: what counts as a new session, what counts as active time, and the end-of-session summary.</summary>
+    public SessionSettings Session { get => _session; set => _session = value ?? new(); }
+    private SessionSettings _session = new();
+
     /// <summary>The unified shopping list: manual lines and which sources are linked in.</summary>
     public ShoppingListSettings Shopping { get; set; } = new();
 
@@ -266,6 +270,12 @@ public sealed class TwitchCardSections
     /// <summary>The manifest of the hold.</summary>
     public bool Cargo { get; set; } = true;
 
+    /// <summary>
+    /// This session's net and credits per hour. Off by default, and separate from <see cref="Credits"/>:
+    /// earnings are as private as the balance to many commanders.
+    /// </summary>
+    public bool SessionEarnings { get; set; }
+
     /// <summary>Projects these flags onto the mapper's own visibility record.</summary>
     public Twitch.StreamCardVisibility ToVisibility() => new(
         Commander: Commander,
@@ -276,7 +286,8 @@ public sealed class TwitchCardSections
         Exobiology: Exobiology,
         Mining: Mining,
         Missions: Missions,
-        Cargo: Cargo);
+        Cargo: Cargo,
+        SessionEarnings: SessionEarnings);
 }
 
 /// <summary>
@@ -294,6 +305,9 @@ public sealed class OverlaySettings
     /// EDCopilot's. Turn off to keep it always on top.
     /// </summary>
     public bool OnlyWhenGameFocused { get; set; } = true;
+
+    /// <summary>Show this session's credits per hour ("+12.4M cr/h") on the overlay. Off by default.</summary>
+    public bool ShowCreditsPerHour { get; set; }
 }
 
 /// <summary>
@@ -371,6 +385,12 @@ public sealed class DiscordSettings
     /// button (which embeds the commander name) and the ship's custom ident are omitted.
     /// </summary>
     public bool ShowCommander { get; set; } = true;
+
+    /// <summary>
+    /// When true, the presence also shows this session's credits per hour. Off by default: earnings are
+    /// something a commander chooses to share.
+    /// </summary>
+    public bool ShowSessionEarnings { get; set; }
 
     /// <summary>
     /// Discord application (Client) ID presence is registered under. Override only to point at a
@@ -585,4 +605,28 @@ public sealed class InaraSettings
 
     /// <summary>The commander's personal Inara API key (from their Inara account).</summary>
     public string ApiKey { get; set; } = "";
+}
+
+/// <summary>Settings for the session ledger (<c>EDNexus.Core.Session</c>).</summary>
+public sealed class SessionSettings
+{
+    /// <summary>
+    /// Minutes the journal may stay silent before the next <c>LoadGame</c> starts a new session (a relog
+    /// inside this continues the old one). Default 30; values below 1 are treated as 1.
+    /// </summary>
+    public int GapMinutes { get; set; } = 30;
+
+    /// <summary>
+    /// The most one silence between journal writes adds to active time, in minutes, so an AFK hour does
+    /// not drag the per-hour rate down. Default 10; values below 1 are treated as 1.
+    /// </summary>
+    public int ActiveThresholdMinutes { get; set; } = 10;
+
+    /// <summary>Pin the session summary on the Session card when the commander quits. Default on.</summary>
+    public bool ShowSummaryOnShutdown { get; set; } = true;
+
+    /// <summary>These settings as the engine's options.</summary>
+    public Session.PlaySessionOptions ToOptions() => new(
+        TimeSpan.FromMinutes(Math.Max(1, GapMinutes)),
+        TimeSpan.FromMinutes(Math.Max(1, ActiveThresholdMinutes)));
 }

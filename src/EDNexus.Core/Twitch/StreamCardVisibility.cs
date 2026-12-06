@@ -14,11 +14,12 @@ public sealed record StreamCardVisibility(
     bool Exobiology = true,
     bool Mining = true,
     bool Missions = true,
-    bool Cargo = true)
+    bool Cargo = true,
+    bool SessionEarnings = false)
 {
     public static readonly StreamCardVisibility Default = new();
 
     public static readonly StreamCardVisibility None = new(
         Commander: false, Credits: false, Ship: false, Location: false, Carrier: false,
-        Exobiology: false, Mining: false, Missions: false, Cargo: false);
+        Exobiology: false, Mining: false, Missions: false, Cargo: false, SessionEarnings: false);
 }

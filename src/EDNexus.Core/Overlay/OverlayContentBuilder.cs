@@ -28,6 +28,11 @@ public static class OverlayContentBuilder
     /// <param name="activeScan">The sample run in progress, from <see cref="ExobiologyTracker.ActiveScan"/>, or null.</param>
     /// <param name="carrierStock">Fleet-carrier stock from <see cref="CarrierCargoTracker.Stock"/>, so stored cargo isn't listed as still to buy.</param>
     /// <param name="now">The wall-clock time the carrier countdown is measured against; the current time when omitted.</param>
+    /// <param name="creditsPerHour">
+    /// This session's net credits per hour, from <see cref="Session.SessionLedger.InProgressNetPerHour"/>, when the
+    /// commander has switched the overlay line on; null otherwise. Rounded to the credit, so the snapshot only
+    /// changes when the figure does.
+    /// </param>
     public static OverlayContent Build(
         CommanderState state,
         BodyBioSignals? currentBodySignals,
@@ -35,7 +40,8 @@ public static class OverlayContentBuilder
         RouteSettings? route,
         OrganicScan? activeScan = null,
         IReadOnlyDictionary<string, int>? carrierStock = null,
-        DateTimeOffset? now = null)
+        DateTimeOffset? now = null,
+        double? creditsPerHour = null)
     {
         IReadOnlyList<OverlayShortfallLine> shortfalls = activeSite is null
             ? Array.Empty<OverlayShortfallLine>()
@@ -55,7 +61,8 @@ public static class OverlayContentBuilder
             BioSignalCount: currentBodySignals?.SignalCount ?? 0,
             ColonisationShortfalls: shortfalls,
             BioSignalDetail: BioDetail(currentBodySignals, activeScan),
-            Carrier: CarrierStatus(state, now ?? DateTimeOffset.UtcNow));
+            Carrier: CarrierStatus(state, now ?? DateTimeOffset.UtcNow),
+            CreditsPerHour: creditsPerHour is double r ? Math.Round(r) : null);
     }
 
     /// <summary>

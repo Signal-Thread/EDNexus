@@ -230,6 +230,13 @@ public sealed class TwitchStreamCardService : IDisposable
     }
 
     /// <summary>
+    /// A feature tracker the card reads (beyond <c>CommanderState</c>) has changed, e.g. the session
+    /// ledger recorded a payout. Republishes like a state change would: not before the host's first
+    /// <see cref="RequestPublish"/>, so a replay still cannot put a half-warmed card on the air.
+    /// </summary>
+    public void NotifySourcesChanged() => MarkDirty();
+
+    /// <summary>
     /// The game has exited (a <c>Shutdown</c> journal event, live or at the end of a replayed
     /// journal). Takes the card off the air and keeps it off until <see cref="GameStarted"/>, so the
     /// last "Docked at X" is not left public once the commander has stopped playing.
