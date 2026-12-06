@@ -9,7 +9,7 @@ is not implemented yet, this guide says so rather than describing the intended d
 > | Works today | Not available yet |
 > |---|---|
 > | The SDK contract (`EDNexus.Plugins.Abstractions` 2.0): events, read-only state, storage, logging | **UI injection**: no dashboard widget or overlay panel contracts exist ([UI injection](#11-ui-injection-planned)) |
-> | Manifest, folder layout, `.ednplugin` packaging and install (`EDNexus.Plugins.Hosting`) | An install-from-package button, a command-line installer, a NuGet package for the SDK, a plugin gallery, a trust / signing model (#66) |
+> | Manifest, folder layout, `.ednplugin` packaging and install (`EDNexus.Plugins.Hosting`) | An install-from-package button, a command-line installer, a NuGet package for the SDK, a plugin gallery, plugin signing (#294) |
 > | Loading in an isolated, unloadable `AssemblyLoadContext`; fault isolation; quarantine | A timeout on your constructor, `Initialize` or event handlers (only `Shutdown` is time-bounded), and a stable guarantee about what `ui.*` will look like |
 > | **The desktop app loads plugins** (`PluginService`, one `PluginRuntime` per engine) with **deny-all consent**: a plugin runs only after the user allows it in **Settings → Plugins** (the plugin manager, #61) | |
 > | The CLI harness: `--once --plugin <folder>` / `--plugins` / `--plugins-strict` | |
@@ -345,8 +345,8 @@ entry. Only the plugin manager (**Settings → Plugins**) writes grants: it show
 declared capability, and records a grant for exactly those files with the capabilities the user ticks
 (`network` cannot be unticked, because it cannot be enforced; it is shown with a warning instead).
 Unticking a capability later, or revoking, reloads or stops the running plugin at once. On a fresh
-install no plugin runs. The CLI harness grants everything you declare and says so (the trust and
-signing model is #66).
+install no plugin runs. The CLI harness grants everything you declare and says so (whether it should
+honour the app's grants instead is #295; plugin signing is #294).
 
 What a grant is bound to, so you know when your users will be asked again:
 
@@ -581,7 +581,7 @@ Do not log secrets or the commander's data unnecessarily; logs may be shared in 
 > **Not available yet.** There is no dashboard widget or overlay panel contract, no
 > `EDNexus.Plugins.Abstractions.Ui` assembly, no `IDashboardWidget` / `IOverlayPanel`, and no way to
 > post work to the UI thread. The UI registries are tracked by #58 (dashboard) and #59 (overlay); the
-> threading / dispatch contract (timeouts, `PostToUi`) is #62; the trust / signing model is #66. All are
+> threading / dispatch contract (timeouts, `PostToUi`) is #62; plugin signing is #294. All are
 > open. Do not build against names you may have seen in
 > planning discussions.
 
@@ -660,7 +660,7 @@ folder either):
 |---|---|
 | Windows | `%LOCALAPPDATA%\EDNexus\plugins\` |
 | Linux | `$XDG_DATA_HOME/EDNexus/plugins/`, i.e. `~/.local/share/EDNexus/plugins/` by default (Flatpak: `~/.var/app/<app-id>/data/EDNexus/plugins/`) |
-| macOS | **Unverified.** The code uses whatever .NET reports as `LocalApplicationData` and does not special-case macOS. `~/Library/Application Support/EDNexus/plugins/` is what the code comments say is intended, but this has not been checked on a Mac (tracked in #259). Set `EDNEXUS_PLUGINS_DIR` rather than guessing |
+| macOS | **Unverified.** The code uses whatever .NET reports as `LocalApplicationData` and does not special-case macOS. `~/Library/Application Support/EDNexus/plugins/` is what the code comments say is intended, but this has not been checked on a Mac (tracked in #295). Set `EDNEXUS_PLUGINS_DIR` rather than guessing |
 
 Set `EDNEXUS_PLUGINS_DIR` to an **absolute** path to use another folder while developing (relative
 values are ignored). Each plugin is one folder named by its id. Hidden folders (names starting with `.`)
@@ -840,9 +840,12 @@ Collected from the sections above so nothing is a surprise:
   wait for a running handler at unload. There is no timeout on the constructor, `Initialize` or an event
   handler while it runs: a constructor or `Initialize` that never returns blocks the load pass, and a
   slow handler only delays (and eventually loses events of) its own plugin.
-- Quarantine is not persisted and has no UI: it lasts until the engine is rebuilt or the app restarts.
+- Quarantine is not persisted: it lasts until the plugin is reloaded or re-enabled in Settings → Plugins
+  (which shows it with the last error), the engine is rebuilt, or the app restarts.
 - A library you reference but do not ship resolves from the host process if it can; that is not a
   contract (section 2).
-- Not a security sandbox; no code signing; `network` is a declaration, not enforcement.
+- Not a security sandbox; no code signing (#294); `network` is a declaration, not enforcement.
+- The CLI harness (`--plugins`) ignores the app's grants, grants everything declared, and uses the real
+  plugin data folder, so it can read or overwrite what the app's copy stored (#295).
 - No NuGet package for the SDK; no `dotnet new` template; no packaging command.
 - The SDK compatibility policy beyond "same major, equal-or-lower minor" is undecided (section 14).
