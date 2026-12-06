@@ -14,6 +14,7 @@ public partial class OverlayWindow : Window
     // Resolved once from Themes/Theme.axaml rather than parsed from a literal on every update.
     private readonly IBrush? _fuelOkBrush;
     private readonly IBrush? _fuelLowBrush;
+    private readonly IBrush? _cooldownBrush;
 
     public OverlayWindow()
     {
@@ -21,6 +22,7 @@ public partial class OverlayWindow : Window
         Position = new Avalonia.PixelPoint(24, 24);
         _fuelOkBrush = ThemeBrush("Ink");
         _fuelLowBrush = ThemeBrush("Bad");
+        _cooldownBrush = ThemeBrush("InkDim");
     }
 
     // Null when the theme dictionary is missing: the text then keeps its inherited foreground.
@@ -49,6 +51,8 @@ public partial class OverlayWindow : Window
             : "Fuel: —";
         FuelLine.Foreground = content.FuelLow ? _fuelLowBrush : _fuelOkBrush;
 
+        UpdateCarrier(content.Carrier);
+
         // A sample run can be under way on a body the FSS never flagged, so the detail stands alone.
         var bioLines = new List<string>(2);
         if (content.HasBioSignals)
@@ -73,4 +77,29 @@ public partial class OverlayWindow : Window
             ShortfallList.ItemsSource = null;
         }
     }
+
+    /// <summary>The carrier's countdown to a booked jump, then its post-jump cooldown; hidden otherwise.</summary>
+    private void UpdateCarrier(OverlayCarrierStatus? carrier)
+    {
+        switch (carrier)
+        {
+            case { Phase: OverlayCarrierPhase.JumpScheduled } c:
+                CarrierLine.Text = c.Remaining is { } left
+                    ? $"Carrier → {c.Destination} · jumps in {Clock(left)}"
+                    : $"Carrier → {c.Destination}";
+                CarrierLine.Foreground = _fuelOkBrush;
+                CarrierLine.IsVisible = true;
+                break;
+            case { Phase: OverlayCarrierPhase.Cooldown, Remaining: { } cooldown }:
+                CarrierLine.Text = $"Carrier cooldown: {Clock(cooldown)}";
+                CarrierLine.Foreground = _cooldownBrush;
+                CarrierLine.IsVisible = true;
+                break;
+            default:
+                CarrierLine.IsVisible = false;
+                break;
+        }
+    }
+
+    private static string Clock(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
 }

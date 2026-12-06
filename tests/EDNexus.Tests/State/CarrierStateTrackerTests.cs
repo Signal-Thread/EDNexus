@@ -273,4 +273,62 @@ public class CarrierStateTrackerTests
         Publish(bus, """{ "timestamp":"2026-07-12T06:00:00Z", "event":"FSDJump", "StarSystem":"Sol" }""");
         Assert.Null(state.MarketId);
     }
+
+    [Fact]
+    public void CarrierLocation_at_departure_completes_the_jump_and_records_when_it_left()
+    {
+        // Not docked: the game logs CarrierLocation at departure and never a CarrierJump.
+        var (bus, state) = NewTracker();
+        Publish(bus, """{ "timestamp":"2026-12-05T20:53:33Z", "event":"CarrierJumpRequest", "CarrierType":"FleetCarrier", "CarrierID":3711552256, "SystemName":"Traikee VC-E b12-3", "DepartureTime":"2026-12-05T21:09:10Z" }""");
+        Publish(bus, """{ "timestamp":"2026-12-05T21:09:10Z", "event":"CarrierLocation", "CarrierType":"FleetCarrier", "CarrierID":3711552256, "StarSystem":"Traikee VC-E b12-3", "BodyID":0 }""");
+
+        Assert.Null(state.CarrierPendingSystem);
+        Assert.Null(state.CarrierPendingDeparture);
+        Assert.Equal(new DateTimeOffset(2026, 12, 5, 21, 9, 10, TimeSpan.Zero), state.CarrierLastJumpTime);
+    }
+
+    [Fact]
+    public void Docked_CarrierJump_times_the_jump_from_its_departure_not_the_later_arrival()
+    {
+        var (bus, state) = NewTracker();
+        Publish(bus, """{ "timestamp":"2026-12-05T21:18:31Z", "event":"CarrierJumpRequest", "SystemName":"Smoje WU-E c25-7", "DepartureTime":"2026-12-05T21:34:10Z" }""");
+        Publish(bus, """{ "timestamp":"2026-12-05T21:35:12Z", "event":"CarrierJump", "Docked":true, "StarSystem":"Smoje WU-E c25-7", "StationName":"X8J-LVZ", "StationType":"FleetCarrier" }""");
+
+        Assert.Equal(new DateTimeOffset(2026, 12, 5, 21, 34, 10, TimeSpan.Zero), state.CarrierLastJumpTime);
+    }
+
+    [Fact]
+    public void Login_CarrierLocation_in_the_old_system_leaves_the_jump_pending()
+    {
+        var (bus, state) = NewTracker();
+        Publish(bus, """{ "timestamp":"2026-12-05T20:53:33Z", "event":"CarrierJumpRequest", "SystemName":"Traikee VC-E b12-3", "DepartureTime":"2026-12-05T21:09:10Z" }""");
+        Publish(bus, """{ "timestamp":"2026-12-05T20:58:00Z", "event":"CarrierLocation", "CarrierType":"FleetCarrier", "StarSystem":"Traikee UR-W d1-73", "BodyID":1 }""");
+
+        Assert.Equal("Traikee VC-E b12-3", state.CarrierPendingSystem);
+        Assert.Null(state.CarrierLastJumpTime);
+    }
+
+    [Fact]
+    public void Another_carriers_location_does_not_complete_my_jump()
+    {
+        var (bus, state) = NewTracker();
+        Publish(bus, """{ "timestamp":"2026-12-05T20:50:00Z", "event":"CarrierStats", "CarrierID":3711552256, "CarrierType":"FleetCarrier", "FuelLevel":500 }""");
+        Publish(bus, """{ "timestamp":"2026-12-05T20:53:33Z", "event":"CarrierJumpRequest", "SystemName":"Ga Gu", "DepartureTime":"2026-12-05T21:09:10Z" }""");
+        Publish(bus, """{ "timestamp":"2026-12-05T21:00:00Z", "event":"CarrierLocation", "CarrierType":"SquadronCarrier", "CarrierID":42, "StarSystem":"Ga Gu" }""");
+        Publish(bus, """{ "timestamp":"2026-12-05T21:00:01Z", "event":"CarrierLocation", "CarrierType":"FleetCarrier", "CarrierID":43, "StarSystem":"Ga Gu" }""");
+
+        Assert.Equal("Ga Gu", state.CarrierPendingSystem);
+        Assert.Null(state.CarrierLastJumpTime);
+    }
+
+    [Fact]
+    public void Docked_on_another_carrier_as_it_jumps_does_not_start_my_cooldown()
+    {
+        var (bus, state) = NewTracker();
+        Publish(bus, """{ "timestamp":"2026-12-05T20:50:00Z", "event":"CarrierStats", "CarrierID":3711552256, "CarrierType":"FleetCarrier", "FuelLevel":500 }""");
+        Publish(bus, """{ "timestamp":"2026-12-05T20:53:33Z", "event":"CarrierJumpRequest", "SystemName":"Ga Gu", "DepartureTime":"2026-12-05T21:09:10Z" }""");
+        Publish(bus, """{ "timestamp":"2026-12-05T21:05:00Z", "event":"CarrierJump", "Docked":true, "StarSystem":"Ga Gu", "StationName":"Q2K-11B", "StationType":"FleetCarrier", "MarketID":3700000001 }""");
+
+        Assert.Null(state.CarrierLastJumpTime);
+    }
 }

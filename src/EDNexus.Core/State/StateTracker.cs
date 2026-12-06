@@ -61,6 +61,7 @@ public sealed class StateTracker
         bus.Subscribe("CarrierStats", OnCarrierStats);
         bus.Subscribe("CarrierJumpRequest", OnCarrierJumpRequest);
         bus.Subscribe("CarrierJumpCancelled", OnCarrierJumpCancelled);
+        bus.Subscribe("CarrierLocation", OnCarrierLocation);
 
         bus.SubscribeAny(e =>
         {
@@ -95,6 +96,7 @@ public sealed class StateTracker
         _state.CarrierUsedCapacity = 0;
         _state.CarrierPendingSystem = null;
         _state.CarrierPendingDeparture = null;
+        _state.CarrierLastJumpTime = null;
         _state.SuitName = null;
         _state.SuitSymbol = null;
         _state.SuitClass = 0;
@@ -177,6 +179,36 @@ public sealed class StateTracker
         _state.CarrierPendingDeparture = null;
     }
 
+    /// <summary>
+    /// The game logs <c>CarrierLocation</c> at login and, for the commander's own carrier, at the moment a
+    /// scheduled jump departs, whether or not the commander is aboard (the docked-only <c>CarrierJump</c>
+    /// follows about a minute later). Reaching the pending destination completes that jump; a login
+    /// report from the old system, before departure, leaves it pending.
+    /// </summary>
+    private void OnCarrierLocation(JournalEntry e)
+    {
+        if (e.GetString("CarrierType") == "SquadronCarrier") return;
+        if (_state.CarrierId is long mine && e.GetInt64("CarrierID") is long id && id != mine) return;
+        CompletePendingCarrierJump(e.GetString("StarSystem"), e.Timestamp);
+    }
+
+    /// <summary>
+    /// Clear a pending carrier jump that has reached <paramref name="system"/>, and remember when it left
+    /// so the post-jump cooldown can be timed. The scheduled departure is the jump moment; the event's
+    /// own timestamp stands in when the request carried none.
+    /// </summary>
+    private void CompletePendingCarrierJump(string? system, DateTimeOffset timestamp)
+    {
+        if (_state.CarrierPendingSystem is not { Length: > 0 } pending
+            || !string.Equals(pending, system, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var departed = _state.CarrierPendingDeparture is { } d && d <= timestamp ? d : timestamp;
+        if (departed != default) _state.CarrierLastJumpTime = departed;
+        _state.CarrierPendingSystem = null;
+        _state.CarrierPendingDeparture = null;
+    }
+
     private void OnLocation(JournalEntry e)
     {
         _state.JumpDestination = null;
@@ -211,6 +243,9 @@ public sealed class StateTracker
         // A completed carrier jump fulfils any pending request — clear it so the UI stops advertising it.
         if (e.Event == "CarrierJump")
         {
+            // Docked on someone else's carrier as it jumps is not the commander's own jump: no cooldown.
+            if (_state.CarrierId is not long mine || e.GetInt64("MarketID") is not long carrier || carrier == mine)
+                CompletePendingCarrierJump(e.GetString("StarSystem"), e.Timestamp);
             _state.CarrierPendingSystem = null;
             _state.CarrierPendingDeparture = null;
         }
