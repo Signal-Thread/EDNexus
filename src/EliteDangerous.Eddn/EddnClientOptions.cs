@@ -45,6 +45,12 @@ public sealed class EddnClientOptions
     /// </summary>
     public TimeSpan MaxMessageAge { get; init; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// The gap between two backlog uploads (<see cref="EddnUploader.EnqueueBacklog"/>), so catching up on
+    /// a long absence trickles in behind live traffic instead of flooding the relay.
+    /// </summary>
+    public TimeSpan BacklogInterval { get; init; } = TimeSpan.FromMilliseconds(250);
+
     /// <summary>The longest wait honoured from a relay <c>Retry-After</c> header on a 429/503.</summary>
     public TimeSpan MaxRetryAfter { get; init; } = TimeSpan.FromMinutes(5);
 

@@ -275,8 +275,8 @@ public sealed class EngineHost : IDisposable
             // Every EDDN/Inara upload attempt is recorded here for troubleshooting and validation.
             var dataDir = Path.GetDirectoryName(SettingsStore.DefaultPath())!;
             var log = new FileReportingLog(Path.Combine(dataDir, "logs", "reporting.log"));
-            // Remembers the newest journal event handled, so events logged while EDNexus was closed
-            // (e.g. while an update installed) can still reach EDDN on the next start.
+            // Remembers how far the journal has been handled, so events logged while EDNexus was closed
+            // (an update installing, or months away) still reach EDDN on the next start. First run: from now.
             var catchUp = new EddnCatchUp(Path.Combine(dataDir, "eddn-catchup.txt"));
             _reporters = new ReporterHost(Bus, settings, ResolveVersion(), IsDevelopmentBuild, reportingSuppressed, log, catchUp);
         }
@@ -386,6 +386,8 @@ public sealed class EngineHost : IDisposable
         lock (_lifecycle)
         {
             if (_disposedFlag) return;
+            // The replay has just shown where the journal stands: send EDDN what was logged while closed.
+            if (JournalDirectory is not null) _reporters?.StartEddnBackfill(JournalDirectory);
             StartWatching(watcher, _cts.Token);
         }
     }

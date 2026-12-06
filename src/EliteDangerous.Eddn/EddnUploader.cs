@@ -22,16 +22,20 @@ public sealed record EddnUploadResult(bool Success, HttpStatusCode? Status, stri
 /// (or the relay's <c>Retry-After</c> on 429/503, bounded) before being dropped. A message waiting for
 /// its retry is set aside, so it never holds up the messages queued behind it. Disposal cancels any
 /// in-flight send or retry wait, so it never races the shared <see cref="HttpClient"/>.
+/// Backlog messages (<see cref="EnqueueBacklog"/>) are sent only when nothing live is waiting, one per
+/// <see cref="EddnClientOptions.BacklogInterval"/>, and are exempt from the live queue's cap and age limit.
 /// </summary>
 public sealed class EddnUploader : IAsyncDisposable
 {
-    private readonly record struct Item(EddnMessage Message, byte[] Body, DateTimeOffset Queued);
+    private readonly record struct Item(EddnMessage Message, byte[] Body, DateTimeOffset Queued, bool Backlog = false);
 
     private readonly EddnClientOptions _options;
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;
     private readonly object _gate = new();
     private readonly Queue<Item> _queue = new();
+    private readonly Queue<Item> _backlog = new();
+    private DateTimeOffset _nextBacklogAt;
 
     // Messages whose first attempt failed transiently, each with the time its single retry is due.
     private readonly List<(Item Item, DateTimeOffset Due)> _retries = new();
@@ -61,22 +65,54 @@ public sealed class EddnUploader : IAsyncDisposable
         lock (_gate)
         {
             if (_disposed) return;
-            if (_queue.Count + _retries.Count >= Math.Max(1, _options.MaxQueueLength))
+            if (_queue.Count + LiveRetries() >= Math.Max(1, _options.MaxQueueLength))
                 dropped = DropOldest();
             _queue.Enqueue(item);
-            if (!_running)
-            {
-                _running = true;
-                _worker = Task.Run(WorkerAsync);
-            }
-            else
-            {
-                _wake?.TrySetResult();
-            }
+            StartOrWake();
         }
 
         if (dropped is { } d)
             Raise(new EddnUploadResult(false, null, d.Message.SchemaRef, "dropped: upload queue full", d.Message));
+    }
+
+    /// <summary>
+    /// Queues an old message (catching up on events logged while the app was closed). It goes out only
+    /// when no live message is waiting, paced by <see cref="EddnClientOptions.BacklogInterval"/>, and is
+    /// never dropped for age or for the live queue being full. Its result is raised like any other.
+    /// Returns false once the uploader is disposed.
+    /// </summary>
+    public bool EnqueueBacklog(EddnMessage message)
+    {
+        var item = new Item(message, message.ToUtf8Bytes(), DateTimeOffset.UtcNow, Backlog: true);
+        lock (_gate)
+        {
+            if (_disposed) return false;
+            _backlog.Enqueue(item);
+            StartOrWake();
+            return true;
+        }
+    }
+
+    /// <summary>Caller holds <see cref="_gate"/>.</summary>
+    private void StartOrWake()
+    {
+        if (!_running)
+        {
+            _running = true;
+            _worker = Task.Run(WorkerAsync);
+        }
+        else
+        {
+            _wake?.TrySetResult();
+        }
+    }
+
+    /// <summary>Retries of live messages; backlog retries don't count against the live cap. Caller holds <see cref="_gate"/>.</summary>
+    private int LiveRetries()
+    {
+        var n = 0;
+        foreach (var r in _retries) if (!r.Item.Backlog) n++;
+        return n;
     }
 
     /// <summary>Removes the oldest held message, queued or awaiting a retry. Caller holds <see cref="_gate"/>.</summary>
@@ -84,7 +120,8 @@ public sealed class EddnUploader : IAsyncDisposable
     {
         var oldestRetry = -1;
         for (var i = 0; i < _retries.Count; i++)
-            if (oldestRetry < 0 || _retries[i].Item.Queued < _retries[oldestRetry].Item.Queued) oldestRetry = i;
+            if (!_retries[i].Item.Backlog
+                && (oldestRetry < 0 || _retries[i].Item.Queued < _retries[oldestRetry].Item.Queued)) oldestRetry = i;
 
         if (oldestRetry >= 0 && (_queue.Count == 0 || _retries[oldestRetry].Item.Queued <= _queue.Peek().Queued))
         {
@@ -117,7 +154,7 @@ public sealed class EddnUploader : IAsyncDisposable
                 lock (_gate)
                 {
                     var now = DateTimeOffset.UtcNow;
-                    if (ct.IsCancellationRequested || (_queue.Count == 0 && _retries.Count == 0))
+                    if (ct.IsCancellationRequested || (_queue.Count == 0 && _retries.Count == 0 && _backlog.Count == 0))
                     {
                         // "Nothing left" and "I am idle" have to be ONE decision under this lock. When
                         // the idle flag was cleared later, in the finally block's own lock, an Enqueue in
@@ -131,7 +168,7 @@ public sealed class EddnUploader : IAsyncDisposable
                     }
 
                     // A retry that has fallen due goes first; otherwise new messages are not held up by
-                    // one still waiting out its retry delay.
+                    // one still waiting out its retry delay. The backlog only gets what is left, paced.
                     var due = NextRetry();
                     if (due >= 0 && _retries[due].Due <= now)
                     {
@@ -144,11 +181,20 @@ public sealed class EddnUploader : IAsyncDisposable
                         item = _queue.Dequeue();
                         isRetry = false;
                     }
+                    else if (_backlog.Count > 0 && _nextBacklogAt <= now)
+                    {
+                        item = _backlog.Dequeue();
+                        isRetry = false;
+                        _nextBacklogAt = now + _options.BacklogInterval;
+                    }
                     else
                     {
-                        // Only retries left, none due yet: sleep until the first is, or a new message arrives.
+                        // Nothing ready yet: sleep until the next retry or backlog slot, or a new message arrives.
+                        var wakeAt = DateTimeOffset.MaxValue;
+                        if (due >= 0) wakeAt = _retries[due].Due;
+                        if (_backlog.Count > 0 && _nextBacklogAt < wakeAt) wakeAt = _nextBacklogAt;
                         _wake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                        wait = Task.WhenAny(_wake.Task, Task.Delay(_retries[due].Due - now, ct));
+                        wait = Task.WhenAny(_wake.Task, Task.Delay(wakeAt - now, ct));
                         item = default;
                         isRetry = false;
                     }
@@ -162,7 +208,7 @@ public sealed class EddnUploader : IAsyncDisposable
                     continue;
                 }
 
-                if (DateTimeOffset.UtcNow - item.Queued > _options.MaxMessageAge)
+                if (!item.Backlog && DateTimeOffset.UtcNow - item.Queued > _options.MaxMessageAge)
                 {
                     Raise(new EddnUploadResult(false, null, item.Message.SchemaRef, "dropped: message too old to upload", item.Message));
                     continue;
@@ -215,6 +261,7 @@ public sealed class EddnUploader : IAsyncDisposable
     {
         _queue.Clear();
         _retries.Clear();
+        _backlog.Clear();
     }
 
     /// <summary>Success, or a 400/426 permanent reject that EDDN forbids retrying, is final; anything else gets one retry.</summary>
@@ -302,6 +349,11 @@ public sealed class EddnUploader : IAsyncDisposable
             if (_disposed) return;
             _disposed = true;
             worker = _worker;
+
+            // Unsent backlog is not worth delaying shutdown for: the catch-up mark has not moved past it,
+            // so the next start sends it. Only backlog retries already set aside stay for the grace period.
+            _backlog.Clear();
+            _wake?.TrySetResult();
         }
 
         try { await Task.WhenAny(worker, Task.Delay(_options.DisposeGrace)).ConfigureAwait(false); }

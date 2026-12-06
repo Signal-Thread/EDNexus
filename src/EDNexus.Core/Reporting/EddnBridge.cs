@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EDNexus.Core.Journal;
@@ -13,8 +14,8 @@ namespace EDNexus.Core.Reporting;
 /// but only uploads <b>live</b> events, and only while the EDDN reporter is enabled in settings.
 /// Contiguous runs of <c>FSSSignalDiscovered</c> events are coalesced into one message, as the
 /// <c>fsssignaldiscovered</c> schema asks. When a <see cref="IReportingLog"/> is supplied, every upload
-/// attempt is recorded for validation. With an <see cref="EddnCatchUp"/>, replayed events the previous run
-/// never saw (written while EDNexus was closed) are uploaded too, if recent.
+/// attempt is recorded for validation. With an <see cref="EddnCatchUp"/>, <see cref="StartBackfill"/> also
+/// sends what the game logged while EDNexus was closed, however long ago, from the journal files.
 /// </summary>
 public sealed class EddnBridge : IAsyncDisposable
 {
@@ -29,6 +30,10 @@ public sealed class EddnBridge : IAsyncDisposable
     private readonly TimeSpan _fssBatchWindow;
     private readonly EddnCatchUp? _catchUp;
 
+    // Most backfill messages handed to the uploader and not yet finished, so a months-long catch-up
+    // never holds more than this in memory.
+    private const int MaxBackfillInFlight = 200;
+
     // Serialises bus callbacks with the batch-flush timer; protects _state and the pending signal run.
     private readonly object _gate = new();
     private readonly List<JsonElement> _pendingSignals = new();
@@ -39,6 +44,23 @@ public sealed class EddnBridge : IAsyncDisposable
     // carries its message) can be paired back with what was sent even when the uploader drops messages
     // out of order. Each value is null when payload logging is off. Only used when a log is attached.
     private readonly ConcurrentDictionary<EddnMessage, string?> _outbound = new();
+
+    // The newest replayed (historical) event: where the journal stood at startup, and so where a
+    // backfill stops, the live watcher taking over from there.
+    private DateTimeOffset? _replayedUpTo;
+
+    // Backfill bookkeeping, under _backfillGate. Each message sent gets a sequence number; the mark only
+    // moves over the unbroken run of finished ones, so a close part-way resumes from the first unsent.
+    private readonly object _backfillGate = new();
+    private readonly SortedDictionary<long, (DateTimeOffset At, bool Done)> _backfillPending = new();
+    private readonly Dictionary<EddnMessage, long> _backfillSeq = new(ReferenceEqualityComparer.Instance);
+    private long _backfillNext;
+    private bool _backfillReadDone;
+    private bool _backfillStalled;
+    private DateTimeOffset _backfillUpTo;
+    private CancellationTokenSource? _backfillCts;
+    private SemaphoreSlim? _backfillSlots;
+    private Task _backfillTask = Task.CompletedTask;
 
     public EddnBridge(JournalEventBus bus, AppSettings settings, EddnUploader uploader,
         EddnJournalTransformer transformer, Func<bool>? isSuppressed = null, IReportingLog? log = null,
@@ -58,7 +80,7 @@ public sealed class EddnBridge : IAsyncDisposable
         _log = log;
         _catchUp = catchUp;
 
-        if (_log is not null) _uploader.Completed += OnUploadCompleted;
+        _uploader.Completed += OnUploadCompleted;
         bus.SubscribeAny(OnEvent);
     }
 
@@ -83,11 +105,15 @@ public sealed class EddnBridge : IAsyncDisposable
             // FSDJump / CarrierJump supplies the location (Odyssey writes the signals before it).
             if (!isSignal) FlushSignals();
 
-            // Replayed history is never re-uploaded, except events the previous run never saw (logged while
-            // EDNexus was closed), and only while they are recent. Decide before the mark moves past them.
-            var catchingUp = _catchUp?.ShouldCatchUp(e) == true;
-            _catchUp?.Advance(e);
-            if (e.IsHistorical && !catchingUp) return;
+            // Replayed history is never uploaded here: what the previous run missed is sent by the backfill.
+            if (e.IsHistorical)
+            {
+                if (e.Timestamp != default && (_replayedUpTo is not { } r || e.Timestamp > r)) _replayedUpTo = e.Timestamp;
+                return;
+            }
+
+            // A live event is handled whether or not EDDN is on, so switching it on later never sends this.
+            _catchUp?.AdvanceLive(e.Timestamp);
             if (!_settings.Reporting.Eddn.Enabled) return;    // opt-in, read live so toggles take effect
 
             if (isSignal)
@@ -119,15 +145,139 @@ public sealed class EddnBridge : IAsyncDisposable
 
     private void Send(EddnMessage message)
     {
-        // Capture the payload (redacted) before handing the message to the uploader, so it can be
-        // paired with the result when it completes.
+        Capture(message);
+        _uploader.Enqueue(message);
+    }
+
+    /// <summary>
+    /// Captures the payload (redacted) before the message goes to the uploader, so it can be paired with
+    /// the result when it completes.
+    /// </summary>
+    private void Capture(EddnMessage message)
+    {
         if (_log is not null)
             _outbound[message] = _settings.Reporting.LogPayloads ? RedactPayload(message) : null;
-        _uploader.Enqueue(message);
+    }
+
+    /// <summary>
+    /// Sends, in the background, what the game logged after the catch-up mark and before this start's
+    /// replay ended: events written while EDNexus was closed, however long ago. Call once, after the
+    /// journal replay and before live watching starts. Does nothing on a first run (no mark yet: the
+    /// mark is stamped instead), and with EDDN off it moves the mark past those events unsent.
+    /// </summary>
+    public void StartBackfill(string journalDir)
+    {
+        if (_catchUp?.StartMark is not { } mark) return;
+        DateTimeOffset upTo;
+        lock (_gate)
+        {
+            if (_disposed) return;
+            upTo = _replayedUpTo is { } r && r > mark ? r : mark;
+        }
+
+        // Developer mode is off at every launch, so this is a corner case: leave the mark where it is.
+        if (_isSuppressed()) return;
+
+        if (upTo <= mark || !_settings.Reporting.Eddn.Enabled)
+        {
+            _catchUp.EndBackfill(upTo);
+            return;
+        }
+
+        _catchUp.BeginBackfill();
+        lock (_backfillGate)
+        {
+            _backfillUpTo = upTo;
+            _backfillCts = new CancellationTokenSource();
+            _backfillSlots = new SemaphoreSlim(MaxBackfillInFlight);
+        }
+        var ct = _backfillCts.Token;
+        _backfillTask = Task.Run(() => RunBackfillAsync(journalDir, mark, upTo, ct));
+    }
+
+    /// <summary>Finishes when the backfill has read everything and handed it to the uploader (tests).</summary>
+    internal Task BackfillReadTask => _backfillTask;
+
+    private async Task RunBackfillAsync(string journalDir, DateTimeOffset after, DateTimeOffset upTo, CancellationToken ct)
+    {
+        var completed = false;
+        try
+        {
+            foreach (var item in EddnBackfill.Read(journalDir, after, upTo, _transformer, ct))
+            {
+                // Switched off (or developer mode on) part-way: stop, keeping the mark at what was sent.
+                if (_isSuppressed() || !_settings.Reporting.Eddn.Enabled) return;
+
+                await _backfillSlots!.WaitAsync(ct).ConfigureAwait(false);
+                lock (_backfillGate)
+                {
+                    if (_backfillStalled) return;
+                    var seq = _backfillNext++;
+                    _backfillPending[seq] = (item.Timestamp, false);
+                    _backfillSeq[item.Message] = seq;
+                }
+                Capture(item.Message);
+                if (!_uploader.EnqueueBacklog(item.Message)) return;   // shutting down
+            }
+            completed = true;
+        }
+        catch (OperationCanceledException) { }
+        catch { /* a journal we can't read: stop here, the mark stays put */ }
+        finally
+        {
+            lock (_backfillGate)
+            {
+                _backfillReadDone = completed;
+                AdvanceBackfill();
+            }
+        }
+    }
+
+    /// <summary>Moves the mark over the finished prefix and ends the backfill when all is sent. Caller holds <see cref="_backfillGate"/>.</summary>
+    private void AdvanceBackfill()
+    {
+        while (_backfillPending.Count > 0)
+        {
+            var first = _backfillPending.First();
+            if (!first.Value.Done) break;
+            _catchUp?.BackfillProgress(first.Value.At);
+            _backfillPending.Remove(first.Key);
+        }
+
+        if (_backfillReadDone && _backfillPending.Count == 0 && !_backfillStalled)
+        {
+            _backfillReadDone = false;
+            _catchUp?.EndBackfill(_backfillUpTo);
+        }
+    }
+
+    private void OnBackfillCompleted(EddnUploadResult result)
+    {
+        lock (_backfillGate)
+        {
+            if (result.Message is null || !_backfillSeq.Remove(result.Message, out var seq)) return;
+            _backfillSlots?.Release();
+
+            // Delivered, or refused for good (EDDN forbids resending a 400/426): either way it is done.
+            // Anything else (relay down, still failing after its retry) stops the catch-up here, so the
+            // next start sends it again rather than the mark moving past it.
+            var final = result.Success || result.Status is HttpStatusCode.BadRequest or HttpStatusCode.UpgradeRequired;
+            if (final)
+            {
+                _backfillPending[seq] = (_backfillPending[seq].At, true);
+            }
+            else if (!_backfillStalled)
+            {
+                _backfillStalled = true;
+                try { _backfillCts?.Cancel(); } catch { }
+            }
+            AdvanceBackfill();
+        }
     }
 
     private void OnUploadCompleted(EddnUploadResult result)
     {
+        OnBackfillCompleted(result);
         if (_log is null) return;
         string? payload = null;
         if (result.Message is not null) _outbound.TryRemove(result.Message, out payload);
@@ -159,15 +309,21 @@ public sealed class EddnBridge : IAsyncDisposable
         }
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         lock (_gate)
         {
-            if (_disposed) return ValueTask.CompletedTask;
+            if (_disposed) return;
             FlushSignals();      // don't lose a trailing run of signals at shutdown
-            _catchUp?.Flush();
             _disposed = true;
         }
-        return _uploader.DisposeAsync();
+        lock (_backfillGate)
+        {
+            try { _backfillCts?.Cancel(); } catch { }
+        }
+        try { await _backfillTask.ConfigureAwait(false); } catch { }
+
+        await _uploader.DisposeAsync().ConfigureAwait(false);
+        _catchUp?.Flush();   // after the uploader, so the last finished uploads count
     }
 }
