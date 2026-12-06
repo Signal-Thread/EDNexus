@@ -550,6 +550,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _radioPlayPauseGlyph = "▶";
     [ObservableProperty] private string _radioTooltip = "Play the radio";
 
+    /// <summary>The song/artist on air, shown under the station name; empty when there is none.</summary>
+    [ObservableProperty] private string _radioNowPlaying = "";
+    [ObservableProperty] private bool _radioHasNowPlaying;
+
     /// <summary>True while the transport drives the developer-mode simulation (shows a SIM marker).</summary>
     [ObservableProperty] private bool _radioIsSimulated;
 
@@ -567,6 +571,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         RadioStationName = s.Station?.Name ?? "No station tuned";
         RadioPlayPauseGlyph = d.PlayPauseGlyph;
         RadioTooltip = d.PlayPauseTooltip;
+        RadioNowPlaying = d.NowPlaying ?? "";
+        RadioHasNowPlaying = d.NowPlaying is not null;
     }
 
     /// <summary>

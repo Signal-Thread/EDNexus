@@ -694,4 +694,17 @@ public class RadioPlayerServiceTests
         Assert.Null(radio.Snapshot.LastError);
         Assert.Equal(RadioPlaybackStatus.Stopped, radio.Snapshot.Status); // no engine brought back up
     }
+
+    [Fact]
+    public async Task Stopping_forgets_the_song_the_stream_announced()
+    {
+        using var radio = new RadioPlayerService();
+        radio.SetStatusForTest(RadioPlaybackStatus.Playing);
+        radio.SetNowPlayingForTest("Artist - Song");
+        Assert.Equal("Artist - Song", radio.Snapshot.NowPlaying);
+
+        await radio.StopAsync();
+
+        Assert.Null(radio.Snapshot.NowPlaying);
+    }
 }

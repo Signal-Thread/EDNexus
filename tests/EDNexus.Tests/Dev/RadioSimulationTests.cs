@@ -328,4 +328,72 @@ public class RadioPlayerSelectorTests
 
         Assert.Equal(1, changes);
     }
+
+    [Fact]
+    public void A_sample_that_omits_the_title_keeps_the_song_unless_it_retunes()
+    {
+        var bus = new JournalEventBus();
+        var sim = new SimulatedRadioPlayer();
+        sim.Attach(bus);
+        var a = RadioStationCatalog.Stations[0].Id;
+        var b = RadioStationCatalog.Stations[1].Id;
+        void Send(string json)
+        {
+            Assert.True(JournalEntry.TryParse(json, historical: false, out var entry));
+            bus.Publish(entry);
+        }
+
+        Send($$"""{"timestamp":"2026-12-06T00:00:00Z","event":"{{RadioSampleSource.EventName}}","Status":"Playing","Station":"{{a}}","NowPlaying":"Artist - Song"}""");
+        Send($$"""{"timestamp":"2026-12-06T00:00:01Z","event":"{{RadioSampleSource.EventName}}","Status":"Paused","Station":"{{a}}"}""");
+        Assert.Equal("Artist - Song", sim.Snapshot.NowPlaying);
+
+        Send($$"""{"timestamp":"2026-12-06T00:00:02Z","event":"{{RadioSampleSource.EventName}}","Status":"Playing","Station":"{{b}}"}""");
+        Assert.Null(sim.Snapshot.NowPlaying);
+    }
+
+    [Fact]
+    public async Task A_simulated_station_announces_a_song_once_live_and_forgets_it_on_stop()
+    {
+        // One connect per tune, each completed only when the test says so.
+        var connects = new List<TaskCompletionSource>();
+        var sim = new SimulatedRadioPlayer(() =>
+        {
+            var tcs = new TaskCompletionSource();
+            connects.Add(tcs);
+            return tcs.Task;
+        });
+
+        await sim.PlayAsync(RadioStationCatalog.Stations[0].Id);
+        Assert.Null(sim.Snapshot.NowPlaying);   // nothing on air while connecting
+
+        connects[0].SetResult();
+        await sim.LastConnect;
+        Assert.Contains(sim.Snapshot.NowPlaying, RadioSampleSource.Tracks);
+
+        await sim.TogglePlayPauseAsync();       // Playing → Paused keeps the song
+        Assert.NotNull(sim.Snapshot.NowPlaying);
+
+        await sim.PlayAsync(RadioStationCatalog.Stations[1].Id);
+        Assert.Null(sim.Snapshot.NowPlaying);   // a retune clears it until the new station goes live
+    }
+
+    [Fact]
+    public void Playing_samples_carry_a_song_and_other_states_do_not()
+    {
+        var bus = new JournalEventBus();
+        var sim = new SimulatedRadioPlayer();
+        sim.Attach(bus);
+        var dev = new DeveloperMode();
+        var rng = new Random(20260923);
+
+        for (var i = 0; i < RadioSampleSource.Cycle.Count; i++)
+        {
+            dev.Randomize(bus, rng, cardKey: "radio");
+            var s = sim.Snapshot;
+            if (s.Status is RadioPlaybackStatus.Playing or RadioPlaybackStatus.Paused)
+                Assert.Contains(s.NowPlaying, RadioSampleSource.Tracks);
+            else
+                Assert.Null(s.NowPlaying);
+        }
+    }
 }

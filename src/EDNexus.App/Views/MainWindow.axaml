@@ -262,8 +262,8 @@
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14"
                     HorizontalAlignment="Right" VerticalAlignment="Center">
 
-          <!-- Compact radio transport: previous / play-pause / next, with the tuned station name
-               underneath. Kept in the title bar so it stays reachable from anywhere, the same way the
+          <!-- Compact radio transport: previous / play-pause / next, then the tuned station name with
+               the song/artist on air (when the stream announces one) beneath it. Kept in the title bar so it stays reachable from anywhere, the same way the
                physical media keys it'll eventually wire up to (#124) do; the Space Radio card has the
                full player (station picker, volume, mute). Drives the same player as the card: the
                simulation while developer mode is on, tagged SIM. -->
@@ -281,9 +281,13 @@
                     Width="28" Height="28" Padding="0" VerticalAlignment="Center"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                     Background="{StaticResource SurfaceRaised}" Foreground="{StaticResource Ink}" ToolTip.Tip="Next station" />
-            <TextBlock Text="{Binding RadioStationName}" Foreground="{StaticResource InkDim}"
-                       FontSize="11" VerticalAlignment="Center" MaxWidth="120"
-                       TextTrimming="CharacterEllipsis" Margin="6,0,0,0" />
+            <StackPanel VerticalAlignment="Center" Margin="6,0,0,0">
+              <TextBlock Text="{Binding RadioStationName}" Foreground="{StaticResource InkDim}"
+                         FontSize="11" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding RadioNowPlaying}" IsVisible="{Binding RadioHasNowPlaying}"
+                         Foreground="{StaticResource Ink}" FontSize="11" MaxWidth="200"
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
             <Border IsVisible="{Binding RadioIsSimulated}" Background="{StaticResource AmberChipBg}" CornerRadius="4"
                     Padding="4,1" Margin="4,0,0,0" VerticalAlignment="Center"
                     ToolTip.Tip="{Binding RadioSimTooltip}">
@@ -2581,6 +2585,13 @@
                                Classes.error="{Binding IsError}" />
                   </StackPanel>
                   <TextBlock Classes="label" Text="{Binding StatusDetail}" TextWrapping="Wrap" Margin="0,4,0,0" />
+
+                  <!-- Now playing: the song/artist the station announces in its stream. -->
+                  <StackPanel IsVisible="{Binding HasNowPlaying}" Margin="0,10,0,0">
+                    <TextBlock Classes="label" Text="NOW PLAYING" Margin="0,0,0,2" />
+                    <TextBlock Text="{Binding NowPlaying}" Foreground="{StaticResource Ink}" FontSize="13"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
 
                   <!-- Transport -->
                   <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,12,0,0">

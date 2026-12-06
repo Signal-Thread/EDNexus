@@ -14,6 +14,10 @@ namespace EDNexus.Core.Radio;
 /// <param name="IsError">The stream failed; <see cref="StatusDetail"/> carries the reason.</param>
 /// <param name="MuteGlyph">Speaker icon reflecting mute and volume level.</param>
 /// <param name="MuteTooltip">Tooltip for the mute button, naming what a click does.</param>
+/// <param name="NowPlaying">
+/// The current song/artist to show, or null when there is none worth showing (nothing playing or
+/// paused, the station sent no title, or it only repeats the station name).
+/// </param>
 public sealed record RadioDisplay(
     string StatusLabel,
     string StatusDetail,
@@ -23,7 +27,8 @@ public sealed record RadioDisplay(
     bool IsBuffering,
     bool IsError,
     string MuteGlyph,
-    string MuteTooltip)
+    string MuteTooltip,
+    string? NowPlaying)
 {
     /// <summary>Glyph for <see cref="RadioToggleAction.Play"/>.</summary>
     public const string PlayGlyph = "▶";
@@ -55,6 +60,9 @@ public sealed record RadioDisplay(
     public static RadioDisplay From(RadioPlayerSnapshot s)
     {
         var name = s.Station?.Name;
+        var nowPlaying = s.Status is RadioPlaybackStatus.Playing or RadioPlaybackStatus.Paused
+            ? CleanNowPlaying(s.NowPlaying, name)
+            : null;
 
         var glyph = RadioPlayerService.ToggleActionFor(s.Status) switch
         {
@@ -67,8 +75,8 @@ public sealed record RadioDisplay(
         {
             RadioPlaybackStatus.Error => $"{s.LastError ?? "Radio error"} — click to stop",
             RadioPlaybackStatus.Buffering => $"Buffering {name}… — click to stop",
-            RadioPlaybackStatus.Playing => $"Playing {name}",
-            RadioPlaybackStatus.Paused => $"Paused — {name}",
+            RadioPlaybackStatus.Playing => nowPlaying is null ? $"Playing {name}" : $"Playing {name}: {nowPlaying}",
+            RadioPlaybackStatus.Paused => nowPlaying is null ? $"Paused — {name}" : $"Paused — {name}: {nowPlaying}",
             _ => name is null ? "Play the radio" : $"Play {name}",
         };
 
@@ -101,6 +109,21 @@ public sealed record RadioDisplay(
             IsBuffering: s.Status == RadioPlaybackStatus.Buffering,
             IsError: s.Status == RadioPlaybackStatus.Error,
             muteGlyph,
-            s.Muted ? "Unmute" : "Mute");
+            s.Muted ? "Unmute" : "Mute",
+            nowPlaying);
+    }
+
+    /// <summary>
+    /// Tidy a stream title for display: trimmed with runs of whitespace collapsed, or null when it is
+    /// empty, only punctuation (some stations send " - " between songs), or just the station name.
+    /// </summary>
+    public static string? CleanNowPlaying(string? raw, string? stationName = null)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        var text = string.Join(' ', raw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (!text.Any(char.IsLetterOrDigit)) return null;
+        if (stationName is not null && string.Equals(text, stationName, StringComparison.OrdinalIgnoreCase)) return null;
+        return text;
     }
 }
