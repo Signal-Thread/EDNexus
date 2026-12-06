@@ -71,8 +71,20 @@ public sealed class PowerplaySampleSource : JournalSampleSource
             lines.Add(Merits(power, gained, merits));
         }
 
+        // A rank-up only once the total has actually reached the next rank's threshold, as the game
+        // does: top the total up with one more grant (after an activity that earns it) when needed.
         if (rng.Next(100) < 35)
+        {
+            var needed = table.MeritsFor(rank + 1) - merits;
+            if (needed > 0)
+            {
+                var (name, build) = Pick(rng, Activities);
+                lines.Add(Event(name, o => build(o, rng)));
+                merits += needed;
+                lines.Add(Merits(power, needed, merits));
+            }
             lines.Add(Event("PowerplayRank", o => { o["Power"] = power; o["Rank"] = rank + 1; }));
+        }
 
         var state = Pick(rng, States);
         lines.Add(Event("FSDJump", o =>

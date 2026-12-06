@@ -62,8 +62,12 @@ public sealed partial class PowerplayTracker
     private readonly object _gate = new();
     private readonly TimeProvider _time;
     private readonly PowerplayCycleSchedule _schedule;
-    private readonly List<Grant> _grants = new();
-    private readonly HashSet<(DateTimeOffset, long, long?)> _seen = new();
+    // Each commander keeps their own cycle history, so switching to another commander and back doesn't
+    // lose what the first one earned earlier in the cycle; _grants/_seen point at the active one's.
+    private readonly Dictionary<string, (List<Grant> Grants, HashSet<(DateTimeOffset, long, long?)> Seen)> _histories =
+        new(StringComparer.OrdinalIgnoreCase);
+    private List<Grant> _grants = new();
+    private HashSet<(DateTimeOffset, long, long?)> _seen = new();
     private (PowerplayActivity Activity, DateTimeOffset At)? _lastEarning;
     private string? _commander;
 
@@ -213,7 +217,12 @@ public sealed partial class PowerplayTracker
 
     // --- event handlers ------------------------------------------------------------------------
 
-    /// <summary>Another commander's merits must not be added to this one's tally.</summary>
+    /// <summary>
+    /// Switch to <paramref name="name"/>'s own history. Another commander's merits never count towards
+    /// this one's tally, but each commander's cycle grants are kept, so a switch away and back during
+    /// the cycle loses nothing. A switch ends the session: the outgoing commander's grants stop
+    /// counting as this session's when they are switched back to.
+    /// </summary>
     private void OnCommander(string? name)
     {
         if (string.IsNullOrEmpty(name)) return;
@@ -222,10 +231,15 @@ public sealed partial class PowerplayTracker
         {
             if (_commander is { Length: > 0 } previous && !string.Equals(previous, name, StringComparison.OrdinalIgnoreCase))
             {
+                foreach (var g in _grants) g.Live = false;
+                _histories[previous] = (_grants, _seen);
                 changed = _grants.Count > 0;
-                _grants.Clear();
-                _seen.Clear();
+
+                if (_histories.Remove(name, out var history)) (_grants, _seen) = history;
+                else (_grants, _seen) = (new List<Grant>(), new HashSet<(DateTimeOffset, long, long?)>());
+                changed |= _grants.Count > 0;
                 _lastEarning = null;
+                Prune();
             }
             _commander = name;
         }
@@ -262,6 +276,9 @@ public sealed partial class PowerplayTracker
     {
         if (e.GetInt64("MeritsGained") is not { } gained || gained <= 0) return;
         var at = e.Timestamp;
+        // A grant with no usable time can't be placed in a cycle or attributed, and stored first it
+        // would stop the attribution scan in OnEarning from reaching valid grants before it.
+        if (at == default) return;
 
         lock (_gate)
         {

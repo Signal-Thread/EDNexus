@@ -118,11 +118,27 @@ public sealed class StateTracker
     private void OnPowerplay(JournalEntry e)
     {
         if (e.GetString("Power") is not { Length: > 0 } power) return;
+
+        // Work out the pledge start before writing anything, so an out-of-range TimePledged can't leave
+        // the state half-updated: the event is applied whole, with an unusable value simply ignored.
+        DateTimeOffset? pledgedSince = null;
+        if (e.GetInt64("TimePledged") is long seconds and >= 0 && e.Timestamp != default
+            && seconds <= (e.Timestamp - DateTimeOffset.MinValue).TotalSeconds)
+            pledgedSince = e.Timestamp - TimeSpan.FromSeconds(seconds);
+
+        // A snapshot naming a different power must not carry the old power's rank, merits or pledge
+        // start: clear them, then take whatever this snapshot does report.
+        if (!string.Equals(_state.PowerplayPower, power, StringComparison.Ordinal))
+        {
+            _state.PowerplayRank = null;
+            _state.PowerplayMerits = null;
+            _state.PowerplayPledgedSince = null;
+        }
+
         _state.PowerplayPower = power;
         if (e.GetInt64("Rank") is long rank) _state.PowerplayRank = (int)Math.Clamp(rank, 0, int.MaxValue);
         if (e.GetInt64("Merits") is long merits) _state.PowerplayMerits = merits;
-        if (e.GetInt64("TimePledged") is long seconds and >= 0 && e.Timestamp != default)
-            _state.PowerplayPledgedSince = e.Timestamp - TimeSpan.FromSeconds(seconds);
+        if (pledgedSince is { } start) _state.PowerplayPledgedSince = start;
     }
 
     private void OnPowerplayJoin(JournalEntry e)

@@ -697,14 +697,12 @@ static void PrintPowerplay(CommanderState s, PowerplayTracker tracker)
     else
     {
         Console.WriteLine($"  Power         : {power}");
-        if (s.PowerplayRank is int rank)
-        {
-            var progress = PowerplayRankTable.Default.Progress(rank, s.PowerplayMerits ?? 0);
-            Console.WriteLine($"  Rank          : {rank}");
-            if (s.PowerplayMerits is long merits) Console.WriteLine($"  Merits        : {merits:N0}");
-            if (progress.NextRank is int next)
-                Console.WriteLine($"  Next rank     : {next} at {progress.NextRankMerits:N0} ({progress.MeritsToNext:N0} to go, {progress.Fraction:P0} through rank {rank})");
-        }
+        if (s.PowerplayRank is int rank) Console.WriteLine($"  Rank          : {rank}");
+        if (s.PowerplayMerits is long merits) Console.WriteLine($"  Merits        : {merits:N0}");
+        // Progress needs both: after a defection either can be unknown, and zero would be a guess.
+        if (s.PowerplayRank is int r && s.PowerplayMerits is long m
+            && PowerplayRankTable.Default.Progress(r, m) is { NextRank: int next } progress)
+            Console.WriteLine($"  Next rank     : {next} at {progress.NextRankMerits:N0} ({progress.MeritsToNext:N0} to go, {progress.Fraction:P0} through rank {r})");
         if (s.PowerplayPledgedSince is { } since)
         {
             var pledged = s.LastUpdated > since ? s.LastUpdated - since : TimeSpan.Zero;

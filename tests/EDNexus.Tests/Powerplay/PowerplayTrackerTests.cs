@@ -196,6 +196,40 @@ public class PowerplayTrackerTests
         Assert.False(tracker.HasData);
     }
 
+    [Fact]
+    public void Switching_back_restores_the_first_commanders_cycle_but_not_their_session()
+    {
+        var (bus, tracker, _) = NewTracker();
+        Publish(bus, """{ "timestamp":"2026-10-23T08:00:00Z", "event":"Commander", "FID":"F1", "Name":"Alpha" }""");
+        Publish(bus, Merits(Now.AddHours(-4), 30, 130));
+        Publish(bus, """{ "timestamp":"2026-10-23T09:00:00Z", "event":"LoadGame", "Commander":"Beta" }""");
+        Publish(bus, Merits(Now.AddHours(-3), 20, 520));
+
+        Assert.Equal(20, tracker.Summary(Now).CycleMerits);
+        Assert.Equal(20, tracker.Summary(Now).SessionMerits);
+
+        Publish(bus, """{ "timestamp":"2026-10-23T10:00:00Z", "event":"LoadGame", "Commander":"Alpha" }""");
+        Publish(bus, Merits(Now.AddHours(-1), 10, 140));
+
+        var summary = tracker.Summary(Now);
+        Assert.Equal(40, summary.CycleMerits);     // 30 earlier in the cycle + 10 now; Beta's 20 excluded
+        Assert.Equal(10, summary.SessionMerits);   // the switch ended the earlier session
+    }
+
+    [Fact]
+    public void A_grant_without_a_timestamp_is_ignored_and_does_not_block_attribution()
+    {
+        var (bus, tracker, _) = NewTracker();
+        var t = Now.AddHours(-1);
+        Publish(bus, Merits(t, 25, 125));
+        Publish(bus, """{ "event":"PowerplayMerits", "MeritsGained":5, "TotalMerits":130 }""");
+        Publish(bus, Ev(t.AddSeconds(1), "MissionCompleted"));
+
+        var summary = tracker.Summary(Now);
+        Assert.Equal(25, summary.CycleMerits);
+        Assert.Equal(25, Cycle(summary, PowerplayActivity.Missions));
+    }
+
     [Theory]
     [InlineData("""{ "timestamp":"2026-10-23T10:00:00Z", "event":"PowerplayMerits" }""")]
     [InlineData("""{ "timestamp":"2026-10-23T10:00:00Z", "event":"PowerplayMerits", "MeritsGained":"lots" }""")]

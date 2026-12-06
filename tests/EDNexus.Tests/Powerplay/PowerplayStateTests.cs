@@ -40,6 +40,33 @@ public class PowerplayStateTests
     }
 
     [Fact]
+    public void A_snapshot_for_a_different_power_does_not_keep_the_old_pledge_details()
+    {
+        var (bus, state) = NewState();
+        Publish(bus, LoginSnapshot);
+        Publish(bus, """{ "timestamp":"2026-12-05T03:00:00Z", "event":"Powerplay", "Power":"Aisling Duval" }""");
+
+        Assert.Equal("Aisling Duval", state.PowerplayPower);
+        Assert.Null(state.PowerplayRank);
+        Assert.Null(state.PowerplayMerits);
+        Assert.Null(state.PowerplayPledgedSince);
+    }
+
+    [Fact]
+    public void An_out_of_range_time_pledged_is_ignored_and_the_rest_still_applies()
+    {
+        var (bus, state) = NewState();
+        Publish(bus, LoginSnapshot);
+        var before = state.PowerplayPledgedSince;
+
+        Publish(bus, """{ "timestamp":"2026-12-05T03:00:00Z", "event":"Powerplay", "Power":"Li Yong-Rui", "Rank":12, "Merits":71500, "TimePledged":9223372036854775807 }""");
+
+        Assert.Equal(12, state.PowerplayRank);
+        Assert.Equal(71500, state.PowerplayMerits);
+        Assert.Equal(before, state.PowerplayPledgedSince);
+    }
+
+    [Fact]
     public void Merits_and_rank_events_move_the_totals()
     {
         var (bus, state) = NewState();
