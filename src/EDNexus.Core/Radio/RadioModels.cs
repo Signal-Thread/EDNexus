@@ -98,10 +98,15 @@ public enum RadioToggleAction
 /// <param name="Volume">Volume 0-100.</param>
 /// <param name="Muted">Whether output is muted.</param>
 /// <param name="LastError">The most recent playback error message, if <see cref="Status"/> is <see cref="RadioPlaybackStatus.Error"/>.</param>
+/// <param name="NowPlaying">
+/// The song the station says is on air (the stream's ICY <c>StreamTitle</c>, usually "Artist - Title"),
+/// raw as received; null until the stream sends one, and cleared on every retune, stop, or error.
+/// </param>
 public sealed record RadioPlayerSnapshot(
     bool Enabled,
     RadioStation? Station,
     RadioPlaybackStatus Status,
     int Volume,
     bool Muted,
-    string? LastError);
+    string? LastError,
+    string? NowPlaying = null);

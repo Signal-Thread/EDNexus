@@ -46,6 +46,10 @@ public sealed partial class RadioCardViewModel : CardViewModel
     [ObservableProperty] private string _muteTooltip = "Mute";
     [ObservableProperty] private string _volumeText = "50";
 
+    /// <summary>The song/artist the station says is on air; empty when there is none to show.</summary>
+    [ObservableProperty] private string _nowPlaying = "";
+    [ObservableProperty] private bool _hasNowPlaying;
+
     /// <summary>True while the card shows the developer-mode simulation rather than the real player.</summary>
     [ObservableProperty] private bool _isSimulated;
 
@@ -72,6 +76,8 @@ public sealed partial class RadioCardViewModel : CardViewModel
             IsError = d.IsError;
             MuteGlyph = d.MuteGlyph;
             MuteTooltip = d.MuteTooltip;
+            NowPlaying = d.NowPlaying ?? "";
+            HasNowPlaying = d.NowPlaying is not null;
             IsMuted = s.Muted;
             SelectedStation = s.Station;
             Volume = s.Volume;

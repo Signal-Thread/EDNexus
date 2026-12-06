@@ -32,6 +32,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
     private bool _enabled;
     private bool _wantsPlayback; // user intent: last transport action was play (vs pause/stop)
     private string? _lastError;
+    private string? _nowPlaying; // the station's announced song; reset on every retune, stop, or error
     private bool _disposed;
     private bool _suspended; // audio stopped for developer mode; resume on leaving it
     private int _pendingPlays; // plays queued but not yet through PlayStationCore (status still stale)
@@ -64,6 +65,12 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
     private static readonly TimeSpan DefaultConnectTimeout = TimeSpan.FromSeconds(30);
     private readonly TimeSpan _connectTimeout;
     private int _playAttempt; // guarded by _gate; lets a stale connect watchdog recognise it was superseded
+
+    // The song on air is read from the stream's ICY metadata on a side request (LibVLC drops it for
+    // HTTPS streams), refreshed this often while a station plays. See IcyStreamTitle.
+    private static readonly TimeSpan DefaultTitlePollInterval = TimeSpan.FromSeconds(20);
+    private readonly TimeSpan _titlePollInterval;
+    private readonly Func<Uri, CancellationToken, Task<string?>> _titleReader;
 
     // Volume changes arrive in bursts (a slider drag fires one per step). They apply to the player
     // and the in-memory settings immediately, but the disk write is coalesced: one save once the
@@ -112,8 +119,12 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
         TimeSpan nativeTeardownTimeout,
         Func<RadioEngineHandle>? engineFactory = null,
         TimeSpan? engineStartTimeout = null,
-        TimeSpan? connectTimeout = null)
+        TimeSpan? connectTimeout = null,
+        Func<Uri, CancellationToken, Task<string?>>? titleReader = null,
+        TimeSpan? titlePollInterval = null)
     {
+        _titleReader = titleReader ?? ((url, ct) => IcyStreamTitle.ReadAsync(url, ct));
+        _titlePollInterval = titlePollInterval ?? DefaultTitlePollInterval;
         _engineFactory = engineFactory ?? CreateNativeEngine;
         _engineStartTimeout = engineStartTimeout ?? DefaultEngineStartTimeout;
         _connectTimeout = connectTimeout ?? DefaultConnectTimeout;
@@ -149,7 +160,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
         get
         {
             lock (_gate)
-                return new RadioPlayerSnapshot(_enabled, _station, _status, _volume, _muted, _lastError);
+                return new RadioPlayerSnapshot(_enabled, _station, _status, _volume, _muted, _lastError, _nowPlaying);
         }
     }
 
@@ -306,7 +317,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                     MediaPlayer? player;
                     lock (_gate) player = LivePlayerLocked();
                     player?.Stop(); // outside _gate (#144): Stop waits for LibVLC's event threads
-                    lock (_gate) _status = RadioPlaybackStatus.Stopped;
+                    lock (_gate) { _status = RadioPlaybackStatus.Stopped; _nowPlaying = null; }
                 }
                 RaiseChanged();
             }
@@ -367,6 +378,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                         if (!_suspended || _disposed) return; // an explicit play/stop got here first
                         player = _mediaPlayer;
                         _status = RadioPlaybackStatus.Stopped;
+                        _nowPlaying = null;
                     }
                     // Stop outside _gate: LibVLC can wait on its event thread, whose handlers take _gate (#144).
                     player?.Stop();
@@ -404,6 +416,12 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
     internal void SetStatusForTest(RadioPlaybackStatus status)
     {
         lock (_gate) _status = status;
+    }
+
+    /// <summary>Test seam: pretend the station announced <paramref name="title"/>.</summary>
+    internal void SetNowPlayingForTest(string? title)
+    {
+        lock (_gate) _nowPlaying = title;
     }
 
     /// <summary>Test seam: the lock queued plays and the developer-mode suspend serialize on, so a test can hold them back.</summary>
@@ -498,6 +516,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                 lock (_gate)
                 {
                     _status = RadioPlaybackStatus.Buffering;
+                    _nowPlaying = null; // the last station's song must not show against this one
                     attempt = ++_playAttempt;
                     libVlc = _libVlc!;
                 }
@@ -506,6 +525,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                 using var media = new Media(libVlc, new Uri(station.StreamUrl));
                 player.Play(media);
                 ArmConnectWatchdog(attempt);
+                WatchStreamTitle(station, attempt);
             }
         }
         catch (Exception ex)
@@ -563,7 +583,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
         player.Playing += (_, _) => { lock (_gate) { _status = RadioPlaybackStatus.Playing; _lastError = null; } RaiseChanged(); };
         player.Paused += (_, _) => { lock (_gate) _status = RadioPlaybackStatus.Paused; RaiseChanged(); };
         // A Stopped event follows a stop we issued after an error; it must not wipe that error.
-        player.Stopped += (_, _) => { lock (_gate) { if (_status != RadioPlaybackStatus.Error) _status = RadioPlaybackStatus.Stopped; } RaiseChanged(); };
+        player.Stopped += (_, _) => { lock (_gate) { if (_status != RadioPlaybackStatus.Error) _status = RadioPlaybackStatus.Stopped; _nowPlaying = null; } RaiseChanged(); };
         player.Buffering += (_, _) => { lock (_gate) if (_status is not (RadioPlaybackStatus.Playing or RadioPlaybackStatus.Error)) _status = RadioPlaybackStatus.Buffering; RaiseChanged(); };
         player.EncounteredError += (_, _) => SetError("The stream could not be played (network error or invalid stream).");
 
@@ -646,6 +666,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                 {
                     if (attempt != _playAttempt || _disposed) return;
                     _status = RadioPlaybackStatus.Error;
+                    _nowPlaying = null;
                     _lastError = $"The station did not start playing within {(int)_connectTimeout.TotalSeconds} seconds. " +
                                  "It may be offline, or your connection may be blocking it.";
                 }
@@ -671,9 +692,56 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
         {
             _status = RadioPlaybackStatus.Error;
             _lastError = message;
+            _nowPlaying = null;
         }
         RaiseChanged();
     }
+
+    /// <summary>
+    /// Keeps <see cref="RadioPlayerSnapshot.NowPlaying"/> current for play <paramref name="attempt"/>:
+    /// reads the station's title now and every <see cref="_titlePollInterval"/> after, until that play
+    /// is superseded, stopped, failed, or the service is disposed. Skips reads while paused (the
+    /// paused song stays shown). A failed read leaves the title as it was.
+    /// </summary>
+    private void WatchStreamTitle(RadioStation station, int attempt) => _ = Task.Run(async () =>
+    {
+        var url = new Uri(station.StreamUrl);
+        while (true)
+        {
+            bool read;
+            lock (_gate)
+            {
+                if (!StillCurrentLocked(attempt)) return;
+                read = _status != RadioPlaybackStatus.Paused;
+            }
+
+            if (read)
+            {
+                string? title;
+                try { title = await _titleReader(url, CancellationToken.None).ConfigureAwait(false); }
+                catch { title = null; }
+
+                if (title is not null)
+                {
+                    var value = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
+                    bool changed;
+                    lock (_gate)
+                    {
+                        if (!StillCurrentLocked(attempt)) return;
+                        changed = _nowPlaying != value;
+                        _nowPlaying = value;
+                    }
+                    if (changed) RaiseChanged();
+                }
+            }
+
+            await Task.Delay(_titlePollInterval).ConfigureAwait(false);
+        }
+    });
+
+    private bool StillCurrentLocked(int attempt)
+        => !_disposed && attempt == _playAttempt
+           && _status is not (RadioPlaybackStatus.Stopped or RadioPlaybackStatus.Error);
 
     /// <summary>Writes the current station/volume/mute/enabled state back into settings and saves, if wired up.</summary>
     private void Persist()

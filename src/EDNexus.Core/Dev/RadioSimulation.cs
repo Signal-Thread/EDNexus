@@ -35,6 +35,19 @@ public sealed class RadioSampleSource : JournalSampleSource
         "Radio engine unavailable: libvlc could not be loaded.",
     };
 
+    /// <summary>
+    /// Made-up "Artist - Title" stream titles (plus one over-long one, to exercise trimming). The
+    /// simulated player also uses these when a station it tunes to "goes live".
+    /// </summary>
+    public static IReadOnlyList<string> Tracks { get; } = new[]
+    {
+        "The Thargoid Drift - Hyperdiction",
+        "Lagrange Cloud Collective - Witch Head Lullaby",
+        "CMDR Nova & The Coriolis Five - Docking Request Denied",
+        "Jaques Station Quartet - Colonia Nights",
+        "Neutron Highway - Supercharged (Extended Frame Shift Remix featuring The Guardians of Synuefe)",
+    };
+
     private int _next;
 
     public override string CardKey => "radio";
@@ -55,6 +68,7 @@ public sealed class RadioSampleSource : JournalSampleSource
                 o["Volume"] = rng.Next(0, 101);
                 o["Muted"] = rng.Next(5) == 0;
                 if (status == RadioPlaybackStatus.Error) o["Error"] = Pick(rng, Errors);
+                if (status is RadioPlaybackStatus.Playing or RadioPlaybackStatus.Paused) o["NowPlaying"] = Pick(rng, Tracks);
             }),
         };
     }
@@ -81,6 +95,8 @@ public sealed class SimulatedRadioPlayer : IRadioPlayer
     private bool _muted;
     private bool _enabled;
     private string? _lastError;
+    private string? _nowPlaying;
+    private int _trackCursor;
 
     /// <param name="connectDelay">
     /// How long a simulated station "buffers" before it reports Playing (default 800 ms). Zero
@@ -112,7 +128,7 @@ public sealed class SimulatedRadioPlayer : IRadioPlayer
         get
         {
             lock (_gate)
-                return new RadioPlayerSnapshot(_enabled, _station, _status, _volume, _muted, _lastError);
+                return new RadioPlayerSnapshot(_enabled, _station, _status, _volume, _muted, _lastError, _nowPlaying);
         }
     }
 
@@ -136,6 +152,9 @@ public sealed class SimulatedRadioPlayer : IRadioPlayer
             if (e.GetBool("Muted") is bool muted) _muted = muted;
             _lastError = status == RadioPlaybackStatus.Error
                 ? e.GetString("Error") ?? "The stream could not be played."
+                : null;
+            _nowPlaying = status is RadioPlaybackStatus.Playing or RadioPlaybackStatus.Paused
+                ? e.GetString("NowPlaying")
                 : null;
         }
         RaiseChanged();
@@ -174,6 +193,7 @@ public sealed class SimulatedRadioPlayer : IRadioPlayer
             _enabled = true;
             _status = RadioPlaybackStatus.Buffering;
             _lastError = null;
+            _nowPlaying = null;
         }
         RaiseChanged();
 
@@ -190,6 +210,8 @@ public sealed class SimulatedRadioPlayer : IRadioPlayer
             // Stopped, paused, retuned or re-sampled meanwhile: that newer state wins.
             if (generation != _generation || _status != RadioPlaybackStatus.Buffering) return;
             _status = RadioPlaybackStatus.Playing;
+            // Like a real stream, the song title arrives once it is on air.
+            _nowPlaying = RadioSampleSource.Tracks[_trackCursor++ % RadioSampleSource.Tracks.Count];
         }
         RaiseChanged();
     }
@@ -233,6 +255,7 @@ public sealed class SimulatedRadioPlayer : IRadioPlayer
             _generation++;
             _status = status;
             _lastError = null;
+            if (status != RadioPlaybackStatus.Paused) _nowPlaying = null; // a paused stream keeps its song
         }
         RaiseChanged();
         return Task.CompletedTask;

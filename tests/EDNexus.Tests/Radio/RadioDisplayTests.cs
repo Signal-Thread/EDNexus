@@ -89,4 +89,26 @@ public class RadioDisplayTests
         Assert.Equal(glyph, d.MuteGlyph);
         Assert.Equal(tooltip, d.MuteTooltip);
     }
+
+    [Theory]
+    [InlineData(RadioPlaybackStatus.Playing, true)]
+    [InlineData(RadioPlaybackStatus.Paused, true)]
+    [InlineData(RadioPlaybackStatus.Buffering, false)]
+    [InlineData(RadioPlaybackStatus.Error, false)]
+    [InlineData(RadioPlaybackStatus.Stopped, false)]
+    public void Now_playing_shows_only_while_playing_or_paused(RadioPlaybackStatus status, bool shown)
+    {
+        var d = RadioDisplay.From(Snap(status, Station) with { NowPlaying = "Artist - Song" });
+        Assert.Equal(shown ? "Artist - Song" : null, d.NowPlaying);
+        if (shown) Assert.Contains("Artist - Song", d.PlayPauseTooltip);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("   ", null)]
+    [InlineData(" - ", null)]
+    [InlineData("  Artist  -   Song ", "Artist - Song")]
+    [InlineData("radio sidewinder", null)] // just the station name again
+    public void Now_playing_is_tidied_and_noise_dropped(string? raw, string? expected)
+        => Assert.Equal(expected, RadioDisplay.CleanNowPlaying(raw, "Radio Sidewinder"));
 }
