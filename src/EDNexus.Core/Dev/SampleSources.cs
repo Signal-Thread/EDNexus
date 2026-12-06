@@ -388,6 +388,7 @@ public sealed class ExobiologySampleSource : JournalSampleSource
         var pool = growable.Count > 0 ? growable : catalog.Genera.ToList();
         var genera = SamplePools.PickDistinct(rng, pool, rng.Next(1, Math.Min(3, pool.Count) + 1));
         var species = Pick(rng, catalog.Predict(environment, genera.Take(1).ToList()).Select(p => p.Species).ToList());
+        var firstFootfall = rng.Next(2) == 0;
 
         var lines = new List<string>
         {
@@ -436,7 +437,7 @@ public sealed class ExobiologySampleSource : JournalSampleSource
                 o["DistanceFromArrivalLS"] = Math.Round(100 + rng.NextDouble() * 2000, 1);
                 o["MassEM"] = Math.Round(0.02 + rng.NextDouble() * 0.3, 3);
                 o["WasMapped"] = rng.Next(3) == 0;
-                o["WasFootfalled"] = rng.Next(2) == 0;
+                o["WasFootfalled"] = !firstFootfall;
                 o["BodyName"] = bodyName;
                 o["SystemAddress"] = systemAddress;
                 o["BodyID"] = bodyId;
@@ -480,13 +481,53 @@ public sealed class ExobiologySampleSource : JournalSampleSource
         // Down on the body or flying near it: the card shows a different view for each.
         var landed = rng.Next(2) == 0;
         if (landed)
+        {
             lines.Add(Event("Touchdown", o =>
             {
+                o["PlayerControlled"] = true;
                 o["StarSystem"] = system;
                 o["SystemAddress"] = systemAddress;
                 o["Body"] = bodyName;
                 o["BodyID"] = bodyId;
+                o["OnStation"] = false;
+                o["OnPlanet"] = true;
             }));
+            // Stepping out is what makes the footfall (and counts it in the session tally when the
+            // body's scan said nobody had); the commander is back aboard for the Status below.
+            if (firstFootfall)
+            {
+                foreach (var name in new[] { "Disembark", "Embark" })
+                    lines.Add(Event(name, o =>
+                    {
+                        o["SRV"] = false;
+                        o["StarSystem"] = system;
+                        o["SystemAddress"] = systemAddress;
+                        o["Body"] = bodyName;
+                        o["BodyID"] = bodyId;
+                        o["OnStation"] = false;
+                        o["OnPlanet"] = true;
+                    }));
+            }
+        }
+
+        // An in-game route onward, shaped like NavRoute.json (the origin first), so the Route card's
+        // lookahead marks have systems to mark.
+        lines.Add(Event("NavRoute", o =>
+        {
+            var route = new JsonArray
+            {
+                new JsonObject { ["StarSystem"] = system, ["SystemAddress"] = systemAddress, ["StarClass"] = "K" },
+            };
+            var hops = rng.Next(3, 7);
+            for (var i = 0; i < hops; i++)
+                route.Add(new JsonObject
+                {
+                    ["StarSystem"] = $"Sample Sector {(char)('A' + rng.Next(26))}{(char)('A' + rng.Next(26))}-{(char)('A' + rng.Next(26))} b{rng.Next(1, 60)}-{rng.Next(0, 9)}",
+                    ["SystemAddress"] = (long)rng.Next(1_000_000, int.MaxValue) * 1000 + i,
+                    ["StarClass"] = Pick(rng, new[] { "M", "K", "F", "DA", "N" }),
+                });
+            o["Route"] = route;
+        }));
         lines.Add(Event("Status", o =>
         {
             // InMainShip, plus Landed and HasLatLong when down.

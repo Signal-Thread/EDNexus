@@ -74,6 +74,12 @@ public sealed class EngineHost : IDisposable
     /// <summary>Exploration: every body known in the current system, valued for cartography and exobiology.</summary>
     public SystemSurveyTracker Exploration { get; }
 
+    /// <summary>Discovery marks (unknown / partly known / known) for the next systems on the nav route and the plotted route.</summary>
+    public RouteDiscoveryLookahead RouteLookahead { get; }
+
+    /// <summary>This session's first discoveries, first mapped bodies and first footfalls.</summary>
+    public ExplorationSessionTally ExplorationSession { get; }
+
     /// <summary>Missions held, the stacks they form against a common target, and pending hand-ins.</summary>
     public MissionTracker Missions { get; }
 
@@ -232,14 +238,35 @@ public sealed class EngineHost : IDisposable
         StationServices = new SpanshStationServiceFinder(
             spansh, new DiskResponseCache(Path.Combine(cacheRoot, "services"), TimeSpan.FromDays(7)));
         // Bodies other commanders reported in the current system. Wired only with settings, so the
-        // CLI's replay never transmits; silent while developer mode fabricates systems; and it reads
+        // CLI's replay never transmits; never sent to Spansh while developer mode fabricates systems; and it reads
         // the opt-out live, so switching it off in Settings applies at the next arrival.
+        // In developer mode an offline sample answers instead (nothing is sent), so the card's
+        // pre-scan badges can be exercised without the game.
+        bool DevMode() => reportingSuppressed?.Invoke() == true;
+        bool OnlineLookups() => settings is not null && (DevMode() ? Dev.FeatureFlags.DeveloperTools : settings.Exploration.LookupSystemBodies);
         Exploration = new SystemSurveyTracker(
             Bus,
-            settings is null ? null : new SpanshSystemBodySource(
-                spansh, new DiskResponseCache(Path.Combine(cacheRoot, "system-bodies"), TimeSpan.FromDays(1))),
-            () => settings?.Exploration.LookupSystemBodies == true && reportingSuppressed?.Invoke() != true,
+            settings is null ? null : new Dev.DevSwitchingBodySource(
+                new SpanshSystemBodySource(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "system-bodies"), TimeSpan.FromDays(1))),
+                new Dev.SampleSystemBodySource(), DevMode),
+            OnlineLookups,
             ct: _cts.Token);
+
+        // Marks the next systems on the nav route and the plotted route as unknown / partly known /
+        // known. Same wiring rules as the body lookup: settings only (the CLI wires its own), the same
+        // opt-out read live, offline samples in developer mode. Known systems are cached for a day,
+        // unknown ones for an hour (someone may report them soon); requests are spaced 2 s apart.
+        RouteLookahead = new RouteDiscoveryLookahead(
+            Bus,
+            settings is null ? null : new Dev.DevSwitchingDiscoverySource(
+                new SpanshSystemDiscoverySource(
+                    spansh,
+                    new DiskResponseCache(Path.Combine(cacheRoot, "system-discovery"), TimeSpan.FromDays(1)),
+                    new DiskResponseCache(Path.Combine(cacheRoot, "system-discovery-unknown"), TimeSpan.FromHours(1))),
+                new Dev.SampleSystemDiscoverySource(), DevMode),
+            OnlineLookups,
+            ct: _cts.Token);
+        ExplorationSession = new ExplorationSessionTally(Bus);
 
         Navigation = new EdsmSystemLookup(
             new EdsmClient(new EdsmClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _http),
@@ -430,6 +457,7 @@ public sealed class EngineHost : IDisposable
         // The replay never looks systems up (one request per historical jump would be absurd); the
         // system the commander is sitting in now is worth one.
         Exploration.RequestLookup();
+        RouteLookahead.RequestLookups();
 
         watcher.Error += OnWatcherError;
         // The watcher catches its own per-tick failures, so this fires only if the loop itself dies.

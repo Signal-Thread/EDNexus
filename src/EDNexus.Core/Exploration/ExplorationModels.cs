@@ -35,6 +35,10 @@ public enum LookupStatus
 /// <param name="FirstDiscovery">Nobody had scanned it before the commander: cartography pays 2.6×.</param>
 /// <param name="FirstFootfall">Nobody has set foot on it, so the 5× first-logged bio bonus is likely.</param>
 /// <param name="GeneraFromApi">The genera came from Spansh, not the commander's own DSS.</param>
+/// <param name="FootfallUnknown">
+/// A landable body known only from the online source: the journal cannot say whether anyone has set
+/// foot on it until the commander scans it, so the card says "footfall unknown" rather than guessing.
+/// </param>
 public sealed record SurveyBody(
     int? BodyId,
     string Name,
@@ -53,10 +57,27 @@ public sealed record SurveyBody(
     bool FirstFootfall,
     bool ScannedByMe,
     bool MappedByMe,
-    bool GeneraFromApi = false)
+    bool GeneraFromApi = false,
+    bool FootfallUnknown = false)
 {
     /// <summary>Cartography value the commander can still earn here: nothing once mapped (planets) or scanned (stars).</summary>
     public long UnclaimedMapValue => IsStar ? (ScannedByMe ? 0 : ScanValue) : (MappedByMe ? 0 : MapValue);
+}
+
+/// <summary>What the online source knew about the current system before the commander scanned anything.</summary>
+public enum SystemDiscovery
+{
+    /// <summary>Not looked up (lookups off, pending, or failed).</summary>
+    NotChecked,
+
+    /// <summary>The source does not know the system, or knows no bodies in it: likely undiscovered.</summary>
+    Undiscovered,
+
+    /// <summary>The source knows some bodies, but fewer than the honk counted (or no count was reported).</summary>
+    PartlyKnown,
+
+    /// <summary>The source knows every body.</summary>
+    Known,
 }
 
 /// <summary>Everything known about the system the commander is in.</summary>
@@ -71,6 +92,15 @@ public sealed record SystemSurvey(
 {
     /// <summary>Bodies the journal or Spansh has named.</summary>
     public int Found => Bodies.Count;
+
+    /// <summary>What the online source knew about this system, before any scan.</summary>
+    public SystemDiscovery Discovery { get; init; }
+
+    /// <summary>
+    /// After the FSS honk: how many of the honked bodies the online source has no report of. Null
+    /// before the honk or when the source was not asked.
+    /// </summary>
+    public int? UnreportedBodies { get; init; }
 
     /// <summary>Cartography value still to earn in this system.</summary>
     public long UnclaimedMapValue => Bodies.Sum(b => b.UnclaimedMapValue);

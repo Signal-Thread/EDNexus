@@ -53,6 +53,11 @@
       <Setter Property="Foreground" Value="{StaticResource InkDim}" />
       <Setter Property="Opacity" Value="0.7" />
     </Style>
+    <!-- Route card discovery marks: an undiscovered system takes the first-discovery amber. -->
+    <Style Selector="TextBlock.label.undiscovered">
+      <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
     <Style Selector="TextBlock.big">
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
       <Setter Property="FontSize" Value="22" />
@@ -926,6 +931,9 @@
                                   <TextBlock Text="{Binding Jumps}" Classes="label" FontSize="11" />
                                   <TextBlock Text="★ neutron" Foreground="{StaticResource Good}" FontSize="11"
                                              IsVisible="{Binding IsNeutron}" />
+                                  <TextBlock Text="{Binding Discovery}" Classes="label" FontSize="11"
+                                             Classes.undiscovered="{Binding IsUndiscovered}"
+                                             IsVisible="{Binding HasDiscovery}" ToolTip.Tip="{Binding DiscoveryTip}" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding Fuel}" Classes="label" FontSize="11" TextWrapping="Wrap"
                                            IsVisible="{Binding ShowFuel}"
@@ -938,6 +946,25 @@
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
                     </ScrollViewer>
+                  </StackPanel>
+
+                  <!-- The next systems on the in-game route, and whether anyone has reported them. -->
+                  <StackPanel IsVisible="{Binding HasNavLookahead}" Margin="0,10,0,0">
+                    <TextBlock Classes="label" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" Text="{x:Static vm:DiscoveryText.NavRouteHeader}" />
+                    <TextBlock Classes="label" FontSize="11" Text="{Binding LookaheadNote}" TextWrapping="Wrap"
+                               IsVisible="{Binding LookaheadNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ItemsControl ItemsSource="{Binding NavLookahead}" Margin="0,3,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RouteLookaheadLine">
+                          <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                            <TextBlock Grid.Column="0" Classes="value" FontSize="12" Text="{Binding System}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Classes="label" FontSize="11" Margin="8,0,0,0" Text="{Binding Mark}"
+                                       Classes.undiscovered="{Binding IsUndiscovered}" ToolTip.Tip="{Binding Tip}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
@@ -1534,7 +1561,19 @@
 
                   <!-- The system: every known body, valued for mapping and biology. -->
                   <StackPanel IsVisible="{Binding ShowSystem}" Margin="0,4,0,12">
-                    <TextBlock Classes="label" Text="{Binding BodiesFound}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="label" Text="{Binding BodiesFound}" VerticalAlignment="Center" />
+                      <!-- Before any scan: nobody has reported this system (same amber badge as first footfall). -->
+                      <Border IsVisible="{Binding HasDiscoveryBadge}" BorderBrush="{StaticResource AmberBrush}"
+                              BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center"
+                              ToolTip.Tip="{Binding DiscoveryBadgeTip}">
+                        <TextBlock Text="{Binding DiscoveryBadge}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"
+                                   Foreground="{StaticResource AmberBrush}" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Classes="label" FontSize="11" Margin="0,2,0,0" Text="{Binding UnreportedNote}"
+                               Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap"
+                               IsVisible="{Binding UnreportedNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <Grid ColumnDefinitions="*,*" Margin="0,6,0,0">
                       <StackPanel Grid.Column="0" ToolTip.Tip="Cartography value still to earn here: bodies you haven't mapped (stars you haven't scanned)">
                         <TextBlock Classes="value" FontSize="15" Text="{Binding UnclaimedMap}" />
@@ -1651,6 +1690,12 @@
                                  Foreground="{StaticResource AmberBrush}"
                                  ToolTip.Tip="Move at least this far from the last sample before taking the next" />
                     </Grid>
+                  </StackPanel>
+
+                  <!-- First discoveries, first mapped and first footfalls this session. -->
+                  <StackPanel IsVisible="{Binding HasTally}" Margin="0,14,0,0" ToolTip.Tip="{Binding TallyTip}">
+                    <TextBlock Classes="value" FontSize="12" Text="{Binding TallyText}" TextWrapping="Wrap" />
+                    <TextBlock Classes="label" FontSize="11" Text="{Binding TallyBonus}" Foreground="{StaticResource AmberBrush}" />
                   </StackPanel>
 
                   <!-- Session tally. -->
