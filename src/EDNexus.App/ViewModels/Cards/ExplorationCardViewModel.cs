@@ -45,6 +45,18 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
     [ObservableProperty] private string _bioTotal = "";
     [ObservableProperty] private string _lookupNote = "";
 
+    // --- Before the scan: what other commanders have reported about this system. ---
+    [ObservableProperty] private bool _hasDiscoveryBadge;
+    [ObservableProperty] private string _discoveryBadge = "";
+    [ObservableProperty] private string _discoveryBadgeTip = "";
+    [ObservableProperty] private string _unreportedNote = "";
+
+    // --- This session's first discoveries, first mapped bodies and first footfalls. ---
+    [ObservableProperty] private bool _hasTally;
+    [ObservableProperty] private string _tallyText = "";
+    [ObservableProperty] private string _tallyBonus = "";
+    [ObservableProperty] private string _tallyTip = "";
+
     /// <summary>Every body known in the system, terraformables first, then by estimated value.</summary>
     public ObservableCollection<SurveyBodyLine> SystemBodies { get; } = new();
 
@@ -127,6 +139,17 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
         UpdateBody(s, exo.CurrentBody, exo.Scans);
         UpdateScan(exo.ActiveScan);
         UpdateSession(exo.Session, exo.NewDiscoveries);
+        UpdateTally(Context.Host.ExplorationSession.Current);
+    }
+
+    /// <summary>The session tally line: counts, and what the first-discovery bonuses add.</summary>
+    internal void UpdateTally(ExplorationSessionSummary tally)
+    {
+        HasTally = !tally.IsEmpty;
+        if (!HasTally) return;
+        TallyText = DiscoveryText.Tally(tally);
+        TallyBonus = DiscoveryText.TallyBonus(tally, Money(tally.TotalBonus));
+        TallyTip = DiscoveryText.TallyTip(tally, Money);
     }
 
     /// <summary>
@@ -149,6 +172,8 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
         if (survey is null)
         {
             HasSystem = false;
+            HasDiscoveryBadge = false;
+            UnreportedNote = "";
             _systemSignature = "";
             SystemBodies.Clear();
             return;
@@ -170,6 +195,15 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
             LookupStatus.Failed => "Spansh lookup failed",
             _ => "",
         };
+
+        // Before any scan: the source does not know the system, or knows only part of it.
+        (HasDiscoveryBadge, DiscoveryBadge, DiscoveryBadgeTip) = survey.Discovery switch
+        {
+            SystemDiscovery.Undiscovered => (true, DiscoveryText.UndiscoveredBadge, DiscoveryText.UndiscoveredTip),
+            SystemDiscovery.PartlyKnown => (true, DiscoveryText.PartlyKnownBadge, DiscoveryText.PartlyKnownTip),
+            _ => (false, "", ""),
+        };
+        UnreportedNote = survey.UnreportedBodies is int unreported && unreported > 0 ? DiscoveryText.Unreported(unreported) : "";
 
         var lines = survey.Bodies.Select(b => SurveyBodyLine.From(b, survey.SystemName)).ToList();
         var signature = string.Join("|", lines);
@@ -379,6 +413,9 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
         HasSamples = false;
         SystemBodies.Clear();
         HasSystem = false;
+        HasDiscoveryBadge = false;
+        UnreportedNote = "";
+        HasTally = false;
         HasLocation = false;
         PredictedSpecies.Clear();
         HasBody = false;
@@ -447,6 +484,7 @@ public sealed record SurveyBodyLine(
         var tags = new List<string>();
         if (b.FirstDiscovery) tags.Add("first discovery");
         if (b.FirstFootfall && b.BioSignals > 0) tags.Add("first footfall");
+        if (b.FootfallUnknown) tags.Add(DiscoveryText.FootfallUnknownTag);
         if (b.BioSignals > 0) tags.Add($"{b.BioSignals} bio{(b.GeneraFromApi ? " (Spansh genera)" : "")}");
         if (b.MappedByMe) tags.Add("mapped");
 

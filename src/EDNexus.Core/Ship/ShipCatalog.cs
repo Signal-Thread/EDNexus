@@ -72,4 +72,11 @@ public static class ShipCatalog
     [return: NotNullIfNotNull(nameof(ship))]
     public static string? DisplayName(string? ship)
         => ship is not null && Names.TryGetValue(ship, out var name) ? name : ship;
+
+    /// <summary>
+    /// True when <paramref name="symbol"/> is a ship this table knows. <c>LoadGame</c> reuses its
+    /// <c>Ship</c>/<c>ShipID</c> fields for a suit or an SRV when the session starts off the ship, so
+    /// callers that key on the ship id use this to tell the cases apart.
+    /// </summary>
+    public static bool IsKnownShip(string? symbol) => symbol is not null && Names.ContainsKey(symbol);
 }

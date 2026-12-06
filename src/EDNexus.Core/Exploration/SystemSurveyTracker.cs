@@ -28,6 +28,9 @@ public sealed class SystemSurveyTracker
     private long? _address;
     private string _name = "";
     private int? _bodyCount;
+    private int? _honkBodyCount;    // from FSSDiscoveryScan / FSSAllBodiesFound only, never from the source
+    private int? _remoteKnown;      // bodies the source listed; 0 when it did not know the system
+    private int? _remoteBodyCount;  // the source's own body count
     private LookupStatus _lookup = LookupStatus.Off;
     private bool _lookupAttempted;
     private Task? _lookupTask;
@@ -75,7 +78,11 @@ public sealed class SystemSurveyTracker
                     .ThenByDescending(b => b.MapValue + (b.BioRange?.Max ?? 0))
                     .ThenBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
                     .ToList();
-                return new SystemSurvey(address, _name, _bodyCount, bodies, _lookup);
+                return new SystemSurvey(address, _name, _bodyCount, bodies, _lookup)
+                {
+                    Discovery = Discovery(),
+                    UnreportedBodies = _remoteKnown is int known && _honkBodyCount is int honk ? Math.Max(0, honk - known) : null,
+                };
             }
         }
     }
@@ -130,6 +137,13 @@ public sealed class SystemSurveyTracker
         {
             if (_address != address) return;   // the commander has moved on; this answer is stale
             _lookup = status;
+            _remoteKnown = status switch
+            {
+                LookupStatus.NotFound => 0,
+                LookupStatus.Found => remote?.Bodies?.Count ?? 0,
+                _ => null,
+            };
+            if (status == LookupStatus.Found) _remoteBodyCount = remote?.BodyCount;
             if (remote is not null)
             {
                 try { Merge(remote); }
@@ -137,6 +151,7 @@ public sealed class SystemSurveyTracker
                 {
                     System.Diagnostics.Trace.TraceWarning($"System body lookup could not be merged: {ex.Message}");
                     _lookup = LookupStatus.Failed;
+                    _remoteKnown = null;
                 }
             }
         }
@@ -156,7 +171,7 @@ public sealed class SystemSurveyTracker
         if (!IsCurrent(e)) EnterSystem(e, e.GetString("SystemName"));
         if (!IsCurrent(e)) return;
         if (e.GetInt64("BodyCount") is long count)
-            lock (_gate) _bodyCount = (int)count;
+            lock (_gate) _bodyCount = _honkBodyCount = (int)count;
         Changed?.Invoke();
     }
 
@@ -170,6 +185,9 @@ public sealed class SystemSurveyTracker
                 _address = address;
                 _bodies.Clear();
                 _bodyCount = null;
+                _honkBodyCount = null;
+                _remoteKnown = null;
+                _remoteBodyCount = null;
                 _lookup = LookupStatus.Off;
                 _lookupAttempted = false;
             }
@@ -183,7 +201,7 @@ public sealed class SystemSurveyTracker
     {
         if (!IsCurrent(e)) return;
         if (e.GetInt64("Count") is long count)
-            lock (_gate) _bodyCount = (int)count;
+            lock (_gate) _bodyCount = _honkBodyCount = (int)count;
         Changed?.Invoke();
     }
 
@@ -382,7 +400,18 @@ public sealed class SystemSurveyTracker
             b.BioSignals, b.Genera, BioRange(b),
             FirstDiscovery: firstDiscovery,
             FirstFootfall: b.Source == BodySource.Journal && b.Environment is { Landable: true } env && env.FirstFootfallLikely,
-            b.ScannedByMe, b.MappedByMe, b.GeneraFromApi);
+            b.ScannedByMe, b.MappedByMe, b.GeneraFromApi,
+            // Only the commander's own Scan carries WasFootfalled; until then, say so rather than guess.
+            FootfallUnknown: b.Source != BodySource.Journal && b.Environment is { Landable: true });
+    }
+
+    /// <summary>The pre-scan picture from the online source. Under <c>_gate</c>.</summary>
+    private SystemDiscovery Discovery()
+    {
+        if (_remoteKnown is not int known) return SystemDiscovery.NotChecked;
+        if (known == 0) return SystemDiscovery.Undiscovered;
+        var count = _honkBodyCount ?? _remoteBodyCount;
+        return count is int c && known >= c ? SystemDiscovery.Known : SystemDiscovery.PartlyKnown;
     }
 
     private (long Min, long Max)? BioRange(BodyState b)

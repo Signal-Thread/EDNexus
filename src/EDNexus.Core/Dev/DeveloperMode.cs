@@ -12,6 +12,9 @@ public sealed class DeveloperMode
     public IReadOnlyList<JournalSampleSource> Sources { get; } = new JournalSampleSource[]
     {
         new LocationSampleSource(),
+        // Straight after Location: its FSDJump moves the commander, so it must run before the
+        // sources that dock them somewhere (colonisation, market).
+        new PowerplaySampleSource(),
         new SurfacePositionSampleSource(),
         new ShipSampleSource(),
         new MaterialsSampleSource(),
