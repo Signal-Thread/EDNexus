@@ -320,4 +320,15 @@ public class CarrierStateTrackerTests
         Assert.Equal("Ga Gu", state.CarrierPendingSystem);
         Assert.Null(state.CarrierLastJumpTime);
     }
+
+    [Fact]
+    public void Docked_on_another_carrier_as_it_jumps_does_not_start_my_cooldown()
+    {
+        var (bus, state) = NewTracker();
+        Publish(bus, """{ "timestamp":"2026-12-05T20:50:00Z", "event":"CarrierStats", "CarrierID":3711552256, "CarrierType":"FleetCarrier", "FuelLevel":500 }""");
+        Publish(bus, """{ "timestamp":"2026-12-05T20:53:33Z", "event":"CarrierJumpRequest", "SystemName":"Ga Gu", "DepartureTime":"2026-12-05T21:09:10Z" }""");
+        Publish(bus, """{ "timestamp":"2026-12-05T21:05:00Z", "event":"CarrierJump", "Docked":true, "StarSystem":"Ga Gu", "StationName":"Q2K-11B", "StationType":"FleetCarrier", "MarketID":3700000001 }""");
+
+        Assert.Null(state.CarrierLastJumpTime);
+    }
 }

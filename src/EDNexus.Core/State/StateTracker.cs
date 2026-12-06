@@ -243,7 +243,9 @@ public sealed class StateTracker
         // A completed carrier jump fulfils any pending request — clear it so the UI stops advertising it.
         if (e.Event == "CarrierJump")
         {
-            CompletePendingCarrierJump(e.GetString("StarSystem"), e.Timestamp);
+            // Docked on someone else's carrier as it jumps is not the commander's own jump: no cooldown.
+            if (_state.CarrierId is not long mine || e.GetInt64("MarketID") is not long carrier || carrier == mine)
+                CompletePendingCarrierJump(e.GetString("StarSystem"), e.Timestamp);
             _state.CarrierPendingSystem = null;
             _state.CarrierPendingDeparture = null;
         }
