@@ -9,6 +9,7 @@ using EDNexus.Core.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Materials;
 using EDNexus.Core.Overlay;
+using EDNexus.Core.Powerplay;
 using EDNexus.Core.Settings;
 using EDNexus.Core.ShoppingList;
 using EDNexus.Core.Ranks;
@@ -40,6 +41,9 @@ using EDNexus.Core.Voice;
 //   --plugin <folder>
 //               as --plugins, but load only that one plugin folder (copied to a temp folder first,
 //               so siblings are never scanned). Not combinable with --plugins.
+//   --powerplay-at <utc time>
+//               evaluate the Powerplay cycle as of that time instead of now (e.g. 2026-10-20T00:00Z), so a
+//               past cycle's merits-by-activity can be checked against old journals.
 //   --plugins-strict
 //               as --plugins, and exit 1 if any plugin is not Loaded, any handler/log error occurred,
 //               the event drain timed out, or a plugin failed to unload cleanly (for CI). May also be
@@ -55,6 +59,7 @@ string? pluginPath = null;
 var usageErrors = new List<string>();
 var planGrade = 5;
 var planRolls = 1;
+DateTimeOffset? powerplayAt = null;
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--dir" && i + 1 < args.Length) dir = args[++i];
@@ -64,6 +69,12 @@ for (var i = 0; i < args.Length; i++)
     {
         if (i + 1 >= args.Length || args[i + 1].StartsWith("--")) usageErrors.Add("--plugin needs a plugin folder path.");
         else pluginPath = args[++i];
+    }
+    else if (args[i] == "--powerplay-at")
+    {
+        if (i + 1 < args.Length && DateTimeOffset.TryParse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal, out var at)) { powerplayAt = at; i++; }
+        else usageErrors.Add("--powerplay-at needs a UTC time, e.g. 2026-10-20T00:00Z.");
     }
     else if (args[i] == "--plan")
     {
@@ -112,6 +123,7 @@ var exploration = new SystemSurveyTracker(
         new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookupHttp)));
 var engineering = new EngineeringTracker(bus);
 var ranks = new RankTracker(bus);
+var powerplay = new PowerplayTracker(bus, powerplayAt is { } ppAt ? new FixedTimeProvider(ppAt) : null);
 var mining = new MiningTracker(bus);
 var missions = new MissionTracker(bus);
 var voiceCallouts = new VoiceCalloutTracker(bus, state, exobio, colonisation);
@@ -155,6 +167,7 @@ if (pluginsRequested)
 
 var watcher = new JournalWatcher(dir, bus);
 status.WriteLine("Replaying latest journal to warm up state...\n");
+powerplay.LoadCycleHistory(dir);   // earlier journals from this Powerplay cycle, as the app does
 watcher.Replay();
 plugins?.Drain(PluginHarness.ReplayDrainTimeout);
 exploration.RequestLookup();
@@ -196,6 +209,7 @@ PrintExploration(exploration);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
+PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
 PrintDiscordPresence(state);
 if (planId is not null) PrintEngineeringPlan(planId, planGrade, planRolls, state);
@@ -226,6 +240,7 @@ PrintExploration(exploration);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
+PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
 PrintDiscordPresence(state);
 if (liveCounts.Count > 0)
@@ -665,4 +680,64 @@ static void PrintRanks(RankTracker tracker)
         var progress = rank.IsMaxed ? "max" : $"{rank.Percent,3}%";
         Console.WriteLine($"  {rank.Label,-13}: {rank.Name,-18} {progress}{(rank.IsElite ? "  *" : "")}");
     }
+}
+
+/// <summary>
+/// The Powerplay pledge (power, rank, merits, progress to the next rank), the merits tallied this
+/// session and this cycle by activity, and the current system's Powerplay state.
+/// </summary>
+static void PrintPowerplay(CommanderState s, PowerplayTracker tracker)
+{
+    Console.WriteLine();
+    Console.WriteLine("======== Powerplay ========");
+    if (s.PowerplayPower is not { Length: > 0 } power)
+    {
+        Console.WriteLine("  Not pledged (no Powerplay event in this journal).");
+    }
+    else
+    {
+        Console.WriteLine($"  Power         : {power}");
+        if (s.PowerplayRank is int rank)
+        {
+            var progress = PowerplayRankTable.Default.Progress(rank, s.PowerplayMerits ?? 0);
+            Console.WriteLine($"  Rank          : {rank}");
+            if (s.PowerplayMerits is long merits) Console.WriteLine($"  Merits        : {merits:N0}");
+            if (progress.NextRank is int next)
+                Console.WriteLine($"  Next rank     : {next} at {progress.NextRankMerits:N0} ({progress.MeritsToNext:N0} to go, {progress.Fraction:P0} through rank {rank})");
+        }
+        if (s.PowerplayPledgedSince is { } since)
+        {
+            var pledged = s.LastUpdated > since ? s.LastUpdated - since : TimeSpan.Zero;
+            Console.WriteLine($"  Pledged       : {(int)pledged.TotalDays}d {pledged.Hours}h (since {since:yyyy-MM-dd})");
+        }
+    }
+
+    var summary = tracker.Summary();
+    Console.WriteLine($"  Cycle         : {summary.CycleStart:yyyy-MM-dd HH:mm} UTC -> {summary.NextTick:yyyy-MM-dd HH:mm} UTC ({(int)summary.UntilTick.TotalDays}d {summary.UntilTick.Hours}h left)");
+    Console.WriteLine($"  This cycle    : {summary.CycleMerits:N0} merits");
+    foreach (var t in summary.Cycle) Console.WriteLine($"    {t.Activity,-16}{t.Merits,8:N0}");
+    Console.WriteLine($"  This session  : {summary.SessionMerits:N0} merits (live events only)");
+    foreach (var t in summary.Session) Console.WriteLine($"    {t.Activity,-16}{t.Merits,8:N0}");
+
+    if (s.SystemPowerplay is { } sys)
+    {
+        Console.WriteLine($"  System        : {s.StarSystem}");
+        if (sys.ControllingPower is { } c) Console.WriteLine($"    Controlling : {c}");
+        if (sys.Powers.Count > 0) Console.WriteLine($"    Powers      : {string.Join(", ", sys.Powers)}");
+        if (sys.State is { } st) Console.WriteLine($"    State       : {st}");
+        if (sys.ControlProgress is double cp) Console.WriteLine($"    Control     : {cp:P1}");
+        if (sys.Reinforcement is long r) Console.WriteLine($"    Reinforce   : {r:N0}");
+        if (sys.Undermining is long u) Console.WriteLine($"    Undermine   : {u:N0}");
+        foreach (var conflict in sys.Conflicts) Console.WriteLine($"    Conflict    : {conflict.Power} {conflict.Progress:P1}");
+    }
+    else
+    {
+        Console.WriteLine($"  System        : {s.StarSystem ?? "unknown"} (no Powerplay data)");
+    }
+}
+
+/// <summary>A clock stopped at one moment, for <c>--powerplay-at</c>.</summary>
+sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
 }
