@@ -34,10 +34,19 @@ public sealed class CrashReporting : IDisposable
     public bool TryStart(AppSettings settings)
     {
         if (IsActive) return true;
-        if (settings.CrashReportingEnabled != true) return false;
+        if (settings.CrashReportingEnabled != true)
+        {
+            System.Diagnostics.Trace.TraceInformation("Crash reporting: off (the user has not opted in)");
+            return false;
+        }
 
         var dsn = SentryConfig.ResolveDsn();
-        if (string.IsNullOrWhiteSpace(dsn)) return false;
+        if (string.IsNullOrWhiteSpace(dsn))
+        {
+            System.Diagnostics.Trace.TraceInformation(
+                $"Crash reporting: off (opted in, but this build has no DSN; set {SentryConfig.DsnEnvVar} to test)");
+            return false;
+        }
 
         _installId = settings.InstallId;
         _settings = settings;
@@ -58,6 +67,9 @@ public sealed class CrashReporting : IDisposable
 
         SentrySdk.ConfigureScope(s => s.User = new SentryUser { Id = _installId });
         IsActive = true;
+        // The DSN itself is never logged, only where it came from.
+        var source = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SentryConfig.DsnEnvVar)) ? "build" : SentryConfig.DsnEnvVar;
+        System.Diagnostics.Trace.TraceInformation($"Crash reporting: on (release {AppVersion()}, DSN from {source})");
 
         // Also register global unhandled exception handlers so the local log file records crashes.
         RegisterGlobalHandlers();
@@ -70,6 +82,7 @@ public sealed class CrashReporting : IDisposable
     {
         // Unhook first, so an opt-out/opt-in cycle leaves exactly one set of handlers registered.
         UnregisterGlobalHandlers();
+        if (IsActive) System.Diagnostics.Trace.TraceInformation("Crash reporting: stopped");
         _sentry?.Dispose();
         _sentry = null;
         IsActive = false;
