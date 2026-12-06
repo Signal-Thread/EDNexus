@@ -1,7 +1,10 @@
 using System.Collections.Generic;
+using EDNexus.Core.Carrier;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Exobio;
+using EDNexus.Core.Journal;
 using EDNexus.Core.Overlay;
+using EDNexus.Core.Routes;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using Xunit;
@@ -120,6 +123,37 @@ public class OverlayContentBuilderTests
         var content = OverlayContentBuilder.Build(state, null, null, route);
 
         Assert.Equal("Deciat", content.NextJumpSystem);
+    }
+
+    [Fact]
+    public void Next_jump_on_a_carrier_route_follows_the_carrier_not_the_route_stepper()
+    {
+        // The Route card's stepper is never moved by a carrier arriving, so on a fleet-carrier route
+        // the overlay must point where the Carrier card does: the waypoint after the one reached.
+        var bus = new JournalEventBus();
+        var state = new CommanderState();
+        var route = new RouteSettings
+        {
+            From = "Sol",
+            To = "Maia",
+            Mode = nameof(RouteMode.FleetCarrier),
+            StepIndex = 1,
+            Hops = new List<SavedRouteHop>
+            {
+                new() { System = "Sol" },
+                new() { System = "Deciat" },
+                new() { System = "Maia" },
+            },
+        };
+        var progress = new CarrierRouteProgress(bus, state);
+        progress.SetRoute(CarrierRouteProgress.FromSaved(route));
+        progress.Arrived("Deciat");
+
+        var content = OverlayContentBuilder.Build(state, null, null, route, carrierRoute: progress);
+        Assert.Equal("Maia", content.NextJumpSystem);
+
+        progress.Arrived("Maia");
+        Assert.Null(OverlayContentBuilder.Build(state, null, null, route, carrierRoute: progress).NextJumpSystem);
     }
 
     [Fact]
