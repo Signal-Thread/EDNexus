@@ -32,9 +32,13 @@ public static class DiscordPresenceMapper
     /// The commander's privacy choices; <see cref="DiscordPrivacyOptions.Default"/> (everything
     /// visible) when omitted.
     /// </param>
+    /// <param name="creditsPerHour">
+    /// This session's net credits per hour, or null when there is none. Shown only when
+    /// <see cref="DiscordPrivacyOptions.ShowEarnings"/> is on.
+    /// </param>
     public static DiscordPresencePayload Map(
         CommanderState state, DateTimeOffset sessionStartedAt, DateTimeOffset? systemEnteredAt = null,
-        DiscordPrivacyOptions? privacy = null)
+        DiscordPrivacyOptions? privacy = null, double? creditsPerHour = null)
     {
         var options = privacy ?? DiscordPrivacyOptions.Default;
         var docked = state.Docked;
@@ -59,6 +63,11 @@ public static class DiscordPresenceMapper
         }
 
         var detailsText = BuildDetails(state, options.ShowCommander);
+        if (options.ShowEarnings && creditsPerHour is double rate)
+        {
+            var earnings = Session.SessionStrings.Format("DiscordRate", Session.SessionFormat.Compact(rate, signed: true));
+            detailsText = string.IsNullOrEmpty(detailsText) ? earnings : $"{detailsText} · {earnings}";
+        }
 
         // Always the EDNexus logo. A per-ship key (e.g. "krait_mk_ii") only renders if an asset with exactly
         // that key was uploaded to the Discord application, and the journal's localised ship names are not

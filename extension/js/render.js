@@ -186,6 +186,30 @@
     return body.children.length > 1 ? body : null;
   }
 
+  /** The best-earning activity, from the stable token the app sends. */
+  var ACTIVITY_NAMES = {
+    trade: 'Trade', mining: 'Mining', missions: 'Missions', combat: 'Bounties and bonds',
+    exploration: 'Exploration', exobiology: 'Exobiology', other: 'Other',
+  };
+
+  /**
+   * This play session's earnings. Only present when the broadcaster switched "session earnings" on in
+   * the app (off by default, and separate from the balance).
+   */
+  function sessionSection(session) {
+    if (!isObject(session) || typeof session.net !== 'number') return null;
+    var body = section('This session');
+    var perHour = typeof session.perHour === 'number' ? credits(session.perHour) : null;
+    var list = rows([
+      ['Net', credits(session.net), true],
+      ['Per hour', perHour ? perHour + '/h' : null, true],
+      ['Active', session.activeMin ? withUnit(session.activeMin, 0, ' min') : null],
+      ['Top activity', Object.prototype.hasOwnProperty.call(ACTIVITY_NAMES, session.top) ? ACTIVITY_NAMES[session.top] : null],
+    ]);
+    if (list) body.appendChild(list);
+    return body.children.length > 1 ? body : null;
+  }
+
   function exobiologySection(exo) {
     if (!isObject(exo)) return null;
     var body = section('Exobiology');
@@ -306,6 +330,7 @@
       locationSection(snapshot.loc),
       shipSection(snapshot.ship),
       commanderSection(commander),
+      sessionSection(snapshot.session),
       exobiologySection(snapshot.exo),
       missionsSection(snapshot.missions),
       miningSection(snapshot.mining),

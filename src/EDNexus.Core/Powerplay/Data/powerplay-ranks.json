@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "ranks": [
+    { "rank": 1, "merits": 0, "verified": true },
+    { "rank": 2, "merits": 2000, "verified": false },
+    { "rank": 3, "merits": 5000, "verified": false },
+    { "rank": 4, "merits": 9000, "verified": false },
+    { "rank": 5, "merits": 15000, "verified": false }
+  ],
+  "meritsPerRankAfterTable": 8000,
+  "meritsPerRankAfterTableVerified": true,
+  "maxRank": null
+}

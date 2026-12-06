@@ -166,6 +166,13 @@ public sealed class CommanderState : ObservableObject
     /// </summary>
     public DateTimeOffset? CarrierLastJumpTime { get => _carrierLastJumpTime; set => Set(ref _carrierLastJumpTime, value); }
 
+    private string? _carrierSystem;
+    /// <summary>
+    /// The system the commander's own fleet carrier is in, from <c>CarrierLocation</c> (logged at login and
+    /// when a booked jump departs) or a docked <c>CarrierJump</c> aboard it. Null until one is seen.
+    /// </summary>
+    public string? CarrierSystem { get => _carrierSystem; set => Set(ref _carrierSystem, value); }
+
     private Ship.ShipFsdProfile? _fsd;
     /// <summary>The current ship's Frame Shift Drive, derived from the last <c>Loadout</c>. Null until one is seen. Drives no-boost route plots.</summary>
     public Ship.ShipFsdProfile? Fsd { get => _fsd; set => Set(ref _fsd, value); }
@@ -181,6 +188,35 @@ public sealed class CommanderState : ObservableObject
     /// is seen this session.
     /// </summary>
     public string? LastLoadoutJson { get => _lastLoadoutJson; set => Set(ref _lastLoadoutJson, value); }
+
+    private string? _powerplayPower;
+    /// <summary>
+    /// The power the commander is pledged to, from <c>Powerplay</c>/<c>PowerplayJoin</c>/<c>PowerplayDefect</c>.
+    /// Null when not pledged (or not yet known).
+    /// </summary>
+    public string? PowerplayPower { get => _powerplayPower; set => Set(ref _powerplayPower, value); }
+
+    private int? _powerplayRank;
+    /// <summary>Powerplay rank with <see cref="PowerplayPower"/>, from <c>Powerplay</c>/<c>PowerplayRank</c>. Null when unknown.</summary>
+    public int? PowerplayRank { get => _powerplayRank; set => Set(ref _powerplayRank, value); }
+
+    private long? _powerplayMerits;
+    /// <summary>Total Powerplay merits, from <c>Powerplay</c> and each <c>PowerplayMerits</c>' <c>TotalMerits</c>. Null when unknown.</summary>
+    public long? PowerplayMerits { get => _powerplayMerits; set => Set(ref _powerplayMerits, value); }
+
+    private DateTimeOffset? _powerplayPledgedSince;
+    /// <summary>
+    /// When the current pledge began: the <c>Powerplay</c> event's time minus its <c>TimePledged</c>, or the
+    /// time of a <c>PowerplayJoin</c>/<c>PowerplayDefect</c>. Null when unknown.
+    /// </summary>
+    public DateTimeOffset? PowerplayPledgedSince { get => _powerplayPledgedSince; set => Set(ref _powerplayPledgedSince, value); }
+
+    private Powerplay.SystemPowerplay? _systemPowerplay;
+    /// <summary>
+    /// The current system's Powerplay state from the last <c>FSDJump</c>/<c>Location</c>/<c>CarrierJump</c>.
+    /// Null when the system carries no Powerplay fields. Immutable; replaced wholesale on each arrival.
+    /// </summary>
+    public Powerplay.SystemPowerplay? SystemPowerplay { get => _systemPowerplay; set => Set(ref _systemPowerplay, value); }
 
     private DateTimeOffset _lastUpdated;
     public DateTimeOffset LastUpdated { get => _lastUpdated; set => Set(ref _lastUpdated, value); }

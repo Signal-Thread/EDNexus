@@ -175,6 +175,13 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>Persist the Fleet carrier card's settings (the low-balance warning threshold).</summary>
+    public void ApplyCarrierSettings(CarrierSettings carrier)
+    {
+        Settings.Carrier = carrier;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist the shopping list's manual lines and link toggles.</summary>
     public void ApplyShoppingSettings(ShoppingListSettings shopping)
     {
@@ -325,6 +332,13 @@ public sealed class Bootstrap
         Overlay.SetOnlyWhenGameFocused(enabled);
     }
 
+    /// <summary>Persist whether the overlay shows this session's credits per hour (read live on every refresh).</summary>
+    public void ApplyOverlayCreditsPerHour(bool enabled)
+    {
+        Settings.Overlay.ShowCreditsPerHour = enabled;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist the overlay's on/off state and show/hide the live window to match.</summary>
     public void ApplyOverlayChoice(bool enabled)
     {
@@ -341,12 +355,14 @@ public sealed class Bootstrap
     public event Action<DiscordSettings>? DiscordSettingsChanged;
 
     /// <summary>Persist the Discord Rich Presence choices and apply them to the live integration.</summary>
-    public void ApplyDiscordChoice(bool enabled, bool showSystem, bool showCommander)
+    /// <param name="showSessionEarnings">The session credits-per-hour opt-in; left as it is when null.</param>
+    public void ApplyDiscordChoice(bool enabled, bool showSystem, bool showCommander, bool? showSessionEarnings = null)
     {
         var discord = Settings.Discord;
         discord.Enabled = enabled;
         discord.ShowSystem = showSystem;
         discord.ShowCommander = showCommander;
+        if (showSessionEarnings is bool earnings) discord.ShowSessionEarnings = earnings;
         Store.Save(Settings);
         DiscordSettingsChanged?.Invoke(discord);
     }

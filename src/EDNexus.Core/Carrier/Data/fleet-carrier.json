@@ -1,0 +1,22 @@
+{
+  "_comment": "Fleet carrier figures the journal never reports. Every value is cited in SOURCES.md; change them here, not in code.",
+  "coreWeeklyUpkeep": 5000000,
+  "perJumpMaintenance": 100000,
+  "jumpLockdownLeadSeconds": 200,
+  "services": {
+    "Captain":           { "core": true },
+    "Commodities":       { "core": true },
+    "CarrierFuel":       { "core": true },
+    "Refuel":            { "active": 1500000, "paused": 750000 },
+    "Repair":            { "active": 1500000, "paused": 750000 },
+    "Rearm":             { "active": 1500000, "paused": 750000 },
+    "VoucherRedemption": { "active": 1850000, "paused": 850000 },
+    "Shipyard":          { "active": 6500000, "paused": 1800000 },
+    "Outfitting":        { "active": 5000000, "paused": 1500000 },
+    "BlackMarket":       { "active": 2000000, "paused": 1250000 },
+    "Exploration":       { "active": 1850000, "paused": 700000 },
+    "Bartender":         { "active": 1750000, "paused": 1250000 },
+    "VistaGenomics":     { "active": 1500000, "paused": 700000 },
+    "PioneerSupplies":   { "active": 5000000, "paused": 1500000 }
+  }
+}

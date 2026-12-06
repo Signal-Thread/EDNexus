@@ -102,17 +102,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new ColonisationCardViewModel(_context),
             new ShoppingListCardViewModel(_context),
             new MarketCardViewModel(_context),
+            new CarrierCardViewModel(_context),
             new MiningCardViewModel(_context),
             new MissionsCardViewModel(_context),
+            new SessionCardViewModel(_context),
             new GoalsCardViewModel(_context),
             new CommunityGoalsCardViewModel(_context),
             new RanksCardViewModel(_context),
+            new PowerplayCardViewModel(_context),
             new GalnetCardViewModel(_context),
             new RadioCardViewModel(_context),
         };
 
         Cards = new ObservableCollection<CardViewModel>();
         _context.FindToBuy = FindToBuy;
+        _context.GetCarrierSettings = () => _boot.Settings.Carrier;
+        _context.SaveCarrierSettings = carrier => _boot.ApplyCarrierSettings(carrier);
 
         ApplySavedLayout();
         foreach (var card in _allCards) card.LayoutChanged += _ => SaveLayout();
@@ -850,11 +855,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // across a workspace switch (hidden cards were always updated too).
         foreach (var card in _allCards) card.TryUpdate(s, OnCardUpdateFailed);
 
+        // Carrier jump lock-in and cooldown-over callouts are timed, not logged, so they run on this clock.
+        _host.VoiceCallouts.Tick(DateTimeOffset.UtcNow);
+
         if (_boot.Settings.Overlay.Enabled)
         {
             var content = OverlayContentBuilder.Build(
                 s, _host.Exobiology.CurrentBody, _host.Colonisation.ActiveSite, _boot.Settings.Route,
-                _host.Exobiology.ActiveScan, _host.CarrierCargo.Stock);
+                _host.Exobiology.ActiveScan, _host.CarrierCargo.Stock,
+                creditsPerHour: _boot.Settings.Overlay.ShowCreditsPerHour ? _host.Ledger.InProgressNetPerHour : null);
             _boot.Overlay.Update(content);
         }
     }

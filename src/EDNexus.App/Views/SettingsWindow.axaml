@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
         xmlns:controls="clr-namespace:EDNexus.App.Controls"
+        xmlns:session="clr-namespace:EDNexus.Core.Session;assembly=EDNexus.Core"
         x:Class="EDNexus.App.Views.SettingsWindow"
         Title="EDNexus — Settings"
         Icon="/Assets/ednexus.png"
@@ -85,7 +86,7 @@
               <CheckBox x:Name="SystemBodyLookupToggle" Content="Look up system bodies on Spansh"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="When you arrive in a system, its address is sent to Spansh so the Exploration card can list and value bodies you haven't scanned yet. Turn this off to keep the card to your own scans." />
+                         Text="When you arrive in a system, its address is sent to Spansh so the Exploration card can list and value bodies you haven't scanned yet. The next systems on your in-game and plotted routes are looked up too, to flag undiscovered ones. Turn this off to keep to your own scans and send nothing." />
             </StackPanel>
           </Border>
 
@@ -233,6 +234,10 @@
               <CheckBox x:Name="OverlayGameOnlyToggle" Content="Only show while Elite Dangerous is in front" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="Keeps the overlay off other apps, including other overlays such as EDCopilot. Turn this off to keep it always on top. If other windows are being minimised or losing focus on a system jump, leave this on or turn the overlay off." />
+
+              <CheckBox x:Name="OverlayCreditsPerHourToggle" Content="{x:Static session:SessionStrings.Setting_OverlayCreditsPerHour}" Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="{x:Static session:SessionStrings.Setting_SessionEarningsHint}" />
             </StackPanel>
           </Border>
 
@@ -240,7 +245,7 @@
             <StackPanel Spacing="10">
               <CheckBox x:Name="VoiceToggle" Content="Speak callouts" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Announces fuel low, a completed exobiology scan, and a colonisation shopping-list item fully aboard. Windows only (SAPI) — a no-op on other platforms." />
+                         Text="Announces fuel low, a completed exobiology scan, a colonisation shopping-list item fully aboard, and your fleet carrier's jump locking in, its cooldown ending and a low carrier balance. Windows only (SAPI) — a no-op on other platforms." />
 
               <TextBlock Text="VOICE" Foreground="{StaticResource Ink}" FontSize="12" />
               <ComboBox x:Name="VoiceNameCombo" HorizontalAlignment="Stretch" PlaceholderText="System default" />
@@ -252,6 +257,9 @@
               <CheckBox x:Name="FuelLowToggle" Content="Fuel low" Foreground="{StaticResource Ink}" />
               <CheckBox x:Name="ScanCompleteToggle" Content="Scan complete" Foreground="{StaticResource Ink}" />
               <CheckBox x:Name="ShoppingListToggle" Content="Shopping-list item acquired" Foreground="{StaticResource Ink}" />
+              <CheckBox x:Name="CarrierJumpLockedToggle" Content="Carrier jump locked in" Foreground="{StaticResource Ink}" />
+              <CheckBox x:Name="CarrierCooldownToggle" Content="Carrier ready to jump (cooldown over)" Foreground="{StaticResource Ink}" />
+              <CheckBox x:Name="CarrierLowBalanceToggle" Content="Carrier balance low (threshold set on the Fleet carrier card)" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="One more callout fires when you arrive in a system: known planetary mining spots. It is set under Mining (&quot;Call out known planetary mining spots on arrival&quot;) and also needs Speak callouts on." />
 
@@ -311,6 +319,9 @@
               <CheckBox x:Name="TwitchMiningToggle" Content="Mining" Foreground="{StaticResource Ink}" IsCheckedChanged="OnTwitchSectionToggled" />
               <CheckBox x:Name="TwitchMissionsToggle" Content="Missions" Foreground="{StaticResource Ink}" IsCheckedChanged="OnTwitchSectionToggled" />
               <CheckBox x:Name="TwitchCargoToggle" Content="Cargo manifest" Foreground="{StaticResource Ink}" IsCheckedChanged="OnTwitchSectionToggled" />
+              <CheckBox x:Name="TwitchSessionToggle" Content="{x:Static session:SessionStrings.Setting_TwitchSessionEarnings}" Foreground="{StaticResource Ink}" IsCheckedChanged="OnTwitchSectionToggled" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="{x:Static session:SessionStrings.Setting_SessionEarningsHint}" />
 
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="Anything unchecked is never sent — it is left out of the payload entirely, not hidden after the fact." />
@@ -364,6 +375,10 @@
               <CheckBox x:Name="DiscordShowCommanderToggle" Content="Show commander identity (Inara link, ship ID)" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="When off, the &quot;View on Inara&quot; button (which carries your commander name) and your ship's ID are left out." />
+
+              <CheckBox x:Name="DiscordShowEarningsToggle" Content="{x:Static session:SessionStrings.Setting_DiscordSessionEarnings}" Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="{x:Static session:SessionStrings.Setting_SessionEarningsHint}" />
             </StackPanel>
           </Border>
         </StackPanel>

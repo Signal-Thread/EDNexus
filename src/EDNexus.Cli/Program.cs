@@ -9,11 +9,13 @@ using EDNexus.Core.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Materials;
 using EDNexus.Core.Overlay;
+using EDNexus.Core.Powerplay;
 using EDNexus.Core.Settings;
 using EDNexus.Core.ShoppingList;
 using EDNexus.Core.Ranks;
 using EDNexus.Core.Mining;
 using EDNexus.Core.Missions;
+using EDNexus.Core.Session;
 using EDNexus.Core.State;
 using EDNexus.Core.Stations;
 using EDNexus.Core.Twitch;
@@ -29,6 +31,8 @@ using EDNexus.Core.Voice;
 //   --lookup-system
 //               also look the current system's bodies up on Spansh after the replay (the one network
 //               request the harness makes, and only when asked) and print them in the Exploration section.
+//   --lookahead also look the next systems on the in-game nav route up on Spansh (one batched request,
+//               cached on disk) and print their discovery marks. Without it the section says it is offline.
 //   --services  after the replay, ask Spansh for the nearest station offering each catalogued service
 //               (each flavour of material trader / tech broker separately), measured from the current
 //               system. Network requests, uncached, and only when asked.
@@ -44,6 +48,9 @@ using EDNexus.Core.Voice;
 //   --plugin <folder>
 //               as --plugins, but load only that one plugin folder (copied to a temp folder first,
 //               so siblings are never scanned). Not combinable with --plugins.
+//   --powerplay-at <utc time>
+//               evaluate the Powerplay cycle as of that time instead of now (e.g. 2026-10-20T00:00Z), so a
+//               past cycle's merits-by-activity can be checked against old journals.
 //   --plugins-strict
 //               as --plugins, and exit 1 if any plugin is not Loaded, any handler/log error occurred,
 //               the event drain timed out, or a plugin failed to unload cleanly (for CI). May also be
@@ -59,6 +66,7 @@ string? pluginPath = null;
 var usageErrors = new List<string>();
 var planGrade = 5;
 var planRolls = 1;
+DateTimeOffset? powerplayAt = null;
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--dir" && i + 1 < args.Length) dir = args[++i];
@@ -68,6 +76,12 @@ for (var i = 0; i < args.Length; i++)
     {
         if (i + 1 >= args.Length || args[i + 1].StartsWith("--")) usageErrors.Add("--plugin needs a plugin folder path.");
         else pluginPath = args[++i];
+    }
+    else if (args[i] == "--powerplay-at")
+    {
+        if (i + 1 < args.Length && DateTimeOffset.TryParse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal, out var at)) { powerplayAt = at; i++; }
+        else usageErrors.Add("--powerplay-at needs a UTC time, e.g. 2026-10-20T00:00Z.");
     }
     else if (args[i] == "--plan")
     {
@@ -106,19 +120,39 @@ var state = new CommanderState();
 _ = new StateTracker(bus, state);
 var colonisation = new ColonisationTracker(bus, state);
 var carrierCargo = new CarrierCargoTracker(bus, state);
+var carrierOrders = new EDNexus.Core.Holdings.CarrierOrdersTracker(bus, state);
+var carrierFinance = new EDNexus.Core.Carrier.CarrierFinanceTracker(bus, state);
+var carrierRoute = new EDNexus.Core.Carrier.CarrierRouteProgress(bus, state);
 var market = new MarketTracker(bus, state);
 var exobio = new ExobiologyTracker(bus, state);
+var playSession = new PlaySession(bus);
+var ledger = new SessionLedger(bus, playSession, exobio, state);
 // Offline unless --lookup-system asks for the one Spansh request (uncached: this is for checking it).
 using var lookupHttp = args.Contains("--lookup-system") ? new HttpClient { Timeout = TimeSpan.FromSeconds(20) } : null;
 var exploration = new SystemSurveyTracker(
     bus,
     lookupHttp is null ? null : new SpanshSystemBodySource(new EliteDangerous.Spansh.SpanshClient(
         new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookupHttp)));
+// Route lookahead: offline unless --lookahead asks for it; never during the replay itself.
+var lookaheadOnline = args.Contains("--lookahead");
+using var lookaheadHttp = lookaheadOnline ? new HttpClient { Timeout = TimeSpan.FromSeconds(20) } : null;
+var cacheRoot = Path.Combine(Path.GetDirectoryName(SettingsStore.DefaultPath())!, "cache");
+var lookahead = new RouteDiscoveryLookahead(
+    bus,
+    lookaheadHttp is null ? null : new SpanshSystemDiscoverySource(
+        new EliteDangerous.Spansh.SpanshClient(
+            new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookaheadHttp),
+        new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery"), TimeSpan.FromDays(1)),
+        new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery-unknown"), TimeSpan.FromHours(1))));
+var explorationSession = new ExplorationSessionTally(bus);
 var engineering = new EngineeringTracker(bus);
 var ranks = new RankTracker(bus);
+var powerplay = new PowerplayTracker(bus, powerplayAt is { } ppAt ? new FixedTimeProvider(ppAt) : null);
 var mining = new MiningTracker(bus);
 var missions = new MissionTracker(bus);
 var voiceCallouts = new VoiceCalloutTracker(bus, state, exobio, colonisation);
+// In memory only: the harness never writes the app's fleet file.
+var fleet = new EDNexus.Core.Ship.FleetLoadoutCache(bus);
 
 var liveCounts = new SortedDictionary<string, int>();
 var voiceLog = new List<string>();
@@ -159,10 +193,17 @@ if (pluginsRequested)
 
 var watcher = new JournalWatcher(dir, bus);
 status.WriteLine("Replaying latest journal to warm up state...\n");
+// Like the app: every journal on disk fills the fleet cache, then the latest is replayed as usual.
+var fleetSweep = System.Diagnostics.Stopwatch.StartNew();
+var fleetEvents = fleet.SweepHistory(dir);
+fleetSweep.Stop();
+powerplay.LoadCycleHistory(dir);   // earlier journals from this Powerplay cycle, as the app does
 watcher.Replay();
 plugins?.Drain(PluginHarness.ReplayDrainTimeout);
 exploration.RequestLookup();
 await exploration.WhenLookupSettledAsync();
+lookahead.RequestLookups();
+await lookahead.WhenSettledAsync();
 
 // Projects the app remembered for this commander: read-only here (the harness never writes), merged
 // under whatever the replayed journal just showed, so a project not in the latest journal still lists.
@@ -184,7 +225,7 @@ if (twitchCardOnly)
         ? StreamCardVisibility.Default with { Credits = true }
         : StreamCardVisibility.Default;
     var card = StreamCardMapper.Map(
-        state, new StreamCardSources(ranks, exobio, mining, missions), cardVisibility);
+        state, new StreamCardSources(ranks, exobio, mining, missions, ledger), cardVisibility);
     Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(
         card,
         new System.Text.Json.JsonSerializerOptions(StreamCardSnapshot.SerializerOptions) { WriteIndented = true }));
@@ -192,16 +233,22 @@ if (twitchCardOnly)
 }
 
 PrintState(state);
+PrintShipExport(state, fleet, fleetEvents, fleetSweep.Elapsed);
 PrintColonisation(colonisation, carrierCargo, state);
 PrintShoppingList(colonisation, engineering, state);
 PrintMarket(market, state);
 PrintMaterials(state);
 PrintExploration(exploration);
+PrintLookahead(lookahead, lookaheadOnline);
+PrintExplorationSession(explorationSession);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
+PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
+PrintCarrier();
 PrintDiscordPresence(state);
+PrintSession(ledger, state, exobio);
 if (planId is not null) PrintEngineeringPlan(planId, planGrade, planRolls, state);
 if (args.Contains("--services")) await PrintNearestServices(state);
 
@@ -228,11 +275,16 @@ PrintShoppingList(colonisation, engineering, state);
 PrintMarket(market, state);
 PrintMaterials(state);
 PrintExploration(exploration);
+PrintLookahead(lookahead, lookaheadOnline);
+PrintExplorationSession(explorationSession);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
+PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
+PrintCarrier();
 PrintDiscordPresence(state);
+PrintSession(ledger, state, exobio);
 if (liveCounts.Count > 0)
 {
     Console.WriteLine("\nLive events this session:");
@@ -300,6 +352,29 @@ static void PrintState(CommanderState s)
         foreach (var kv in s.Cargo.OrderByDescending(k => k.Value))
             Console.WriteLine($"      {kv.Value,4}  {kv.Key}");
     }
+}
+
+static void PrintShipExport(CommanderState s, EDNexus.Core.Ship.FleetLoadoutCache fleet, int sweptEvents, TimeSpan sweepTime)
+{
+    Console.WriteLine("\n======== Ship export ========");
+    Console.WriteLine($"  Coriolis  : {EDNexus.Core.Ship.CoriolisShareLink.Build(s.LastLoadoutJson) ?? "(no loadout seen)"}");
+    Console.WriteLine($"  EDSY      : {EDNexus.Core.Ship.EdsyShareLink.Build(s.LastLoadoutJson) ?? "(no loadout seen)"}");
+    Console.WriteLine($"  JSON      : {(s.LastLoadoutJson is { } json ? $"{json.Length:N0} chars" : "(none)")}");
+
+    var ships = fleet.Snapshot();
+    Console.WriteLine($"  Fleet     : {ships.Count} ships, {ships.Count(x => x.HasLoadout)} cached loadouts"
+                      + $"  (history sweep: {sweptEvents:N0} events in {sweepTime.TotalMilliseconds:N0} ms)");
+    foreach (var ship in ships)
+    {
+        var where = ship.IsCurrent ? "current ship"
+            : ship.InTransit ? "in transit"
+            : ship.StationName is { } st ? $"{st}, {ship.StarSystem}"
+            : ship.StarSystem ?? "location unknown";
+        var seen = ship.LoadoutSeen is { } t ? $"loadout {t.LocalDateTime:yyyy-MM-dd HH:mm}" : "fly it once to export";
+        Console.WriteLine($"    #{ship.ShipId,-4} {ship.ShipTypeName,-24} {Quote(ship.Name),-24} {ship.Ident ?? "",-7}  {where}  [{seen}]");
+    }
+
+    static string Quote(string? name) => name is null ? "" : $"\"{name}\"";
 }
 
 static void PrintShoppingList(ColonisationTracker colonisation, EngineeringTracker engineering, CommanderState s)
@@ -444,6 +519,8 @@ static void PrintExploration(SystemSurveyTracker tracker)
     Console.WriteLine("\n======== Exploration ========");
     Console.WriteLine($"  System    : {survey.SystemName} — {survey.Found}{(survey.BodyCount is int n ? $"/{n}" : "")} bodies, Spansh: {survey.Lookup}");
     Console.WriteLine($"  To map    : {survey.UnclaimedMapValue:N0} cr");
+    if (survey.Discovery != SystemDiscovery.NotChecked || survey.UnreportedBodies is not null)
+        Console.WriteLine($"  Pre-scan  : {survey.Discovery}{(survey.UnreportedBodies is int u && u > 0 ? $", {u} bodies nobody has reported" : "")}");
     if (survey.BioValue.Max > 0)
         Console.WriteLine($"  Biology   : {survey.BioValue.Min:N0} – {survey.BioValue.Max:N0} cr");
     foreach (var b in survey.Bodies)
@@ -453,12 +530,52 @@ static void PrintExploration(SystemSurveyTracker tracker)
             b.Terraformable ? "[TF]" : null,
             b.FirstDiscovery ? "[first discovery]" : null,
             b.FirstFootfall && b.BioSignals > 0 ? "[first footfall]" : null,
+            b.FootfallUnknown ? "[footfall unknown]" : null,
             b.BioSignals > 0 ? $"[{b.BioSignals} bio{(b.GeneraFromApi ? ", Spansh genera" : "")}]" : null,
             b.MappedByMe ? "[mapped]" : null,
         }.Where(t => t is not null));
         var bio = b.BioRange is { } r ? $"  bio {r.Min:N0}–{r.Max:N0}" : "";
         Console.WriteLine($"    {b.Source,-7} {b.Name,-28} {b.Class,-28} {b.DistanceLs,8:N0} ls  map {b.MapValue,11:N0}{bio}  {tags}");
     }
+}
+
+static void PrintLookahead(RouteDiscoveryLookahead lookahead, bool online)
+{
+    var marks = lookahead.Current;
+    Console.WriteLine("\n======== Route lookahead ========");
+    if (!online)
+    {
+        Console.WriteLine("  Offline: pass --lookahead to look the next route systems up on Spansh.");
+        if (marks.NavRoute.Count > 0) Console.WriteLine($"  Nav route : {marks.NavRoute.Count} upcoming system(s), not checked");
+        return;
+    }
+    if (marks.NavRoute.Count == 0)
+    {
+        Console.WriteLine("  No in-game route plotted (NavRoute.json is empty or cleared).");
+        return;
+    }
+    foreach (var m in marks.NavRoute)
+    {
+        var bodies = m.KnownBodies switch
+        {
+            null => "",
+            0 => "no bodies reported",
+            int known => $"{known}{(m.BodyCount is int n ? $"/{n}" : "/?")} bodies known",
+        };
+        Console.WriteLine($"    {m.Mark,-12} {m.Name,-34} {m.SystemAddress,16}  {bodies}");
+    }
+}
+
+static void PrintExplorationSession(ExplorationSessionTally tally)
+{
+    var t = tally.Current;
+    if (t.IsEmpty) return;
+    Console.WriteLine("\n======== Exploration session ========");
+    Console.WriteLine($"  Session        : {(t.StartedAt is { } at ? $"since {at.LocalDateTime:g}" : "start unknown")}{(t.Ended ? " (ended)" : "")}");
+    Console.WriteLine($"  First discovery: {t.FirstDiscoveries,4}  +{t.FirstDiscoveryBonus:N0} cr");
+    Console.WriteLine($"  First mapped   : {t.FirstMapped,4}  +{t.FirstMappedBonus:N0} cr");
+    Console.WriteLine($"  First footfall : {t.FirstFootfalls,4}  +{t.FirstFootfallBonus:N0} cr (first-logged bio)");
+    Console.WriteLine($"  Total bonus    : {t.TotalBonus:N0} cr");
 }
 
 static void PrintExobiology(ExobiologyTracker tracker)
@@ -718,4 +835,123 @@ static void PrintRanks(RankTracker tracker)
         var progress = rank.IsMaxed ? "max" : $"{rank.Percent,3}%";
         Console.WriteLine($"  {rank.Label,-13}: {rank.Name,-18} {progress}{(rank.IsElite ? "  *" : "")}");
     }
+}
+
+static void PrintSession(SessionLedger ledger, CommanderState s, ExobiologyTracker exobio)
+{
+    var l = ledger.Snapshot;
+    Console.WriteLine();
+    Console.WriteLine("======== Session ledger ========");
+    if (l.Session is not { } session)
+    {
+        Console.WriteLine("  No session (no LoadGame in the replayed journal).");
+        return;
+    }
+
+    var state = l.InProgress ? "in progress"
+        : session.HasEnded ? $"ended ({session.EndReason}) {session.EndedAt!.Value.LocalDateTime:yyyy-MM-dd HH:mm}"
+        : $"idle since {session.LastActivityAt.LocalDateTime:yyyy-MM-dd HH:mm} (not the current session)";
+    Console.WriteLine($"  Session   : #{session.Number}, {session.StartedAt.LocalDateTime:yyyy-MM-dd HH:mm}, {state}");
+    Console.WriteLine($"  Duration  : {SessionFormat.Duration(session.Duration)}  (active {SessionFormat.Duration(l.ActiveTime)})");
+    Console.WriteLine($"  Earned    : {SessionFormat.Credits(l.Earned)}");
+    Console.WriteLine($"  Spent     : {SessionFormat.Credits(l.Spent)}");
+    Console.WriteLine($"  Net       : {SessionFormat.Credits(l.Net)}");
+    Console.WriteLine($"  Per hour  : {SessionFormat.PerHour(l.NetPerHour) ?? "(not enough active time)"}");
+    Console.WriteLine($"  Invested  : {SessionFormat.Credits(l.Invested)}  (not in the net)");
+    if (l.TopActivity is { } top) Console.WriteLine($"  Top       : {top.Category.DisplayName()} ({SessionFormat.Credits(top.Total)})");
+    if (l.BiggestPayout is { } big) Console.WriteLine($"  Biggest   : {SessionFormat.Credits(big.Amount)} ({big.Event}{(big.Detail is null ? "" : ": " + big.Detail)})");
+
+    Console.WriteLine("  --- by category ---");
+    foreach (var c in l.Categories)
+        Console.WriteLine($"      {c.Category.DisplayName(),-20} {SessionFormat.Credits(c.Total),20}  {c.Lines,4} lines"
+                          + (c.Category.IsEarning() ? $"  active {SessionFormat.Duration(c.ActiveTime)}, {SessionFormat.PerHour(c.PerHour) ?? "no rate"}" : ""));
+    if (l.For(LedgerCategory.Exobiology) is { } exo)
+        Console.WriteLine($"  Exobiology check: ledger {exo.Total:N0} vs ExobiologyTracker.Session.SoldValue {exobio.Session.SoldValue:N0}");
+
+    // Reconciliation against the balance: the ledger counts causes, the balance also moves for transfers,
+    // cargo still held, investment and anything the ledger does not model.
+    if (session.OpeningBalance is long opening)
+    {
+        var delta = s.Balance - opening;
+        Console.WriteLine("  --- reconciliation ---");
+        Console.WriteLine($"      Balance at LoadGame       {opening,20:N0}");
+        Console.WriteLine($"      Balance now               {s.Balance,20:N0}  (last LoadGame/Status seen)");
+        Console.WriteLine($"      Change in balance         {delta,20:N0}");
+        Console.WriteLine($"      Net                       {l.Net,20:N0}");
+        Console.WriteLine($"      - invested                {l.Invested,20:N0}");
+        Console.WriteLine($"      - cargo bought, unsold    {l.CargoOutlay,20:N0}");
+        Console.WriteLine($"      + own-carrier transfers   {l.OwnCarrierTransfers,20:N0}");
+        Console.WriteLine($"      = expected change         {l.ExpectedBalanceChange,20:N0}");
+        Console.WriteLine($"      Unexplained               {delta - l.ExpectedBalanceChange,20:N0}");
+    }
+
+    Console.WriteLine("  --- summary text ---");
+    foreach (var line in SessionFormat.SummaryLines(l))
+        Console.WriteLine("      " + line);
+}
+
+// The Fleet carrier card as text, with the route the app saved (read-only) walked from where the carrier is.
+void PrintCarrier()
+{
+    carrierRoute.SetRoute(CarrierSummary.SavedRoute());
+    CarrierSummary.Print(Console.Out, state, carrierFinance, carrierOrders, carrierCargo, carrierRoute,
+        CarrierSummary.LowBalanceWeeks(), DateTimeOffset.UtcNow);
+}
+
+/// <summary>
+/// The Powerplay pledge (power, rank, merits, progress to the next rank), the merits tallied this
+/// session and this cycle by activity, and the current system's Powerplay state.
+/// </summary>
+static void PrintPowerplay(CommanderState s, PowerplayTracker tracker)
+{
+    Console.WriteLine();
+    Console.WriteLine("======== Powerplay ========");
+    if (s.PowerplayPower is not { Length: > 0 } power)
+    {
+        Console.WriteLine("  Not pledged (no Powerplay event in this journal).");
+    }
+    else
+    {
+        Console.WriteLine($"  Power         : {power}");
+        if (s.PowerplayRank is int rank) Console.WriteLine($"  Rank          : {rank}");
+        if (s.PowerplayMerits is long merits) Console.WriteLine($"  Merits        : {merits:N0}");
+        // Progress needs both: after a defection either can be unknown, and zero would be a guess.
+        if (s.PowerplayRank is int r && s.PowerplayMerits is long m
+            && PowerplayRankTable.Default.Progress(r, m) is { NextRank: int next } progress)
+            Console.WriteLine($"  Next rank     : {next} at {progress.NextRankMerits:N0} ({progress.MeritsToNext:N0} to go, {progress.Fraction:P0} through rank {r})");
+        if (s.PowerplayPledgedSince is { } since)
+        {
+            var pledged = s.LastUpdated > since ? s.LastUpdated - since : TimeSpan.Zero;
+            Console.WriteLine($"  Pledged       : {(int)pledged.TotalDays}d {pledged.Hours}h (since {since:yyyy-MM-dd})");
+        }
+    }
+
+    var summary = tracker.Summary();
+    Console.WriteLine($"  Cycle         : {summary.CycleStart:yyyy-MM-dd HH:mm} UTC -> {summary.NextTick:yyyy-MM-dd HH:mm} UTC ({(int)summary.UntilTick.TotalDays}d {summary.UntilTick.Hours}h left)");
+    Console.WriteLine($"  This cycle    : {summary.CycleMerits:N0} merits");
+    foreach (var t in summary.Cycle) Console.WriteLine($"    {t.Activity,-16}{t.Merits,8:N0}");
+    Console.WriteLine($"  This session  : {summary.SessionMerits:N0} merits (live events only)");
+    foreach (var t in summary.Session) Console.WriteLine($"    {t.Activity,-16}{t.Merits,8:N0}");
+
+    if (s.SystemPowerplay is { } sys)
+    {
+        Console.WriteLine($"  System        : {s.StarSystem}");
+        if (sys.ControllingPower is { } c) Console.WriteLine($"    Controlling : {c}");
+        if (sys.Powers.Count > 0) Console.WriteLine($"    Powers      : {string.Join(", ", sys.Powers)}");
+        if (sys.State is { } st) Console.WriteLine($"    State       : {st}");
+        if (sys.ControlProgress is double cp) Console.WriteLine($"    Control     : {cp:P1}");
+        if (sys.Reinforcement is long r) Console.WriteLine($"    Reinforce   : {r:N0}");
+        if (sys.Undermining is long u) Console.WriteLine($"    Undermine   : {u:N0}");
+        foreach (var conflict in sys.Conflicts) Console.WriteLine($"    Conflict    : {conflict.Power} {conflict.Progress:P1}");
+    }
+    else
+    {
+        Console.WriteLine($"  System        : {s.StarSystem ?? "unknown"} (no Powerplay data)");
+    }
+}
+
+/// <summary>A clock stopped at one moment, for <c>--powerplay-at</c>.</summary>
+sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
 }

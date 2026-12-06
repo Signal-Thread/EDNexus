@@ -16,6 +16,7 @@ using EDNexus.Core.Ranks;
 using EDNexus.Core.News;
 using EDNexus.Core.Reporting;
 using EDNexus.Core.Routes;
+using EDNexus.Core.Session;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using EDNexus.Core.Stations;
@@ -58,6 +59,12 @@ public sealed class EngineHost : IDisposable
     /// <summary>Commodities listed for sale on the commander's own carrier.</summary>
     public Holdings.CarrierOrdersTracker CarrierOrders { get; }
 
+    /// <summary>The own carrier's bank, services, docking and decommission, and the weekly upkeep they cost.</summary>
+    public Carrier.CarrierFinanceTracker CarrierFinance { get; }
+
+    /// <summary>Where the own carrier is along the plotted fleet-carrier route (the Route card sets the route).</summary>
+    public Carrier.CarrierRouteProgress CarrierRoute { get; }
+
     /// <summary>The own carrier bar's on-foot stock, as of the last time it was opened.</summary>
     public Holdings.CarrierBarTracker CarrierBar { get; }
 
@@ -71,8 +78,23 @@ public sealed class EngineHost : IDisposable
     /// <summary>Exobiology: body bio signals, three-sample scan progress, and the session's Vista Genomics tally.</summary>
     public ExobiologyTracker Exobiology { get; }
 
+    /// <summary>
+    /// Where the current play session starts and ends: the one definition every per-session total reuses.
+    /// Its gap and active threshold come from <see cref="AppSettings.Session"/> when the host is built.
+    /// </summary>
+    public PlaySession PlaySession { get; }
+
+    /// <summary>This session's earnings and outgoings by cause, and the credits-per-hour figures.</summary>
+    public SessionLedger Ledger { get; }
+
     /// <summary>Exploration: every body known in the current system, valued for cartography and exobiology.</summary>
     public SystemSurveyTracker Exploration { get; }
+
+    /// <summary>Discovery marks (unknown / partly known / known) for the next systems on the nav route and the plotted route.</summary>
+    public RouteDiscoveryLookahead RouteLookahead { get; }
+
+    /// <summary>This session's first discoveries, first mapped bodies and first footfalls.</summary>
+    public ExplorationSessionTally ExplorationSession { get; }
 
     /// <summary>Missions held, the stacks they form against a common target, and pending hand-ins.</summary>
     public MissionTracker Missions { get; }
@@ -83,8 +105,17 @@ public sealed class EngineHost : IDisposable
     /// <summary>Pilot rank standing and progress across the five tracked ladders.</summary>
     public RankTracker Ranks { get; }
 
+    /// <summary>Powerplay merits this session and this weekly cycle, by activity.</summary>
+    public Powerplay.PowerplayTracker Powerplay { get; }
+
     /// <summary>Prospected-asteroid history for the current mining session.</summary>
     public MiningTracker Mining { get; }
+
+    /// <summary>
+    /// The latest loadout of every ship the commander has flown, and where the stored ones are, for the
+    /// Ship card's export. Saved beside the settings only when settings are supplied (never by the CLI).
+    /// </summary>
+    public Ship.FleetLoadoutCache Fleet { get; }
 
     /// <summary>Whether the app should now close because the commander quit the game.</summary>
     public GameExitMonitor GameExit { get; }
@@ -177,10 +208,16 @@ public sealed class EngineHost : IDisposable
         CarrierCargo = new CarrierCargoTracker(Bus, State);
         CarrierOrders = new Holdings.CarrierOrdersTracker(Bus, State);
         CarrierBar = new Holdings.CarrierBarTracker(Bus, State);
+        // After the StateTracker, which adopts the own carrier's id from the same CarrierStats first.
+        CarrierFinance = new Carrier.CarrierFinanceTracker(Bus, State);
+        CarrierRoute = new Carrier.CarrierRouteProgress(Bus, State);
         OnFootHoldings = new Holdings.OnFootHoldingsTracker(Bus);
         Market = new MarketTracker(Bus, State);
         Engineering = new EngineeringTracker(Bus);
         Exobiology = new ExobiologyTracker(Bus, State);
+        PlaySession = new PlaySession(Bus, settings?.Session.ToOptions());
+        // After Exobiology: the ledger reads each Vista Genomics sale off the tracker once it has handled it.
+        Ledger = new SessionLedger(Bus, PlaySession, Exobiology, State);
         // Qualified: the property name matches the EDNexus.Core.Missions namespace, which otherwise
         // wins the bare-name lookup from inside EDNexus.Core.
         this.Missions = new MissionTracker(Bus);
@@ -188,7 +225,13 @@ public sealed class EngineHost : IDisposable
         // namespace.
         this.CommunityGoals = new CommunityGoalTracker(Bus);
         Ranks = new RankTracker(Bus);
+        // Qualified: the property name matches the EDNexus.Core.Powerplay namespace.
+        this.Powerplay = new Powerplay.PowerplayTracker(Bus);
         Mining = new MiningTracker(Bus);
+        Fleet = new Ship.FleetLoadoutCache(
+            Bus,
+            settings is null ? null : new Ship.FleetLoadoutStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
+            reportingSuppressed);
         // Never due without settings: the CLI has nothing to close.
         GameExit = new GameExitMonitor(Bus, () => settings?.CloseWhenGameExits == true, reportingSuppressed);
 
@@ -196,6 +239,8 @@ public sealed class EngineHost : IDisposable
         // into their own state by the time this one's handler for it runs (see VoiceCalloutTracker's
         // remarks on ScanOrganic subscription order).
         VoiceCallouts = new VoiceCalloutTracker(Bus, State, Exobiology, Colonisation);
+        VoiceCallouts.AttachCarrierFinance(CarrierFinance,
+            () => settings?.Carrier.LowBalanceWeeks ?? CarrierSettings.DefaultLowBalanceWeeks);
         if (settings is not null)
         {
             // Reads the spot list by reference: the UI thread replaces it wholesale when recording.
@@ -227,14 +272,35 @@ public sealed class EngineHost : IDisposable
         StationServices = new SpanshStationServiceFinder(
             spansh, new DiskResponseCache(Path.Combine(cacheRoot, "services"), TimeSpan.FromDays(7)));
         // Bodies other commanders reported in the current system. Wired only with settings, so the
-        // CLI's replay never transmits; silent while developer mode fabricates systems; and it reads
+        // CLI's replay never transmits; never sent to Spansh while developer mode fabricates systems; and it reads
         // the opt-out live, so switching it off in Settings applies at the next arrival.
+        // In developer mode an offline sample answers instead (nothing is sent), so the card's
+        // pre-scan badges can be exercised without the game.
+        bool DevMode() => reportingSuppressed?.Invoke() == true;
+        bool OnlineLookups() => settings is not null && (DevMode() ? Dev.FeatureFlags.DeveloperTools : settings.Exploration.LookupSystemBodies);
         Exploration = new SystemSurveyTracker(
             Bus,
-            settings is null ? null : new SpanshSystemBodySource(
-                spansh, new DiskResponseCache(Path.Combine(cacheRoot, "system-bodies"), TimeSpan.FromDays(1))),
-            () => settings?.Exploration.LookupSystemBodies == true && reportingSuppressed?.Invoke() != true,
+            settings is null ? null : new Dev.DevSwitchingBodySource(
+                new SpanshSystemBodySource(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "system-bodies"), TimeSpan.FromDays(1))),
+                new Dev.SampleSystemBodySource(), DevMode),
+            OnlineLookups,
             ct: _cts.Token);
+
+        // Marks the next systems on the nav route and the plotted route as unknown / partly known /
+        // known. Same wiring rules as the body lookup: settings only (the CLI wires its own), the same
+        // opt-out read live, offline samples in developer mode. Known systems are cached for a day,
+        // unknown ones for an hour (someone may report them soon); requests are spaced 2 s apart.
+        RouteLookahead = new RouteDiscoveryLookahead(
+            Bus,
+            settings is null ? null : new Dev.DevSwitchingDiscoverySource(
+                new SpanshSystemDiscoverySource(
+                    spansh,
+                    new DiskResponseCache(Path.Combine(cacheRoot, "system-discovery"), TimeSpan.FromDays(1)),
+                    new DiskResponseCache(Path.Combine(cacheRoot, "system-discovery-unknown"), TimeSpan.FromHours(1))),
+                new Dev.SampleSystemDiscoverySource(), DevMode),
+            OnlineLookups,
+            ct: _cts.Token);
+        ExplorationSession = new ExplorationSessionTally(Bus);
 
         Navigation = new EdsmSystemLookup(
             new EdsmClient(new EdsmClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _http),
@@ -304,8 +370,11 @@ public sealed class EngineHost : IDisposable
             {
                 try { return new DiscordRpcClientAdapter(DiscordPresenceService.ResolveApplicationId(discord.ApplicationId)); }
                 catch { return NoOpDiscordRpcClient.Instance; }   // unsupported platform, etc.
-            }, reportingSuppressed);
+            }, reportingSuppressed, creditsPerHour: () => Ledger.InProgressNetPerHour);
             _discordPresence.Apply(discord);
+            // Only shown when the commander opted in (DiscordSettings.ShowSessionEarnings); the throttle
+            // still bounds how often it is sent.
+            Ledger.Changed += () => _discordPresence?.Refresh();
         }
 
         // Twitch stream card: publishes the sections the broadcaster opted into to their extension,
@@ -322,7 +391,7 @@ public sealed class EngineHost : IDisposable
             _twitchCardClient = new StreamStateApiClient();
             TwitchCard = _twitchCard = new TwitchStreamCardService(
                 State,
-                new StreamCardSources(Ranks, Exobiology, Mining, this.Missions),
+                new StreamCardSources(Ranks, Exobiology, Mining, this.Missions, Ledger),
                 _twitchCardClient,
                 // Live callbacks throughout, so a change made in Settings → Twitch takes effect on
                 // the next publish rather than the next launch.
@@ -337,6 +406,8 @@ public sealed class EngineHost : IDisposable
             Bus.Subscribe("Shutdown", _ => { if (reportingSuppressed?.Invoke() != true) _twitchCard.GameExited(); });
             Bus.Subscribe("Fileheader", _ => { if (reportingSuppressed?.Invoke() != true) _twitchCard.GameStarted(); });
             Bus.Subscribe("LoadGame", _ => { if (reportingSuppressed?.Invoke() != true) _twitchCard.GameStarted(); });
+            // Session earnings are off the card unless the broadcaster opted in; the mapper checks.
+            Ledger.Changed += () => _twitchCard.NotifySourcesChanged();
         }
 
         if (JournalDirectory is not null)
@@ -375,7 +446,7 @@ public sealed class EngineHost : IDisposable
     public void Start()
     {
         if (_watcher is null) return;
-        _watcher.Replay();
+        ReplayHistory(_watcher);
         BeginWatching(_watcher);
     }
 
@@ -386,8 +457,32 @@ public sealed class EngineHost : IDisposable
     public async Task StartAsync()
     {
         if (_watcher is null) return;
-        await Task.Run(_watcher.Replay).ConfigureAwait(false);
+        var watcher = _watcher;
+        await Task.Run(() => ReplayHistory(watcher)).ConfigureAwait(false);
         BeginWatching(_watcher);
+    }
+
+    /// <summary>
+    /// The start-up replay: the fleet cache from every journal on disk and earlier journals from this
+    /// Powerplay cycle first (the replay itself only covers the newest file), then the newest journal.
+    /// </summary>
+    private void ReplayHistory(JournalWatcher watcher)
+    {
+        SweepFleetHistory();
+        if (JournalDirectory is not null) this.Powerplay.LoadCycleHistory(JournalDirectory);
+        watcher.Replay();
+    }
+
+    /// <summary>
+    /// Fill the fleet cache from every journal on disk (the replay reads only the latest), so ships not
+    /// flown this session can still be exported. A failure here must not stop the engine starting.
+    /// </summary>
+    private void SweepFleetHistory()
+    {
+        if (JournalDirectory is null) return;
+        try { Fleet.SweepHistory(JournalDirectory, _cts.Token); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Fleet: journal history sweep failed: {ex.Message}"); }
     }
 
     private void BeginWatching(JournalWatcher watcher)
@@ -414,6 +509,7 @@ public sealed class EngineHost : IDisposable
         // The replay never looks systems up (one request per historical jump would be absurd); the
         // system the commander is sitting in now is worth one.
         Exploration.RequestLookup();
+        RouteLookahead.RequestLookups();
 
         watcher.Error += OnWatcherError;
         // The watcher catches its own per-tick failures, so this fires only if the loop itself dies.
@@ -464,6 +560,7 @@ public sealed class EngineHost : IDisposable
         try { _reporters?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); }
         catch (AggregateException) { /* best effort */ }
         _colonisationProjects?.Dispose();
+        Fleet.Dispose();
         _ravenContributions?.Dispose();   // before _http goes: cancels any delivery still in flight
         _ravenCarrierCargo?.Dispose();   // before its client goes, like the deliveries above
         _discordPresence?.Dispose();

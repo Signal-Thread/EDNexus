@@ -2,8 +2,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
         xmlns:controls="clr-namespace:EDNexus.App.Controls"
+        xmlns:res="clr-namespace:EDNexus.App.Resources"
         xmlns:radio="clr-namespace:EDNexus.Core.Radio;assembly=EDNexus.Core"
+        xmlns:carrier="clr-namespace:EDNexus.Core.Carrier;assembly=EDNexus.Core"
         xmlns:stations="clr-namespace:EDNexus.Core.Stations;assembly=EDNexus.Core"
+        xmlns:session="clr-namespace:EDNexus.Core.Session;assembly=EDNexus.Core"
         x:Class="EDNexus.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="EDNexus — Commander Console"
@@ -52,6 +55,11 @@
       <Setter Property="TextDecorations" Value="Strikethrough" />
       <Setter Property="Foreground" Value="{StaticResource InkDim}" />
       <Setter Property="Opacity" Value="0.7" />
+    </Style>
+    <!-- Route card discovery marks: an undiscovered system takes the first-discovery amber. -->
+    <Style Selector="TextBlock.label.undiscovered">
+      <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.big">
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
@@ -376,7 +384,7 @@
           <Style Selector="ItemsControl#CardHost > ContentPresenter" x:DataType="vm:CardViewModel">
             <Setter Property="controls:MasonryPanel.Column" Value="{Binding Column}" />
             <Setter Property="controls:MasonryPanel.ColumnSpan" Value="{Binding ColumnSpan}" />
-            <Setter Property="IsVisible" Value="{Binding IsVisible}" />
+            <Setter Property="IsVisible" Value="{Binding IsShown}" />
           </Style>
         </ItemsControl.Styles>
 
@@ -427,11 +435,68 @@
                   </Grid>
                   <TextBlock Classes="label" Text="{Binding PowerNote}" TextWrapping="Wrap" Margin="0,4,0,0"
                              Foreground="{StaticResource Warning}" IsVisible="{Binding HasPowerNote}" />
-                  <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                    <Button Content="Open in Coriolis" Command="{Binding OpenCoriolisBuildCommand}" />
-                    <Button Content="Copy link" Margin="8,0,0,0" Command="{Binding CopyCoriolisLinkCommand}" />
+                  <!-- Build export for the ship in use. -->
+                  <WrapPanel Margin="0,14,0,0">
+                    <Button Content="{x:Static res:ShipCardStrings.OpenInCoriolis}" Margin="0,0,8,6"
+                            Command="{Binding OpenCoriolisBuildCommand}" />
+                    <Button Content="{x:Static res:ShipCardStrings.OpenInEdsy}" Margin="0,0,8,6"
+                            Command="{Binding OpenEdsyBuildCommand}" />
+                    <Button Content="{x:Static res:ShipCardStrings.CopyCoriolisLink}" Margin="0,0,8,6"
+                            Command="{Binding CopyCoriolisLinkCommand}" />
+                    <Button Content="{x:Static res:ShipCardStrings.CopyJson}" Margin="0,0,8,6"
+                            Command="{Binding CopyLoadoutJsonCommand}"
+                            ToolTip.Tip="{x:Static res:ShipCardStrings.CopyJsonTip}" />
+                  </WrapPanel>
+                  <TextBlock Classes="label" Text="{Binding ExportStatus}" TextWrapping="Wrap" Margin="0,0,0,0" />
+
+                  <!-- Fleet: every ship owned, with export for each one whose loadout has been seen. -->
+                  <Border Height="1" Background="{StaticResource CardBorder}" Margin="0,12,0,8" />
+                  <Button Classes="mini" Command="{Binding ToggleFleetCommand}" HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Left" Background="Transparent" Padding="0,4"
+                          ToolTip.Tip="{x:Static res:ShipCardStrings.FleetToggleTip}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Classes="label" Text="{Binding FleetGlyph}" Width="14" />
+                      <TextBlock Classes="label" Text="{Binding FleetHeader}" />
+                    </StackPanel>
+                  </Button>
+                  <StackPanel IsVisible="{Binding IsFleetExpanded}" Margin="0,6,0,0">
+                    <TextBlock Classes="label" Text="{x:Static res:ShipCardStrings.FleetEmpty}" TextWrapping="Wrap"
+                               IsVisible="{Binding !HasFleet}" />
+                    <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                      <ItemsControl ItemsSource="{Binding FleetShips}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:FleetShipRowViewModel">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,5">
+                              <StackPanel Grid.Column="0" Margin="0,0,10,0" VerticalAlignment="Center">
+                                <TextBlock Classes="value" FontSize="13" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="label" FontSize="11" Text="{Binding Detail}" IsVisible="{Binding HasDetail}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="label" FontSize="11" Text="{Binding Location}" TextWrapping="Wrap" />
+                                <TextBlock Classes="label" FontSize="11" Text="{Binding LoadoutSeen}" />
+                              </StackPanel>
+                              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                          IsVisible="{Binding HasLoadout}">
+                                <Button Classes="mini" Content="{x:Static res:ShipCardStrings.Coriolis}"
+                                        Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).OpenFleetCoriolisCommand}"
+                                        CommandParameter="{Binding}" />
+                                <Button Classes="mini" Content="{x:Static res:ShipCardStrings.Edsy}" Margin="4,0,0,0"
+                                        Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).OpenFleetEdsyCommand}"
+                                        CommandParameter="{Binding}" />
+                                <Button Classes="mini" Content="{x:Static res:ShipCardStrings.CopyJson}" Margin="4,0,0,0"
+                                        Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).CopyFleetJsonCommand}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip.Tip="{x:Static res:ShipCardStrings.CopyJsonTip}" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="1" Classes="label" FontSize="11" VerticalAlignment="Center"
+                                         Text="{x:Static res:ShipCardStrings.FleetFlyOnce}" IsVisible="{Binding !HasLoadout}"
+                                         ToolTip.Tip="{x:Static res:ShipCardStrings.FleetFlyOnceTip}" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock Classes="label" Text="{Binding FleetStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
                   </StackPanel>
-                  <TextBlock Classes="label" Text="{Binding CoriolisStatus}" Margin="0,6,0,0" />
                 </StackPanel>
               </StackPanel>
             </Border>
@@ -926,6 +991,9 @@
                                   <TextBlock Text="{Binding Jumps}" Classes="label" FontSize="11" />
                                   <TextBlock Text="★ neutron" Foreground="{StaticResource Good}" FontSize="11"
                                              IsVisible="{Binding IsNeutron}" />
+                                  <TextBlock Text="{Binding Discovery}" Classes="label" FontSize="11"
+                                             Classes.undiscovered="{Binding IsUndiscovered}"
+                                             IsVisible="{Binding HasDiscovery}" ToolTip.Tip="{Binding DiscoveryTip}" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding Fuel}" Classes="label" FontSize="11" TextWrapping="Wrap"
                                            IsVisible="{Binding ShowFuel}"
@@ -938,6 +1006,25 @@
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
                     </ScrollViewer>
+                  </StackPanel>
+
+                  <!-- The next systems on the in-game route, and whether anyone has reported them. -->
+                  <StackPanel IsVisible="{Binding HasNavLookahead}" Margin="0,10,0,0">
+                    <TextBlock Classes="label" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" Text="{x:Static vm:DiscoveryText.NavRouteHeader}" />
+                    <TextBlock Classes="label" FontSize="11" Text="{Binding LookaheadNote}" TextWrapping="Wrap"
+                               IsVisible="{Binding LookaheadNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ItemsControl ItemsSource="{Binding NavLookahead}" Margin="0,3,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RouteLookaheadLine">
+                          <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                            <TextBlock Grid.Column="0" Classes="value" FontSize="12" Text="{Binding System}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Classes="label" FontSize="11" Margin="8,0,0,0" Text="{Binding Mark}"
+                                       Classes.undiscovered="{Binding IsUndiscovered}" ToolTip.Tip="{Binding Tip}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
@@ -1417,6 +1504,152 @@
             </Border>
           </DataTemplate>
 
+          <!-- Fleet carrier: the commander's own carrier in one place. Hidden until its CarrierStats is
+               seen (IsApplicable). Every sentence and label comes from CarrierText. -->
+          <DataTemplate DataType="vm:CarrierCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <TextBlock Classes="big" Text="{Binding NameLine}" TextWrapping="Wrap" />
+                  <TextBlock Classes="value" FontSize="13" Text="{Binding LocationLine}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                  <TextBlock Classes="value" FontSize="13" Text="{Binding JumpLine}" TextWrapping="Wrap"
+                             Foreground="{StaticResource AmberBrush}" Margin="0,2,0,0" />
+                  <TextBlock Classes="label" Text="{Binding FuelLine}" Margin="0,2,0,0" />
+                  <TextBlock Classes="label" Text="{Binding DockingLine}" TextWrapping="Wrap"
+                             IsVisible="{Binding DockingLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                  <!-- Finance -->
+                  <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.HeadingFinance}" Margin="0,14,0,4" />
+                  <TextBlock Classes="label" Text="{Binding FinanceUnknownText}" TextWrapping="Wrap"
+                             IsVisible="{Binding !HasFinance}" />
+                  <StackPanel IsVisible="{Binding HasFinance}">
+                    <TextBlock Text="{Binding BalanceText}" Foreground="{StaticResource AmberBrush}"
+                               FontSize="22" FontWeight="SemiBold" />
+                    <TextBlock Classes="label" Text="{Binding ReserveText}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <TextBlock Classes="value" FontSize="13" Text="{Binding UpkeepText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                             IsVisible="{Binding UpkeepText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="label" Text="{Binding MaintenanceText}" TextWrapping="Wrap"
+                             IsVisible="{Binding MaintenanceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="label" Text="{Binding TaxText}" TextWrapping="Wrap"
+                             IsVisible="{Binding TaxText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="label" Text="{Binding UncostedText}" TextWrapping="Wrap"
+                             Foreground="{StaticResource Warning}"
+                             IsVisible="{Binding UncostedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="label" Text="{Binding LowBalanceText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                             Foreground="{StaticResource Bad}" IsVisible="{Binding ShowLowBalance}" />
+                  <TextBlock Classes="label" Text="{Binding DecommissionText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                             Foreground="{StaticResource Bad}" IsVisible="{Binding ShowDecommission}" />
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                    <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.LabelWarnUnderWeeks}" VerticalAlignment="Center" />
+                    <TextBox Classes="field" Width="56" Text="{Binding LowBalanceWeeksText}" />
+                  </StackPanel>
+
+                  <!-- Services -->
+                  <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.HeadingServices}" Margin="0,14,0,4" />
+                  <ItemsControl ItemsSource="{Binding Services}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CarrierServiceLine">
+                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
+                          <StackPanel Grid.Column="0">
+                            <TextBlock Classes="value" FontSize="13" Text="{Binding Name}" />
+                            <TextBlock Classes="label" FontSize="11" Text="{Binding Crew}" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="1" Classes="label" Text="{Binding State}" Margin="8,0"
+                                     IsVisible="{Binding !IsPaused}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding State}" Margin="8,0" FontSize="12"
+                                     Foreground="{StaticResource Warning}" IsVisible="{Binding IsPaused}"
+                                     VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Classes="value" FontSize="12" Text="{Binding Cost}"
+                                     Foreground="{StaticResource AmberBrush}" VerticalAlignment="Center" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <!-- Tritium -->
+                  <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.HeadingTritium}" Margin="0,14,0,4" />
+                  <TextBlock Classes="value" FontSize="13" Text="{Binding TritiumOnHandText}" TextWrapping="Wrap" />
+                  <TextBlock Classes="label" Text="{Binding TritiumNeedText}" TextWrapping="Wrap" IsVisible="{Binding !TritiumShort}" />
+                  <TextBlock Classes="label" Text="{Binding TritiumNeedText}" TextWrapping="Wrap" IsVisible="{Binding TritiumShort}"
+                             Foreground="{StaticResource Bad}" />
+                  <Button Classes="mini" Margin="0,6,0,0" HorizontalAlignment="Left"
+                          Content="{x:Static carrier:CarrierText.ButtonFindTritium}"
+                          ToolTip.Tip="{x:Static carrier:CarrierText.TipFindTritium}"
+                          Command="{Binding FindTritiumCommand}" />
+
+                  <!-- Route walk-through -->
+                  <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.HeadingRoute}" Margin="0,14,0,4" />
+                  <TextBlock Classes="label" Text="{Binding NoRouteText}" TextWrapping="Wrap" IsVisible="{Binding !HasRoute}" />
+                  <StackPanel IsVisible="{Binding HasRoute}">
+                    <Border Background="{StaticResource SurfaceField}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
+                            CornerRadius="6" Padding="12,10" IsVisible="{Binding HasNextWaypoint}">
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                          <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.LabelNextWaypoint}" />
+                          <TextBlock Text="{Binding NextWaypoint}" Foreground="{StaticResource AmberBrush}"
+                                     FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="mini" Content="◀" Margin="0,0,6,0"
+                                Command="{Binding PreviousWaypointStepCommand}"
+                                ToolTip.Tip="{x:Static carrier:CarrierText.TipPrevious}" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                          <Button Classes="mini" Content="{x:Static carrier:CarrierText.ButtonCopy}"
+                                  Command="{Binding CopyNextWaypointCommand}"
+                                  ToolTip.Tip="{x:Static carrier:CarrierText.TipCopy}" />
+                          <Button Classes="mini" Content="▶" Command="{Binding NextWaypointStepCommand}"
+                                  ToolTip.Tip="{x:Static carrier:CarrierText.TipNext}" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                    <TextBlock Classes="label" Text="{Binding RouteProgressText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <TextBlock Classes="label" Text="{Binding RouteStatus}" TextWrapping="Wrap"
+                               IsVisible="{Binding RouteStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+
+                  <!-- Orders -->
+                  <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.HeadingOrders}" Margin="0,14,0,4" />
+                  <TextBlock Classes="label" Text="{Binding OrdersNote}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                  <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Orders}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CarrierOrderLine">
+                          <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,3">
+                            <Border Grid.Column="0" Background="{StaticResource SurfaceRaised}" CornerRadius="4"
+                                    Padding="8,2" MinWidth="48">
+                              <TextBlock Text="{Binding Side}" Foreground="{StaticResource AmberBrush}"
+                                         FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Classes="value" FontSize="13"
+                                       Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="label"
+                                       VerticalAlignment="Center" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                  <ItemsControl ItemsSource="{Binding OrderWarnings}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="label" Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Warning}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
           <!-- Mining: what a prospected asteroid turned up, with anything above the credit threshold
                called out — deep-core motherlodes separately from the rest of the deposit list, since
                that is the one distinction the journal actually lets EDNexus draw. -->
@@ -1534,7 +1767,19 @@
 
                   <!-- The system: every known body, valued for mapping and biology. -->
                   <StackPanel IsVisible="{Binding ShowSystem}" Margin="0,4,0,12">
-                    <TextBlock Classes="label" Text="{Binding BodiesFound}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="label" Text="{Binding BodiesFound}" VerticalAlignment="Center" />
+                      <!-- Before any scan: nobody has reported this system (same amber badge as first footfall). -->
+                      <Border IsVisible="{Binding HasDiscoveryBadge}" BorderBrush="{StaticResource AmberBrush}"
+                              BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center"
+                              ToolTip.Tip="{Binding DiscoveryBadgeTip}">
+                        <TextBlock Text="{Binding DiscoveryBadge}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"
+                                   Foreground="{StaticResource AmberBrush}" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Classes="label" FontSize="11" Margin="0,2,0,0" Text="{Binding UnreportedNote}"
+                               Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap"
+                               IsVisible="{Binding UnreportedNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <Grid ColumnDefinitions="*,*" Margin="0,6,0,0">
                       <StackPanel Grid.Column="0" ToolTip.Tip="Cartography value still to earn here: bodies you haven't mapped (stars you haven't scanned)">
                         <TextBlock Classes="value" FontSize="15" Text="{Binding UnclaimedMap}" />
@@ -1651,6 +1896,12 @@
                                  Foreground="{StaticResource AmberBrush}"
                                  ToolTip.Tip="Move at least this far from the last sample before taking the next" />
                     </Grid>
+                  </StackPanel>
+
+                  <!-- First discoveries, first mapped and first footfalls this session. -->
+                  <StackPanel IsVisible="{Binding HasTally}" Margin="0,14,0,0" ToolTip.Tip="{Binding TallyTip}">
+                    <TextBlock Classes="value" FontSize="12" Text="{Binding TallyText}" TextWrapping="Wrap" />
+                    <TextBlock Classes="label" FontSize="11" Text="{Binding TallyBonus}" Foreground="{StaticResource AmberBrush}" />
                   </StackPanel>
 
                   <!-- Session tally. -->
@@ -1893,6 +2144,99 @@
             </Border>
           </DataTemplate>
 
+          <!-- Session — net and credits per active hour, a breakdown by activity with each one's own rate,
+               and, once a session ends live, its summary pinned on top until dismissed. Text comes from
+               EDNexus.Core.Session.SessionStrings so it can be translated. -->
+          <DataTemplate DataType="vm:SessionCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <!-- The finished session, pinned. -->
+                  <Border IsVisible="{Binding HasSummary}" Background="{StaticResource AmberChipBg}" CornerRadius="4"
+                          Padding="10,8" Margin="0,0,0,10">
+                    <StackPanel>
+                      <TextBlock Text="{x:Static session:SessionStrings.SummaryHeading}" Foreground="{StaticResource AmberBrush}"
+                                 FontSize="11" FontWeight="SemiBold" LetterSpacing="1" Margin="0,0,0,4" />
+                      <TextBlock Text="{Binding SummaryText}" Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <Button Classes="mini" Content="{x:Static session:SessionStrings.CopySummary}" Command="{Binding CopySummaryCommand}" />
+                        <Button Classes="mini" Content="{x:Static session:SessionStrings.Dismiss}" Command="{Binding DismissSummaryCommand}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+
+                  <TextBlock Classes="label" Text="{Binding Status}" TextWrapping="Wrap" />
+                  <StackPanel IsVisible="{Binding HasSession}">
+                    <Grid ColumnDefinitions="*,*" Margin="0,10,0,0">
+                      <StackPanel Grid.Column="0">
+                        <TextBlock Classes="label" Text="{x:Static session:SessionStrings.Net}" />
+                        <TextBlock Classes="big" Text="{Binding Net}" IsVisible="{Binding !IsNegative}" />
+                        <TextBlock Classes="big" Text="{Binding Net}" IsVisible="{Binding IsNegative}" Foreground="{StaticResource Bad}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="{x:Static session:SessionStrings.PerHour}" />
+                        <TextBlock Classes="big" Text="{Binding PerHour}" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,10,0,0">
+                      <TextBlock Grid.Row="0" Classes="label" Text="{x:Static session:SessionStrings.Earned}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Earned}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="{x:Static session:SessionStrings.Spent}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Spent}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="{x:Static session:SessionStrings.Invested}" Margin="0,0,12,2"
+                                 IsVisible="{Binding HasInvestment}" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Invested}"
+                                 IsVisible="{Binding HasInvestment}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="{x:Static session:SessionStrings.Duration}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Duration}" />
+                      <TextBlock Grid.Row="4" Classes="label" Text="{x:Static session:SessionStrings.ActiveTime}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="4" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding ActiveTime}" />
+                      <TextBlock Grid.Row="5" Classes="label" Text="{x:Static session:SessionStrings.TopActivity}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="5" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding TopActivity}" TextWrapping="Wrap" />
+                      <TextBlock Grid.Row="6" Classes="label" Text="{x:Static session:SessionStrings.BiggestPayout}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="6" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding BiggestPayout}" TextWrapping="Wrap" />
+                    </Grid>
+
+                    <TextBlock Classes="label" Text="{x:Static session:SessionStrings.Breakdown}" Margin="0,12,0,4" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SessionCategoryRow">
+                          <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,6" Margin="0,0,0,4">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                              <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Value}" Classes="value" FontSize="13" VerticalAlignment="Center"
+                                         IsVisible="{Binding !IsSpending}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" VerticalAlignment="Center"
+                                         Foreground="{StaticResource InkDim}" IsVisible="{Binding IsSpending}" />
+                              <TextBlock Grid.Column="2" Text="{Binding Rate}" FontSize="11" Margin="10,0,0,0" MinWidth="70"
+                                         TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource AmberDim}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                      <Button Classes="mini" Content="{x:Static session:SessionStrings.CopyLedger}" Command="{Binding CopySummaryCommand}"
+                              IsVisible="{Binding !HasSummary}" />
+                      <TextBlock Classes="label" Text="{Binding CopyStatus}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
           <!-- Ranks — one row per pilot ladder: current rank name and progress to the next tier.
                Elite ranks are picked out in amber and drop the bar, which has nothing left to fill. -->
           <DataTemplate DataType="vm:RanksCardViewModel">
@@ -1933,6 +2277,124 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
+          <!-- Powerplay — pledge, rank progress, merits this session/cycle by activity with the tick
+               countdown, and the current system's Powerplay state. Only shown while pledged; rows the
+               journal leaves out are hidden rather than shown as zero. -->
+          <DataTemplate DataType="vm:PowerplayCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="value" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{StaticResource AmberBrush}" Text="{Binding Power}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Classes="value" FontSize="14" Text="{Binding Rank}"
+                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
+                    <TextBlock Grid.Column="0" Classes="label" Text="{Binding Merits}" />
+                    <TextBlock Grid.Column="1" Classes="label" Text="{Binding Pledged}" IsVisible="{Binding HasPledged}" />
+                  </Grid>
+                  <ProgressBar Minimum="0" Maximum="1" Value="{Binding RankFraction}" Height="4"
+                               IsVisible="{Binding ShowRankBar}"
+                               Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}"
+                               Margin="0,6,0,0" />
+                  <TextBlock Classes="label" Text="{Binding NextRank}" Margin="0,3,0,0"
+                             IsVisible="{Binding NextRank, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                  <Grid ColumnDefinitions="*,*" Margin="0,10,0,0">
+                    <Border Grid.Column="0" Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="0,0,3,0">
+                      <StackPanel>
+                        <TextBlock Classes="label" FontSize="11" Text="{Binding SessionLabel}" />
+                        <TextBlock Classes="value" FontSize="14" Text="{Binding SessionTotal}" />
+                      </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="3,0,0,0">
+                      <StackPanel>
+                        <TextBlock Classes="label" FontSize="11" Text="{Binding CycleLabel}" />
+                        <TextBlock Classes="value" FontSize="14" Text="{Binding CycleTotal}" />
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+                  <TextBlock Classes="label" Text="{Binding TickCountdown}" Margin="0,4,0,0" Foreground="{StaticResource InkDim}" />
+
+                  <TextBlock Classes="label" Text="{Binding ActivityHeader}" Margin="0,10,0,4" IsVisible="{Binding HasBreakdown}" />
+                  <TextBlock Classes="label" Text="{Binding NoMeritsNote}" Margin="0,8,0,0" IsVisible="{Binding !HasBreakdown}" />
+                  <ItemsControl ItemsSource="{Binding Activities}" IsVisible="{Binding HasBreakdown}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PowerplayActivityRow">
+                        <Grid ColumnDefinitions="*,80,80" Margin="0,2">
+                          <TextBlock Grid.Column="0" Classes="value" FontSize="13" Text="{Binding Label}" TextWrapping="Wrap" />
+                          <TextBlock Grid.Column="1" Classes="label" Text="{Binding Session}" HorizontalAlignment="Right" />
+                          <TextBlock Grid.Column="2" Classes="value" FontSize="13" Text="{Binding Cycle}" HorizontalAlignment="Right" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <TextBlock Classes="label" Text="{Binding SystemHeader}" Margin="0,12,0,4" />
+                  <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="value" FontSize="13" Text="{Binding SystemName}" TextWrapping="Wrap" />
+                      <TextBlock Classes="label" Text="{Binding NoSystemNote}" IsVisible="{Binding !HasSystem}" TextWrapping="Wrap" />
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasControllingPower}">
+                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding ControllingLabel}" MinWidth="110" />
+                        <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding ControllingPower}" TextWrapping="Wrap" />
+                      </Grid>
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasSystemState}">
+                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding StateLabel}" MinWidth="110" />
+                        <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding SystemState}" />
+                      </Grid>
+                      <StackPanel IsVisible="{Binding HasControlProgress}">
+                        <Grid ColumnDefinitions="Auto,*">
+                          <TextBlock Grid.Column="0" Classes="label" Text="{Binding ControlLabel}" MinWidth="110" />
+                          <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding ControlProgress}" />
+                        </Grid>
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding ControlFraction}" Height="4"
+                                     Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}"
+                                     Margin="0,3,0,2" />
+                      </StackPanel>
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasReinforcement}">
+                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding ReinforcementLabel}" MinWidth="110" />
+                        <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Reinforcement}" Foreground="{StaticResource Good}" />
+                      </Grid>
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasUndermining}">
+                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding UnderminingLabel}" MinWidth="110" />
+                        <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Undermining}" Foreground="{StaticResource Bad}" />
+                      </Grid>
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasPowers}">
+                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding PowersLabel}" MinWidth="110" />
+                        <TextBlock Grid.Column="1" Classes="label" Text="{Binding Powers}" TextWrapping="Wrap" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Conflicts}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:PowerplayConflictRow">
+                            <StackPanel Margin="0,3,0,0">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="label" Text="{Binding Power}" />
+                                <TextBlock Grid.Column="1" Classes="label" Text="{Binding Progress}" />
+                              </Grid>
+                              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="3"
+                                           Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
                 </StackPanel>
               </StackPanel>
             </Border>

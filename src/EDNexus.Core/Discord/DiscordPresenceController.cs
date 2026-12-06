@@ -19,6 +19,7 @@ public sealed class DiscordPresenceController : IDisposable
     private readonly Func<IDiscordRpcClient> _clientFactory;
     private readonly Func<bool>? _isSuppressed;
     private readonly TimeSpan _minInterval;
+    private readonly Func<double?>? _creditsPerHour;
     private readonly object _gate = new();
 
     private DiscordPresenceService? _service;
@@ -30,14 +31,18 @@ public sealed class DiscordPresenceController : IDisposable
     /// <see cref="NoOpDiscordRpcClient.Instance"/> when the real client can't be constructed.
     /// </param>
     /// <param name="isSuppressed">Forwarded to the service; see <see cref="DiscordPresenceService"/>.</param>
+    /// <param name="creditsPerHour">Forwarded to the service: this session's net credits per hour, or null.</param>
     public DiscordPresenceController(
-        CommanderState state, Func<IDiscordRpcClient> clientFactory, Func<bool>? isSuppressed = null)
-        : this(state, clientFactory, isSuppressed, DiscordPresenceService.DefaultMinInterval) { }
+        CommanderState state, Func<IDiscordRpcClient> clientFactory, Func<bool>? isSuppressed = null,
+        Func<double?>? creditsPerHour = null)
+        : this(state, clientFactory, isSuppressed, DiscordPresenceService.DefaultMinInterval, creditsPerHour) { }
 
     /// <summary>Test-only constructor: a shortened throttle window for the services it creates.</summary>
     internal DiscordPresenceController(
-        CommanderState state, Func<IDiscordRpcClient> clientFactory, Func<bool>? isSuppressed, TimeSpan minInterval)
+        CommanderState state, Func<IDiscordRpcClient> clientFactory, Func<bool>? isSuppressed, TimeSpan minInterval,
+        Func<double?>? creditsPerHour = null)
     {
+        _creditsPerHour = creditsPerHour;
         _state = state;
         _clientFactory = clientFactory;
         _isSuppressed = isSuppressed;
@@ -79,7 +84,7 @@ public sealed class DiscordPresenceController : IDisposable
                 IDiscordRpcClient client;
                 try { client = _clientFactory(); }
                 catch { client = NoOpDiscordRpcClient.Instance; }   // never let a bad transport throw out
-                _service = new DiscordPresenceService(_state, client, _minInterval, _isSuppressed, null, privacy);
+                _service = new DiscordPresenceService(_state, client, _minInterval, _isSuppressed, null, privacy, creditsPerHour: _creditsPerHour);
             }
             else
             {

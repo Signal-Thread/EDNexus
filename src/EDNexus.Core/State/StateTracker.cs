@@ -62,6 +62,14 @@ public sealed class StateTracker
         bus.Subscribe("CarrierJumpRequest", OnCarrierJumpRequest);
         bus.Subscribe("CarrierJumpCancelled", OnCarrierJumpCancelled);
         bus.Subscribe("CarrierLocation", OnCarrierLocation);
+        bus.Subscribe("CarrierNameChange", OnCarrierNameChange);
+        bus.Subscribe("CarrierDepositFuel", OnCarrierDepositFuel);
+        bus.Subscribe("Powerplay", OnPowerplay);
+        bus.Subscribe("PowerplayJoin", OnPowerplayJoin);
+        bus.Subscribe("PowerplayLeave", OnPowerplayLeave);
+        bus.Subscribe("PowerplayDefect", OnPowerplayDefect);
+        bus.Subscribe("PowerplayRank", OnPowerplayRank);
+        bus.Subscribe("PowerplayMerits", OnPowerplayMerits);
 
         bus.SubscribeAny(e =>
         {
@@ -97,12 +105,90 @@ public sealed class StateTracker
         _state.CarrierPendingSystem = null;
         _state.CarrierPendingDeparture = null;
         _state.CarrierLastJumpTime = null;
+        _state.CarrierSystem = null;
         _state.SuitName = null;
         _state.SuitSymbol = null;
         _state.SuitClass = 0;
         // Where the previous commander was heading must never be published under the new one's name.
         _state.Flight = FlightMode.Unknown;
         _state.JumpDestination = null;
+        ClearPledge();
+    }
+
+    // --- Powerplay ----------------------------------------------------------------------------
+
+    /// <summary>The login snapshot of the pledge: power, rank, total merits and seconds pledged.</summary>
+    private void OnPowerplay(JournalEntry e)
+    {
+        if (e.GetString("Power") is not { Length: > 0 } power) return;
+
+        // Work out the pledge start before writing anything, so an out-of-range TimePledged can't leave
+        // the state half-updated: the event is applied whole, with an unusable value simply ignored.
+        DateTimeOffset? pledgedSince = null;
+        if (e.GetInt64("TimePledged") is long seconds and >= 0 && e.Timestamp != default
+            // Both the local and UTC clock times must stay at or after year 1 after the subtraction,
+            // so check against the smaller of the two (an offset timestamp near the minimum differs).
+            && seconds <= Math.Min(e.Timestamp.Ticks, e.Timestamp.UtcTicks) / TimeSpan.TicksPerSecond)
+            pledgedSince = e.Timestamp - TimeSpan.FromSeconds(seconds);
+
+        // A snapshot naming a different power must not carry the old power's rank, merits or pledge
+        // start: clear them, then take whatever this snapshot does report.
+        if (!string.Equals(_state.PowerplayPower, power, StringComparison.Ordinal))
+        {
+            _state.PowerplayRank = null;
+            _state.PowerplayMerits = null;
+            _state.PowerplayPledgedSince = null;
+        }
+
+        _state.PowerplayPower = power;
+        if (e.GetInt64("Rank") is long rank) _state.PowerplayRank = (int)Math.Clamp(rank, 0, int.MaxValue);
+        if (e.GetInt64("Merits") is long merits) _state.PowerplayMerits = merits;
+        if (pledgedSince is { } start) _state.PowerplayPledgedSince = start;
+    }
+
+    private void OnPowerplayJoin(JournalEntry e)
+    {
+        if (e.GetString("Power") is not { Length: > 0 } power) return;
+        _state.PowerplayPower = power;
+        _state.PowerplayRank = 1;
+        _state.PowerplayMerits = 0;
+        _state.PowerplayPledgedSince = e.Timestamp != default ? e.Timestamp : null;
+    }
+
+    private void OnPowerplayLeave(JournalEntry e) => ClearPledge();
+
+    /// <summary>
+    /// A defection pledges to <c>ToPower</c>. What the game does to rank and merits on a defection is not
+    /// confirmed, so they are cleared to unknown until the next <c>Powerplay</c>/<c>PowerplayMerits</c>/
+    /// <c>PowerplayRank</c> says, rather than showing the old power's numbers under the new name.
+    /// </summary>
+    private void OnPowerplayDefect(JournalEntry e)
+    {
+        if (e.GetString("ToPower") is not { Length: > 0 } power) return;
+        _state.PowerplayPower = power;
+        _state.PowerplayRank = null;
+        _state.PowerplayMerits = null;
+        _state.PowerplayPledgedSince = e.Timestamp != default ? e.Timestamp : null;
+    }
+
+    private void OnPowerplayRank(JournalEntry e)
+    {
+        if (e.GetString("Power") is { Length: > 0 } power) _state.PowerplayPower = power;
+        if (e.GetInt64("Rank") is long rank) _state.PowerplayRank = (int)Math.Clamp(rank, 0, int.MaxValue);
+    }
+
+    private void OnPowerplayMerits(JournalEntry e)
+    {
+        if (e.GetString("Power") is { Length: > 0 } power) _state.PowerplayPower = power;
+        if (e.GetInt64("TotalMerits") is long total) _state.PowerplayMerits = total;
+    }
+
+    private void ClearPledge()
+    {
+        _state.PowerplayPower = null;
+        _state.PowerplayRank = null;
+        _state.PowerplayMerits = null;
+        _state.PowerplayPledgedSince = null;
     }
 
     private void OnLoadGame(JournalEntry e)
@@ -138,6 +224,9 @@ public sealed class StateTracker
     /// </summary>
     private void OnCarrierStats(JournalEntry e)
     {
+        // A squadron carrier's stats are not the commander's carrier: none of them may land here.
+        if (e.GetString("CarrierType") == "SquadronCarrier") return;
+
         if (e.GetDouble("FuelLevel") is double fuel) _state.CarrierFuel = fuel;
         if (e.GetDouble("JumpRangeCurr") is double range) _state.CarrierJumpRange = range;
 
@@ -167,6 +256,7 @@ public sealed class StateTracker
     /// </summary>
     private void OnCarrierJumpRequest(JournalEntry e)
     {
+        if (e.GetString("CarrierType") == "SquadronCarrier") return;
         _state.CarrierPendingSystem = e.GetString("SystemName");
         _state.CarrierPendingDeparture =
             e.Raw.TryGetProperty("DepartureTime", out var d) && d.ValueKind == JsonValueKind.String
@@ -175,6 +265,7 @@ public sealed class StateTracker
 
     private void OnCarrierJumpCancelled(JournalEntry e)
     {
+        if (e.GetString("CarrierType") == "SquadronCarrier") return;
         _state.CarrierPendingSystem = null;
         _state.CarrierPendingDeparture = null;
     }
@@ -189,7 +280,27 @@ public sealed class StateTracker
     {
         if (e.GetString("CarrierType") == "SquadronCarrier") return;
         if (_state.CarrierId is long mine && e.GetInt64("CarrierID") is long id && id != mine) return;
+        if (e.GetString("StarSystem") is { Length: > 0 } system) _state.CarrierSystem = system;
         CompletePendingCarrierJump(e.GetString("StarSystem"), e.Timestamp);
+    }
+
+    /// <summary>
+    /// The commander renamed their carrier (it may also report a new callsign). Only the own carrier's;
+    /// this is the one writer of <see cref="CommanderState.CarrierName"/>.
+    /// </summary>
+    private void OnCarrierNameChange(JournalEntry e)
+    {
+        if (e.GetString("CarrierType") == "SquadronCarrier") return;
+        if (_state.CarrierId is long mine && e.GetInt64("CarrierID") is long id && id != mine) return;
+        if (e.GetString("Name") is { Length: > 0 } name) _state.CarrierName = name;
+        if (e.GetString("Callsign") is { Length: > 0 } callsign) _state.CarrierCallsign = callsign;
+    }
+
+    /// <summary>Tritium donated to the own carrier's reserve: <c>Total</c> is the reserve afterwards.</summary>
+    private void OnCarrierDepositFuel(JournalEntry e)
+    {
+        if (_state.CarrierId is not long mine || e.GetInt64("CarrierID") != mine) return;
+        if (e.GetDouble("Total") is double total and >= 0) _state.CarrierFuel = total;
     }
 
     /// <summary>
@@ -219,6 +330,7 @@ public sealed class StateTracker
         _state.StationName = e.GetString("StationName");
         _state.StationType = e.GetString("StationType");
         _state.MarketId = _state.Docked ? e.GetInt64("MarketID") : null;
+        _state.SystemPowerplay = Powerplay.SystemPowerplay.From(e);
     }
 
     private void OnJump(JournalEntry e)
@@ -228,6 +340,7 @@ public sealed class StateTracker
         _state.Body = e.GetString("Body") ?? e.GetString("StarSystem");
         _state.BodyId = e.GetInt64("BodyID");
         ClearSurface();
+        _state.SystemPowerplay = Powerplay.SystemPowerplay.From(e);
 
         // A ship jump leaves any station behind. A carrier jump carries the station with it: the
         // commander is still sitting on the pad, and the event says so (and names the carrier).
@@ -246,6 +359,9 @@ public sealed class StateTracker
             // Docked on someone else's carrier as it jumps is not the commander's own jump: no cooldown.
             if (_state.CarrierId is not long mine || e.GetInt64("MarketID") is not long carrier || carrier == mine)
                 CompletePendingCarrierJump(e.GetString("StarSystem"), e.Timestamp);
+            if (stillDocked && _state.CarrierId is long own && e.GetInt64("MarketID") == own
+                && e.GetString("StarSystem") is { Length: > 0 } carrierSystem)
+                _state.CarrierSystem = carrierSystem;
             _state.CarrierPendingSystem = null;
             _state.CarrierPendingDeparture = null;
         }

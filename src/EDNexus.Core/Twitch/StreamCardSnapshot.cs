@@ -33,7 +33,8 @@ public sealed record StreamCardSnapshot(
     [property: JsonPropertyName("mining")] StreamCardMining? Mining = null,
     [property: JsonPropertyName("missions")] StreamCardMissions? Missions = null,
     [property: JsonPropertyName("cargo")] IReadOnlyList<StreamCardCargoItem>? Cargo = null,
-    [property: JsonPropertyName("cargoMore")] int CargoMore = 0)
+    [property: JsonPropertyName("cargoMore")] int CargoMore = 0,
+    [property: JsonPropertyName("session")] StreamCardSession? Session = null)
 {
     /// <summary>
     /// Null sections are dropped rather than sent as <c>null</c>, so "hidden by the broadcaster" and
@@ -150,6 +151,21 @@ public sealed record StreamCardMissionStack(
     [property: JsonPropertyName("count")] int Count,
     [property: JsonPropertyName("kills")] int Kills,
     [property: JsonPropertyName("reward")] long Reward);
+
+/// <summary>
+/// This play session's earnings. Only sent when the broadcaster switched "session earnings" on, which is
+/// off by default and separate from the balance toggle.
+/// </summary>
+/// <param name="Net">Credits earned less running costs and losses (investment left out).</param>
+/// <param name="PerHour">Net per active hour, rounded, or null until there is enough active time for a rate.</param>
+/// <param name="ActiveMinutes">Minutes with journal activity this session.</param>
+/// <param name="Top">The best-earning activity as a stable lower-case token (<c>trade</c>, <c>mining</c>,
+/// <c>missions</c>, <c>combat</c>, <c>exploration</c>, <c>exobiology</c>, <c>other</c>), or null.</param>
+public sealed record StreamCardSession(
+    [property: JsonPropertyName("net")] long Net,
+    [property: JsonPropertyName("perHour")] long? PerHour = null,
+    [property: JsonPropertyName("activeMin")] int ActiveMinutes = 0,
+    [property: JsonPropertyName("top")] string? Top = null);
 
 public sealed record StreamCardCargoItem(
     [property: JsonPropertyName("name")] string Name,

@@ -32,6 +32,12 @@ and folds that into a single live commander state that every feature reads from.
   powered by [Spansh](https://spansh.co.uk/) and [EDSM](https://www.edsm.net/).
 - **Engineering** — blueprint pinning, material shopping lists across every engineering grade and
   roll count, and Odyssey on-foot suit/weapon upgrades.
+- **Fleet carrier** — your own carrier in one card: location, booked jump and cooldown, fuel, the
+  carrier bank and tariffs, weekly upkeep and how many weeks the balance covers (with a low-balance
+  warning), services and crew, tritium on hand against a plotted carrier route, buy and sell orders, and
+  the next waypoint of that route to copy into the carrier's galaxy map. Carrier finance stays on your
+  machine; it is never sent to the Twitch card or Discord. Upkeep figures are in
+  `src/EDNexus.Core/Carrier/Data/`, with their sources.
 - **Materials & exobiology** — raw/manufactured/encoded material tracking and exobiology genus/species
   scan data as you play.
 - **Exploration** — every body in the current system, from your own scans and Spansh, with estimated
@@ -46,7 +52,8 @@ and folds that into a single live commander state that every feature reads from.
   from the markets you visit) and remembered surface mining spots.
 - **Radio** — a background internet-radio player with station, volume and mute remembered.
 - **In-game overlay & voice callouts** — a transparent click-through HUD over the game and spoken
-  callouts (fuel low, scan complete, shopping-list item acquired). Windows-only; both are off by default.
+  callouts (fuel low, scan complete, shopping-list item acquired, carrier jump locked in, carrier ready to
+  jump, carrier balance low). Windows-only; both are off by default.
 - **Discord Rich Presence** — mirrors your system/ship/activity onto your own Discord client, with
   options to hide the system and commander name.
 - **Twitch stream card** — publishes a viewer-facing card of your session to a Twitch extension

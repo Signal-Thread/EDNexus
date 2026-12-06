@@ -16,12 +16,16 @@ namespace EDNexus.Core.Discord;
 /// When false, nothing that identifies the commander is emitted: no "View on Inara" button (it embeds
 /// the commander name) and no custom ship ident.
 /// </param>
-public readonly record struct DiscordPrivacyOptions(bool ShowSystem, bool ShowCommander)
+/// <param name="ShowEarnings">
+/// When true, the details line also carries this session's credits per hour. Off unless the commander
+/// switches it on.
+/// </param>
+public readonly record struct DiscordPrivacyOptions(bool ShowSystem, bool ShowCommander, bool ShowEarnings = false)
 {
     /// <summary>Everything visible — the shipped default.</summary>
     public static DiscordPrivacyOptions Default => new(ShowSystem: true, ShowCommander: true);
 
     /// <summary>Snapshot the privacy flags from the persisted settings.</summary>
     public static DiscordPrivacyOptions From(DiscordSettings settings) =>
-        new(settings.ShowSystem, settings.ShowCommander);
+        new(settings.ShowSystem, settings.ShowCommander, settings.ShowSessionEarnings);
 }
