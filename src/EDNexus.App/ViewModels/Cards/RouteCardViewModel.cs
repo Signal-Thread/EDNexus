@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EDNexus.Core.Dev;
+using EDNexus.Core.Exploration;
 using EDNexus.Core.Routes;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Ship;
@@ -76,6 +77,16 @@ public sealed partial class RouteCardViewModel : CardViewModel
 
     public ObservableCollection<RouteHopLine> RouteHops { get; } = new();
 
+    // --- Discovery lookahead (#306): which upcoming systems nobody has reported. ---
+
+    /// <summary>The next systems on the in-game route, with their discovery marks.</summary>
+    public ObservableCollection<RouteLookaheadLine> NavLookahead { get; } = new();
+    [ObservableProperty] private bool _hasNavLookahead;
+    [ObservableProperty] private string _lookaheadNote = "";
+    private RouteDiscoveryLookahead? _syncedLookahead;
+    private RoutePlan? _syncedPlan;
+    private string _lookaheadSignature = "";
+
     private RouteMode CurrentMode => ModeCarrier ? RouteMode.FleetCarrier : ModeNoBoost ? RouteMode.NoBoost : RouteMode.NeutronHighway;
 
     partial void OnModeNeutronChanged(bool value) => RefreshMode();
@@ -134,6 +145,47 @@ public sealed partial class RouteCardViewModel : CardViewModel
         }
 
         if (ModeNoBoost || injectionChanged) RefreshMode();   // keep the hint's ship-range / injector figure current
+        UpdateLookahead(Context.Host.RouteLookahead);
+    }
+
+    /// <summary>
+    /// Keep the lookahead told about the plotted route (the host is rebuilt on leaving developer mode,
+    /// so it is re-sent whenever either side changes) and show its marks.
+    /// </summary>
+    private void UpdateLookahead(RouteDiscoveryLookahead lookahead)
+    {
+        if (!ReferenceEquals(lookahead, _syncedLookahead) || !ReferenceEquals(_lastPlan, _syncedPlan))
+        {
+            _syncedLookahead = lookahead;
+            _syncedPlan = _lastPlan;
+            lookahead.SetPlottedRoute(_lastPlan?.Hops.Select(h => h.System).ToList());
+        }
+        ShowLookahead(lookahead.Current, lookahead.LookupsOn);
+    }
+
+    /// <summary>Apply a lookahead snapshot: the nav-route list, and a mark on each upcoming plotted hop.</summary>
+    internal void ShowLookahead(RouteLookahead marks, bool lookupsOn)
+    {
+        LookaheadNote = lookupsOn || marks.NavRoute.Count == 0 ? "" : DiscoveryText.LookupsOffNote;
+
+        var lines = marks.NavRoute.Select(m => new RouteLookaheadLine(
+            m.Name, DiscoveryText.Mark(m.Mark), DiscoveryText.MarkTip(m), m.Mark == DiscoveryMark.Unknown)).ToList();
+        HasNavLookahead = lines.Count > 0;
+        var signature = string.Join("|", lines);
+        if (signature != _lookaheadSignature)
+        {
+            _lookaheadSignature = signature;
+            NavLookahead.Clear();
+            foreach (var line in lines) NavLookahead.Add(line);
+        }
+
+        foreach (var hop in RouteHops)
+        {
+            var mark = marks.PlottedRoute.FirstOrDefault(m => string.Equals(m.Name, hop.System, StringComparison.OrdinalIgnoreCase));
+            hop.Discovery = mark is null ? "" : DiscoveryText.Mark(mark.Mark);
+            hop.DiscoveryTip = mark is null ? "" : DiscoveryText.MarkTip(mark);
+            hop.IsUndiscovered = mark?.Mark == DiscoveryMark.Unknown;
+        }
     }
 
     /// <summary>Fill the FROM field with the commander's current system (the compass button beside it).</summary>
@@ -461,6 +513,13 @@ public sealed partial class RouteHopLine : CommunityToolkit.Mvvm.ComponentModel.
 
     [ObservableProperty] private bool _isCurrent;
 
+    /// <summary>The discovery mark for an upcoming hop ("undiscovered", "partly known"…); empty otherwise.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasDiscovery))] private string _discovery = "";
+    [ObservableProperty] private string _discoveryTip = "";
+    [ObservableProperty] private bool _isUndiscovered;
+
+    public bool HasDiscovery => Discovery.Length > 0;
+
     public RouteHopLine(int number, string system, string jumps, bool isNeutron, string remaining, string fuel = "", bool mustRestock = false)
     {
         Number = number;
@@ -472,3 +531,7 @@ public sealed partial class RouteHopLine : CommunityToolkit.Mvvm.ComponentModel.
         MustRestock = mustRestock;
     }
 }
+
+/// <summary>One upcoming system on the in-game route with its discovery mark.</summary>
+/// <param name="IsUndiscovered">Nobody has reported it, so the mark is drawn in the first-discovery amber.</param>
+public sealed record RouteLookaheadLine(string System, string Mark, string Tip, bool IsUndiscovered);
