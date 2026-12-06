@@ -33,6 +33,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
     private bool _wantsPlayback; // user intent: last transport action was play (vs pause/stop)
     private string? _lastError;
     private string? _nowPlaying; // the station's announced song; reset on every retune, stop, or error
+    private int _titleEpoch; // bumped by every play request; a title watcher may write only within its own
     private bool _disposed;
     private bool _suspended; // audio stopped for developer mode; resume on leaving it
     private int _pendingPlays; // plays queued but not yet through PlayStationCore (status still stale)
@@ -214,6 +215,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
         {
             _station = station;
             _nowPlaying = null; // even before the queued play runs, the old title isn't this station's
+            _titleEpoch++;      // …and no read already in flight may put one back (even after A → B → A)
             _enabled = true;
             _wantsPlayback = true;
             _suspended = false; // an explicit play takes over from a developer-mode suspend
@@ -513,9 +515,11 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                 if (player is null) return; // EnsureEngine already recorded the error.
 
                 int attempt;
+                int titleEpoch;
                 LibVLC libVlc;
                 lock (_gate)
                 {
+                    titleEpoch = _titleEpoch;
                     _status = RadioPlaybackStatus.Buffering;
                     _nowPlaying = null; // the last station's song must not show against this one
                     attempt = ++_playAttempt;
@@ -526,7 +530,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                 using var media = new Media(libVlc, new Uri(station.StreamUrl));
                 player.Play(media);
                 ArmConnectWatchdog(attempt);
-                WatchStreamTitle(station, attempt);
+                WatchStreamTitle(station, attempt, titleEpoch);
             }
         }
         catch (Exception ex)
@@ -704,7 +708,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
     /// is superseded, stopped, failed, or the service is disposed. Skips reads while paused (the
     /// paused song stays shown). A failed read leaves the title as it was.
     /// </summary>
-    private void WatchStreamTitle(RadioStation station, int attempt) => _ = Task.Run(async () =>
+    private void WatchStreamTitle(RadioStation station, int attempt, int titleEpoch) => _ = Task.Run(async () =>
     {
         var url = new Uri(station.StreamUrl);
         while (true)
@@ -712,7 +716,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
             bool read;
             lock (_gate)
             {
-                if (!StillCurrentLocked(attempt, station)) return;
+                if (!StillCurrentLocked(attempt, station, titleEpoch)) return;
                 read = _status != RadioPlaybackStatus.Paused;
             }
 
@@ -728,7 +732,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                     bool changed;
                     lock (_gate)
                     {
-                        if (!StillCurrentLocked(attempt, station)) return;
+                        if (!StillCurrentLocked(attempt, station, titleEpoch)) return;
                         // Paused while the read was in flight: the paused song stays as shown.
                         changed = _status != RadioPlaybackStatus.Paused && _nowPlaying != value;
                         if (changed) _nowPlaying = value;
@@ -743,11 +747,12 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
 
     /// <summary>
     /// Whether a title watcher for play <paramref name="attempt"/> of <paramref name="station"/> may
-    /// still write. A retune changes <see cref="_station"/> at once, before its queued play bumps the
-    /// attempt, so both are checked: an old read can't put station A's song against station B.
+    /// still write. A play request bumps <see cref="_titleEpoch"/> at once, before its queued play bumps
+    /// the attempt, so an old read can't restore a title the request cleared, even for a quick
+    /// A → B → A where the station matches again.
     /// </summary>
-    private bool StillCurrentLocked(int attempt, RadioStation station)
-        => !_disposed && attempt == _playAttempt && ReferenceEquals(_station, station)
+    private bool StillCurrentLocked(int attempt, RadioStation station, int titleEpoch)
+        => !_disposed && attempt == _playAttempt && titleEpoch == _titleEpoch && ReferenceEquals(_station, station)
            && _status is not (RadioPlaybackStatus.Stopped or RadioPlaybackStatus.Error);
 
     /// <summary>Writes the current station/volume/mute/enabled state back into settings and saves, if wired up.</summary>
