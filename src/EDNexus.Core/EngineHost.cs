@@ -80,6 +80,12 @@ public sealed class EngineHost : IDisposable
     /// <summary>Exploration: every body known in the current system, valued for cartography and exobiology.</summary>
     public SystemSurveyTracker Exploration { get; }
 
+    /// <summary>Discovery marks (unknown / partly known / known) for the next systems on the nav route and the plotted route.</summary>
+    public RouteDiscoveryLookahead RouteLookahead { get; }
+
+    /// <summary>This session's first discoveries, first mapped bodies and first footfalls.</summary>
+    public ExplorationSessionTally ExplorationSession { get; }
+
     /// <summary>Missions held, the stacks they form against a common target, and pending hand-ins.</summary>
     public MissionTracker Missions { get; }
 
@@ -89,8 +95,17 @@ public sealed class EngineHost : IDisposable
     /// <summary>Pilot rank standing and progress across the five tracked ladders.</summary>
     public RankTracker Ranks { get; }
 
+    /// <summary>Powerplay merits this session and this weekly cycle, by activity.</summary>
+    public Powerplay.PowerplayTracker Powerplay { get; }
+
     /// <summary>Prospected-asteroid history for the current mining session.</summary>
     public MiningTracker Mining { get; }
+
+    /// <summary>
+    /// The latest loadout of every ship the commander has flown, and where the stored ones are, for the
+    /// Ship card's export. Saved beside the settings only when settings are supplied (never by the CLI).
+    /// </summary>
+    public Ship.FleetLoadoutCache Fleet { get; }
 
     /// <summary>Whether the app should now close because the commander quit the game.</summary>
     public GameExitMonitor GameExit { get; }
@@ -197,7 +212,13 @@ public sealed class EngineHost : IDisposable
         // namespace.
         this.CommunityGoals = new CommunityGoalTracker(Bus);
         Ranks = new RankTracker(Bus);
+        // Qualified: the property name matches the EDNexus.Core.Powerplay namespace.
+        this.Powerplay = new Powerplay.PowerplayTracker(Bus);
         Mining = new MiningTracker(Bus);
+        Fleet = new Ship.FleetLoadoutCache(
+            Bus,
+            settings is null ? null : new Ship.FleetLoadoutStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
+            reportingSuppressed);
         // Never due without settings: the CLI has nothing to close.
         GameExit = new GameExitMonitor(Bus, () => settings?.CloseWhenGameExits == true, reportingSuppressed);
 
@@ -238,14 +259,35 @@ public sealed class EngineHost : IDisposable
         StationServices = new SpanshStationServiceFinder(
             spansh, new DiskResponseCache(Path.Combine(cacheRoot, "services"), TimeSpan.FromDays(7)));
         // Bodies other commanders reported in the current system. Wired only with settings, so the
-        // CLI's replay never transmits; silent while developer mode fabricates systems; and it reads
+        // CLI's replay never transmits; never sent to Spansh while developer mode fabricates systems; and it reads
         // the opt-out live, so switching it off in Settings applies at the next arrival.
+        // In developer mode an offline sample answers instead (nothing is sent), so the card's
+        // pre-scan badges can be exercised without the game.
+        bool DevMode() => reportingSuppressed?.Invoke() == true;
+        bool OnlineLookups() => settings is not null && (DevMode() ? Dev.FeatureFlags.DeveloperTools : settings.Exploration.LookupSystemBodies);
         Exploration = new SystemSurveyTracker(
             Bus,
-            settings is null ? null : new SpanshSystemBodySource(
-                spansh, new DiskResponseCache(Path.Combine(cacheRoot, "system-bodies"), TimeSpan.FromDays(1))),
-            () => settings?.Exploration.LookupSystemBodies == true && reportingSuppressed?.Invoke() != true,
+            settings is null ? null : new Dev.DevSwitchingBodySource(
+                new SpanshSystemBodySource(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "system-bodies"), TimeSpan.FromDays(1))),
+                new Dev.SampleSystemBodySource(), DevMode),
+            OnlineLookups,
             ct: _cts.Token);
+
+        // Marks the next systems on the nav route and the plotted route as unknown / partly known /
+        // known. Same wiring rules as the body lookup: settings only (the CLI wires its own), the same
+        // opt-out read live, offline samples in developer mode. Known systems are cached for a day,
+        // unknown ones for an hour (someone may report them soon); requests are spaced 2 s apart.
+        RouteLookahead = new RouteDiscoveryLookahead(
+            Bus,
+            settings is null ? null : new Dev.DevSwitchingDiscoverySource(
+                new SpanshSystemDiscoverySource(
+                    spansh,
+                    new DiskResponseCache(Path.Combine(cacheRoot, "system-discovery"), TimeSpan.FromDays(1)),
+                    new DiskResponseCache(Path.Combine(cacheRoot, "system-discovery-unknown"), TimeSpan.FromHours(1))),
+                new Dev.SampleSystemDiscoverySource(), DevMode),
+            OnlineLookups,
+            ct: _cts.Token);
+        ExplorationSession = new ExplorationSessionTally(Bus);
 
         Navigation = new EdsmSystemLookup(
             new EdsmClient(new EdsmClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _http),
@@ -386,7 +428,7 @@ public sealed class EngineHost : IDisposable
     public void Start()
     {
         if (_watcher is null) return;
-        _watcher.Replay();
+        ReplayHistory(_watcher);
         BeginWatching(_watcher);
     }
 
@@ -397,8 +439,32 @@ public sealed class EngineHost : IDisposable
     public async Task StartAsync()
     {
         if (_watcher is null) return;
-        await Task.Run(_watcher.Replay).ConfigureAwait(false);
+        var watcher = _watcher;
+        await Task.Run(() => ReplayHistory(watcher)).ConfigureAwait(false);
         BeginWatching(_watcher);
+    }
+
+    /// <summary>
+    /// The start-up replay: the fleet cache from every journal on disk and earlier journals from this
+    /// Powerplay cycle first (the replay itself only covers the newest file), then the newest journal.
+    /// </summary>
+    private void ReplayHistory(JournalWatcher watcher)
+    {
+        SweepFleetHistory();
+        if (JournalDirectory is not null) this.Powerplay.LoadCycleHistory(JournalDirectory);
+        watcher.Replay();
+    }
+
+    /// <summary>
+    /// Fill the fleet cache from every journal on disk (the replay reads only the latest), so ships not
+    /// flown this session can still be exported. A failure here must not stop the engine starting.
+    /// </summary>
+    private void SweepFleetHistory()
+    {
+        if (JournalDirectory is null) return;
+        try { Fleet.SweepHistory(JournalDirectory, _cts.Token); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Fleet: journal history sweep failed: {ex.Message}"); }
     }
 
     private void BeginWatching(JournalWatcher watcher)
@@ -425,6 +491,7 @@ public sealed class EngineHost : IDisposable
         // The replay never looks systems up (one request per historical jump would be absurd); the
         // system the commander is sitting in now is worth one.
         Exploration.RequestLookup();
+        RouteLookahead.RequestLookups();
 
         watcher.Error += OnWatcherError;
         // The watcher catches its own per-tick failures, so this fires only if the loop itself dies.
@@ -475,6 +542,7 @@ public sealed class EngineHost : IDisposable
         try { _reporters?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); }
         catch (AggregateException) { /* best effort */ }
         _colonisationProjects?.Dispose();
+        Fleet.Dispose();
         _ravenContributions?.Dispose();   // before _http goes: cancels any delivery still in flight
         _ravenCarrierCargo?.Dispose();   // before its client goes, like the deliveries above
         _discordPresence?.Dispose();

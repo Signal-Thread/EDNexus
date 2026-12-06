@@ -299,13 +299,6 @@ public abstract partial class CardViewModel : CommunityToolkit.Mvvm.ComponentMod
     /// <summary>Whether this card supports the dev-mode 🎲 reshuffle (only cards with a sample source do).</summary>
     public virtual bool CanRandomize => true;
 
-    /// <summary>
-    /// False while the card has nothing to show yet (the Fleet carrier card before the commander's own carrier
-    /// is known). Unlike <see cref="IsVisible"/> it is not a layout choice and is never persisted: the card
-    /// keeps its place and appears once it has something to show.
-    /// </summary>
-    [ObservableProperty] private bool _isAvailable = true;
-
     [ObservableProperty] private double _width;
     [ObservableProperty] private bool _isVisible = true;
     [ObservableProperty] private bool _isCollapsed;
@@ -343,7 +336,23 @@ public abstract partial class CardViewModel : CommunityToolkit.Mvvm.ComponentMod
         RaiseLayoutChanged();
     }
 
-    partial void OnIsVisibleChanged(bool value) => RaiseLayoutChanged();
+    partial void OnIsVisibleChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsShown));
+        RaiseLayoutChanged();
+    }
+
+    /// <summary>
+    /// False while the card has nothing to say to this commander (the Powerplay card for someone not
+    /// pledged, the Fleet carrier card before the commander's own carrier is known). Set by the card itself and never persisted, unlike <see cref="IsVisible"/>, which is the
+    /// commander's own show/hide choice.
+    /// </summary>
+    [ObservableProperty] private bool _isApplicable = true;
+
+    /// <summary>Whether the dashboard shows the card: the commander wants it, and it applies.</summary>
+    public bool IsShown => IsVisible && IsApplicable;
+
+    partial void OnIsApplicableChanged(bool value) => OnPropertyChanged(nameof(IsShown));
 
     partial void OnWidthChanged(double value)
     {

@@ -25,6 +25,7 @@
     <EmbeddedResource Include="Engineering\Data\*.json" />
     <EmbeddedResource Include="Exobio\Data\*.json" />
     <EmbeddedResource Include="Odyssey\Data\*.json" />
+    <EmbeddedResource Include="Powerplay\Data\*.json" />
   </ItemGroup>
 
   <ItemGroup>

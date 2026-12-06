@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Player-facing text for the Ship card's build export and fleet list. Translations go in sibling files
+  (ShipCardStrings.de.resx, ...), which the build turns into satellite assemblies. Placeholders are
+  named ({ship}, {station}...) and filled by ShipCardStrings.Format, so a translation can reorder them.
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="OpenInCoriolis" xml:space="preserve">
+    <value>Open in Coriolis</value>
+  </data>
+  <data name="OpenInEdsy" xml:space="preserve">
+    <value>Open in EDSY</value>
+  </data>
+  <data name="CopyCoriolisLink" xml:space="preserve">
+    <value>Copy Coriolis link</value>
+  </data>
+  <data name="CopyJson" xml:space="preserve">
+    <value>Copy JSON</value>
+  </data>
+  <data name="CopyJsonTip" xml:space="preserve">
+    <value>Copies the journal's Loadout for this ship as it was written, for Inara's ship import or any other planner. Works offline.</value>
+  </data>
+  <data name="Coriolis" xml:space="preserve">
+    <value>Coriolis</value>
+    <comment>Product name (coriolis.io). Usually left untranslated.</comment>
+  </data>
+  <data name="Edsy" xml:space="preserve">
+    <value>EDSY</value>
+    <comment>Product name (edsy.org). Usually left untranslated.</comment>
+  </data>
+  <data name="NoLoadoutYet" xml:space="preserve">
+    <value>No ship loadout seen yet.</value>
+  </data>
+  <data name="OpenedInCoriolis" xml:space="preserve">
+    <value>Opened {ship} in Coriolis.</value>
+  </data>
+  <data name="OpenedInEdsy" xml:space="preserve">
+    <value>Opened {ship} in EDSY.</value>
+  </data>
+  <data name="CoriolisLinkCopied" xml:space="preserve">
+    <value>Coriolis link for {ship} copied.</value>
+  </data>
+  <data name="LoadoutJsonCopied" xml:space="preserve">
+    <value>Loadout JSON for {ship} copied.</value>
+  </data>
+  <data name="FleetHeader" xml:space="preserve">
+    <value>Fleet · {ships} ships, {exportable} exportable</value>
+  </data>
+  <data name="FleetEmpty" xml:space="preserve">
+    <value>No ships seen yet. Ships appear here once the journal mentions them.</value>
+  </data>
+  <data name="FleetToggleTip" xml:space="preserve">
+    <value>Show or hide every ship you own</value>
+  </data>
+  <data name="FleetCurrentShip" xml:space="preserve">
+    <value>Current ship</value>
+  </data>
+  <data name="FleetInTransit" xml:space="preserve">
+    <value>In transit</value>
+  </data>
+  <data name="FleetAtStation" xml:space="preserve">
+    <value>{station}, {system}</value>
+  </data>
+  <data name="FleetArriving" xml:space="preserve">
+    <value>Arriving at {station}, {system} at {time}</value>
+  </data>
+  <data name="FleetLocationUnknown" xml:space="preserve">
+    <value>Location unknown</value>
+  </data>
+  <data name="FleetLoadoutSeen" xml:space="preserve">
+    <value>Loadout from {date}</value>
+  </data>
+  <data name="FleetFlyOnce" xml:space="preserve">
+    <value>Fly it once to export</value>
+  </data>
+  <data name="FleetFlyOnceTip" xml:space="preserve">
+    <value>EDNexus has not seen this ship's modules yet. Board it once and its build can be exported.</value>
+  </data>
+  <data name="ShipFallbackName" xml:space="preserve">
+    <value>Ship #{id}</value>
+  </data>
+</root>

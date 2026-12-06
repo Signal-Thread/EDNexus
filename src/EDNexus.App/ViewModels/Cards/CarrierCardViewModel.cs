@@ -81,8 +81,8 @@ public sealed partial class CarrierCardViewModel : CardViewModel
         // The Route card hands over its fleet-carrier plan; setting the same one again keeps the position.
         host.CarrierRoute.SetRoute(Context.CarrierRoutePlan);
 
-        IsAvailable = s.CarrierId is not null;
-        if (!IsAvailable) return;
+        IsApplicable = s.CarrierId is not null;
+        if (!IsApplicable) return;
 
         var now = DateTimeOffset.UtcNow;
         var finance = host.CarrierFinance;
