@@ -15,6 +15,7 @@ using EDNexus.Core.Ranks;
 using EDNexus.Core.Mining;
 using EDNexus.Core.Missions;
 using EDNexus.Core.State;
+using EDNexus.Core.Stations;
 using EDNexus.Core.Twitch;
 using EDNexus.Core.Voice;
 
@@ -28,6 +29,9 @@ using EDNexus.Core.Voice;
 //   --lookup-system
 //               also look the current system's bodies up on Spansh after the replay (the one network
 //               request the harness makes, and only when asked) and print them in the Exploration section.
+//   --services  after the replay, ask Spansh for the nearest station offering each catalogued service
+//               (each flavour of material trader / tech broker separately), measured from the current
+//               system. Network requests, uncached, and only when asked.
 //   --twitch-card [--show-credits]
 //               print the StreamCardSnapshot the Twitch extension would show viewers, exactly as
 //               it goes on the wire. Credits are withheld unless --show-credits is passed, matching
@@ -203,6 +207,7 @@ PrintOverlay(state, exobio, colonisation, carrierCargo);
 PrintCarrier();
 PrintDiscordPresence(state);
 if (planId is not null) PrintEngineeringPlan(planId, planGrade, planRolls, state);
+if (args.Contains("--services")) await PrintNearestServices(state);
 
 plugins?.PrintSummary(Console.Out);
 
@@ -648,6 +653,54 @@ static void PrintDiscordPresence(CommanderState s)
         var p = DiscordPresenceMapper.Map(s, now, now, privacy);
         var buttons = string.Join(", ", p.Buttons.Select(b => b.Label));
         Console.WriteLine($"  {label,-11} : {p.Details ?? "(no details)"} | {p.State} | buttons: {buttons}");
+    }
+}
+
+/// <summary>
+/// Nearest stations offering each catalogued service, measured from the commander's current system.
+/// Network-backed and uncached, so it only runs behind --services rather than on every replay.
+/// </summary>
+static async Task PrintNearestServices(CommanderState s)
+{
+    Console.WriteLine();
+    Console.WriteLine("======== Nearest services ========");
+    if (s.StarSystem is not { Length: > 0 } system)
+    {
+        Console.WriteLine("  No current system in this journal - nothing to measure from.");
+        return;
+    }
+
+    Console.WriteLine($"  Measured from {system} via Spansh.");
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+    var finder = new SpanshStationServiceFinder(new EliteDangerous.Spansh.SpanshClient(
+        new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
+
+    foreach (var service in StationServices.All)
+    {
+        // Services with flavours are asked per flavour: "nearest material trader" is the wrong
+        // question when a trader only deals in one of Raw/Manufactured/Encoded.
+        IReadOnlyList<string?> flavours = service.HasFlavours ? service.Flavours.Select(f => (string?)f).ToList() : new string?[] { null };
+        foreach (var flavour in flavours)
+        {
+            var label = flavour is null ? service.Label : $"{service.Label} ({flavour})";
+            var found = await finder.FindAsync(new StationServiceQuery(service, system, flavour, MaxResults: 1));
+            if (!found.IsOk)
+            {
+                Console.WriteLine($"  {label,-34}: lookup failed ({found.Error})");
+                continue;
+            }
+            if (found.Stations.Count == 0)
+            {
+                Console.WriteLine($"  {label,-34}: none found");
+                continue;
+            }
+
+            var top = found.Stations[0];
+            Console.WriteLine(
+                $"  {label,-34}: {top.Station} [{top.System}]  {top.DistanceLy:0.0} ly  " +
+                $"{top.DistanceToArrivalLs:N0} Ls  pad {(top.HasLargePad ? "L" : "-")}" +
+                (top.Flavour is { Length: > 0 } f ? $"  ({f})" : ""));
+        }
     }
 }
 
