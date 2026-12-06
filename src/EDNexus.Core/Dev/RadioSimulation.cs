@@ -147,15 +147,21 @@ public sealed class SimulatedRadioPlayer : IRadioPlayer
             _generation++;
             _status = status;
             _enabled = true;
-            if (RadioStationCatalog.Find(e.GetString("Station")) is { } station) _station = station;
+            var retuned = false;
+            if (RadioStationCatalog.Find(e.GetString("Station")) is { } station)
+            {
+                retuned = !ReferenceEquals(station, _station);
+                _station = station;
+            }
             if (e.GetInt64("Volume") is long volume) _volume = (int)Math.Clamp(volume, 0, 100);
             if (e.GetBool("Muted") is bool muted) _muted = muted;
             _lastError = status == RadioPlaybackStatus.Error
                 ? e.GetString("Error") ?? "The stream could not be played."
                 : null;
-            _nowPlaying = status is RadioPlaybackStatus.Playing or RadioPlaybackStatus.Paused
-                ? e.GetString("NowPlaying")
-                : null;
+            // An omitted title keeps the current one, unless the sample retuned or left playing/paused.
+            if (status is not (RadioPlaybackStatus.Playing or RadioPlaybackStatus.Paused)) _nowPlaying = null;
+            else if (e.GetString("NowPlaying") is { } title) _nowPlaying = title;
+            else if (retuned) _nowPlaying = null;
         }
         RaiseChanged();
     }

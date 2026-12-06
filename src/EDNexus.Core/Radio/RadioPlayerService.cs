@@ -213,6 +213,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
         lock (_gate)
         {
             _station = station;
+            _nowPlaying = null; // even before the queued play runs, the old title isn't this station's
             _enabled = true;
             _wantsPlayback = true;
             _suspended = false; // an explicit play takes over from a developer-mode suspend
@@ -711,7 +712,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
             bool read;
             lock (_gate)
             {
-                if (!StillCurrentLocked(attempt)) return;
+                if (!StillCurrentLocked(attempt, station)) return;
                 read = _status != RadioPlaybackStatus.Paused;
             }
 
@@ -727,9 +728,10 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                     bool changed;
                     lock (_gate)
                     {
-                        if (!StillCurrentLocked(attempt)) return;
-                        changed = _nowPlaying != value;
-                        _nowPlaying = value;
+                        if (!StillCurrentLocked(attempt, station)) return;
+                        // Paused while the read was in flight: the paused song stays as shown.
+                        changed = _status != RadioPlaybackStatus.Paused && _nowPlaying != value;
+                        if (changed) _nowPlaying = value;
                     }
                     if (changed) RaiseChanged();
                 }
@@ -739,8 +741,13 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
         }
     });
 
-    private bool StillCurrentLocked(int attempt)
-        => !_disposed && attempt == _playAttempt
+    /// <summary>
+    /// Whether a title watcher for play <paramref name="attempt"/> of <paramref name="station"/> may
+    /// still write. A retune changes <see cref="_station"/> at once, before its queued play bumps the
+    /// attempt, so both are checked: an old read can't put station A's song against station B.
+    /// </summary>
+    private bool StillCurrentLocked(int attempt, RadioStation station)
+        => !_disposed && attempt == _playAttempt && ReferenceEquals(_station, station)
            && _status is not (RadioPlaybackStatus.Stopped or RadioPlaybackStatus.Error);
 
     /// <summary>Writes the current station/volume/mute/enabled state back into settings and saves, if wired up.</summary>

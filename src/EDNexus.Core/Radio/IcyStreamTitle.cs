@@ -21,6 +21,13 @@ public static class IcyStreamTitle
     /// <summary>How many metadata blocks to look at before giving up on a title (some servers send empty ones).</summary>
     internal const int MaxBlocks = 2;
 
+    /// <summary>
+    /// Deadline for the whole read. <see cref="HttpClient.Timeout"/> stops at the headers when reading
+    /// with <see cref="HttpCompletionOption.ResponseHeadersRead"/>, so a station that sends headers and
+    /// then stalls would otherwise hold the request open.
+    /// </summary>
+    internal static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(15);
+
     private static readonly HttpClient SharedHttp = CreateClient();
 
     private static HttpClient CreateClient()
@@ -35,19 +42,22 @@ public static class IcyStreamTitle
     /// metadata but no title, and null when it can't tell (no ICY support, network failure, timeout).
     /// Never throws except for cancellation.
     /// </summary>
-    public static async Task<string?> ReadAsync(Uri streamUrl, CancellationToken ct = default, HttpClient? http = null)
+    public static async Task<string?> ReadAsync(
+        Uri streamUrl, CancellationToken ct = default, HttpClient? http = null, TimeSpan? timeout = null)
     {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(timeout ?? ReadTimeout);
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, streamUrl);
             req.Headers.TryAddWithoutValidation("Icy-MetaData", "1");
             using var resp = await (http ?? SharedHttp)
-                .SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                .SendAsync(req, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode) return null;
 
             if (!TryGetMetaInterval(resp, out var metaInt)) return null;
-            await using var body = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            return await ReadFromStreamAsync(body, metaInt, ct).ConfigureAwait(false);
+            await using var body = await resp.Content.ReadAsStreamAsync(deadline.Token).ConfigureAwait(false);
+            return await ReadFromStreamAsync(body, metaInt, deadline.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -55,7 +65,7 @@ public static class IcyStreamTitle
         }
         catch
         {
-            return null; // HttpClient timeout, DNS, TLS, reset… the title just stays as it was
+            return null; // our deadline, DNS, TLS, reset… the title just stays as it was
         }
     }
 
@@ -71,7 +81,8 @@ public static class IcyStreamTitle
     /// <summary>
     /// Skip <paramref name="metaInt"/> audio bytes, then read a metadata block (one length byte × 16,
     /// then that many bytes) and pull its <c>StreamTitle</c>. Looks at up to <see cref="MaxBlocks"/>
-    /// blocks, since a server may send an empty block until the title changes. Null if the stream ends.
+    /// blocks, since a server may send an empty block until the title changes. A non-empty block with
+    /// no <c>StreamTitle</c> gives "" (the station says nothing is titled); null if the stream ends.
     /// </summary>
     internal static async Task<string?> ReadFromStreamAsync(Stream body, int metaInt, CancellationToken ct)
     {
@@ -91,7 +102,7 @@ public static class IcyStreamTitle
 
             var meta = new byte[lengthByte[0] * 16];
             if (!await ReadExactAsync(body, meta, ct).ConfigureAwait(false)) return null;
-            if (ParseStreamTitle(Decode(meta)) is { } title) return title;
+            return ParseStreamTitle(Decode(meta)) ?? "";
         }
 
         return null;

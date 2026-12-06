@@ -100,4 +100,47 @@ public class IcyStreamTitleTests
         using var down = new HttpClient(new Handler(_ => throw new HttpRequestException("down")));
         Assert.Null(await IcyStreamTitle.ReadAsync(new Uri("https://example.invalid/b"), http: down));
     }
+
+    [Fact]
+    public async Task Metadata_without_a_title_reads_as_no_title_rather_than_unknown()
+    {
+        using var body = new MemoryStream(Body(64, "StreamUrl='http://x';"));
+        Assert.Equal("", await IcyStreamTitle.ReadFromStreamAsync(body, 64, default));
+    }
+
+    /// <summary>Headers arrive, then the body never does.</summary>
+    private sealed class StallingStream : Stream
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return 0;
+        }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task A_stalled_body_gives_up_at_the_deadline()
+    {
+        var handler = new Handler(_ =>
+        {
+            var resp = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new StallingStream()) };
+            resp.Headers.TryAddWithoutValidation("icy-metaint", "32");
+            return resp;
+        });
+        using var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+
+        var read = IcyStreamTitle.ReadAsync(new Uri("https://example.invalid/s"), http: http, timeout: TimeSpan.FromMilliseconds(200));
+
+        Assert.Null(await read.WaitAsync(TimeSpan.FromSeconds(10)));
+    }
 }
