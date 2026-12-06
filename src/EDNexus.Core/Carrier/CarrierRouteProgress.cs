@@ -1,5 +1,6 @@
 using EDNexus.Core.Journal;
 using EDNexus.Core.Routes;
+using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 
 namespace EDNexus.Core.Carrier;
@@ -96,6 +97,21 @@ public sealed class CarrierRouteProgress
             if (_plan is not { } p) return;
             _nextIndex = Math.Clamp(_nextIndex + delta, 1, p.Hops.Count);
         }
+    }
+
+    /// <summary>
+    /// The fleet-carrier route the Route card saved, as a plan to walk; null when the saved route is empty or
+    /// not a fleet-carrier one.
+    /// </summary>
+    public static RoutePlan? FromSaved(RouteSettings? saved)
+    {
+        if (saved is null || saved.Hops.Count == 0
+            || !Enum.TryParse<RouteMode>(saved.Mode, out var mode) || mode != RouteMode.FleetCarrier)
+            return null;
+        var hops = saved.Hops.Select(h => new RouteHop(
+            h.System, h.Jumps, h.IsNeutron, h.DistanceJumpedLy, h.DistanceRemainingLy,
+            h.FuelUsed, h.FuelInTank, h.IsScoopable, h.MustRestock, h.RestockAmount, h.HasIcyRing)).ToList();
+        return new RoutePlan(saved.From ?? hops[0].System, saved.To ?? hops[^1].System, hops, mode);
     }
 
     private static int StartIndex(RoutePlan plan, string? carrierSystem)

@@ -28,6 +28,8 @@ public static class CarrierText
     public const string NameAndCallsign = "{0} · {1}";
     /// <summary>{0} system.</summary>
     public const string Location = "In {0}";
+    /// <summary>{0} the booked destination, whose departure time has passed without an arrival being logged.</summary>
+    public const string LocationExpected = "In {0} (the booked jump has departed; its arrival is not logged yet)";
     /// <summary>No placeholders.</summary>
     public const string LocationUnknown = "Location not reported yet";
     /// <summary>{0} destination, {1} departure (local time), {2} time left.</summary>
@@ -168,6 +170,17 @@ public static class CarrierText
         "squadronfriends" => "squadron and friends",
         _ => access,
     };
+
+    /// <summary>
+    /// The location line: the carrier's last reported system, or the booked destination once its departure
+    /// has passed without an arrival in the journal (the game was closed when it jumped).
+    /// </summary>
+    public static string LocationLine(State.CommanderState s, DateTimeOffset now)
+    {
+        if (s.CarrierPendingSystem is { Length: > 0 } pending && s.CarrierPendingDeparture is { } departs && departs <= now)
+            return Format(LocationExpected, pending);
+        return s.CarrierSystem is { Length: > 0 } system ? Format(Location, system) : LocationUnknown;
+    }
 
     /// <summary>A countdown as m:ss, or h:mm:ss past an hour.</summary>
     public static string Countdown(TimeSpan t)

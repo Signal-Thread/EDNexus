@@ -102,6 +102,9 @@ var state = new CommanderState();
 _ = new StateTracker(bus, state);
 var colonisation = new ColonisationTracker(bus, state);
 var carrierCargo = new CarrierCargoTracker(bus, state);
+var carrierOrders = new EDNexus.Core.Holdings.CarrierOrdersTracker(bus, state);
+var carrierFinance = new EDNexus.Core.Carrier.CarrierFinanceTracker(bus, state);
+var carrierRoute = new EDNexus.Core.Carrier.CarrierRouteProgress(bus, state);
 var market = new MarketTracker(bus, state);
 var exobio = new ExobiologyTracker(bus, state);
 // Offline unless --lookup-system asks for the one Spansh request (uncached: this is for checking it).
@@ -197,6 +200,7 @@ PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
+PrintCarrier();
 PrintDiscordPresence(state);
 if (planId is not null) PrintEngineeringPlan(planId, planGrade, planRolls, state);
 
@@ -227,6 +231,7 @@ PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
+PrintCarrier();
 PrintDiscordPresence(state);
 if (liveCounts.Count > 0)
 {
@@ -665,4 +670,12 @@ static void PrintRanks(RankTracker tracker)
         var progress = rank.IsMaxed ? "max" : $"{rank.Percent,3}%";
         Console.WriteLine($"  {rank.Label,-13}: {rank.Name,-18} {progress}{(rank.IsElite ? "  *" : "")}");
     }
+}
+
+// The Fleet carrier card as text, with the route the app saved (read-only) walked from where the carrier is.
+void PrintCarrier()
+{
+    carrierRoute.SetRoute(CarrierSummary.SavedRoute());
+    CarrierSummary.Print(Console.Out, state, carrierFinance, carrierOrders, carrierCargo, carrierRoute,
+        CarrierSummary.LowBalanceWeeks(), DateTimeOffset.UtcNow);
 }
