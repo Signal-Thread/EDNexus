@@ -156,6 +156,13 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>Persist the Fleet carrier card's settings (the low-balance warning threshold).</summary>
+    public void ApplyCarrierSettings(CarrierSettings carrier)
+    {
+        Settings.Carrier = carrier;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist the shopping list's manual lines and link toggles.</summary>
     public void ApplyShoppingSettings(ShoppingListSettings shopping)
     {

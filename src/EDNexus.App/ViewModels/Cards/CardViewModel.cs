@@ -11,6 +11,7 @@ using EDNexus.Core.Goals;
 using EDNexus.Core.Mining;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
+using Routes = EDNexus.Core.Routes;
 
 namespace EDNexus.App.ViewModels;
 
@@ -143,6 +144,18 @@ public sealed class DashboardContext
     /// name. Null until the shell has created its cards.
     /// </summary>
     public Action<string>? FindToBuy { get; set; }
+
+    /// <summary>
+    /// Set by the Route card: its plotted route while it is a fleet-carrier one, else null. The Fleet carrier
+    /// card walks it waypoint by waypoint.
+    /// </summary>
+    public Routes.RoutePlan? CarrierRoutePlan { get; set; }
+
+    /// <summary>Set by the shell: reads the Fleet carrier card's persisted settings. Null when none are wired.</summary>
+    public Func<CarrierSettings>? GetCarrierSettings { get; set; }
+
+    /// <summary>Set by the shell: persists the Fleet carrier card's settings. Null when none are wired.</summary>
+    public Action<CarrierSettings>? SaveCarrierSettings { get; set; }
 
     /// <summary>Read the shopping list's persisted manual lines and link toggles.</summary>
     public ShoppingListSettings GetShoppingSettings() => _getShopping();
@@ -331,7 +344,7 @@ public abstract partial class CardViewModel : CommunityToolkit.Mvvm.ComponentMod
 
     /// <summary>
     /// False while the card has nothing to say to this commander (the Powerplay card for someone not
-    /// pledged). Set by the card itself and never persisted, unlike <see cref="IsVisible"/>, which is the
+    /// pledged, the Fleet carrier card before the commander's own carrier is known). Set by the card itself and never persisted, unlike <see cref="IsVisible"/>, which is the
     /// commander's own show/hide choice.
     /// </summary>
     [ObservableProperty] private bool _isApplicable = true;

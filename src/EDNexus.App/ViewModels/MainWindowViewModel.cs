@@ -97,6 +97,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new ColonisationCardViewModel(_context),
             new ShoppingListCardViewModel(_context),
             new MarketCardViewModel(_context),
+            new CarrierCardViewModel(_context),
             new MiningCardViewModel(_context),
             new MissionsCardViewModel(_context),
             new GoalsCardViewModel(_context),
@@ -109,6 +110,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         Cards = new ObservableCollection<CardViewModel>();
         _context.FindToBuy = FindToBuy;
+        _context.GetCarrierSettings = () => _boot.Settings.Carrier;
+        _context.SaveCarrierSettings = carrier => _boot.ApplyCarrierSettings(carrier);
 
         ApplySavedLayout();
         foreach (var card in _allCards) card.LayoutChanged += _ => SaveLayout();
@@ -844,6 +847,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // Every card, not just the ones on the active workspace: this is what keeps their state live
         // across a workspace switch (hidden cards were always updated too).
         foreach (var card in _allCards) card.TryUpdate(s, OnCardUpdateFailed);
+
+        // Carrier jump lock-in and cooldown-over callouts are timed, not logged, so they run on this clock.
+        _host.VoiceCallouts.Tick(DateTimeOffset.UtcNow);
 
         if (_boot.Settings.Overlay.Enabled)
         {

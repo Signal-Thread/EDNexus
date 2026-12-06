@@ -236,7 +236,7 @@
             <StackPanel Spacing="10">
               <CheckBox x:Name="VoiceToggle" Content="Speak callouts" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Announces fuel low, a completed exobiology scan, and a colonisation shopping-list item fully aboard. Windows only (SAPI) — a no-op on other platforms." />
+                         Text="Announces fuel low, a completed exobiology scan, a colonisation shopping-list item fully aboard, and your fleet carrier's jump locking in, its cooldown ending and a low carrier balance. Windows only (SAPI) — a no-op on other platforms." />
 
               <TextBlock Text="VOICE" Foreground="{StaticResource Ink}" FontSize="12" />
               <ComboBox x:Name="VoiceNameCombo" HorizontalAlignment="Stretch" PlaceholderText="System default" />
@@ -248,6 +248,9 @@
               <CheckBox x:Name="FuelLowToggle" Content="Fuel low" Foreground="{StaticResource Ink}" />
               <CheckBox x:Name="ScanCompleteToggle" Content="Scan complete" Foreground="{StaticResource Ink}" />
               <CheckBox x:Name="ShoppingListToggle" Content="Shopping-list item acquired" Foreground="{StaticResource Ink}" />
+              <CheckBox x:Name="CarrierJumpLockedToggle" Content="Carrier jump locked in" Foreground="{StaticResource Ink}" />
+              <CheckBox x:Name="CarrierCooldownToggle" Content="Carrier ready to jump (cooldown over)" Foreground="{StaticResource Ink}" />
+              <CheckBox x:Name="CarrierLowBalanceToggle" Content="Carrier balance low (threshold set on the Fleet carrier card)" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="One more callout fires when you arrive in a system: known planetary mining spots. It is set under Mining (&quot;Call out known planetary mining spots on arrival&quot;) and also needs Speak callouts on." />
 

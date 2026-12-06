@@ -293,6 +293,7 @@ public sealed partial class RouteCardViewModel : CardViewModel
     private void ShowPlan(RoutePlan plan)
     {
         _lastPlan = plan;
+        Context.CarrierRoutePlan = plan.Mode == RouteMode.FleetCarrier ? plan : null;   // the Fleet carrier card walks it
         RouteHops.Clear();
         for (var i = 0; i < plan.Hops.Count; i++)
             RouteHops.Add(ToLine(i, plan.Hops[i], plan.Mode));
@@ -383,6 +384,7 @@ public sealed partial class RouteCardViewModel : CardViewModel
     private void DiscardPlan()
     {
         _lastPlan = null;
+        Context.CarrierRoutePlan = null;
         RouteHops.Clear();
         RouteHasPlan = false;
         RouteSummary = "";

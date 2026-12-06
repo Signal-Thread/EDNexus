@@ -65,6 +65,9 @@ public sealed class AppSettings
     /// <summary>Spoken-callout on/off state, chosen voice, volume and which callouts fire.</summary>
     public VoiceSettings Voice { get; set; } = new();
 
+    /// <summary>The Fleet carrier card's choices (the low-balance warning threshold).</summary>
+    public CarrierSettings Carrier { get; set; } = new();
+
     /// <summary>The radio player's last selected station, volume, and mute state.</summary>
     public RadioSettings Radio { get; set; } = new();
 
@@ -277,6 +280,19 @@ public sealed class TwitchCardSections
         Mining: Mining,
         Missions: Missions,
         Cargo: Cargo);
+}
+
+/// <summary>The Fleet carrier card's choices.</summary>
+public sealed class CarrierSettings
+{
+    /// <summary>The default for <see cref="LowBalanceWeeks"/>.</summary>
+    public const double DefaultLowBalanceWeeks = 4;
+
+    /// <summary>
+    /// Warn (on the card, and by voice when that callout is on) once the carrier balance covers fewer
+    /// than this many weeks of upkeep. Default 4.
+    /// </summary>
+    public double LowBalanceWeeks { get; set; } = DefaultLowBalanceWeeks;
 }
 
 /// <summary>
