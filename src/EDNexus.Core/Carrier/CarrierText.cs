@@ -13,6 +13,38 @@ public static class CarrierText
     /// <summary>Format a string from this class with the current culture.</summary>
     public static string Format(string format, params object?[] args) => string.Format(CultureInfo.CurrentCulture, format, args);
 
+    /// <summary>Two independent sentences shown on one line: {0} first, {1} second.</summary>
+    public const string TwoParts = "{0} · {1}";
+
+    // --- Card: headings, labels and buttons (no placeholders) ---
+
+    /// <summary>Section heading.</summary>
+    public const string HeadingFinance = "FINANCE";
+    /// <summary>Section heading.</summary>
+    public const string HeadingServices = "SERVICES";
+    /// <summary>Section heading.</summary>
+    public const string HeadingTritium = "TRITIUM";
+    /// <summary>Section heading.</summary>
+    public const string HeadingRoute = "CARRIER ROUTE";
+    /// <summary>Section heading.</summary>
+    public const string HeadingOrders = "ORDERS";
+    /// <summary>Label over the next waypoint.</summary>
+    public const string LabelNextWaypoint = "NEXT WAYPOINT";
+    /// <summary>Label beside the low-balance threshold field.</summary>
+    public const string LabelWarnUnderWeeks = "Warn under (weeks)";
+    /// <summary>Button: copy the next waypoint.</summary>
+    public const string ButtonCopy = "Copy";
+    /// <summary>Tooltip of the copy button.</summary>
+    public const string TipCopy = "Copy the next waypoint to paste into the carrier's galaxy map";
+    /// <summary>Tooltip of the previous-waypoint button.</summary>
+    public const string TipPrevious = "Previous waypoint";
+    /// <summary>Tooltip of the next-waypoint button.</summary>
+    public const string TipNext = "Next waypoint";
+    /// <summary>Button: search markets for tritium.</summary>
+    public const string ButtonFindTritium = "Find tritium";
+    /// <summary>Tooltip of the find-tritium button.</summary>
+    public const string TipFindTritium = "Search for the nearest markets selling tritium on the Trade card";
+
     // --- Voice callouts ---
 
     /// <summary>{0} destination system.</summary>
@@ -112,6 +144,10 @@ public static class CarrierText
     public const string OversoldWarning = "{0}: selling {1:N0} t but the cargo tally holds {2:N0} t";
     /// <summary>No placeholders.</summary>
     public const string OrdersMayBeStale = "As set by you. Trades other commanders make at your carrier are not logged, so the remaining amounts may be lower.";
+    /// <summary>No placeholders. Side label of a purchase order.</summary>
+    public const string OrderBuy = "BUY";
+    /// <summary>No placeholders. Side label of a sale order.</summary>
+    public const string OrderSell = "SELL";
     /// <summary>No placeholders.</summary>
     public const string NoOrders = "No buy or sell orders seen.";
 

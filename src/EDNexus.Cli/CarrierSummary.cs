@@ -96,7 +96,7 @@ internal static class CarrierSummary
         o.WriteLine($"  Tritium   : {CarrierText.Format(CarrierText.TritiumOnHand, plan.Reserve, plan.CarrierCargo, plan.ShipCargo, plan.OnHand)}");
         if (plan.Needed is { } need)
         {
-            o.WriteLine($"              {CarrierText.Format(CarrierText.TritiumNeeded, need)} · {(plan.Shortfall is > 0 and var shortBy ? CarrierText.Format(CarrierText.TritiumShort, shortBy) : CarrierText.TritiumCovered)}");
+            o.WriteLine($"              {CarrierText.Format(CarrierText.TwoParts, CarrierText.Format(CarrierText.TritiumNeeded, need), plan.Shortfall is > 0 and var shortBy ? CarrierText.Format(CarrierText.TritiumShort, shortBy) : CarrierText.TritiumCovered)}");
         }
         else o.WriteLine($"              {CarrierText.TritiumNoRoute}");
 
@@ -120,7 +120,7 @@ internal static class CarrierSummary
             var amount = order.Price is { } price
                 ? CarrierText.Format(CarrierText.OrderLine, order.Units, price)
                 : CarrierText.Format(CarrierText.OrderLineNoPrice, order.Units);
-            o.WriteLine($"    {(order.IsPurchase ? "BUY " : "SELL")} {order.Name,-28} {amount}");
+            o.WriteLine($"    {(order.IsPurchase ? CarrierText.OrderBuy : CarrierText.OrderSell),-4} {order.Name,-28} {amount}");
         }
         foreach (var (order, held) in orders.Oversold(cargo.Stock))
             o.WriteLine($"  WARNING   : {CarrierText.Format(CarrierText.OversoldWarning, order.Name, order.Units, held)}");
