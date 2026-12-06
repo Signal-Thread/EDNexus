@@ -181,4 +181,57 @@ public class OverlayContentBuilderTests
         Assert.Null(OverlayContentBuilder.Build(new CommanderState(), body, null, null).BioSignalDetail);
         Assert.Null(OverlayContentBuilder.Build(new CommanderState(), null, null, null).BioSignalDetail);
     }
+
+    private static readonly DateTimeOffset Departure = new(2026, 12, 5, 21, 9, 10, TimeSpan.Zero);
+
+    [Fact]
+    public void Booked_carrier_jump_counts_down_to_departure_in_whole_seconds()
+    {
+        var state = new CommanderState { CarrierPendingSystem = "Ga Gu", CarrierPendingDeparture = Departure };
+
+        var carrier = OverlayContentBuilder.Build(state, null, null, null, now: Departure.AddSeconds(-192.4)).Carrier;
+
+        Assert.Equal(new OverlayCarrierStatus(OverlayCarrierPhase.JumpScheduled, "Ga Gu", TimeSpan.FromSeconds(193)), carrier);
+    }
+
+    [Fact]
+    public void Cooldown_starts_at_departure_even_before_the_journal_confirms_the_jump()
+    {
+        var state = new CommanderState { CarrierPendingSystem = "Ga Gu", CarrierPendingDeparture = Departure };
+
+        var carrier = OverlayContentBuilder.Build(state, null, null, null, now: Departure.AddSeconds(30)).Carrier;
+
+        Assert.Equal(new OverlayCarrierStatus(OverlayCarrierPhase.Cooldown, null, TimeSpan.FromSeconds(270)), carrier);
+    }
+
+    [Fact]
+    public void Cooldown_runs_five_minutes_from_the_last_jump_then_clears()
+    {
+        var state = new CommanderState { CarrierLastJumpTime = Departure };
+
+        var during = OverlayContentBuilder.Build(state, null, null, null, now: Departure.AddMinutes(4)).Carrier;
+        var after = OverlayContentBuilder.Build(state, null, null, null, now: Departure.Add(OverlayContentBuilder.CarrierCooldown)).Carrier;
+
+        Assert.Equal(new OverlayCarrierStatus(OverlayCarrierPhase.Cooldown, null, TimeSpan.FromMinutes(1)), during);
+        Assert.Null(after);
+    }
+
+    [Fact]
+    public void No_carrier_line_without_a_booking_or_recent_jump()
+    {
+        Assert.Null(OverlayContentBuilder.Build(new CommanderState(), null, null, null).Carrier);
+    }
+
+    [Fact]
+    public void A_ticking_carrier_countdown_is_a_changed_snapshot()
+    {
+        var state = new CommanderState { CarrierPendingSystem = "Ga Gu", CarrierPendingDeparture = Departure };
+
+        var a = OverlayContentBuilder.Build(state, null, null, null, now: Departure.AddSeconds(-10));
+        var b = OverlayContentBuilder.Build(state, null, null, null, now: Departure.AddSeconds(-9));
+        var c = OverlayContentBuilder.Build(state, null, null, null, now: Departure.AddSeconds(-8.5));
+
+        Assert.False(a.SameAs(b));
+        Assert.True(b.SameAs(c));
+    }
 }

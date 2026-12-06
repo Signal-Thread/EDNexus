@@ -6,6 +6,24 @@ namespace EDNexus.Core.Overlay;
 /// </summary>
 public sealed record OverlayShortfallLine(string Name, int Remaining);
 
+/// <summary>Which part of a fleet-carrier jump the overlay's carrier line is counting down.</summary>
+public enum OverlayCarrierPhase
+{
+    /// <summary>A jump is booked and has not left yet: <see cref="OverlayCarrierStatus.Remaining"/> is the time to departure.</summary>
+    JumpScheduled,
+
+    /// <summary>The carrier has jumped and cannot book another yet: <see cref="OverlayCarrierStatus.Remaining"/> is the cooldown left.</summary>
+    Cooldown,
+}
+
+/// <summary>
+/// The overlay's carrier line, as data rather than text so the window can word (and later translate) it.
+/// </summary>
+/// <param name="Phase">Whether this counts down to departure or through the post-jump cooldown.</param>
+/// <param name="Destination">The system the carrier is booked to, while <see cref="OverlayCarrierPhase.JumpScheduled"/>; null in cooldown.</param>
+/// <param name="Remaining">Time left in the phase, whole seconds. Null when a booked jump carried no departure time.</param>
+public sealed record OverlayCarrierStatus(OverlayCarrierPhase Phase, string? Destination, TimeSpan? Remaining);
+
 /// <summary>
 /// Everything the in-game overlay shows, computed fresh each tick from live state. Immutable so the
 /// overlay window (and tests) can compare one snapshot to the next without racing the engine thread
@@ -22,6 +40,7 @@ public sealed record OverlayShortfallLine(string Name, int Remaining);
 /// One exobiology hint: the sample run in progress and how far to move before the next sample, or
 /// the richest predicted species here with its sample distance. Null when there is nothing to add.
 /// </param>
+/// <param name="Carrier">The fleet-carrier jump countdown or post-jump cooldown, or null when neither is running.</param>
 public sealed record OverlayContent(
     string? StarSystem,
     string? NextJumpSystem,
@@ -30,11 +49,12 @@ public sealed record OverlayContent(
     string? BioSignalBody,
     int BioSignalCount,
     IReadOnlyList<OverlayShortfallLine> ColonisationShortfalls,
-    string? BioSignalDetail = null)
+    string? BioSignalDetail = null,
+    OverlayCarrierStatus? Carrier = null)
 {
     /// <summary>An empty snapshot — nothing known yet, shown before the engine has any state.</summary>
     public static OverlayContent Empty { get; } =
-        new(null, null, 0, 0, null, 0, Array.Empty<OverlayShortfallLine>(), null);
+        new(null, null, 0, 0, null, 0, Array.Empty<OverlayShortfallLine>(), null, null);
 
     /// <summary>Fuel remaining as a 0..1 fraction of capacity. 0 when capacity is unknown.</summary>
     public double FuelPercent => FuelCapacity > 0 ? Math.Clamp(FuelMain / FuelCapacity, 0, 1) : 0;
@@ -66,6 +86,7 @@ public sealed record OverlayContent(
             && BioSignalBody == other.BioSignalBody
             && BioSignalCount == other.BioSignalCount
             && BioSignalDetail == other.BioSignalDetail
+            && Carrier == other.Carrier
             && ColonisationShortfalls.SequenceEqual(other.ColonisationShortfalls);
     }
 }

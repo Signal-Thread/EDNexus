@@ -158,6 +158,14 @@ public sealed class CommanderState : ObservableObject
     /// <summary>When the pending carrier jump is scheduled to depart, from <c>CarrierJumpRequest</c>. Null when none is pending.</summary>
     public DateTimeOffset? CarrierPendingDeparture { get => _carrierPendingDeparture; set => Set(ref _carrierPendingDeparture, value); }
 
+    private DateTimeOffset? _carrierLastJumpTime;
+    /// <summary>
+    /// When the commander's carrier last completed a scheduled jump: the request's departure time, which
+    /// is when the game logs <c>CarrierLocation</c> in the new system. The post-jump cooldown runs from
+    /// here. Null until a jump has been seen completing.
+    /// </summary>
+    public DateTimeOffset? CarrierLastJumpTime { get => _carrierLastJumpTime; set => Set(ref _carrierLastJumpTime, value); }
+
     private Ship.ShipFsdProfile? _fsd;
     /// <summary>The current ship's Frame Shift Drive, derived from the last <c>Loadout</c>. Null until one is seen. Drives no-boost route plots.</summary>
     public Ship.ShipFsdProfile? Fsd { get => _fsd; set => Set(ref _fsd, value); }

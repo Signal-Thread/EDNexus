@@ -10,7 +10,7 @@
         CanResize="False"
         Topmost="True"
         WindowStartupLocation="Manual"
-        Width="360" Height="330"
+        Width="360" Height="352"
         Focusable="False">
   <!-- Click-through is applied in code-behind (Win32 WS_EX_TRANSPARENT) once the native handle
        exists, so the game underneath always keeps mouse/keyboard focus.
@@ -25,6 +25,7 @@
       <TextBlock x:Name="SystemLine" Foreground="{StaticResource Ink}" FontSize="13" />
       <TextBlock x:Name="NextJumpLine" Foreground="{StaticResource Ink}" FontSize="13" IsVisible="False" />
       <TextBlock x:Name="FuelLine" Foreground="{StaticResource Ink}" FontSize="13" />
+      <TextBlock x:Name="CarrierLine" FontSize="13" IsVisible="False" />
       <TextBlock x:Name="BioLine" Foreground="{StaticResource Good}" FontSize="13" IsVisible="False" />
       <TextBlock x:Name="ShortfallHeader" Text="COLONISATION SHORTFALL" Foreground="{StaticResource InkDim}" FontSize="10"
                  FontWeight="SemiBold" LetterSpacing="1" Margin="0,4,0,0" IsVisible="False" />

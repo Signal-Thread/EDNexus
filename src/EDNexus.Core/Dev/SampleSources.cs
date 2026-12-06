@@ -1219,7 +1219,9 @@ public sealed class CommunityGoalSampleSource : JournalSampleSource
 /// a completed exobiology three-sample run, and a colonisation cargo delivery that fully covers a
 /// shopping-list commodity — the three moments <see cref="Voice.VoiceCalloutTracker"/> turns into
 /// spoken callouts, and the same state the overlay's content is built from — so both are exercisable
-/// without flying anywhere. Has no dashboard card of its own; it's triggered from Developer Options.
+/// without flying anywhere. It also books a fleet-carrier jump, either still to leave (the overlay
+/// counts down to departure) or just gone (it counts down the cooldown). Has no dashboard card of its
+/// own; it's triggered from Developer Options.
 /// </summary>
 public sealed class OverlayVoiceSampleSource : JournalSampleSource
 {
@@ -1238,7 +1240,7 @@ public sealed class OverlayVoiceSampleSource : JournalSampleSource
         var (constructionSym, constructionLoc) = Pick(rng, SamplePools.Construction);
         var marketId = 3_950_000_000L + rng.Next(0, 99_999_999);
 
-        return new[]
+        var lines = new List<string>
         {
             // Fuel low enough to cross the callout threshold (well under a quarter of the tank).
             Event("Loadout", o => o["FuelCapacity"] = new JsonObject { ["Main"] = capacity }),
@@ -1284,6 +1286,39 @@ public sealed class OverlayVoiceSampleSource : JournalSampleSource
                 };
             }),
         };
+
+        lines.AddRange(CarrierJump(rng));
+        return lines;
+    }
+
+    /// <summary>
+    /// A booked carrier jump, half the time still to depart and half the time already gone. A departed
+    /// one is followed by the <c>CarrierLocation</c> the game logs at departure. No <c>CarrierID</c>, so
+    /// it is never mistaken for some other carrier when a real one is already known.
+    /// </summary>
+    private static IEnumerable<string> CarrierJump(Random rng)
+    {
+        var destination = Pick(rng, SamplePools.Systems);
+        var departed = rng.Next(2) == 0;
+        var departure = departed
+            ? DateTimeOffset.UtcNow.AddSeconds(-rng.Next(20, 120))
+            : DateTimeOffset.UtcNow.AddSeconds(rng.Next(60, 900));
+
+        yield return Event("CarrierJumpRequest", o =>
+        {
+            o["CarrierType"] = "FleetCarrier";
+            o["SystemName"] = destination;
+            o["DepartureTime"] = departure.ToString("yyyy-MM-ddTHH:mm:ssZ");
+        });
+
+        if (departed)
+        {
+            yield return Event("CarrierLocation", o =>
+            {
+                o["CarrierType"] = "FleetCarrier";
+                o["StarSystem"] = destination;
+            });
+        }
     }
 
     private static string ScanOrganicEvent(string stage, Exobio.BioSpecies species, long systemAddress, int bodyId) =>

@@ -603,6 +603,18 @@ static void PrintOverlay(CommanderState s, ExobiologyTracker exobio, Colonisatio
         Console.WriteLine($"  Bio       : {content.BioSignalCount} signal(s) on {content.BioSignalBody}");
     if (content.BioSignalDetail is { } bioDetail)
         Console.WriteLine($"  Bio hint  : {bioDetail}");
+    switch (content.Carrier)
+    {
+        case { Phase: OverlayCarrierPhase.JumpScheduled } c:
+            Console.WriteLine($"  Carrier   : → {c.Destination}, jumps in {(c.Remaining is { } r ? r.ToString(@"h\:mm\:ss") : "(unknown)")}");
+            break;
+        case { Phase: OverlayCarrierPhase.Cooldown } c:
+            Console.WriteLine($"  Carrier   : cooldown {c.Remaining:m\\:ss}");
+            break;
+        default:
+            Console.WriteLine($"  Carrier   : (no jump or cooldown running; last jump {s.CarrierLastJumpTime?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "not seen"})");
+            break;
+    }
     if (content.HasColonisationShortfall)
     {
         Console.WriteLine("  Shortfall :");
