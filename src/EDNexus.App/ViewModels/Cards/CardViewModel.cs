@@ -323,7 +323,23 @@ public abstract partial class CardViewModel : CommunityToolkit.Mvvm.ComponentMod
         RaiseLayoutChanged();
     }
 
-    partial void OnIsVisibleChanged(bool value) => RaiseLayoutChanged();
+    partial void OnIsVisibleChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsShown));
+        RaiseLayoutChanged();
+    }
+
+    /// <summary>
+    /// False while the card has nothing to say to this commander (the Powerplay card for someone not
+    /// pledged). Set by the card itself and never persisted, unlike <see cref="IsVisible"/>, which is the
+    /// commander's own show/hide choice.
+    /// </summary>
+    [ObservableProperty] private bool _isApplicable = true;
+
+    /// <summary>Whether the dashboard shows the card: the commander wants it, and it applies.</summary>
+    public bool IsShown => IsVisible && IsApplicable;
+
+    partial void OnIsApplicableChanged(bool value) => OnPropertyChanged(nameof(IsShown));
 
     partial void OnWidthChanged(double value)
     {
