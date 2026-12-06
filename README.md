@@ -148,7 +148,7 @@ that is not listed here.
 | What | Where | Sent when | Contents |
 |---|---|---|---|
 | Crash reports | Sentry | **Opt-in** (first-run prompt / Settings) | See above |
-| Market/scan/travel data | EDDN | **Opt-in**, live events only | Anonymized game-world data |
+| Market/scan/travel data | EDDN | **Opt-in**, live events (plus ones logged in the last hour while EDNexus was closed) | Anonymized game-world data |
 | Commander sync | Inara | **Opt-in**, needs your Inara API key | Identity, credits, ranks, travel (see below) |
 | Stream card | EDNexus EBS (`ednexus.signal-and-thread.com`) → Twitch viewers | **Opt-in**: you log in with Twitch and switch the card on | A public snapshot of the sections you enable: commander name and rank, ship, location, carrier, exobiology, mining, missions, cargo. The credit balance is off by default. Cleared when you switch it off or sign out |
 | Discord Rich Presence | Your own Discord client (local IPC, not an upload by EDNexus) | When enabled in Settings | System/ship/activity; options hide the system and the commander name |

@@ -26,13 +26,14 @@ public sealed class ReporterHost : IAsyncDisposable
     /// developer mode is fabricating events, so synthetic data never reaches EDDN or Inara.
     /// </param>
     public ReporterHost(JournalEventBus bus, AppSettings settings, string appVersion, bool isBeingDeveloped,
-        Func<bool>? isSuppressed = null, IReportingLog? log = null)
+        Func<bool>? isSuppressed = null, IReportingLog? log = null, EddnCatchUp? eddnCatchUp = null)
     {
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd($"{AppName}/{SafeProductVersion(appVersion)}");
 
-        var eddnOptions = new EddnClientOptions { SoftwareName = AppName, SoftwareVersion = appVersion };
-        _eddn = new EddnBridge(bus, settings, new EddnUploader(eddnOptions, _http), new EddnJournalTransformer(eddnOptions), isSuppressed, log);
+        // A development build is "testing the EDDN-handling code", which EDDN says must use the /test schemas.
+        var eddnOptions = new EddnClientOptions { SoftwareName = AppName, SoftwareVersion = appVersion, UseTestSchemas = isBeingDeveloped };
+        _eddn = new EddnBridge(bus, settings, new EddnUploader(eddnOptions, _http), new EddnJournalTransformer(eddnOptions), isSuppressed, log, eddnCatchUp);
 
         var inaraOptions = new InaraClientOptions { AppName = AppName, AppVersion = appVersion, IsBeingDeveloped = isBeingDeveloped };
         _inara = new InaraBridge(bus, settings, new InaraClient(inaraOptions, _http), isSuppressed, log);

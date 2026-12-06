@@ -34,12 +34,17 @@ public sealed class EddnJournalTransformer
         "MyReputation", "SquadronFaction", "HappiestSystem", "HomeSystem",
     };
 
-    // Cosmetic "modules" that are not real outfitting stock.
-    private static readonly string[] CosmeticFragments =
-    {
-        "bobble", "decal", "paintjob", "nameplate", "enginecustomisation", "voicepack",
-        "weaponcustomisation", "shipkit", "string_lights", "spoiler", "wings",
-    };
+    /// <summary>
+    /// The outfitting schema only accepts weapons/utilities (<c>hpt_</c>), standard/internal modules
+    /// (<c>int_</c>) and armour (<c>_armour_</c>); anything else (bobbleheads, decals, paint jobs, ship kits
+    /// and whatever cosmetic the game adds next) would get the whole message rejected. Names are lower-cased first.
+    /// </summary>
+    private static bool IsOutfittingModule(string name)
+        => (name.StartsWith("hpt_", StringComparison.Ordinal)
+            || name.StartsWith("int_", StringComparison.Ordinal)
+            || name.Contains("_armour_", StringComparison.Ordinal))
+           // EDDN asks for this one to be left out, for historical reasons.
+           && !name.StartsWith("int_planetapproachsuite", StringComparison.Ordinal);
 
     /// <summary>The shape of one event-specific schema: which journal keys it accepts and requires.</summary>
     private sealed record Projection(string SchemaRef, string NameKey, string[] Allowed, string[] Required);
@@ -370,7 +375,9 @@ public sealed class EddnJournalTransformer
         {
             if (it.ValueKind != JsonValueKind.Object) continue;
             var name = EddnState.Str(it, "Name")?.ToLowerInvariant();
-            if (name is null || CosmeticFragments.Any(name.Contains)) continue;
+            if (name is null || !IsOutfittingModule(name)) continue;
+            // Items tied to the commander rather than the station (PowerPlay, tech broker) carry a sku.
+            if (EddnState.Str(it, "sku") is { Length: > 0 } sku && sku != "ELITE_HORIZONS_V_PLANETARY_LANDINGS") continue;
             modules.Add(name);
         }
         if (modules.Count == 0) return null;
@@ -416,14 +423,19 @@ public sealed class EddnJournalTransformer
 
     private EddnMessage Envelope(string schemaRef, JsonObject message, EddnState state)
     {
+        // EDDN requires both version fields on every message, as an empty string when unknown, and the
+        // values passed through untouched (the build carries a trailing space).
         var header = new JsonObject
         {
             ["uploaderID"] = state.CommanderName ?? "Anonymous",
             ["softwareName"] = _options.SoftwareName,
             ["softwareVersion"] = _options.SoftwareVersion,
+            ["gameversion"] = state.GameVersion ?? "",
+            ["gamebuild"] = state.GameBuild ?? "",
         };
-        if (state.GameVersion is string gv) header["gameversion"] = gv;
-        if (state.GameBuild is string gb) header["gamebuild"] = gb;
+
+        // Beta/alpha clients and builds under test must never reach the live schemas.
+        if (_options.UseTestSchemas || state.IsBeta) schemaRef = EddnSchemas.Test(schemaRef);
 
         return new EddnMessage
         {

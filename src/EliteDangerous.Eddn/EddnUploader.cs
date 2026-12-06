@@ -19,7 +19,8 @@ public sealed record EddnUploadResult(bool Success, HttpStatusCode? Status, stri
 /// oldest dropped first) so a slow or unreachable relay neither blocks the journal pump nor piles up
 /// unbounded, hours-stale uploads. Follows the EDDN retry rules: a 400/426 is a permanent reject
 /// (dropped, never retried); other failures get one retry after <see cref="EddnClientOptions.RetryDelay"/>
-/// (or the relay's <c>Retry-After</c> on 429/503, bounded) before being dropped. Disposal cancels any
+/// (or the relay's <c>Retry-After</c> on 429/503, bounded) before being dropped. A message waiting for
+/// its retry is set aside, so it never holds up the messages queued behind it. Disposal cancels any
 /// in-flight send or retry wait, so it never races the shared <see cref="HttpClient"/>.
 /// </summary>
 public sealed class EddnUploader : IAsyncDisposable
@@ -31,6 +32,12 @@ public sealed class EddnUploader : IAsyncDisposable
     private readonly bool _ownsHttp;
     private readonly object _gate = new();
     private readonly Queue<Item> _queue = new();
+
+    // Messages whose first attempt failed transiently, each with the time its single retry is due.
+    private readonly List<(Item Item, DateTimeOffset Due)> _retries = new();
+
+    // Completed to wake a worker that is waiting for a retry to fall due when a new message arrives.
+    private TaskCompletionSource? _wake;
     private readonly CancellationTokenSource _cts = new();
     private Task _worker = Task.CompletedTask;
     private bool _running;
@@ -54,13 +61,17 @@ public sealed class EddnUploader : IAsyncDisposable
         lock (_gate)
         {
             if (_disposed) return;
-            if (_queue.Count >= Math.Max(1, _options.MaxQueueLength))
-                dropped = _queue.Dequeue();
+            if (_queue.Count + _retries.Count >= Math.Max(1, _options.MaxQueueLength))
+                dropped = DropOldest();
             _queue.Enqueue(item);
             if (!_running)
             {
                 _running = true;
                 _worker = Task.Run(WorkerAsync);
+            }
+            else
+            {
+                _wake?.TrySetResult();
             }
         }
 
@@ -68,7 +79,23 @@ public sealed class EddnUploader : IAsyncDisposable
             Raise(new EddnUploadResult(false, null, d.Message.SchemaRef, "dropped: upload queue full", d.Message));
     }
 
-    /// <summary>Awaits the currently-queued uploads (used on shutdown and in tests).</summary>
+    /// <summary>Removes the oldest held message, queued or awaiting a retry. Caller holds <see cref="_gate"/>.</summary>
+    private Item DropOldest()
+    {
+        var oldestRetry = -1;
+        for (var i = 0; i < _retries.Count; i++)
+            if (oldestRetry < 0 || _retries[i].Item.Queued < _retries[oldestRetry].Item.Queued) oldestRetry = i;
+
+        if (oldestRetry >= 0 && (_queue.Count == 0 || _retries[oldestRetry].Item.Queued <= _queue.Peek().Queued))
+        {
+            var item = _retries[oldestRetry].Item;
+            _retries.RemoveAt(oldestRetry);
+            return item;
+        }
+        return _queue.Dequeue();
+    }
+
+    /// <summary>Awaits the currently-queued uploads, retries included (used on shutdown and in tests).</summary>
     public Task FlushAsync()
     {
         lock (_gate) return _worker;
@@ -85,9 +112,12 @@ public sealed class EddnUploader : IAsyncDisposable
             while (true)
             {
                 Item item;
+                bool isRetry;
+                Task? wait = null;
                 lock (_gate)
                 {
-                    if (_queue.Count == 0 || ct.IsCancellationRequested)
+                    var now = DateTimeOffset.UtcNow;
+                    if (ct.IsCancellationRequested || (_queue.Count == 0 && _retries.Count == 0))
                     {
                         // "Nothing left" and "I am idle" have to be ONE decision under this lock. When
                         // the idle flag was cleared later, in the finally block's own lock, an Enqueue in
@@ -96,15 +126,54 @@ public sealed class EddnUploader : IAsyncDisposable
                         // lost altogether if the app closed first.
                         _running = false;
                         idle = true;
-                        if (ct.IsCancellationRequested) _queue.Clear();
+                        if (ct.IsCancellationRequested) ClearHeld();
                         return;
                     }
-                    item = _queue.Dequeue();
+
+                    // A retry that has fallen due goes first; otherwise new messages are not held up by
+                    // one still waiting out its retry delay.
+                    var due = NextRetry();
+                    if (due >= 0 && _retries[due].Due <= now)
+                    {
+                        item = _retries[due].Item;
+                        _retries.RemoveAt(due);
+                        isRetry = true;
+                    }
+                    else if (_queue.Count > 0)
+                    {
+                        item = _queue.Dequeue();
+                        isRetry = false;
+                    }
+                    else
+                    {
+                        // Only retries left, none due yet: sleep until the first is, or a new message arrives.
+                        _wake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                        wait = Task.WhenAny(_wake.Task, Task.Delay(_retries[due].Due - now, ct));
+                        item = default;
+                        isRetry = false;
+                    }
                 }
 
-                var result = DateTimeOffset.UtcNow - item.Queued > _options.MaxMessageAge
-                    ? new EddnUploadResult(false, null, item.Message.SchemaRef, "dropped: message too old to upload", item.Message)
-                    : await SendWithRetryAsync(item, ct).ConfigureAwait(false);
+                if (wait is not null)
+                {
+                    await wait.ConfigureAwait(false);
+                    lock (_gate) _wake = null;
+                    ct.ThrowIfCancellationRequested();
+                    continue;
+                }
+
+                if (DateTimeOffset.UtcNow - item.Queued > _options.MaxMessageAge)
+                {
+                    Raise(new EddnUploadResult(false, null, item.Message.SchemaRef, "dropped: message too old to upload", item.Message));
+                    continue;
+                }
+
+                var result = await TrySendAsync(item, ct).ConfigureAwait(false);
+                if (!isRetry && IsRetryable(result))
+                {
+                    lock (_gate) _retries.Add((item, DateTimeOffset.UtcNow + RetryDelayFor(result)));
+                    continue;   // reported once, after its retry
+                }
                 Raise(result);
             }
         }
@@ -122,7 +191,7 @@ public sealed class EddnUploader : IAsyncDisposable
                 lock (_gate)
                 {
                     _running = false;
-                    if (ct.IsCancellationRequested) _queue.Clear();
+                    if (ct.IsCancellationRequested) ClearHeld();
                 }
             }
         }
@@ -133,19 +202,32 @@ public sealed class EddnUploader : IAsyncDisposable
         try { Completed?.Invoke(result); } catch { /* observer must never break the pump */ }
     }
 
-    private async Task<EddnUploadResult> SendWithRetryAsync(Item item, CancellationToken ct)
+    /// <summary>Index of the retry due soonest, or -1 when none is waiting. Caller holds <see cref="_gate"/>.</summary>
+    private int NextRetry()
     {
-        var first = await TrySendAsync(item, ct).ConfigureAwait(false);
-        if (first.Success || first.Status is HttpStatusCode.BadRequest or HttpStatusCode.UpgradeRequired)
-            return first; // success, or a permanent reject we must not retry
+        var next = -1;
+        for (var i = 0; i < _retries.Count; i++)
+            if (next < 0 || _retries[i].Due < _retries[next].Due) next = i;
+        return next;
+    }
 
+    private void ClearHeld()
+    {
+        _queue.Clear();
+        _retries.Clear();
+    }
+
+    /// <summary>Success, or a 400/426 permanent reject that EDDN forbids retrying, is final; anything else gets one retry.</summary>
+    private static bool IsRetryable(EddnUploadResult result)
+        => !result.Success && result.Status is not (HttpStatusCode.BadRequest or HttpStatusCode.UpgradeRequired);
+
+    /// <summary>The configured retry delay (EDDN asks for at least a minute), or the relay's longer, bounded <c>Retry-After</c>.</summary>
+    private TimeSpan RetryDelayFor(EddnUploadResult first)
+    {
         var delay = _options.RetryDelay;
         if (first.RetryAfter is { } hint && hint > delay)
             delay = hint > _options.MaxRetryAfter ? _options.MaxRetryAfter : hint;
-        if (delay > TimeSpan.Zero)
-            await Task.Delay(delay, ct).ConfigureAwait(false);
-
-        return await TrySendAsync(item, ct).ConfigureAwait(false);
+        return delay;
     }
 
     private async Task<EddnUploadResult> TrySendAsync(Item item, CancellationToken ct)

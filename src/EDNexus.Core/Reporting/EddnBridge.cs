@@ -13,7 +13,8 @@ namespace EDNexus.Core.Reporting;
 /// but only uploads <b>live</b> events, and only while the EDDN reporter is enabled in settings.
 /// Contiguous runs of <c>FSSSignalDiscovered</c> events are coalesced into one message, as the
 /// <c>fsssignaldiscovered</c> schema asks. When a <see cref="IReportingLog"/> is supplied, every upload
-/// attempt is recorded for validation.
+/// attempt is recorded for validation. With an <see cref="EddnCatchUp"/>, replayed events the previous run
+/// never saw (written while EDNexus was closed) are uploaded too, if recent.
 /// </summary>
 public sealed class EddnBridge : IAsyncDisposable
 {
@@ -26,6 +27,7 @@ public sealed class EddnBridge : IAsyncDisposable
     private readonly EddnUploader _uploader;
     private readonly IReportingLog? _log;
     private readonly TimeSpan _fssBatchWindow;
+    private readonly EddnCatchUp? _catchUp;
 
     // Serialises bus callbacks with the batch-flush timer; protects _state and the pending signal run.
     private readonly object _gate = new();
@@ -39,12 +41,14 @@ public sealed class EddnBridge : IAsyncDisposable
     private readonly ConcurrentDictionary<EddnMessage, string?> _outbound = new();
 
     public EddnBridge(JournalEventBus bus, AppSettings settings, EddnUploader uploader,
-        EddnJournalTransformer transformer, Func<bool>? isSuppressed = null, IReportingLog? log = null)
-        : this(bus, settings, uploader, transformer, DefaultFssBatchWindow, isSuppressed, log) { }
+        EddnJournalTransformer transformer, Func<bool>? isSuppressed = null, IReportingLog? log = null,
+        EddnCatchUp? catchUp = null)
+        : this(bus, settings, uploader, transformer, DefaultFssBatchWindow, isSuppressed, log, catchUp) { }
 
     /// <summary>Test-only constructor allowing the FSS signal batch window to be shortened.</summary>
     internal EddnBridge(JournalEventBus bus, AppSettings settings, EddnUploader uploader,
-        EddnJournalTransformer transformer, TimeSpan fssBatchWindow, Func<bool>? isSuppressed = null, IReportingLog? log = null)
+        EddnJournalTransformer transformer, TimeSpan fssBatchWindow, Func<bool>? isSuppressed = null, IReportingLog? log = null,
+        EddnCatchUp? catchUp = null)
     {
         _settings = settings;
         _uploader = uploader;
@@ -52,6 +56,7 @@ public sealed class EddnBridge : IAsyncDisposable
         _fssBatchWindow = fssBatchWindow;
         _isSuppressed = isSuppressed ?? (static () => false);
         _log = log;
+        _catchUp = catchUp;
 
         if (_log is not null) _uploader.Completed += OnUploadCompleted;
         bus.SubscribeAny(OnEvent);
@@ -78,7 +83,11 @@ public sealed class EddnBridge : IAsyncDisposable
             // FSDJump / CarrierJump supplies the location (Odyssey writes the signals before it).
             if (!isSignal) FlushSignals();
 
-            if (e.IsHistorical) return;                       // never re-upload replayed history
+            // Replayed history is never re-uploaded, except events the previous run never saw (logged while
+            // EDNexus was closed), and only while they are recent. Decide before the mark moves past them.
+            var catchingUp = _catchUp?.ShouldCatchUp(e) == true;
+            _catchUp?.Advance(e);
+            if (e.IsHistorical && !catchingUp) return;
             if (!_settings.Reporting.Eddn.Enabled) return;    // opt-in, read live so toggles take effect
 
             if (isSignal)
@@ -156,6 +165,7 @@ public sealed class EddnBridge : IAsyncDisposable
         {
             if (_disposed) return ValueTask.CompletedTask;
             FlushSignals();      // don't lose a trailing run of signals at shutdown
+            _catchUp?.Flush();
             _disposed = true;
         }
         return _uploader.DisposeAsync();
