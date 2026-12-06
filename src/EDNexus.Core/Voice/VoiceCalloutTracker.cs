@@ -1,7 +1,9 @@
+using EDNexus.Core.Carrier;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Exobio;
 using EDNexus.Core.Journal;
 using EDNexus.Core.Mining;
+using EDNexus.Core.Overlay;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 
@@ -26,6 +28,20 @@ public sealed class VoiceCalloutTracker
     private readonly HashSet<string> _announcedScans = new();
     private readonly Dictionary<string, bool> _shoppingCovered = new();
     private long? _lastArrivalSystem;
+
+    // Fleet carrier: which booked departure / completed jump has already been announced, and whether the
+    // balance is currently below the low-balance line (so it is said once per drop, not per event).
+    private DateTimeOffset? _lockAnnouncedFor;
+    private DateTimeOffset? _cooldownAnnouncedFor;
+    private bool _carrierBalanceLow;
+    private CarrierFinanceTracker? _carrierFinance;
+    private Func<double>? _lowBalanceWeeks;
+
+    /// <summary>How late a cooldown-over callout may still be said: starting the app long after the cooldown ended stays quiet.</summary>
+    public static readonly TimeSpan CooldownCalloutWindow = TimeSpan.FromMinutes(1);
+
+    /// <summary>Upkeep figures that set when a booked carrier jump locks in. The embedded table by default.</summary>
+    public CarrierUpkeepTable CarrierTable { get; set; } = CarrierUpkeepTable.Default;
 
     /// <summary>Fraction of fuel capacity at/below which a low-fuel callout fires. Default 25%.</summary>
     public double FuelLowThreshold { get; set; } = 0.25;
@@ -167,6 +183,74 @@ public sealed class VoiceCalloutTracker
         if (spots.Count == 0) return;
 
         Raise(VoiceCalloutKind.KnownMiningSpots, MiningSpotBook.DescribeForCallout(name ?? spots[0].StarSystem, spots));
+    }
+
+    /// <summary>
+    /// Speak a low-balance callout when the own carrier's balance drops below
+    /// <paramref name="lowBalanceWeeks"/> weeks of upkeep. Read live, so a changed threshold applies at the
+    /// next carrier event. Replayed events only warm up the state.
+    /// </summary>
+    public void AttachCarrierFinance(CarrierFinanceTracker finance, Func<double> lowBalanceWeeks)
+    {
+        _carrierFinance = finance;
+        _lowBalanceWeeks = lowBalanceWeeks;
+        finance.Changed += OnCarrierFinanceChanged;
+    }
+
+    private void OnCarrierFinanceChanged(JournalEntry e)
+    {
+        if (_carrierFinance?.WeeksCovered is not double weeks || _lowBalanceWeeks is null) return;
+        var low = weeks < _lowBalanceWeeks();
+
+        bool justCrossed;
+        lock (_gate)
+        {
+            justCrossed = low && !_carrierBalanceLow;
+            _carrierBalanceLow = low;
+        }
+
+        if (justCrossed && !e.IsHistorical)
+            Raise(VoiceCalloutKind.CarrierLowBalance, CarrierText.Format(CarrierText.VoiceLowBalance, weeks));
+    }
+
+    /// <summary>
+    /// Time-driven carrier callouts, which no journal event marks: the booked jump locking in
+    /// (<see cref="CarrierUpkeepTable.JumpLockdownLead"/> before departure) and the cooldown after it ending
+    /// (<see cref="OverlayContentBuilder.CarrierCooldown"/> after departure). Call it on a clock, a few times a
+    /// second or less; each moment is said once. A cooldown that ended more than
+    /// <see cref="CooldownCalloutWindow"/> ago stays quiet, so starting the app later does not announce it.
+    /// </summary>
+    public void Tick(DateTimeOffset now)
+    {
+        var departure = _state.CarrierPendingDeparture;
+        var destination = _state.CarrierPendingSystem;
+
+        if (destination is { Length: > 0 } && departure is { } leaves
+            && now >= leaves - CarrierTable.JumpLockdownLead && now < leaves)
+        {
+            bool first;
+            lock (_gate)
+            {
+                first = _lockAnnouncedFor != leaves;
+                _lockAnnouncedFor = leaves;
+            }
+            if (first) Raise(VoiceCalloutKind.CarrierJumpLocked, CarrierText.Format(CarrierText.VoiceJumpLocked, destination));
+        }
+
+        // The cooldown runs from the booked departure as soon as it passes (as the overlay times it),
+        // or from the last completed jump.
+        DateTimeOffset? jumped = destination is { Length: > 0 } && departure is { } d && d <= now ? d : _state.CarrierLastJumpTime;
+        if (jumped is not { } j) return;
+        var readyAt = j + OverlayContentBuilder.CarrierCooldown;
+        if (now < readyAt || now - readyAt > CooldownCalloutWindow) return;
+
+        bool announce;
+        lock (_gate)
+        {
+            announce = _cooldownAnnouncedFor != j;
+            _cooldownAnnouncedFor = j;
+        }
+        if (announce) Raise(VoiceCalloutKind.CarrierCooldownOver, CarrierText.VoiceCooldownOver);
     }
 
     private void Raise(VoiceCalloutKind kind, string text) => CalloutRaised?.Invoke(new VoiceCallout(kind, text));

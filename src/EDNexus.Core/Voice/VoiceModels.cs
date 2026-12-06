@@ -14,6 +14,15 @@ public enum VoiceCalloutKind
 
     /// <summary>Arrived in a system with recorded planetary mining spots worth mining.</summary>
     KnownMiningSpots,
+
+    /// <summary>The own fleet carrier's booked jump has entered pre-flight lockdown and can no longer be stopped.</summary>
+    CarrierJumpLocked,
+
+    /// <summary>The own fleet carrier's post-jump cooldown is over: another jump can be booked.</summary>
+    CarrierCooldownOver,
+
+    /// <summary>The own fleet carrier's balance has dropped below the set number of weeks of upkeep.</summary>
+    CarrierLowBalance,
 }
 
 /// <summary>One spoken callout: which kind of moment it was, and the text to speak.</summary>

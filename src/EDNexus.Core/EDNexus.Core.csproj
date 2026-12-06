@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Carrier\Data\*.json" />
     <EmbeddedResource Include="Engineering\Data\*.json" />
     <EmbeddedResource Include="Exobio\Data\*.json" />
     <EmbeddedResource Include="Odyssey\Data\*.json" />

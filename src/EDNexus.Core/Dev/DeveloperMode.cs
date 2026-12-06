@@ -23,6 +23,7 @@ public sealed class DeveloperMode
         new ColonisationProjectsSampleSource(),
         new ShoppingListSampleSource(),
         new MarketSampleSource(),
+        new CarrierSampleSource(),
         new ExobiologySampleSource(),
         new MissionsSampleSource(),
         new CommunityGoalSampleSource(),

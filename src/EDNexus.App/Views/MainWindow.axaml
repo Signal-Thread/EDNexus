@@ -4,6 +4,7 @@
         xmlns:controls="clr-namespace:EDNexus.App.Controls"
         xmlns:res="clr-namespace:EDNexus.App.Resources"
         xmlns:radio="clr-namespace:EDNexus.Core.Radio;assembly=EDNexus.Core"
+        xmlns:carrier="clr-namespace:EDNexus.Core.Carrier;assembly=EDNexus.Core"
         xmlns:stations="clr-namespace:EDNexus.Core.Stations;assembly=EDNexus.Core"
         xmlns:session="clr-namespace:EDNexus.Core.Session;assembly=EDNexus.Core"
         x:Class="EDNexus.App.Views.MainWindow"
@@ -1498,6 +1499,152 @@
                       </ItemsControl>
                     </ScrollViewer>
                   </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
+          <!-- Fleet carrier: the commander's own carrier in one place. Hidden until its CarrierStats is
+               seen (IsApplicable). Every sentence and label comes from CarrierText. -->
+          <DataTemplate DataType="vm:CarrierCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <TextBlock Classes="big" Text="{Binding NameLine}" TextWrapping="Wrap" />
+                  <TextBlock Classes="value" FontSize="13" Text="{Binding LocationLine}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                  <TextBlock Classes="value" FontSize="13" Text="{Binding JumpLine}" TextWrapping="Wrap"
+                             Foreground="{StaticResource AmberBrush}" Margin="0,2,0,0" />
+                  <TextBlock Classes="label" Text="{Binding FuelLine}" Margin="0,2,0,0" />
+                  <TextBlock Classes="label" Text="{Binding DockingLine}" TextWrapping="Wrap"
+                             IsVisible="{Binding DockingLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                  <!-- Finance -->
+                  <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.HeadingFinance}" Margin="0,14,0,4" />
+                  <TextBlock Classes="label" Text="{Binding FinanceUnknownText}" TextWrapping="Wrap"
+                             IsVisible="{Binding !HasFinance}" />
+                  <StackPanel IsVisible="{Binding HasFinance}">
+                    <TextBlock Text="{Binding BalanceText}" Foreground="{StaticResource AmberBrush}"
+                               FontSize="22" FontWeight="SemiBold" />
+                    <TextBlock Classes="label" Text="{Binding ReserveText}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <TextBlock Classes="value" FontSize="13" Text="{Binding UpkeepText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                             IsVisible="{Binding UpkeepText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="label" Text="{Binding MaintenanceText}" TextWrapping="Wrap"
+                             IsVisible="{Binding MaintenanceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="label" Text="{Binding TaxText}" TextWrapping="Wrap"
+                             IsVisible="{Binding TaxText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="label" Text="{Binding UncostedText}" TextWrapping="Wrap"
+                             Foreground="{StaticResource Warning}"
+                             IsVisible="{Binding UncostedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="label" Text="{Binding LowBalanceText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                             Foreground="{StaticResource Bad}" IsVisible="{Binding ShowLowBalance}" />
+                  <TextBlock Classes="label" Text="{Binding DecommissionText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                             Foreground="{StaticResource Bad}" IsVisible="{Binding ShowDecommission}" />
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                    <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.LabelWarnUnderWeeks}" VerticalAlignment="Center" />
+                    <TextBox Classes="field" Width="56" Text="{Binding LowBalanceWeeksText}" />
+                  </StackPanel>
+
+                  <!-- Services -->
+                  <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.HeadingServices}" Margin="0,14,0,4" />
+                  <ItemsControl ItemsSource="{Binding Services}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CarrierServiceLine">
+                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
+                          <StackPanel Grid.Column="0">
+                            <TextBlock Classes="value" FontSize="13" Text="{Binding Name}" />
+                            <TextBlock Classes="label" FontSize="11" Text="{Binding Crew}" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="1" Classes="label" Text="{Binding State}" Margin="8,0"
+                                     IsVisible="{Binding !IsPaused}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding State}" Margin="8,0" FontSize="12"
+                                     Foreground="{StaticResource Warning}" IsVisible="{Binding IsPaused}"
+                                     VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Classes="value" FontSize="12" Text="{Binding Cost}"
+                                     Foreground="{StaticResource AmberBrush}" VerticalAlignment="Center" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <!-- Tritium -->
+                  <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.HeadingTritium}" Margin="0,14,0,4" />
+                  <TextBlock Classes="value" FontSize="13" Text="{Binding TritiumOnHandText}" TextWrapping="Wrap" />
+                  <TextBlock Classes="label" Text="{Binding TritiumNeedText}" TextWrapping="Wrap" IsVisible="{Binding !TritiumShort}" />
+                  <TextBlock Classes="label" Text="{Binding TritiumNeedText}" TextWrapping="Wrap" IsVisible="{Binding TritiumShort}"
+                             Foreground="{StaticResource Bad}" />
+                  <Button Classes="mini" Margin="0,6,0,0" HorizontalAlignment="Left"
+                          Content="{x:Static carrier:CarrierText.ButtonFindTritium}"
+                          ToolTip.Tip="{x:Static carrier:CarrierText.TipFindTritium}"
+                          Command="{Binding FindTritiumCommand}" />
+
+                  <!-- Route walk-through -->
+                  <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.HeadingRoute}" Margin="0,14,0,4" />
+                  <TextBlock Classes="label" Text="{Binding NoRouteText}" TextWrapping="Wrap" IsVisible="{Binding !HasRoute}" />
+                  <StackPanel IsVisible="{Binding HasRoute}">
+                    <Border Background="{StaticResource SurfaceField}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
+                            CornerRadius="6" Padding="12,10" IsVisible="{Binding HasNextWaypoint}">
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                          <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.LabelNextWaypoint}" />
+                          <TextBlock Text="{Binding NextWaypoint}" Foreground="{StaticResource AmberBrush}"
+                                     FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="mini" Content="◀" Margin="0,0,6,0"
+                                Command="{Binding PreviousWaypointStepCommand}"
+                                ToolTip.Tip="{x:Static carrier:CarrierText.TipPrevious}" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                          <Button Classes="mini" Content="{x:Static carrier:CarrierText.ButtonCopy}"
+                                  Command="{Binding CopyNextWaypointCommand}"
+                                  ToolTip.Tip="{x:Static carrier:CarrierText.TipCopy}" />
+                          <Button Classes="mini" Content="▶" Command="{Binding NextWaypointStepCommand}"
+                                  ToolTip.Tip="{x:Static carrier:CarrierText.TipNext}" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                    <TextBlock Classes="label" Text="{Binding RouteProgressText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <TextBlock Classes="label" Text="{Binding RouteStatus}" TextWrapping="Wrap"
+                               IsVisible="{Binding RouteStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+
+                  <!-- Orders -->
+                  <TextBlock Classes="label" Text="{x:Static carrier:CarrierText.HeadingOrders}" Margin="0,14,0,4" />
+                  <TextBlock Classes="label" Text="{Binding OrdersNote}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                  <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Orders}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CarrierOrderLine">
+                          <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,3">
+                            <Border Grid.Column="0" Background="{StaticResource SurfaceRaised}" CornerRadius="4"
+                                    Padding="8,2" MinWidth="48">
+                              <TextBlock Text="{Binding Side}" Foreground="{StaticResource AmberBrush}"
+                                         FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Classes="value" FontSize="13"
+                                       Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="label"
+                                       VerticalAlignment="Center" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                  <ItemsControl ItemsSource="{Binding OrderWarnings}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="label" Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Warning}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
                 </StackPanel>
               </StackPanel>
             </Border>

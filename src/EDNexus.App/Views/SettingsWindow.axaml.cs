@@ -124,6 +124,9 @@ public partial class SettingsWindow : Window
         FuelLowToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.FuelLow));
         ScanCompleteToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.ScanComplete));
         ShoppingListToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.ShoppingListItemAcquired));
+        CarrierJumpLockedToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierJumpLocked));
+        CarrierCooldownToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierCooldownOver));
+        CarrierLowBalanceToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierLowBalance));
 
         _radioEnabledAtOpen = boot.Settings.Radio.RadioEnabled;
         RadioToggle.IsChecked = _radioEnabledAtOpen;
@@ -373,6 +376,9 @@ public partial class SettingsWindow : Window
         if (FuelLowToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.FuelLow);
         if (ScanCompleteToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.ScanComplete);
         if (ShoppingListToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.ShoppingListItemAcquired);
+        if (CarrierJumpLockedToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierJumpLocked);
+        if (CarrierCooldownToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierCooldownOver);
+        if (CarrierLowBalanceToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierLowBalance);
     }
 
     /// <summary>Speak a short sample line through the currently selected voice/volume, without saving.</summary>

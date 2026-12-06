@@ -120,6 +120,9 @@ var state = new CommanderState();
 _ = new StateTracker(bus, state);
 var colonisation = new ColonisationTracker(bus, state);
 var carrierCargo = new CarrierCargoTracker(bus, state);
+var carrierOrders = new EDNexus.Core.Holdings.CarrierOrdersTracker(bus, state);
+var carrierFinance = new EDNexus.Core.Carrier.CarrierFinanceTracker(bus, state);
+var carrierRoute = new EDNexus.Core.Carrier.CarrierRouteProgress(bus, state);
 var market = new MarketTracker(bus, state);
 var exobio = new ExobiologyTracker(bus, state);
 var playSession = new PlaySession(bus);
@@ -243,6 +246,7 @@ PrintEngineers(engineering);
 PrintRanks(ranks);
 PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
+PrintCarrier();
 PrintDiscordPresence(state);
 PrintSession(ledger, state, exobio);
 if (planId is not null) PrintEngineeringPlan(planId, planGrade, planRolls, state);
@@ -278,6 +282,7 @@ PrintEngineers(engineering);
 PrintRanks(ranks);
 PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
+PrintCarrier();
 PrintDiscordPresence(state);
 PrintSession(ledger, state, exobio);
 if (liveCounts.Count > 0)
@@ -883,6 +888,14 @@ static void PrintSession(SessionLedger ledger, CommanderState s, ExobiologyTrack
     Console.WriteLine("  --- summary text ---");
     foreach (var line in SessionFormat.SummaryLines(l))
         Console.WriteLine("      " + line);
+}
+
+// The Fleet carrier card as text, with the route the app saved (read-only) walked from where the carrier is.
+void PrintCarrier()
+{
+    carrierRoute.SetRoute(CarrierSummary.SavedRoute());
+    CarrierSummary.Print(Console.Out, state, carrierFinance, carrierOrders, carrierCargo, carrierRoute,
+        CarrierSummary.LowBalanceWeeks(), DateTimeOffset.UtcNow);
 }
 
 /// <summary>
