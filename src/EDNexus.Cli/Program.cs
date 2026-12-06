@@ -145,6 +145,8 @@ var powerplay = new PowerplayTracker(bus, powerplayAt is { } ppAt ? new FixedTim
 var mining = new MiningTracker(bus);
 var missions = new MissionTracker(bus);
 var voiceCallouts = new VoiceCalloutTracker(bus, state, exobio, colonisation);
+// In memory only: the harness never writes the app's fleet file.
+var fleet = new EDNexus.Core.Ship.FleetLoadoutCache(bus);
 
 var liveCounts = new SortedDictionary<string, int>();
 var voiceLog = new List<string>();
@@ -185,6 +187,10 @@ if (pluginsRequested)
 
 var watcher = new JournalWatcher(dir, bus);
 status.WriteLine("Replaying latest journal to warm up state...\n");
+// Like the app: every journal on disk fills the fleet cache, then the latest is replayed as usual.
+var fleetSweep = System.Diagnostics.Stopwatch.StartNew();
+var fleetEvents = fleet.SweepHistory(dir);
+fleetSweep.Stop();
 powerplay.LoadCycleHistory(dir);   // earlier journals from this Powerplay cycle, as the app does
 watcher.Replay();
 plugins?.Drain(PluginHarness.ReplayDrainTimeout);
@@ -221,6 +227,7 @@ if (twitchCardOnly)
 }
 
 PrintState(state);
+PrintShipExport(state, fleet, fleetEvents, fleetSweep.Elapsed);
 PrintColonisation(colonisation, carrierCargo, state);
 PrintShoppingList(colonisation, engineering, state);
 PrintMarket(market, state);
@@ -335,6 +342,29 @@ static void PrintState(CommanderState s)
         foreach (var kv in s.Cargo.OrderByDescending(k => k.Value))
             Console.WriteLine($"      {kv.Value,4}  {kv.Key}");
     }
+}
+
+static void PrintShipExport(CommanderState s, EDNexus.Core.Ship.FleetLoadoutCache fleet, int sweptEvents, TimeSpan sweepTime)
+{
+    Console.WriteLine("\n======== Ship export ========");
+    Console.WriteLine($"  Coriolis  : {EDNexus.Core.Ship.CoriolisShareLink.Build(s.LastLoadoutJson) ?? "(no loadout seen)"}");
+    Console.WriteLine($"  EDSY      : {EDNexus.Core.Ship.EdsyShareLink.Build(s.LastLoadoutJson) ?? "(no loadout seen)"}");
+    Console.WriteLine($"  JSON      : {(s.LastLoadoutJson is { } json ? $"{json.Length:N0} chars" : "(none)")}");
+
+    var ships = fleet.Snapshot();
+    Console.WriteLine($"  Fleet     : {ships.Count} ships, {ships.Count(x => x.HasLoadout)} cached loadouts"
+                      + $"  (history sweep: {sweptEvents:N0} events in {sweepTime.TotalMilliseconds:N0} ms)");
+    foreach (var ship in ships)
+    {
+        var where = ship.IsCurrent ? "current ship"
+            : ship.InTransit ? "in transit"
+            : ship.StationName is { } st ? $"{st}, {ship.StarSystem}"
+            : ship.StarSystem ?? "location unknown";
+        var seen = ship.LoadoutSeen is { } t ? $"loadout {t.LocalDateTime:yyyy-MM-dd HH:mm}" : "fly it once to export";
+        Console.WriteLine($"    #{ship.ShipId,-4} {ship.ShipTypeName,-24} {Quote(ship.Name),-24} {ship.Ident ?? "",-7}  {where}  [{seen}]");
+    }
+
+    static string Quote(string? name) => name is null ? "" : $"\"{name}\"";
 }
 
 static void PrintShoppingList(ColonisationTracker colonisation, EngineeringTracker engineering, CommanderState s)

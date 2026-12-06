@@ -95,6 +95,12 @@ public sealed class EngineHost : IDisposable
     /// <summary>Prospected-asteroid history for the current mining session.</summary>
     public MiningTracker Mining { get; }
 
+    /// <summary>
+    /// The latest loadout of every ship the commander has flown, and where the stored ones are, for the
+    /// Ship card's export. Saved beside the settings only when settings are supplied (never by the CLI).
+    /// </summary>
+    public Ship.FleetLoadoutCache Fleet { get; }
+
     /// <summary>Whether the app should now close because the commander quit the game.</summary>
     public GameExitMonitor GameExit { get; }
 
@@ -200,6 +206,10 @@ public sealed class EngineHost : IDisposable
         // Qualified: the property name matches the EDNexus.Core.Powerplay namespace.
         this.Powerplay = new Powerplay.PowerplayTracker(Bus);
         Mining = new MiningTracker(Bus);
+        Fleet = new Ship.FleetLoadoutCache(
+            Bus,
+            settings is null ? null : new Ship.FleetLoadoutStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
+            reportingSuppressed);
         // Never due without settings: the CLI has nothing to close.
         GameExit = new GameExitMonitor(Bus, () => settings?.CloseWhenGameExits == true, reportingSuppressed);
 
@@ -424,13 +434,26 @@ public sealed class EngineHost : IDisposable
     }
 
     /// <summary>
-    /// The start-up replay: earlier journals from this Powerplay cycle first (the replay itself only
-    /// covers the newest file), then the newest journal.
+    /// The start-up replay: the fleet cache from every journal on disk and earlier journals from this
+    /// Powerplay cycle first (the replay itself only covers the newest file), then the newest journal.
     /// </summary>
     private void ReplayHistory(JournalWatcher watcher)
     {
+        SweepFleetHistory();
         if (JournalDirectory is not null) this.Powerplay.LoadCycleHistory(JournalDirectory);
         watcher.Replay();
+    }
+
+    /// <summary>
+    /// Fill the fleet cache from every journal on disk (the replay reads only the latest), so ships not
+    /// flown this session can still be exported. A failure here must not stop the engine starting.
+    /// </summary>
+    private void SweepFleetHistory()
+    {
+        if (JournalDirectory is null) return;
+        try { Fleet.SweepHistory(JournalDirectory, _cts.Token); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Fleet: journal history sweep failed: {ex.Message}"); }
     }
 
     private void BeginWatching(JournalWatcher watcher)
@@ -508,6 +531,7 @@ public sealed class EngineHost : IDisposable
         try { _reporters?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); }
         catch (AggregateException) { /* best effort */ }
         _colonisationProjects?.Dispose();
+        Fleet.Dispose();
         _ravenContributions?.Dispose();   // before _http goes: cancels any delivery still in flight
         _ravenCarrierCargo?.Dispose();   // before its client goes, like the deliveries above
         _discordPresence?.Dispose();

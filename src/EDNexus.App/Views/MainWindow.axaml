@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
         xmlns:controls="clr-namespace:EDNexus.App.Controls"
+        xmlns:res="clr-namespace:EDNexus.App.Resources"
         xmlns:radio="clr-namespace:EDNexus.Core.Radio;assembly=EDNexus.Core"
         xmlns:stations="clr-namespace:EDNexus.Core.Stations;assembly=EDNexus.Core"
         x:Class="EDNexus.App.Views.MainWindow"
@@ -432,11 +433,68 @@
                   </Grid>
                   <TextBlock Classes="label" Text="{Binding PowerNote}" TextWrapping="Wrap" Margin="0,4,0,0"
                              Foreground="{StaticResource Warning}" IsVisible="{Binding HasPowerNote}" />
-                  <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                    <Button Content="Open in Coriolis" Command="{Binding OpenCoriolisBuildCommand}" />
-                    <Button Content="Copy link" Margin="8,0,0,0" Command="{Binding CopyCoriolisLinkCommand}" />
+                  <!-- Build export for the ship in use. -->
+                  <WrapPanel Margin="0,14,0,0">
+                    <Button Content="{x:Static res:ShipCardStrings.OpenInCoriolis}" Margin="0,0,8,6"
+                            Command="{Binding OpenCoriolisBuildCommand}" />
+                    <Button Content="{x:Static res:ShipCardStrings.OpenInEdsy}" Margin="0,0,8,6"
+                            Command="{Binding OpenEdsyBuildCommand}" />
+                    <Button Content="{x:Static res:ShipCardStrings.CopyCoriolisLink}" Margin="0,0,8,6"
+                            Command="{Binding CopyCoriolisLinkCommand}" />
+                    <Button Content="{x:Static res:ShipCardStrings.CopyJson}" Margin="0,0,8,6"
+                            Command="{Binding CopyLoadoutJsonCommand}"
+                            ToolTip.Tip="{x:Static res:ShipCardStrings.CopyJsonTip}" />
+                  </WrapPanel>
+                  <TextBlock Classes="label" Text="{Binding ExportStatus}" TextWrapping="Wrap" Margin="0,0,0,0" />
+
+                  <!-- Fleet: every ship owned, with export for each one whose loadout has been seen. -->
+                  <Border Height="1" Background="{StaticResource CardBorder}" Margin="0,12,0,8" />
+                  <Button Classes="mini" Command="{Binding ToggleFleetCommand}" HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Left" Background="Transparent" Padding="0,4"
+                          ToolTip.Tip="{x:Static res:ShipCardStrings.FleetToggleTip}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Classes="label" Text="{Binding FleetGlyph}" Width="14" />
+                      <TextBlock Classes="label" Text="{Binding FleetHeader}" />
+                    </StackPanel>
+                  </Button>
+                  <StackPanel IsVisible="{Binding IsFleetExpanded}" Margin="0,6,0,0">
+                    <TextBlock Classes="label" Text="{x:Static res:ShipCardStrings.FleetEmpty}" TextWrapping="Wrap"
+                               IsVisible="{Binding !HasFleet}" />
+                    <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                      <ItemsControl ItemsSource="{Binding FleetShips}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:FleetShipRowViewModel">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,5">
+                              <StackPanel Grid.Column="0" Margin="0,0,10,0" VerticalAlignment="Center">
+                                <TextBlock Classes="value" FontSize="13" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="label" FontSize="11" Text="{Binding Detail}" IsVisible="{Binding HasDetail}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="label" FontSize="11" Text="{Binding Location}" TextWrapping="Wrap" />
+                                <TextBlock Classes="label" FontSize="11" Text="{Binding LoadoutSeen}" />
+                              </StackPanel>
+                              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                          IsVisible="{Binding HasLoadout}">
+                                <Button Classes="mini" Content="{x:Static res:ShipCardStrings.Coriolis}"
+                                        Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).OpenFleetCoriolisCommand}"
+                                        CommandParameter="{Binding}" />
+                                <Button Classes="mini" Content="{x:Static res:ShipCardStrings.Edsy}" Margin="4,0,0,0"
+                                        Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).OpenFleetEdsyCommand}"
+                                        CommandParameter="{Binding}" />
+                                <Button Classes="mini" Content="{x:Static res:ShipCardStrings.CopyJson}" Margin="4,0,0,0"
+                                        Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).CopyFleetJsonCommand}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip.Tip="{x:Static res:ShipCardStrings.CopyJsonTip}" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="1" Classes="label" FontSize="11" VerticalAlignment="Center"
+                                         Text="{x:Static res:ShipCardStrings.FleetFlyOnce}" IsVisible="{Binding !HasLoadout}"
+                                         ToolTip.Tip="{x:Static res:ShipCardStrings.FleetFlyOnceTip}" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock Classes="label" Text="{Binding FleetStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
                   </StackPanel>
-                  <TextBlock Classes="label" Text="{Binding CoriolisStatus}" Margin="0,6,0,0" />
                 </StackPanel>
               </StackPanel>
             </Border>

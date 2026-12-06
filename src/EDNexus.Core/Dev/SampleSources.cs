@@ -263,7 +263,11 @@ public sealed class SurfacePositionSampleSource : JournalSampleSource
     }
 }
 
-/// <summary>Random ship, name, ident, fuel and balance for the Ship card (and the header).</summary>
+/// <summary>
+/// Random ship, name, ident, fuel and balance for the Ship card (and the header), plus a small fleet:
+/// two stored ships flown earlier (so their loadouts are cached for export) and one never flown, all
+/// listed by <c>StoredShips</c> with a location.
+/// </summary>
 public sealed class ShipSampleSource : JournalSampleSource
 {
     public override string CardKey => "ship";
@@ -271,13 +275,20 @@ public sealed class ShipSampleSource : JournalSampleSource
 
     public override IReadOnlyList<string> Sample(Random rng)
     {
-        var (sym, loc) = Pick(rng, SamplePools.Ships);
+        // Four distinct ship types and ids: the one in use, two flown before, one never flown.
+        var ships = SamplePools.Ships.OrderBy(_ => rng.Next()).Take(4).ToArray();
+        var ids = Enumerable.Range(1, 60).OrderBy(_ => rng.Next()).Take(4).Select(i => (long)i).ToArray();
+        var names = SamplePools.ShipNames.OrderBy(_ => rng.Next()).Take(4).ToArray();
+        var (sym, loc) = ships[0];
         var capacity = Pick(rng, new[] { 8.0, 16, 24, 32, 48, 64 });
         var main = Math.Round(rng.NextDouble() * capacity, 1);
-        var name = Pick(rng, SamplePools.ShipNames);
+        var name = names[0];
         var ident = SamplePools.Ident(rng);
         var commander = Pick(rng, SamplePools.Commanders);
         var credits = rng.NextInt64(250_000, 5_000_000_000);
+        var station = Pick(rng, SamplePools.Stations);
+        var system = Pick(rng, SamplePools.Systems);
+        var remoteSystem = Pick(rng, SamplePools.Systems);
 
         return new[]
         {
@@ -286,27 +297,31 @@ public sealed class ShipSampleSource : JournalSampleSource
                 o["Commander"] = commander;
                 o["Ship"] = sym;
                 o["Ship_Localised"] = loc;
+                o["ShipID"] = ids[0];
                 o["ShipName"] = name;
                 o["ShipIdent"] = ident;
                 o["Credits"] = credits;
             }),
-            Event("Loadout", o =>
+            // Earlier flights of two stored ships, so the fleet list has loadouts to export.
+            Loadout(rng, ships[1].Sym, ids[1], names[1], SamplePools.Ident(rng), 32),
+            Loadout(rng, ships[2].Sym, ids[2], names[2], SamplePools.Ident(rng), 16),
+            Loadout(rng, sym, ids[0], name, ident, capacity),
+            Event("StoredShips", o =>
             {
-                // Like the real journal: Loadout names the ship by symbol only.
-                o["Ship"] = sym;
-                o["ShipName"] = name;
-                o["ShipIdent"] = ident;
-                o["FuelCapacity"] = new JsonObject { ["Main"] = capacity, ["Reserve"] = 0.5 };
-                o["UnladenMass"] = Math.Round(200 + rng.NextDouble() * 600, 1);
-                o["CargoCapacity"] = Pick(rng, new[] { 0, 16, 64, 128, 256 });
-                o["Modules"] = new JsonArray
+                o["StationName"] = station;
+                o["MarketID"] = rng.NextInt64(3_200_000_000, 3_900_000_000);
+                o["StarSystem"] = system;
+                o["ShipsHere"] = new JsonArray
                 {
-                    new JsonObject { ["Slot"] = "PowerPlant", ["Item"] = "int_powerplant_size5_class5", ["On"] = true },
-                    new JsonObject { ["Slot"] = "FrameShiftDrive", ["Item"] = "int_hyperdrive_size5_class5", ["On"] = true },
-                    new JsonObject { ["Slot"] = "MediumHardpoint1", ["Item"] = "hpt_pulselaser_gimbal_medium", ["On"] = true },
-                    new JsonObject { ["Slot"] = "MediumHardpoint2", ["Item"] = "hpt_pulselaser_gimbal_medium", ["On"] = true },
-                    new JsonObject { ["Slot"] = "TinyHardpoint1", ["Item"] = "hpt_shieldbooster_size0_class5", ["On"] = true },
+                    StoredShip(ships[1], ids[1], names[1], rng),
+                    StoredShip(ships[3], ids[3], names[3], rng),
                 };
+                var remote = StoredShip(ships[2], ids[2], names[2], rng);
+                remote["StarSystem"] = remoteSystem;
+                remote["ShipMarketID"] = rng.NextInt64(3_200_000_000, 3_900_000_000);
+                remote["TransferPrice"] = rng.Next(1_000, 90_000);
+                remote["TransferTime"] = rng.Next(300, 3_000);
+                o["ShipsRemote"] = new JsonArray { remote };
             }),
             Event("Status", o =>
             {
@@ -317,6 +332,48 @@ public sealed class ShipSampleSource : JournalSampleSource
             }),
         };
     }
+
+    private static string Loadout(Random rng, string sym, long id, string name, string ident, double capacity)
+        => Event("Loadout", o =>
+        {
+            // Like the real journal: Loadout names the ship by symbol only.
+            o["Ship"] = sym;
+            o["ShipID"] = id;
+            o["ShipName"] = name;
+            o["ShipIdent"] = ident;
+            o["FuelCapacity"] = new JsonObject { ["Main"] = capacity, ["Reserve"] = 0.5 };
+            o["UnladenMass"] = Math.Round(200 + rng.NextDouble() * 600, 1);
+            o["CargoCapacity"] = Pick(rng, new[] { 0, 16, 64, 128, 256 });
+            o["Modules"] = new JsonArray
+            {
+                new JsonObject { ["Slot"] = "PowerPlant", ["Item"] = "int_powerplant_size5_class5", ["On"] = true },
+                new JsonObject
+                {
+                    ["Slot"] = "FrameShiftDrive", ["Item"] = "int_hyperdrive_size5_class5", ["On"] = true,
+                    // Engineered, so the planner links carry a blueprint and an experimental effect.
+                    ["Engineering"] = new JsonObject
+                    {
+                        ["Engineer"] = "Felicity Farseer", ["EngineerID"] = 300100, ["BlueprintID"] = 128673694,
+                        ["BlueprintName"] = "FSD_LongRange", ["Level"] = rng.Next(1, 6), ["Quality"] = Math.Round(rng.NextDouble(), 2),
+                        ["ExperimentalEffect"] = "special_fsd_heavy", ["ExperimentalEffect_Localised"] = "Mass Manager",
+                        ["Modifiers"] = new JsonArray(),
+                    },
+                },
+                new JsonObject { ["Slot"] = "MediumHardpoint1", ["Item"] = "hpt_pulselaser_gimbal_medium", ["On"] = true },
+                new JsonObject { ["Slot"] = "MediumHardpoint2", ["Item"] = "hpt_pulselaser_gimbal_medium", ["On"] = true },
+                new JsonObject { ["Slot"] = "TinyHardpoint1", ["Item"] = "hpt_shieldbooster_size0_class5", ["On"] = true },
+            };
+        });
+
+    private static JsonObject StoredShip((string Sym, string Loc) ship, long id, string name, Random rng) => new()
+    {
+        ["ShipID"] = id,
+        ["ShipType"] = ship.Sym,
+        ["ShipType_Localised"] = ship.Loc,
+        ["Name"] = name,
+        ["Value"] = rng.NextInt64(100_000, 500_000_000),
+        ["Hot"] = false,
+    };
 }
 
 /// <summary>Random engineering materials across all three categories for the Materials card.</summary>
