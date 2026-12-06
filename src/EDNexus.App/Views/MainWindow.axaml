@@ -4,6 +4,7 @@
         xmlns:controls="clr-namespace:EDNexus.App.Controls"
         xmlns:radio="clr-namespace:EDNexus.Core.Radio;assembly=EDNexus.Core"
         xmlns:stations="clr-namespace:EDNexus.Core.Stations;assembly=EDNexus.Core"
+        xmlns:session="clr-namespace:EDNexus.Core.Session;assembly=EDNexus.Core"
         x:Class="EDNexus.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="EDNexus — Commander Console"
@@ -1888,6 +1889,99 @@
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
                   </ScrollViewer>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
+          <!-- Session — net and credits per active hour, a breakdown by activity with each one's own rate,
+               and, once a session ends live, its summary pinned on top until dismissed. Text comes from
+               EDNexus.Core.Session.SessionStrings so it can be translated. -->
+          <DataTemplate DataType="vm:SessionCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <!-- The finished session, pinned. -->
+                  <Border IsVisible="{Binding HasSummary}" Background="{StaticResource AmberChipBg}" CornerRadius="4"
+                          Padding="10,8" Margin="0,0,0,10">
+                    <StackPanel>
+                      <TextBlock Text="{x:Static session:SessionStrings.SummaryHeading}" Foreground="{StaticResource AmberBrush}"
+                                 FontSize="11" FontWeight="SemiBold" LetterSpacing="1" Margin="0,0,0,4" />
+                      <TextBlock Text="{Binding SummaryText}" Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <Button Classes="mini" Content="{x:Static session:SessionStrings.CopySummary}" Command="{Binding CopySummaryCommand}" />
+                        <Button Classes="mini" Content="{x:Static session:SessionStrings.Dismiss}" Command="{Binding DismissSummaryCommand}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+
+                  <TextBlock Classes="label" Text="{Binding Status}" TextWrapping="Wrap" />
+                  <StackPanel IsVisible="{Binding HasSession}">
+                    <Grid ColumnDefinitions="*,*" Margin="0,10,0,0">
+                      <StackPanel Grid.Column="0">
+                        <TextBlock Classes="label" Text="{x:Static session:SessionStrings.Net}" />
+                        <TextBlock Classes="big" Text="{Binding Net}" IsVisible="{Binding !IsNegative}" />
+                        <TextBlock Classes="big" Text="{Binding Net}" IsVisible="{Binding IsNegative}" Foreground="{StaticResource Bad}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="{x:Static session:SessionStrings.PerHour}" />
+                        <TextBlock Classes="big" Text="{Binding PerHour}" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,10,0,0">
+                      <TextBlock Grid.Row="0" Classes="label" Text="{x:Static session:SessionStrings.Earned}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Earned}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="{x:Static session:SessionStrings.Spent}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Spent}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="{x:Static session:SessionStrings.Invested}" Margin="0,0,12,2"
+                                 IsVisible="{Binding HasInvestment}" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Invested}"
+                                 IsVisible="{Binding HasInvestment}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="{x:Static session:SessionStrings.Duration}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Duration}" />
+                      <TextBlock Grid.Row="4" Classes="label" Text="{x:Static session:SessionStrings.ActiveTime}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="4" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding ActiveTime}" />
+                      <TextBlock Grid.Row="5" Classes="label" Text="{x:Static session:SessionStrings.TopActivity}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="5" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding TopActivity}" TextWrapping="Wrap" />
+                      <TextBlock Grid.Row="6" Classes="label" Text="{x:Static session:SessionStrings.BiggestPayout}" Margin="0,0,12,2" />
+                      <TextBlock Grid.Row="6" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding BiggestPayout}" TextWrapping="Wrap" />
+                    </Grid>
+
+                    <TextBlock Classes="label" Text="{x:Static session:SessionStrings.Breakdown}" Margin="0,12,0,4" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SessionCategoryRow">
+                          <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,6" Margin="0,0,0,4">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                              <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Value}" Classes="value" FontSize="13" VerticalAlignment="Center"
+                                         IsVisible="{Binding !IsSpending}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" VerticalAlignment="Center"
+                                         Foreground="{StaticResource InkDim}" IsVisible="{Binding IsSpending}" />
+                              <TextBlock Grid.Column="2" Text="{Binding Rate}" FontSize="11" Margin="10,0,0,0" MinWidth="70"
+                                         TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource AmberDim}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                      <Button Classes="mini" Content="{x:Static session:SessionStrings.CopyLedger}" Command="{Binding CopySummaryCommand}"
+                              IsVisible="{Binding !HasSummary}" />
+                      <TextBlock Classes="label" Text="{Binding CopyStatus}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </StackPanel>
                 </StackPanel>
               </StackPanel>
             </Border>

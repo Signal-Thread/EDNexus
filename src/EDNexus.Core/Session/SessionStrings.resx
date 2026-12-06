@@ -174,4 +174,22 @@
     <value>{0} cr/h this session</value>
     <comment>Discord presence line; {0} = compact credits</comment>
   </data>
+  <data name="Setting_TwitchSessionEarnings" xml:space="preserve">
+    <value>Session earnings &amp; credits per hour</value>
+  </data>
+  <data name="Setting_DiscordSessionEarnings" xml:space="preserve">
+    <value>Show this session's credits per hour</value>
+  </data>
+  <data name="Setting_OverlayCreditsPerHour" xml:space="preserve">
+    <value>Show this session's credits per hour</value>
+  </data>
+  <data name="Setting_SessionEarningsHint" xml:space="preserve">
+    <value>Off by default, and separate from the credit balance: some commanders would rather not share what they earn.</value>
+  </data>
+  <data name="NothingToCopy" xml:space="preserve">
+    <value>Nothing to copy yet</value>
+  </data>
+  <data name="CopyLedger" xml:space="preserve">
+    <value>Copy as text</value>
+  </data>
 </root>

@@ -57,6 +57,16 @@ public static class SessionStrings
     public static string Dismiss => Get(nameof(Dismiss));
     /// <summary>Header of the pinned end-of-session summary.</summary>
     public static string SummaryHeading => Get(nameof(SummaryHeading));
+    /// <summary>"Copy as text" (the live ledger).</summary>
+    public static string CopyLedger => Get(nameof(CopyLedger));
+    /// <summary>Settings → Twitch: the session-earnings section toggle.</summary>
+    public static string Setting_TwitchSessionEarnings => Get(nameof(Setting_TwitchSessionEarnings));
+    /// <summary>Settings → Discord: the session-earnings toggle.</summary>
+    public static string Setting_DiscordSessionEarnings => Get(nameof(Setting_DiscordSessionEarnings));
+    /// <summary>Settings → Overlay: the credits-per-hour line toggle.</summary>
+    public static string Setting_OverlayCreditsPerHour => Get(nameof(Setting_OverlayCreditsPerHour));
+    /// <summary>The privacy note under each of those toggles.</summary>
+    public static string Setting_SessionEarningsHint => Get(nameof(Setting_SessionEarningsHint));
 }
 
 /// <summary>Culture-aware formatting of ledger figures, shared by the card, the overlay, Discord and the CLI.</summary>

@@ -607,7 +607,10 @@ public sealed class InaraSettings
     public string ApiKey { get; set; } = "";
 }
 
-/// <summary>Settings for the session ledger (<c>EDNexus.Core.Session</c>).</summary>
+/// <summary>
+/// Settings for the session ledger (<c>EDNexus.Core.Session</c>). Read when the engine is built, so a
+/// change applies from the next start (or "reset to live").
+/// </summary>
 public sealed class SessionSettings
 {
     /// <summary>
@@ -621,9 +624,6 @@ public sealed class SessionSettings
     /// not drag the per-hour rate down. Default 10; values below 1 are treated as 1.
     /// </summary>
     public int ActiveThresholdMinutes { get; set; } = 10;
-
-    /// <summary>Pin the session summary on the Session card when the commander quits. Default on.</summary>
-    public bool ShowSummaryOnShutdown { get; set; } = true;
 
     /// <summary>These settings as the engine's options.</summary>
     public Session.PlaySessionOptions ToOptions() => new(

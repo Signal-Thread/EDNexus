@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
         xmlns:controls="clr-namespace:EDNexus.App.Controls"
+        xmlns:session="clr-namespace:EDNexus.Core.Session;assembly=EDNexus.Core"
         x:Class="EDNexus.App.Views.SettingsWindow"
         Title="EDNexus — Settings"
         Icon="/Assets/ednexus.png"
@@ -229,6 +230,10 @@
               <CheckBox x:Name="OverlayGameOnlyToggle" Content="Only show while Elite Dangerous is in front" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="Keeps the overlay off other apps, including other overlays such as EDCopilot. Turn this off to keep it always on top. If other windows are being minimised or losing focus on a system jump, leave this on or turn the overlay off." />
+
+              <CheckBox x:Name="OverlayCreditsPerHourToggle" Content="{x:Static session:SessionStrings.Setting_OverlayCreditsPerHour}" Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="{x:Static session:SessionStrings.Setting_SessionEarningsHint}" />
             </StackPanel>
           </Border>
 
@@ -307,6 +312,9 @@
               <CheckBox x:Name="TwitchMiningToggle" Content="Mining" Foreground="{StaticResource Ink}" IsCheckedChanged="OnTwitchSectionToggled" />
               <CheckBox x:Name="TwitchMissionsToggle" Content="Missions" Foreground="{StaticResource Ink}" IsCheckedChanged="OnTwitchSectionToggled" />
               <CheckBox x:Name="TwitchCargoToggle" Content="Cargo manifest" Foreground="{StaticResource Ink}" IsCheckedChanged="OnTwitchSectionToggled" />
+              <CheckBox x:Name="TwitchSessionToggle" Content="{x:Static session:SessionStrings.Setting_TwitchSessionEarnings}" Foreground="{StaticResource Ink}" IsCheckedChanged="OnTwitchSectionToggled" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="{x:Static session:SessionStrings.Setting_SessionEarningsHint}" />
 
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="Anything unchecked is never sent — it is left out of the payload entirely, not hidden after the fact." />
@@ -360,6 +368,10 @@
               <CheckBox x:Name="DiscordShowCommanderToggle" Content="Show commander identity (Inara link, ship ID)" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="When off, the &quot;View on Inara&quot; button (which carries your commander name) and your ship's ID are left out." />
+
+              <CheckBox x:Name="DiscordShowEarningsToggle" Content="{x:Static session:SessionStrings.Setting_DiscordSessionEarnings}" Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="{x:Static session:SessionStrings.Setting_SessionEarningsHint}" />
             </StackPanel>
           </Border>
         </StackPanel>
