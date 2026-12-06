@@ -62,6 +62,8 @@ public sealed class StateTracker
         bus.Subscribe("CarrierJumpRequest", OnCarrierJumpRequest);
         bus.Subscribe("CarrierJumpCancelled", OnCarrierJumpCancelled);
         bus.Subscribe("CarrierLocation", OnCarrierLocation);
+        bus.Subscribe("CarrierNameChange", OnCarrierNameChange);
+        bus.Subscribe("CarrierDepositFuel", OnCarrierDepositFuel);
 
         bus.SubscribeAny(e =>
         {
@@ -97,6 +99,7 @@ public sealed class StateTracker
         _state.CarrierPendingSystem = null;
         _state.CarrierPendingDeparture = null;
         _state.CarrierLastJumpTime = null;
+        _state.CarrierSystem = null;
         _state.SuitName = null;
         _state.SuitSymbol = null;
         _state.SuitClass = 0;
@@ -138,6 +141,9 @@ public sealed class StateTracker
     /// </summary>
     private void OnCarrierStats(JournalEntry e)
     {
+        // A squadron carrier's stats are not the commander's carrier: none of them may land here.
+        if (e.GetString("CarrierType") == "SquadronCarrier") return;
+
         if (e.GetDouble("FuelLevel") is double fuel) _state.CarrierFuel = fuel;
         if (e.GetDouble("JumpRangeCurr") is double range) _state.CarrierJumpRange = range;
 
@@ -167,6 +173,7 @@ public sealed class StateTracker
     /// </summary>
     private void OnCarrierJumpRequest(JournalEntry e)
     {
+        if (e.GetString("CarrierType") == "SquadronCarrier") return;
         _state.CarrierPendingSystem = e.GetString("SystemName");
         _state.CarrierPendingDeparture =
             e.Raw.TryGetProperty("DepartureTime", out var d) && d.ValueKind == JsonValueKind.String
@@ -175,6 +182,7 @@ public sealed class StateTracker
 
     private void OnCarrierJumpCancelled(JournalEntry e)
     {
+        if (e.GetString("CarrierType") == "SquadronCarrier") return;
         _state.CarrierPendingSystem = null;
         _state.CarrierPendingDeparture = null;
     }
@@ -189,7 +197,27 @@ public sealed class StateTracker
     {
         if (e.GetString("CarrierType") == "SquadronCarrier") return;
         if (_state.CarrierId is long mine && e.GetInt64("CarrierID") is long id && id != mine) return;
+        if (e.GetString("StarSystem") is { Length: > 0 } system) _state.CarrierSystem = system;
         CompletePendingCarrierJump(e.GetString("StarSystem"), e.Timestamp);
+    }
+
+    /// <summary>
+    /// The commander renamed their carrier (it may also report a new callsign). Only the own carrier's;
+    /// this is the one writer of <see cref="CommanderState.CarrierName"/>.
+    /// </summary>
+    private void OnCarrierNameChange(JournalEntry e)
+    {
+        if (e.GetString("CarrierType") == "SquadronCarrier") return;
+        if (_state.CarrierId is long mine && e.GetInt64("CarrierID") is long id && id != mine) return;
+        if (e.GetString("Name") is { Length: > 0 } name) _state.CarrierName = name;
+        if (e.GetString("Callsign") is { Length: > 0 } callsign) _state.CarrierCallsign = callsign;
+    }
+
+    /// <summary>Tritium donated to the own carrier's reserve: <c>Total</c> is the reserve afterwards.</summary>
+    private void OnCarrierDepositFuel(JournalEntry e)
+    {
+        if (_state.CarrierId is not long mine || e.GetInt64("CarrierID") != mine) return;
+        if (e.GetDouble("Total") is double total and >= 0) _state.CarrierFuel = total;
     }
 
     /// <summary>
@@ -246,6 +274,9 @@ public sealed class StateTracker
             // Docked on someone else's carrier as it jumps is not the commander's own jump: no cooldown.
             if (_state.CarrierId is not long mine || e.GetInt64("MarketID") is not long carrier || carrier == mine)
                 CompletePendingCarrierJump(e.GetString("StarSystem"), e.Timestamp);
+            if (stillDocked && _state.CarrierId is long own && e.GetInt64("MarketID") == own
+                && e.GetString("StarSystem") is { Length: > 0 } carrierSystem)
+                _state.CarrierSystem = carrierSystem;
             _state.CarrierPendingSystem = null;
             _state.CarrierPendingDeparture = null;
         }

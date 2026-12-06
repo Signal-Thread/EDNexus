@@ -166,6 +166,13 @@ public sealed class CommanderState : ObservableObject
     /// </summary>
     public DateTimeOffset? CarrierLastJumpTime { get => _carrierLastJumpTime; set => Set(ref _carrierLastJumpTime, value); }
 
+    private string? _carrierSystem;
+    /// <summary>
+    /// The system the commander's own fleet carrier is in, from <c>CarrierLocation</c> (logged at login and
+    /// when a booked jump departs) or a docked <c>CarrierJump</c> aboard it. Null until one is seen.
+    /// </summary>
+    public string? CarrierSystem { get => _carrierSystem; set => Set(ref _carrierSystem, value); }
+
     private Ship.ShipFsdProfile? _fsd;
     /// <summary>The current ship's Frame Shift Drive, derived from the last <c>Loadout</c>. Null until one is seen. Drives no-boost route plots.</summary>
     public Ship.ShipFsdProfile? Fsd { get => _fsd; set => Set(ref _fsd, value); }

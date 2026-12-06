@@ -57,6 +57,12 @@ public sealed class EngineHost : IDisposable
     /// <summary>Commodities listed for sale on the commander's own carrier.</summary>
     public Holdings.CarrierOrdersTracker CarrierOrders { get; }
 
+    /// <summary>The own carrier's bank, services, docking and decommission, and the weekly upkeep they cost.</summary>
+    public Carrier.CarrierFinanceTracker CarrierFinance { get; }
+
+    /// <summary>Where the own carrier is along the plotted fleet-carrier route (the Route card sets the route).</summary>
+    public Carrier.CarrierRouteProgress CarrierRoute { get; }
+
     /// <summary>The own carrier bar's on-foot stock, as of the last time it was opened.</summary>
     public Holdings.CarrierBarTracker CarrierBar { get; }
 
@@ -170,6 +176,9 @@ public sealed class EngineHost : IDisposable
         CarrierCargo = new CarrierCargoTracker(Bus, State);
         CarrierOrders = new Holdings.CarrierOrdersTracker(Bus, State);
         CarrierBar = new Holdings.CarrierBarTracker(Bus, State);
+        // After the StateTracker, which adopts the own carrier's id from the same CarrierStats first.
+        CarrierFinance = new Carrier.CarrierFinanceTracker(Bus, State);
+        CarrierRoute = new Carrier.CarrierRouteProgress(Bus, State);
         OnFootHoldings = new Holdings.OnFootHoldingsTracker(Bus);
         Market = new MarketTracker(Bus, State);
         Engineering = new EngineeringTracker(Bus);
@@ -189,6 +198,8 @@ public sealed class EngineHost : IDisposable
         // into their own state by the time this one's handler for it runs (see VoiceCalloutTracker's
         // remarks on ScanOrganic subscription order).
         VoiceCallouts = new VoiceCalloutTracker(Bus, State, Exobiology, Colonisation);
+        VoiceCallouts.AttachCarrierFinance(CarrierFinance,
+            () => settings?.Carrier.LowBalanceWeeks ?? CarrierSettings.DefaultLowBalanceWeeks);
         if (settings is not null)
         {
             // Reads the spot list by reference: the UI thread replaces it wholesale when recording.
