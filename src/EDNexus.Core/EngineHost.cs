@@ -83,6 +83,9 @@ public sealed class EngineHost : IDisposable
     /// <summary>Pilot rank standing and progress across the five tracked ladders.</summary>
     public RankTracker Ranks { get; }
 
+    /// <summary>Powerplay merits this session and this weekly cycle, by activity.</summary>
+    public Powerplay.PowerplayTracker Powerplay { get; }
+
     /// <summary>Prospected-asteroid history for the current mining session.</summary>
     public MiningTracker Mining { get; }
 
@@ -188,6 +191,8 @@ public sealed class EngineHost : IDisposable
         // namespace.
         this.CommunityGoals = new CommunityGoalTracker(Bus);
         Ranks = new RankTracker(Bus);
+        // Qualified: the property name matches the EDNexus.Core.Powerplay namespace.
+        this.Powerplay = new Powerplay.PowerplayTracker(Bus);
         Mining = new MiningTracker(Bus);
         // Never due without settings: the CLI has nothing to close.
         GameExit = new GameExitMonitor(Bus, () => settings?.CloseWhenGameExits == true, reportingSuppressed);
@@ -375,7 +380,7 @@ public sealed class EngineHost : IDisposable
     public void Start()
     {
         if (_watcher is null) return;
-        _watcher.Replay();
+        ReplayHistory(_watcher);
         BeginWatching(_watcher);
     }
 
@@ -386,8 +391,19 @@ public sealed class EngineHost : IDisposable
     public async Task StartAsync()
     {
         if (_watcher is null) return;
-        await Task.Run(_watcher.Replay).ConfigureAwait(false);
+        var watcher = _watcher;
+        await Task.Run(() => ReplayHistory(watcher)).ConfigureAwait(false);
         BeginWatching(_watcher);
+    }
+
+    /// <summary>
+    /// The start-up replay: earlier journals from this Powerplay cycle first (the replay itself only
+    /// covers the newest file), then the newest journal.
+    /// </summary>
+    private void ReplayHistory(JournalWatcher watcher)
+    {
+        if (JournalDirectory is not null) this.Powerplay.LoadCycleHistory(JournalDirectory);
+        watcher.Replay();
     }
 
     private void BeginWatching(JournalWatcher watcher)
