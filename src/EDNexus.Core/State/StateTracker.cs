@@ -62,6 +62,12 @@ public sealed class StateTracker
         bus.Subscribe("CarrierJumpRequest", OnCarrierJumpRequest);
         bus.Subscribe("CarrierJumpCancelled", OnCarrierJumpCancelled);
         bus.Subscribe("CarrierLocation", OnCarrierLocation);
+        bus.Subscribe("Powerplay", OnPowerplay);
+        bus.Subscribe("PowerplayJoin", OnPowerplayJoin);
+        bus.Subscribe("PowerplayLeave", OnPowerplayLeave);
+        bus.Subscribe("PowerplayDefect", OnPowerplayDefect);
+        bus.Subscribe("PowerplayRank", OnPowerplayRank);
+        bus.Subscribe("PowerplayMerits", OnPowerplayMerits);
 
         bus.SubscribeAny(e =>
         {
@@ -103,6 +109,65 @@ public sealed class StateTracker
         // Where the previous commander was heading must never be published under the new one's name.
         _state.Flight = FlightMode.Unknown;
         _state.JumpDestination = null;
+        ClearPledge();
+    }
+
+    // --- Powerplay ----------------------------------------------------------------------------
+
+    /// <summary>The login snapshot of the pledge: power, rank, total merits and seconds pledged.</summary>
+    private void OnPowerplay(JournalEntry e)
+    {
+        if (e.GetString("Power") is not { Length: > 0 } power) return;
+        _state.PowerplayPower = power;
+        if (e.GetInt64("Rank") is long rank) _state.PowerplayRank = (int)Math.Clamp(rank, 0, int.MaxValue);
+        if (e.GetInt64("Merits") is long merits) _state.PowerplayMerits = merits;
+        if (e.GetInt64("TimePledged") is long seconds and >= 0 && e.Timestamp != default)
+            _state.PowerplayPledgedSince = e.Timestamp - TimeSpan.FromSeconds(seconds);
+    }
+
+    private void OnPowerplayJoin(JournalEntry e)
+    {
+        if (e.GetString("Power") is not { Length: > 0 } power) return;
+        _state.PowerplayPower = power;
+        _state.PowerplayRank = 1;
+        _state.PowerplayMerits = 0;
+        _state.PowerplayPledgedSince = e.Timestamp != default ? e.Timestamp : null;
+    }
+
+    private void OnPowerplayLeave(JournalEntry e) => ClearPledge();
+
+    /// <summary>
+    /// A defection pledges to <c>ToPower</c>. What the game does to rank and merits on a defection is not
+    /// confirmed, so they are cleared to unknown until the next <c>Powerplay</c>/<c>PowerplayMerits</c>/
+    /// <c>PowerplayRank</c> says, rather than showing the old power's numbers under the new name.
+    /// </summary>
+    private void OnPowerplayDefect(JournalEntry e)
+    {
+        if (e.GetString("ToPower") is not { Length: > 0 } power) return;
+        _state.PowerplayPower = power;
+        _state.PowerplayRank = null;
+        _state.PowerplayMerits = null;
+        _state.PowerplayPledgedSince = e.Timestamp != default ? e.Timestamp : null;
+    }
+
+    private void OnPowerplayRank(JournalEntry e)
+    {
+        if (e.GetString("Power") is { Length: > 0 } power) _state.PowerplayPower = power;
+        if (e.GetInt64("Rank") is long rank) _state.PowerplayRank = (int)Math.Clamp(rank, 0, int.MaxValue);
+    }
+
+    private void OnPowerplayMerits(JournalEntry e)
+    {
+        if (e.GetString("Power") is { Length: > 0 } power) _state.PowerplayPower = power;
+        if (e.GetInt64("TotalMerits") is long total) _state.PowerplayMerits = total;
+    }
+
+    private void ClearPledge()
+    {
+        _state.PowerplayPower = null;
+        _state.PowerplayRank = null;
+        _state.PowerplayMerits = null;
+        _state.PowerplayPledgedSince = null;
     }
 
     private void OnLoadGame(JournalEntry e)
@@ -219,6 +284,7 @@ public sealed class StateTracker
         _state.StationName = e.GetString("StationName");
         _state.StationType = e.GetString("StationType");
         _state.MarketId = _state.Docked ? e.GetInt64("MarketID") : null;
+        _state.SystemPowerplay = Powerplay.SystemPowerplay.From(e);
     }
 
     private void OnJump(JournalEntry e)
@@ -228,6 +294,7 @@ public sealed class StateTracker
         _state.Body = e.GetString("Body") ?? e.GetString("StarSystem");
         _state.BodyId = e.GetInt64("BodyID");
         ClearSurface();
+        _state.SystemPowerplay = Powerplay.SystemPowerplay.From(e);
 
         // A ship jump leaves any station behind. A carrier jump carries the station with it: the
         // commander is still sitting on the pad, and the event says so (and names the carrier).
