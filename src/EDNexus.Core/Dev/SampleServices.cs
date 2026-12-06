@@ -1,5 +1,6 @@
 using EDNexus.Core.News;
 using EDNexus.Core.Routes;
+using EDNexus.Core.Stations;
 using EDNexus.Core.Trade;
 
 namespace EDNexus.Core.Dev;
@@ -226,5 +227,59 @@ public sealed class SampleNewsFeed : INewsFeed
         }
 
         return Task.FromResult<IReadOnlyList<NewsArticle>>(articles);
+    }
+}
+
+/// <summary>
+/// Offline stand-in for <see cref="IStationServiceFinder"/>. Fabricates plausible nearby stations for
+/// whichever service was asked for, so the Nearest Services card can be exercised (including its
+/// empty and far-from-entry states) without the game running or a network round trip.
+/// </summary>
+public sealed class SampleStationServiceFinder : IStationServiceFinder
+{
+    private static readonly string[] Types = { "Coriolis Starport", "Orbis Starport", "Ocellus Starport", "Outpost", "Planetary Port" };
+
+    private readonly Random _rng;
+
+    /// <inheritdoc />
+    public string SourceName => "Spansh (dev)";
+
+    /// <summary>Create the generator over a shared <paramref name="rng"/>.</summary>
+    public SampleStationServiceFinder(Random rng) => _rng = rng;
+
+    /// <inheritdoc />
+    public Task<StationServiceSearch> FindAsync(StationServiceQuery query, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        // Now and then nothing is nearby, so the card's empty state gets seen too.
+        if (_rng.Next(100) < 10) return Task.FromResult(StationServiceSearch.Ok(Array.Empty<StationServiceResult>()));
+
+        var count = Math.Min(_rng.Next(4, 9), Math.Max(1, query.MaxResults));
+        var results = new List<StationServiceResult>(count);
+        var distance = 0.0;
+
+        for (var i = 0; i < count; i++)
+        {
+            // Monotonic distances, because the real source returns nearest-first and the card says so.
+            distance += _rng.NextDouble() * 12;
+            var type = Types[_rng.Next(Types.Length)];
+            var planetary = type == "Planetary Port";
+
+            results.Add(new StationServiceResult(
+                System: SamplePools.Systems[_rng.Next(SamplePools.Systems.Length)],
+                Station: SamplePools.Stations[_rng.Next(SamplePools.Stations.Length)],
+                DistanceLy: Math.Round(distance, 2),
+                // Occasionally deep in the system, so the "far from entry" warning gets exercised.
+                DistanceToArrivalLs: _rng.Next(100) < 25 ? _rng.Next(5_000, 250_000) : _rng.Next(10, 3_000),
+                StationType: type,
+                IsPlanetary: planetary,
+                HasLargePad: planetary || query.RequireLargePad || _rng.Next(100) < 70,
+                Flavour: query.Service.HasFlavours
+                    ? query.Flavour ?? query.Service.Flavours[_rng.Next(query.Service.Flavours.Count)]
+                    : null,
+                Updated: DateTimeOffset.UtcNow.AddDays(-_rng.Next(0, 30))));
+        }
+
+        return Task.FromResult(StationServiceSearch.Ok(results));
     }
 }

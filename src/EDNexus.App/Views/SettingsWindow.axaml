@@ -81,7 +81,7 @@
               <CheckBox x:Name="SystemBodyLookupToggle" Content="Look up system bodies on Spansh"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="When you arrive in a system, its address is sent to Spansh so the Exploration card can list and value bodies you haven't scanned yet. Turn this off to keep the card to your own scans." />
+                         Text="When you arrive in a system, its address is sent to Spansh so the Exploration card can list and value bodies you haven't scanned yet. The next systems on your in-game and plotted routes are looked up too, to flag undiscovered ones. Turn this off to keep to your own scans and send nothing." />
             </StackPanel>
           </Border>
 

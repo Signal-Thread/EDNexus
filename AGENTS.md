@@ -27,6 +27,10 @@ dotnet run --project src/EDNexus.Cli -- --once
 # Omit the blueprint id to list every plannable blueprint.
 dotnet run --project src/EDNexus.Cli -- --once --plan fsd_increased_range 5 3
 
+# Ask Spansh for the nearest station offering each service the Nearest Services card knows
+# (per flavour for material traders / tech brokers), measured from the current system. Network, uncached.
+dotnet run --project src/EDNexus.Cli -- --once --services
+
 # Print the exact payload the Twitch extension would show viewers, from the live journal.
 # Add --show-credits to include the balance (withheld by default, as in the app).
 dotnet run --project src/EDNexus.Cli -- --twitch-card

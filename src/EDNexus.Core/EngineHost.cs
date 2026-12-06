@@ -18,6 +18,7 @@ using EDNexus.Core.Reporting;
 using EDNexus.Core.Routes;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
+using EDNexus.Core.Stations;
 using EDNexus.Core.Trade;
 using EDNexus.Core.Twitch;
 using EDNexus.Core.Voice;
@@ -73,6 +74,12 @@ public sealed class EngineHost : IDisposable
     /// <summary>Exploration: every body known in the current system, valued for cartography and exobiology.</summary>
     public SystemSurveyTracker Exploration { get; }
 
+    /// <summary>Discovery marks (unknown / partly known / known) for the next systems on the nav route and the plotted route.</summary>
+    public RouteDiscoveryLookahead RouteLookahead { get; }
+
+    /// <summary>This session's first discoveries, first mapped bodies and first footfalls.</summary>
+    public ExplorationSessionTally ExplorationSession { get; }
+
     /// <summary>Missions held, the stacks they form against a common target, and pending hand-ins.</summary>
     public MissionTracker Missions { get; }
 
@@ -81,6 +88,9 @@ public sealed class EngineHost : IDisposable
 
     /// <summary>Pilot rank standing and progress across the five tracked ladders.</summary>
     public RankTracker Ranks { get; }
+
+    /// <summary>Powerplay merits this session and this weekly cycle, by activity.</summary>
+    public Powerplay.PowerplayTracker Powerplay { get; }
 
     /// <summary>Prospected-asteroid history for the current mining session.</summary>
     public MiningTracker Mining { get; }
@@ -120,6 +130,12 @@ public sealed class EngineHost : IDisposable
 
     /// <summary>Long-distance route plotting (neutron highway). Backed by Spansh; swappable via <see cref="IRoutePlotter"/>.</summary>
     public IRoutePlotter Routes { get; }
+
+    /// <summary>
+    /// "Where is the nearest station with X" lookups: material traders, shipyards, Vista Genomics.
+    /// Backed by Spansh; swappable via <see cref="IStationServiceFinder"/>.
+    /// </summary>
+    public IStationServiceFinder StationServices { get; }
 
     /// <summary>System position / nearby lookups. Backed by EDSM; swappable via <see cref="ISystemLookup"/>.</summary>
     public ISystemLookup Navigation { get; }
@@ -187,6 +203,8 @@ public sealed class EngineHost : IDisposable
         // namespace.
         this.CommunityGoals = new CommunityGoalTracker(Bus);
         Ranks = new RankTracker(Bus);
+        // Qualified: the property name matches the EDNexus.Core.Powerplay namespace.
+        this.Powerplay = new Powerplay.PowerplayTracker(Bus);
         Mining = new MiningTracker(Bus);
         Fleet = new Ship.FleetLoadoutCache(
             Bus,
@@ -225,15 +243,40 @@ public sealed class EngineHost : IDisposable
         CommodityMeanPrices = new CommodityMeanPriceEstimator(
             new SpanshTradeSearch(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "commodity-mean"), TimeSpan.FromDays(3))));
         Routes = new SpanshRoutePlotter(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "routes"), TimeSpan.FromDays(30)));
+        // Station services change far more slowly than prices (a port keeps its shipyard between
+        // sessions), so this cache can be long-lived without going stale in any way that matters.
+        StationServices = new SpanshStationServiceFinder(
+            spansh, new DiskResponseCache(Path.Combine(cacheRoot, "services"), TimeSpan.FromDays(7)));
         // Bodies other commanders reported in the current system. Wired only with settings, so the
-        // CLI's replay never transmits; silent while developer mode fabricates systems; and it reads
+        // CLI's replay never transmits; never sent to Spansh while developer mode fabricates systems; and it reads
         // the opt-out live, so switching it off in Settings applies at the next arrival.
+        // In developer mode an offline sample answers instead (nothing is sent), so the card's
+        // pre-scan badges can be exercised without the game.
+        bool DevMode() => reportingSuppressed?.Invoke() == true;
+        bool OnlineLookups() => settings is not null && (DevMode() ? Dev.FeatureFlags.DeveloperTools : settings.Exploration.LookupSystemBodies);
         Exploration = new SystemSurveyTracker(
             Bus,
-            settings is null ? null : new SpanshSystemBodySource(
-                spansh, new DiskResponseCache(Path.Combine(cacheRoot, "system-bodies"), TimeSpan.FromDays(1))),
-            () => settings?.Exploration.LookupSystemBodies == true && reportingSuppressed?.Invoke() != true,
+            settings is null ? null : new Dev.DevSwitchingBodySource(
+                new SpanshSystemBodySource(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "system-bodies"), TimeSpan.FromDays(1))),
+                new Dev.SampleSystemBodySource(), DevMode),
+            OnlineLookups,
             ct: _cts.Token);
+
+        // Marks the next systems on the nav route and the plotted route as unknown / partly known /
+        // known. Same wiring rules as the body lookup: settings only (the CLI wires its own), the same
+        // opt-out read live, offline samples in developer mode. Known systems are cached for a day,
+        // unknown ones for an hour (someone may report them soon); requests are spaced 2 s apart.
+        RouteLookahead = new RouteDiscoveryLookahead(
+            Bus,
+            settings is null ? null : new Dev.DevSwitchingDiscoverySource(
+                new SpanshSystemDiscoverySource(
+                    spansh,
+                    new DiskResponseCache(Path.Combine(cacheRoot, "system-discovery"), TimeSpan.FromDays(1)),
+                    new DiskResponseCache(Path.Combine(cacheRoot, "system-discovery-unknown"), TimeSpan.FromHours(1))),
+                new Dev.SampleSystemDiscoverySource(), DevMode),
+            OnlineLookups,
+            ct: _cts.Token);
+        ExplorationSession = new ExplorationSessionTally(Bus);
 
         Navigation = new EdsmSystemLookup(
             new EdsmClient(new EdsmClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _http),
@@ -291,9 +334,10 @@ public sealed class EngineHost : IDisposable
             _reporters = new ReporterHost(Bus, settings, ResolveVersion(), IsDevelopmentBuild, reportingSuppressed, log, catchUp);
         }
 
-        // Discord Rich Presence: a local IPC integration to the commander's own Discord client, not a
-        // third-party upload. Like the reporters above it's still opt-out via AppSettings, and — same
-        // as EDDN/Inara — the CLI's replay-only runs (settings: null) never activate it. The
+        // Discord Rich Presence: a local IPC integration to the commander's own Discord client, which
+        // then shows it on their profile. Like the reporters above it's opt-in via AppSettings (off by
+        // default), and — same as EDDN/Inara — the CLI's replay-only runs (settings: null) never
+        // activate it. The
         // controller exists whenever settings do, so the Settings window can switch it on/off live.
         if (settings is not null)
         {
@@ -373,8 +417,7 @@ public sealed class EngineHost : IDisposable
     public void Start()
     {
         if (_watcher is null) return;
-        SweepFleetHistory();
-        _watcher.Replay();
+        ReplayHistory(_watcher);
         BeginWatching(_watcher);
     }
 
@@ -385,12 +428,20 @@ public sealed class EngineHost : IDisposable
     public async Task StartAsync()
     {
         if (_watcher is null) return;
-        await Task.Run(() =>
-        {
-            SweepFleetHistory();
-            _watcher.Replay();
-        }).ConfigureAwait(false);
+        var watcher = _watcher;
+        await Task.Run(() => ReplayHistory(watcher)).ConfigureAwait(false);
         BeginWatching(_watcher);
+    }
+
+    /// <summary>
+    /// The start-up replay: the fleet cache from every journal on disk and earlier journals from this
+    /// Powerplay cycle first (the replay itself only covers the newest file), then the newest journal.
+    /// </summary>
+    private void ReplayHistory(JournalWatcher watcher)
+    {
+        SweepFleetHistory();
+        if (JournalDirectory is not null) this.Powerplay.LoadCycleHistory(JournalDirectory);
+        watcher.Replay();
     }
 
     /// <summary>
@@ -429,6 +480,7 @@ public sealed class EngineHost : IDisposable
         // The replay never looks systems up (one request per historical jump would be absurd); the
         // system the commander is sitting in now is worth one.
         Exploration.RequestLookup();
+        RouteLookahead.RequestLookups();
 
         watcher.Error += OnWatcherError;
         // The watcher catches its own per-tick failures, so this fires only if the loop itself dies.

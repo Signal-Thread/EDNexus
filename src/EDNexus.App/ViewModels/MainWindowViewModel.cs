@@ -93,6 +93,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new CargoCardViewModel(_context),
             new RouteCardViewModel(_context),
             new TradeCardViewModel(_context),
+            new ServicesCardViewModel(_context),
             new ColonisationCardViewModel(_context),
             new ShoppingListCardViewModel(_context),
             new MarketCardViewModel(_context),
@@ -101,6 +102,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new GoalsCardViewModel(_context),
             new CommunityGoalsCardViewModel(_context),
             new RanksCardViewModel(_context),
+            new PowerplayCardViewModel(_context),
             new GalnetCardViewModel(_context),
             new RadioCardViewModel(_context),
         };

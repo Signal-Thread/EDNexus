@@ -160,11 +160,23 @@ public sealed class SpanshServiceQuery
     public required IReadOnlyList<string> Services { get; init; }
     public bool RequireLargePad { get; init; }
 
+    /// <summary>
+    /// Spansh field carrying the service's flavour, e.g. <c>material_trader</c> or
+    /// <c>technology_broker</c>. Only sent together with <see cref="Subtype"/>.
+    /// </summary>
+    public string? SubtypeField { get; init; }
+
+    /// <summary>The flavour wanted in <see cref="SubtypeField"/>, e.g. "Raw" or "Guardian". Null means any.</summary>
+    public string? Subtype { get; init; }
+
     /// <summary>Number of rows requested; clamped to 1..100 before sending.</summary>
     public int MaxResults { get; init; } = 10;
 }
 
 /// <summary>A station returned by a service search.</summary>
+/// <param name="IsPlanetary">True for surface ports.</param>
+/// <param name="Subtype">The station's value in the query's <see cref="SpanshServiceQuery.SubtypeField"/>, when one was asked for.</param>
+/// <param name="Updated">When Spansh last saw the station, if reported.</param>
 public sealed record SpanshServiceStation(
     string SystemName,
     string StationName,
@@ -172,7 +184,10 @@ public sealed record SpanshServiceStation(
     double DistanceLy,
     double DistanceToArrivalLs,
     bool HasLargePad,
-    IReadOnlyList<string> Services);
+    IReadOnlyList<string> Services,
+    bool IsPlanetary = false,
+    string? Subtype = null,
+    DateTimeOffset? Updated = null);
 
 /// <summary>The parsed result of a service search; failures never throw.</summary>
 public sealed class SpanshServiceStationsResult
