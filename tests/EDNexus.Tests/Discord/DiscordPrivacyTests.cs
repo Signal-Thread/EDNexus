@@ -492,13 +492,36 @@ public class DiscordSettingsPersistenceTests : IDisposable
     }
 
     [Fact]
-    public void A_fresh_settings_file_defaults_to_everything_on()
+    public void A_fresh_settings_file_leaves_presence_off_with_the_privacy_options_visible()
     {
+        // Presence is opt-in: it shows on the commander's Discord profile, so it shares data beyond
+        // this machine. The privacy options only matter once it's on, and default to showing.
+        var discord = new SettingsStore(Path).Load().Discord;
+
+        Assert.False(discord.Enabled);
+        Assert.True(discord.ShowSystem);
+        Assert.True(discord.ShowCommander);
+    }
+
+    [Fact]
+    public void A_settings_file_written_before_discord_existed_loads_with_presence_off()
+    {
+        File.WriteAllText(Path, """{ "CrashReportingEnabled": false, "InstallId": "abc" }""");
+
+        var discord = new SettingsStore(Path).Load().Discord;
+
+        Assert.False(discord.Enabled);
+    }
+
+    [Fact]
+    public void A_saved_true_is_kept_rather_than_reset_to_the_opt_in_default()
+    {
+        // No migration: whatever the settings file already says wins over the default.
+        File.WriteAllText(Path, """{ "InstallId": "abc", "Discord": { "Enabled": true } }""");
+
         var discord = new SettingsStore(Path).Load().Discord;
 
         Assert.True(discord.Enabled);
-        Assert.True(discord.ShowSystem);
-        Assert.True(discord.ShowCommander);
     }
 
     [Fact]
@@ -506,14 +529,14 @@ public class DiscordSettingsPersistenceTests : IDisposable
     {
         var store = new SettingsStore(Path);
         var settings = store.Load();
-        settings.Discord.Enabled = false;
+        settings.Discord.Enabled = true;
         settings.Discord.ShowSystem = false;
         settings.Discord.ShowCommander = false;
         store.Save(settings);
 
         var reloaded = new SettingsStore(Path).Load().Discord;
 
-        Assert.False(reloaded.Enabled);
+        Assert.True(reloaded.Enabled);
         Assert.False(reloaded.ShowSystem);
         Assert.False(reloaded.ShowCommander);
     }
