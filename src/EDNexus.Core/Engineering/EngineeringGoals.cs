@@ -97,7 +97,8 @@ public static class EngineeringGoals
     }
 
     // Journal module symbol fragment → module name, for blueprints shared by several modules. Order
-    // matters: "pulselaserburst" before "pulselaser", "multicannon" before "cannon".
+    // matters: "pulselaserburst" before "pulselaser", "multicannon" before "cannon",
+    // "fsddestabiliserminelauncher" (update 4.5) before "minelauncher".
     private static readonly (string Fragment, string Module)[] SymbolModules =
     {
         ("pulselaserburst", "Burst Laser"),
@@ -109,6 +110,7 @@ public static class EngineeringGoals
         ("cannon", "Cannon"),
         ("plasmaaccelerator", "Plasma Accelerator"),
         ("missilerack", "Missile Rack"),
+        ("fsddestabiliserminelauncher", "FSD Destabiliser Mine Launcher"),
         ("minelauncher", "Mine Launcher"),
         ("torppylon", "Torpedo Pylon"),
         ("cloudscanner", "Frame Shift Wake Scanner"),

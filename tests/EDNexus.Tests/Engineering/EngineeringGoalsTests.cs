@@ -153,6 +153,15 @@ public class EngineeringGoalsTests
     }
 
     [Fact]
+    public void A_roll_on_an_fsd_destabiliser_mine_launcher_leaves_a_mine_launcher_goal_alone()
+    {
+        var goal = Goal("weapon_highcapacity", module: "Mine Launcher");
+        var after = EngineeringGoals.ApplyCraft(new[] { goal },
+            Craft("Weapon_HighCapacity", 5, 1.0, Created.AddMinutes(5), "hpt_fsddestabiliserminelauncher_fixed_small"));
+        Assert.Equal(0, Assert.Single(after).DoneGrade);
+    }
+
+    [Fact]
     public void A_shared_blueprint_rolled_on_the_goals_module_moves_it_on()
         => Assert.Empty(EngineeringGoals.ApplyCraft(new[] { Goal("weapon_overcharged", module: "Pulse Laser") },
             Craft("Weapon_Overcharged", 5, 1.0, Created.AddMinutes(5), "hpt_pulselaser_gimbal_medium")));
@@ -164,6 +173,10 @@ public class EngineeringGoalsTests
     [InlineData("hpt_dumbfiremissilerack_fixed_medium", "Missile Rack")]
     [InlineData("hpt_crimescanner_size0_class5", "Kill Warrant Scanner")]
     [InlineData("hpt_plasmapointdefence_turret_tiny", "Point Defence")]
+    // 4.5's FSD destabiliser mine launcher shares the "minelauncher" fragment with the plain one.
+    [InlineData("hpt_fsddestabiliserminelauncher_fixed_small", "FSD Destabiliser Mine Launcher")]
+    [InlineData("Hpt_FsdDestabiliserMineLauncher_Fixed_Large", "FSD Destabiliser Mine Launcher")]
+    [InlineData("hpt_minelauncher_fixed_small", "Mine Launcher")]
     [InlineData("int_engine_size5_class5", null)]
     public void Module_symbols_map_to_module_names(string symbol, string? expected)
         => Assert.Equal(expected, EngineeringGoals.ModuleFromSymbol(symbol));
