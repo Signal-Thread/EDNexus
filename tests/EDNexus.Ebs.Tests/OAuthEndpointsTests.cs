@@ -24,7 +24,14 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
 {
     private readonly Factory _factory;
 
-    public OAuthEndpointsTests(Factory factory) => _factory = factory;
+    public OAuthEndpointsTests(Factory factory)
+    {
+        _factory = factory;
+        // The factory (and its fake Twitch client) is shared across the class, so a callback one test
+        // sets must not leak into the next: xunit.v3 does not guarantee the order tests run in.
+        _factory.TwitchClient.OnExchange = null;
+        _factory.TwitchClient.OnGetUser = null;
+    }
 
     public sealed class Factory : WebApplicationFactory<Program>
     {
