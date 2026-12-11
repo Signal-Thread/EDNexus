@@ -6,6 +6,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using EDNexus.App.Services.Modes;
 using EDNexus.App.Views;
 using EDNexus.Core;
 using EDNexus.Core.Dev;
@@ -13,6 +14,7 @@ using EDNexus.Core.Overlay;
 using EDNexus.Core.Radio;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Voice;
+
 
 namespace EDNexus.App.ViewModels;
 
@@ -302,6 +304,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _allCards.Select(c => new WorkspaceCard(c.Id, c.Title, c.DefaultWidth)).ToList(),
             CurrentLayout, Rearrange, SaveLayout);
         WorkspaceTabs.Changed += () => WorkspacesChanged?.Invoke();
+
+        _modeSwitcher = new ModeSwitcher(new ModeSwitchTarget(this), () => _boot.Settings.Modes);
+        WorkspaceTabs.UserSelected += id => _modeSwitcher.OnUserSelected(id);
+        InteractionEnded += () => _modeSwitcher.OnInteractionEnded();
+    }
+
+    private ModeSwitcher? _modeSwitcher;
+
+    /// <summary>The tabs as the mode switcher drives them.</summary>
+    private sealed class ModeSwitchTarget(MainWindowViewModel vm) : IModeSwitchTarget
+    {
+        public string ActiveWorkspaceId => vm._session.ActiveId;
+        public string? FindModeTab(string modeId) => vm.WorkspaceTabs.FindModeTab(modeId);
+        public bool Exists(string workspaceId) => vm.WorkspaceTabs.Exists(workspaceId);
+        public bool IsInteracting => vm.IsInteracting;
+        public void AutoSelect(string workspaceId) => vm.WorkspaceTabs.Select(workspaceId, remember: false);
     }
 
     /// <summary>Put <see cref="Cards"/> into the given order and push each card's settings onto it.</summary>
@@ -408,6 +426,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             reportingSuppressed: () => _boot.Dev.Enabled,
             twitchCleanup: _boot.TwitchCleanup);
         _boot.Crash.Attach(host.Bus, host.State); // report journal handler errors; redact the CMDR name
+        // Activity modes: the detector raises off the UI thread; only the current host's changes count.
+        host.Modes.ActiveModesChanged += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (ReferenceEquals(_host, host)) _modeSwitcher?.OnActiveModesChanged(host.Modes.ActiveModes);
+        });
         host.WatcherError += ex => _boot.Crash.Capture(ex, "journal-watcher"); // throttled per fault; a dead watcher is not silent
 
         // The stream card talks to a network service and can fail in several distinct ways. Without
@@ -892,6 +915,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _host = host;
         _hostFailed = false;
+        _modeSwitcher?.OnActiveModesChanged(host.Modes.ActiveModes);   // the old engine's modes are gone
         foreach (var card in _allCards)
         {
             card.Reset();
