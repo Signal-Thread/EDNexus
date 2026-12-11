@@ -233,7 +233,7 @@ public sealed class EngineHost : IDisposable
         // Qualified: the property name matches the EDNexus.Core.Powerplay namespace.
         this.Powerplay = new Powerplay.PowerplayTracker(Bus);
         // Qualified: the property name matches the EDNexus.Core.Crime namespace.
-        this.Crime = new Crime.CrimeTracker(Bus);
+        this.Crime = new Crime.CrimeTracker(Bus, PlaySession);
         // Qualified: the property name matches the EDNexus.Core.Statistics namespace.
         this.Statistics = new Statistics.StatisticsTracker(Bus);
         Mining = new MiningTracker(Bus);
@@ -420,7 +420,10 @@ public sealed class EngineHost : IDisposable
         }
 
         if (JournalDirectory is not null)
+        {
             _watcher = new JournalWatcher(JournalDirectory, Bus);
+            VoiceCallouts.AttachWatcher(_watcher);
+        }
     }
 
     /// <summary>

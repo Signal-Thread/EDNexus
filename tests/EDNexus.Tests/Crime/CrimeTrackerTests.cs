@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using EDNexus.Core.Crime;
 using EDNexus.Core.Journal;
+using EDNexus.Core.Session;
 using Xunit;
 
 namespace EDNexus.Tests.Crime;
@@ -239,6 +240,67 @@ public class CrimeTrackerTests
         }
         finally { dir.Delete(recursive: true); }
     }
+
+    [Fact]
+    public void Two_identical_crimes_in_the_same_second_both_count()
+    {
+        var (bus, tracker) = NewTracker();
+        var crime = Commit(Blue, "Bounty", 6000, confirmed: true, second: 5);
+
+        Publish(bus, crime);
+        Publish(bus, crime);
+
+        Assert.Equal(12000, tracker.TotalBounty);
+        Assert.Equal(2, tracker.SessionCrimes);
+    }
+
+    [Fact]
+    public void Identical_lines_in_the_newest_journal_count_once_each_across_history_and_replay()
+    {
+        var dir = Directory.CreateTempSubdirectory("ednx-crime-");
+        try
+        {
+            var crime = Commit(Blue, "Bounty", 6000, confirmed: true, second: 5);
+            File.WriteAllText(Path.Combine(dir.FullName, "Journal.2026-12-09T100000.01.log"),
+                Flat(crime) + "\n" + Flat(crime) + "\n");
+
+            var (bus, tracker) = NewTracker();
+            tracker.LoadHistory(dir.FullName);
+            Assert.Equal(12000, tracker.TotalBounty);
+
+            // The replay delivers both lines again; both are recognised and skipped.
+            Publish(bus, crime, historical: true);
+            Publish(bus, crime, historical: true);
+            Assert.Equal(12000, tracker.TotalBounty);
+
+            // A live crime with the same content after the replay is a new crime.
+            Publish(bus, crime);
+            Assert.Equal(18000, tracker.TotalBounty);
+        }
+        finally { dir.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void A_new_play_session_resets_the_session_tally_but_keeps_what_is_owed()
+    {
+        var bus = new JournalEventBus();
+        var session = new PlaySession(bus);
+        var tracker = new CrimeTracker(bus, session);
+
+        Publish(bus, LoadGame("2026-12-10T00:00:00Z"));
+        Publish(bus, Commit(Blue, "Bounty", 6000, confirmed: true, second: 1));
+        Assert.Equal(1, tracker.SessionCrimes);
+
+        Publish(bus, """{ "timestamp":"2026-12-10T03:00:00Z", "event":"Shutdown" }""");
+        Publish(bus, LoadGame("2026-12-10T20:00:00Z"));
+
+        Assert.Equal(0, tracker.SessionCrimes);
+        Assert.Equal(0, tracker.SessionBounty);
+        Assert.Equal(6000, tracker.TotalBounty);
+    }
+
+    private static string LoadGame(string at) =>
+        $$"""{ "timestamp":"{{at}}", "event":"LoadGame", "Commander":"Alpha", "Ship":"mediumsmuggler01", "ShipID":44, "GameMode":"Solo", "Credits":1000 }""";
 
     [Fact]
     public void Load_history_on_a_missing_folder_does_nothing()

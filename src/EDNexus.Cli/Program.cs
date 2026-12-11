@@ -148,7 +148,7 @@ var lookahead = new RouteDiscoveryLookahead(
 var explorationSession = new ExplorationSessionTally(bus);
 var engineering = new EngineeringTracker(bus);
 var ranks = new RankTracker(bus);
-var crime = new CrimeTracker(bus);
+var crime = new CrimeTracker(bus, playSession);
 var powerplay = new PowerplayTracker(bus, powerplayAt is { } ppAt ? new FixedTimeProvider(ppAt) : null);
 var mining = new MiningTracker(bus);
 var statistics = new EDNexus.Core.Statistics.StatisticsTracker(bus);
@@ -882,6 +882,8 @@ static void PrintBounties(CrimeTracker tracker)
 {
     Console.WriteLine();
     Console.WriteLine("======== Bounties ========");
+    // Printed even with a clean record: a bounty picked up and paid off this session still shows here.
+    Console.WriteLine($"  Session   : {tracker.SessionCrimes:N0} crimes, {tracker.SessionBounty:N0} cr bounty, {tracker.SessionFines:N0} cr fines");
     var all = tracker.Jurisdictions;
     if (all.Count == 0)
     {

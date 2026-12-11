@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using EDNexus.Core.Journal;
+using EDNexus.Core.Session;
 
 namespace EDNexus.Core.Crime;
 
@@ -14,8 +15,9 @@ namespace EDNexus.Core.Crime;
 /// </summary>
 /// <remarks>
 /// <para>Bounties outlive a game session, and the start-up replay only covers the newest journal, so
-/// <see cref="LoadHistory"/> reads every journal on disk first. Each crime event is applied once even
-/// when the history and the replay both contain it.</para>
+/// <see cref="LoadHistory"/> reads every journal on disk first. The replay then delivers the newest
+/// journal again; those re-deliveries are counted off and skipped, so nothing is applied twice, while
+/// two identical crimes in one second still both count.</para>
 /// <para>A respawn after death (<c>Resurrect</c>) clears the record: real journals show its cost covering
 /// the bounties and fines held. That is from journals before 4.5; it has not been seen in a 4.5 one.</para>
 /// <para>Since 4.5 a jurisdiction can be a Power (<c>"Type":"Power"</c>) as well as a faction; both are
@@ -33,7 +35,9 @@ public sealed partial class CrimeTracker
 
     private readonly object _gate = new();
     private readonly Dictionary<string, Dictionary<string, Entry>> _records = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _applied = new(StringComparer.Ordinal);
+    // The newest journal's events as LoadHistory applied them, by content, with how many times each
+    // occurs: the start-up replay delivers that file again, and each re-delivery uses up one count.
+    private readonly Dictionary<string, int> _replayPending = new(StringComparer.Ordinal);
     private Dictionary<string, Entry> _current;
     private long _sessionBounty;
     private long _sessionFines;
@@ -42,10 +46,33 @@ public sealed partial class CrimeTracker
     /// <summary>Raised after any event changes the tally.</summary>
     public event Action? Changed;
 
-    public CrimeTracker(JournalEventBus bus)
+    /// <param name="bus">The journal bus.</param>
+    /// <param name="session">
+    /// The play session the "this session" counters reset on, as the session ledger does. Without one
+    /// they count from start-up.
+    /// </param>
+    public CrimeTracker(JournalEventBus bus, PlaySession? session = null)
     {
         _current = RecordFor("");
-        foreach (var name in Events) bus.Subscribe(name, Apply);
+        foreach (var name in Events) bus.Subscribe(name, OnEvent);
+        if (session is not null) session.Started += _ => ResetSession();
+    }
+
+    /// <summary>
+    /// Start the "this session" counters again. What is owed is kept: a new session does not settle
+    /// any bounty or fine.
+    /// </summary>
+    private void ResetSession()
+    {
+        bool changed;
+        lock (_gate)
+        {
+            changed = _sessionCrimes != 0 || _sessionBounty != 0 || _sessionFines != 0;
+            _sessionCrimes = 0;
+            _sessionBounty = 0;
+            _sessionFines = 0;
+        }
+        if (changed) Changed?.Invoke();
     }
 
     /// <summary>True while any faction holds a bounty or fine against the commander.</summary>
@@ -116,19 +143,51 @@ public sealed partial class CrimeTracker
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return; }
 
-        foreach (var path in files)
+        lock (_gate) _replayPending.Clear();
+        for (var i = 0; i < files.Count; i++)
         {
-            foreach (var line in Lines(path))
+            // The newest file is the one the start-up replay reads again.
+            var newest = i == files.Count - 1;
+            foreach (var line in Lines(files[i]))
             {
                 // Cheap pre-filter: only the events this tracker reads get fully parsed.
                 var m = EventNameRegex().Match(line);
                 if (!m.Success || !Events.Contains(m.Groups["name"].Value)) continue;
-                if (JournalEntry.TryParse(line, historical: true, out var e)) Apply(e);
+                if (!JournalEntry.TryParse(line, historical: true, out var e)) continue;
+
+                if (newest && IsTally(e.Event))
+                {
+                    var key = KeyOf(e);
+                    lock (_gate) _replayPending[key] = _replayPending.GetValueOrDefault(key) + 1;
+                }
+                Apply(e);
             }
         }
     }
 
     // --- event handling --------------------------------------------------------------------------
+
+    /// <summary>
+    /// A bus event. A replayed event that <see cref="LoadHistory"/> already applied from the newest
+    /// journal is skipped; everything else is applied.
+    /// </summary>
+    private void OnEvent(JournalEntry e)
+    {
+        if (e.IsHistorical && IsTally(e.Event))
+        {
+            var key = KeyOf(e);
+            lock (_gate)
+            {
+                if (_replayPending.TryGetValue(key, out var left) && left > 0)
+                {
+                    if (left == 1) _replayPending.Remove(key);
+                    else _replayPending[key] = left - 1;
+                    return;
+                }
+            }
+        }
+        Apply(e);
+    }
 
     private void Apply(JournalEntry e)
     {
@@ -139,7 +198,7 @@ public sealed partial class CrimeTracker
             {
                 "Commander" => SwitchCommanderLocked(e.GetString("Name")),
                 "LoadGame" => SwitchCommanderLocked(e.GetString("Commander")),
-                _ => FirstTimeLocked(e) && e.Event switch
+                _ => e.Event switch
                 {
                     "CommitCrime" => CommitLocked(e),
                     "CrimeConfirm" => ConfirmLocked(e),
@@ -164,11 +223,11 @@ public sealed partial class CrimeTracker
         return true;
     }
 
-    /// <summary>
-    /// True the first time an event is seen. The history load and the replay can both deliver the same
-    /// line, so it is keyed on its content (re-serialised, so whitespace does not matter).
-    /// </summary>
-    private bool FirstTimeLocked(JournalEntry e) => _applied.Add(JsonSerializer.Serialize(e.Raw));
+    /// <summary>The events that change the tally (not the commander switches, which are safe to repeat).</summary>
+    private static bool IsTally(string eventName) => eventName is not ("Commander" or "LoadGame");
+
+    /// <summary>An event's content, re-serialised so the file's whitespace does not matter.</summary>
+    private static string KeyOf(JournalEntry e) => JsonSerializer.Serialize(e.Raw);
 
     private bool CommitLocked(JournalEntry e)
     {
