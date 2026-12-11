@@ -76,12 +76,27 @@ public sealed class ColonisationProjectData
 
     public List<ColonisationProjectRecord?>? Projects { get; set; }
 
+    /// <summary>The adopted shared project the card was last showing on its own, if any.</summary>
+    public string? SelectedBuildId { get; set; }
+
+    /// <summary>Shared-tracker projects adopted by id (absent in files written before adoption existed).</summary>
+    public List<AdoptedProjectRecord?>? Adopted { get; set; }
+
     /// <summary>The usable projects; later duplicates of a market id win, bad records are dropped.</summary>
     public IReadOnlyList<ColonisationSite> ToSites()
     {
         var byId = new Dictionary<long, ColonisationSite>();
         foreach (var p in Projects ?? [])
             if (p?.ToSite() is { } site) byId[site.MarketId] = site;
+        return byId.Values.ToList();
+    }
+
+    /// <summary>The usable adopted projects; later duplicates of a build id win, bad records are dropped.</summary>
+    public IReadOnlyList<AdoptedProject> ToAdopted()
+    {
+        var byId = new Dictionary<string, AdoptedProject>(StringComparer.Ordinal);
+        foreach (var a in Adopted ?? [])
+            if (a?.ToAdopted() is { } project) byId[project.BuildId] = project;
         return byId.Values.ToList();
     }
 }

@@ -67,6 +67,7 @@ var usageErrors = new List<string>();
 var planGrade = 5;
 var planRolls = 1;
 DateTimeOffset? powerplayAt = null;
+string? ravenProject = null;
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--dir" && i + 1 < args.Length) dir = args[++i];
@@ -76,6 +77,11 @@ for (var i = 0; i < args.Length; i++)
     {
         if (i + 1 >= args.Length || args[i + 1].StartsWith("--")) usageErrors.Add("--plugin needs a plugin folder path.");
         else pluginPath = args[++i];
+    }
+    else if (args[i] == "--raven")
+    {
+        if (i + 1 >= args.Length || args[i + 1].StartsWith("--")) usageErrors.Add("--raven needs a Raven Colonial project link or build id.");
+        else ravenProject = args[++i];
     }
     else if (args[i] == "--powerplay-at")
     {
@@ -253,6 +259,7 @@ PrintDiscordPresence(state);
 PrintSession(ledger, state, exobio);
 if (planId is not null) PrintEngineeringPlan(planId, planGrade, planRolls, state);
 if (args.Contains("--services")) await PrintNearestServices(state);
+if (ravenProject is not null) await PrintRavenProject(ravenProject, colonisation, carrierCargo, state);
 
 plugins?.PrintSummary(Console.Out);
 
@@ -775,6 +782,39 @@ static void PrintDiscordPresence(CommanderState s)
 /// Nearest stations offering each catalogued service, measured from the commander's current system.
 /// Network-backed and uncached, so it only runs behind --services rather than on every replay.
 /// </summary>
+// What adopting a Raven Colonial project in the Colonisation card would show: one read-only GET, uncached.
+static async Task PrintRavenProject(string input, ColonisationTracker tracker, CarrierCargoTracker carrierCargo, CommanderState s)
+{
+    Console.WriteLine();
+    Console.WriteLine("======== Raven Colonial project ========");
+    if (!EliteDangerous.RavenColonial.RavenBuildId.TryParse(input, out var buildId))
+    {
+        Console.WriteLine("  Not a Raven Colonial project link or build id.");
+        return;
+    }
+
+    Console.WriteLine($"  Build id  : {buildId}");
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+    var lookup = new RavenColonialProjectLookup(new EliteDangerous.RavenColonial.RavenColonialClient(
+        new EliteDangerous.RavenColonial.RavenColonialClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
+    var result = await lookup.GetByIdAsync(buildId);
+    if (result.Error is { } error) { Console.WriteLine($"  Lookup failed: {error}"); return; }
+    if (result.Project is not { } project) { Console.WriteLine("  Raven Colonial has no project with that id."); return; }
+
+    var delivered = Math.Max(0, project.MaxNeed - project.SumRemaining);
+    var local = project.MarketId is long m ? tracker.Sites.FirstOrDefault(p => p.MarketId == m) : null;
+    Console.WriteLine($"  Project   : {project.BuildName}  ({project.SystemName})");
+    Console.WriteLine($"  Depot     : {(project.MarketId is long id ? $"market {id}" : "not linked")}{(local is null ? "" : "  - tracked locally as " + local.DisplayName)}");
+    Console.WriteLine($"  Shared    : {(project.Complete ? "COMPLETE" : $"{project.SumRemaining:N0} t still needed, {delivered:N0} of {project.MaxNeed:N0} t delivered")}");
+    Console.WriteLine($"  Commanders: {(project.Contributors.Count == 0 ? "-" : string.Join(", ", project.Contributors))}");
+
+    var list = project.ToOwedSite(tracker.Sites).BuildShoppingList(s.Cargo, carrierCargo.Stock);
+    if (list.Count == 0) return;
+    Console.WriteLine($"      {"remaining",9}  {"to buy",7}  commodity");
+    foreach (var i in list)
+        Console.WriteLine($"      {i.Remaining,9:N0}  {i.StillNeeded,7:N0}  {i.Name}");
+}
+
 static async Task PrintNearestServices(CommanderState s)
 {
     Console.WriteLine();
