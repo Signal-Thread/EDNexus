@@ -106,14 +106,14 @@ public class RadioSimulationTests
         var sim = new SimulatedRadioPlayer(connectDelay: TimeSpan.Zero);
 
         // Stopped with nothing tuned → plays the first station.
-        await sim.TogglePlayPauseAsync();
+        await sim.TogglePlayPauseAsync(TestContext.Current.CancellationToken);
         Assert.Equal(RadioPlaybackStatus.Playing, sim.Snapshot.Status);
         Assert.Equal(RadioStationCatalog.Stations[0].Id, sim.Snapshot.Station?.Id);
 
         // Playing → pause; paused → resume the same station.
-        await sim.TogglePlayPauseAsync();
+        await sim.TogglePlayPauseAsync(TestContext.Current.CancellationToken);
         Assert.Equal(RadioPlaybackStatus.Paused, sim.Snapshot.Status);
-        await sim.TogglePlayPauseAsync();
+        await sim.TogglePlayPauseAsync(TestContext.Current.CancellationToken);
         Assert.Equal(RadioPlaybackStatus.Playing, sim.Snapshot.Status);
         Assert.Equal(RadioStationCatalog.Stations[0].Id, sim.Snapshot.Station?.Id);
     }
@@ -126,7 +126,7 @@ public class RadioSimulationTests
         var (bus, sim) = Wired();
         Publish(bus, $$"""{"timestamp":"2026-09-23T12:00:00Z","event":"EDNexusRadioSample","Status":"{{status}}","Error":"x"}""");
 
-        await sim.TogglePlayPauseAsync();
+        await sim.TogglePlayPauseAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(RadioPlaybackStatus.Stopped, sim.Snapshot.Status);
         Assert.Null(sim.Snapshot.LastError);
@@ -140,21 +140,21 @@ public class RadioSimulationTests
         sim.Changed += () => changes++;
 
         var target = RadioStationCatalog.Stations[2];
-        await sim.PlayAsync(target.Id);
+        await sim.PlayAsync(target.Id, TestContext.Current.CancellationToken);
         Assert.Equal(target, sim.Snapshot.Station);
         Assert.Equal(RadioPlaybackStatus.Playing, sim.Snapshot.Status);
 
-        await sim.PlayAsync("not-a-station");   // ignored
+        await sim.PlayAsync("not-a-station", TestContext.Current.CancellationToken);   // ignored
         Assert.Equal(target, sim.Snapshot.Station);
 
-        await sim.NextStationAsync();
+        await sim.NextStationAsync(TestContext.Current.CancellationToken);
         Assert.Equal(RadioStationCatalog.Next(target.Id), sim.Snapshot.Station);
-        await sim.PreviousStationAsync();
+        await sim.PreviousStationAsync(TestContext.Current.CancellationToken);
         Assert.Equal(target, sim.Snapshot.Station);
 
-        await sim.SetVolumeAsync(250);
+        await sim.SetVolumeAsync(250, TestContext.Current.CancellationToken);
         Assert.Equal(100, sim.Snapshot.Volume);
-        await sim.SetMuteAsync(true);
+        await sim.SetMuteAsync(true, TestContext.Current.CancellationToken);
         Assert.True(sim.Snapshot.Muted);
 
         Assert.True(changes >= 5);
@@ -169,7 +169,7 @@ public class RadioSimulationTests
         var seen = new List<RadioPlaybackStatus>();
         sim.Changed += () => seen.Add(sim.Snapshot.Status);
 
-        await sim.PlayAsync(RadioStationCatalog.Stations[0].Id);
+        await sim.PlayAsync(RadioStationCatalog.Stations[0].Id, TestContext.Current.CancellationToken);
         Assert.Equal(RadioPlaybackStatus.Buffering, sim.Snapshot.Status);   // returns while still connecting
 
         connected.SetResult();
@@ -185,8 +185,8 @@ public class RadioSimulationTests
         var connected = new TaskCompletionSource();
         var sim = new SimulatedRadioPlayer(() => connected.Task);
 
-        await sim.PlayAsync(RadioStationCatalog.Stations[0].Id);
-        await sim.TogglePlayPauseAsync();   // Buffering → Stop
+        await sim.PlayAsync(RadioStationCatalog.Stations[0].Id, TestContext.Current.CancellationToken);
+        await sim.TogglePlayPauseAsync(TestContext.Current.CancellationToken);   // Buffering → Stop
         connected.SetResult();              // the stale connect lands afterwards
         await sim.LastConnect;
 
@@ -201,9 +201,9 @@ public class RadioSimulationTests
         var gates = new Queue<Task>(new[] { first.Task, second.Task });
         var sim = new SimulatedRadioPlayer(() => gates.Dequeue());
 
-        await sim.PlayAsync(RadioStationCatalog.Stations[0].Id);
+        await sim.PlayAsync(RadioStationCatalog.Stations[0].Id, TestContext.Current.CancellationToken);
         var firstConnect = sim.LastConnect;
-        await sim.PlayAsync(RadioStationCatalog.Stations[1].Id);
+        await sim.PlayAsync(RadioStationCatalog.Stations[1].Id, TestContext.Current.CancellationToken);
 
         first.SetResult();   // the superseded connect must not flip the new station live
         await firstConnect;
@@ -265,19 +265,19 @@ public class RadioPlayerSelectorTests
         for (var i = 0; i < RadioSampleSource.Cycle.Count; i++)
         {
             devMode.Randomize(bus, rng, cardKey: "radio");
-            await selector.Active.TogglePlayPauseAsync();
-            await selector.Active.PlayAsync(RadioStationCatalog.Stations[1].Id);
-            await selector.Active.NextStationAsync();
-            await selector.Active.PreviousStationAsync();
-            await selector.Active.SetVolumeAsync(rng.Next(0, 101));
-            await selector.Active.SetMuteAsync(rng.Next(2) == 0);
+            await selector.Active.TogglePlayPauseAsync(TestContext.Current.CancellationToken);
+            await selector.Active.PlayAsync(RadioStationCatalog.Stations[1].Id, TestContext.Current.CancellationToken);
+            await selector.Active.NextStationAsync(TestContext.Current.CancellationToken);
+            await selector.Active.PreviousStationAsync(TestContext.Current.CancellationToken);
+            await selector.Active.SetVolumeAsync(rng.Next(0, 101), TestContext.Current.CancellationToken);
+            await selector.Active.SetMuteAsync(rng.Next(2) == 0, TestContext.Current.CancellationToken);
         }
 
         Assert.Empty(real.Calls);
 
         // Leaving developer mode hands control straight back to the real player.
         dev = false;
-        await selector.Active.TogglePlayPauseAsync();
+        await selector.Active.TogglePlayPauseAsync(TestContext.Current.CancellationToken);
         Assert.Equal(new[] { "toggle" }, real.Calls);
     }
 
@@ -363,17 +363,17 @@ public class RadioPlayerSelectorTests
             return tcs.Task;
         });
 
-        await sim.PlayAsync(RadioStationCatalog.Stations[0].Id);
+        await sim.PlayAsync(RadioStationCatalog.Stations[0].Id, TestContext.Current.CancellationToken);
         Assert.Null(sim.Snapshot.NowPlaying);   // nothing on air while connecting
 
         connects[0].SetResult();
         await sim.LastConnect;
         Assert.Contains(sim.Snapshot.NowPlaying, RadioSampleSource.Tracks);
 
-        await sim.TogglePlayPauseAsync();       // Playing → Paused keeps the song
+        await sim.TogglePlayPauseAsync(TestContext.Current.CancellationToken);       // Playing → Paused keeps the song
         Assert.NotNull(sim.Snapshot.NowPlaying);
 
-        await sim.PlayAsync(RadioStationCatalog.Stations[1].Id);
+        await sim.PlayAsync(RadioStationCatalog.Stations[1].Id, TestContext.Current.CancellationToken);
         Assert.Null(sim.Snapshot.NowPlaying);   // a retune clears it until the new station goes live
     }
 

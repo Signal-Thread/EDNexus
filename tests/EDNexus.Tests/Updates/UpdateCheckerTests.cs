@@ -113,27 +113,27 @@ public sealed class UpdateCheckerTests : IDisposable
     {
         // The old code lowercased one side of the sidecar-name compare, so this never matched.
         var (gh, installer, _) = ReleaseWith("v0.2.0", "{exe}.SHA256", b => Sha(b));
-        var res = await Make(gh).CheckAsync();
+        var res = await Make(gh).CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateStatus.Downloaded, res.Status);
         Assert.Equal(Sha(installer), res.Sha256);
         Assert.NotNull(res.Path);
         Assert.StartsWith(_dir, res.Path);
-        Assert.Equal(installer, await File.ReadAllBytesAsync(res.Path!));
+        Assert.Equal(installer, await File.ReadAllBytesAsync(res.Path!, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task SidecarWithFilenameColumn_IsAccepted()
     {
         var (gh, _, _) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b).ToUpperInvariant() + "  *EDNexus-0.2.0-setup.exe\n");
-        Assert.Equal(UpdateStatus.Downloaded, (await Make(gh).CheckAsync()).Status);
+        Assert.Equal(UpdateStatus.Downloaded, (await Make(gh).CheckAsync(TestContext.Current.CancellationToken)).Status);
     }
 
     [Fact]
     public async Task ChecksumMismatch_IsRejected_AndFileDeleted()
     {
         var (gh, _, _) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b), served: Encoding.UTF8.GetBytes("tampered"));
-        var res = await Make(gh).CheckAsync();
+        var res = await Make(gh).CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateStatus.Unverified, res.Status);
         Assert.Null(res.Path);
@@ -149,7 +149,7 @@ public sealed class UpdateCheckerTests : IDisposable
         gh.Json("v0.2.0", ("EDNexus-0.2.0-setup.exe", exeUrl));
         gh.Bytes(exeUrl, new byte[] { 1, 2, 3 });
 
-        var res = await Make(gh).CheckAsync();
+        var res = await Make(gh).CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateStatus.Unverified, res.Status);
         Assert.Null(res.Path);
@@ -161,17 +161,17 @@ public sealed class UpdateCheckerTests : IDisposable
     public async Task MalformedOrForeignChecksum_IsRejected()
     {
         var (gh, _, _) = ReleaseWith("v0.2.0", "{exe}.sha256", _ => "not-a-hash");
-        Assert.Equal(UpdateStatus.Unverified, (await Make(gh).CheckAsync()).Status);
+        Assert.Equal(UpdateStatus.Unverified, (await Make(gh).CheckAsync(TestContext.Current.CancellationToken)).Status);
 
         var (gh2, _, _) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b) + "  some-other-file.exe");
-        Assert.Equal(UpdateStatus.Unverified, (await Make(gh2).CheckAsync()).Status);
+        Assert.Equal(UpdateStatus.Unverified, (await Make(gh2).CheckAsync(TestContext.Current.CancellationToken)).Status);
     }
 
     [Fact]
     public async Task UpToDate_DoesNotDownload()
     {
         var (gh, _, exeUrl) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b));
-        var res = await Make(gh, current: "0.2.0").CheckAsync();
+        var res = await Make(gh, current: "0.2.0").CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateStatus.UpToDate, res.Status);
         Assert.Equal(0, gh.Hits(exeUrl));
@@ -181,17 +181,17 @@ public sealed class UpdateCheckerTests : IDisposable
     public async Task BetaBuild_IsOutdatedOnlyByAHigherRelease()
     {
         var (gh, _, _) = ReleaseWith("v0.1.0", "{exe}.sha256", b => Sha(b));
-        Assert.Equal(UpdateStatus.Downloaded, (await Make(gh, current: "0.1.0-beta").CheckAsync()).Status);
+        Assert.Equal(UpdateStatus.Downloaded, (await Make(gh, current: "0.1.0-beta").CheckAsync(TestContext.Current.CancellationToken)).Status);
 
         var (gh2, _, _) = ReleaseWith("v0.1.0-beta", "{exe}.sha256", b => Sha(b));
-        Assert.Equal(UpdateStatus.UpToDate, (await Make(gh2, current: "0.1.0").CheckAsync()).Status);
+        Assert.Equal(UpdateStatus.UpToDate, (await Make(gh2, current: "0.1.0").CheckAsync(TestContext.Current.CancellationToken)).Status);
     }
 
     [Fact]
     public async Task Linux_ReportsAvailability_WithoutDownloading()
     {
         var (gh, _, exeUrl) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b));
-        var res = await Make(gh, platform: UpdatePlatform.Linux).CheckAsync();
+        var res = await Make(gh, platform: UpdatePlatform.Linux).CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateStatus.AvailableManualInstall, res.Status);
         Assert.Contains("Flatpak", res.Message);
@@ -204,8 +204,8 @@ public sealed class UpdateCheckerTests : IDisposable
     {
         var (gh, _, exeUrl) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b));
         var checker = Make(gh);
-        Assert.Equal(UpdateStatus.Downloaded, (await checker.CheckAsync()).Status);
-        Assert.Equal(UpdateStatus.Downloaded, (await checker.CheckAsync()).Status);
+        Assert.Equal(UpdateStatus.Downloaded, (await checker.CheckAsync(TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(UpdateStatus.Downloaded, (await checker.CheckAsync(TestContext.Current.CancellationToken)).Status);
         Assert.Equal(1, gh.Hits(exeUrl));
     }
 
@@ -213,7 +213,7 @@ public sealed class UpdateCheckerTests : IDisposable
     public async Task OversizeInstaller_IsRefused()
     {
         var (gh, _, _) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b));
-        var res = await Make(gh, max: 4).CheckAsync();
+        var res = await Make(gh, max: 4).CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateStatus.Failed, res.Status);
         Assert.Null(res.Path);
@@ -228,8 +228,8 @@ public sealed class UpdateCheckerTests : IDisposable
         {
             var (gh, _, _) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b));
             var checker = Make(gh);
-            await checker.CheckAsync();
-            await checker.CheckAsync();
+            await checker.CheckAsync(TestContext.Current.CancellationToken);
+            await checker.CheckAsync(TestContext.Current.CancellationToken);
 
             Assert.All(gh.Requests, r => Assert.Null(r.Headers.Authorization));
             Assert.All(gh.Requests, r => Assert.Single(r.Headers.UserAgent));
@@ -245,7 +245,7 @@ public sealed class UpdateCheckerTests : IDisposable
     {
         var gh = new FakeGitHub();
         gh.Json("v0.2.0", ("EDNexus-0.2.0-setup.exe", "https://evil.example/Signal-Thread/EDNexus/releases/download/v0.2.0/EDNexus-0.2.0-setup.exe"));
-        var res = await Make(gh).CheckAsync();
+        var res = await Make(gh).CheckAsync(TestContext.Current.CancellationToken);
         Assert.Equal(UpdateStatus.NoInstaller, res.Status);
     }
 
@@ -268,7 +268,7 @@ public sealed class UpdateCheckerTests : IDisposable
         gh.Bytes(exeUrl, installer);
         gh.Bytes(sumUrl, Encoding.UTF8.GetBytes(Sha(installer)));
 
-        var res = await Make(gh).CheckAsync();
+        var res = await Make(gh).CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateStatus.Downloaded, res.Status);
         Assert.Equal("EDNexus-0.2.0-setup.exe", Path.GetFileName(res.Path));

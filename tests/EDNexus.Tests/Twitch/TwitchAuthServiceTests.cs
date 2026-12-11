@@ -47,7 +47,7 @@ public class TwitchAuthServiceTests : IDisposable
         });
 
         var service = new TwitchAuthService(settings, store, Options, api, browser, listener);
-        var result = await service.LoginAsync();
+        var result = await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("CMDR_Jameson", result.Username);
@@ -81,7 +81,7 @@ public class TwitchAuthServiceTests : IDisposable
         });
 
         var service = new TwitchAuthService(settings, store, Options, api, browser, listener);
-        await service.LoginAsync();
+        await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.NotNull(browser.LastUrl);
         Assert.StartsWith("http://localhost:8787/oauth/authorize?", browser.LastUrl);
@@ -100,7 +100,7 @@ public class TwitchAuthServiceTests : IDisposable
         var listener = new FakeCallbackListener(new Dictionary<string, string> { ["code"] = "code", ["state"] = "not-the-real-state" });
 
         var service = new TwitchAuthService(settings, store, Options, api, browser, listener);
-        var result = await service.LoginAsync();
+        var result = await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(TwitchAuthStatus.Error, result.Status);
         Assert.Contains("State mismatch", result.Error);
@@ -120,7 +120,7 @@ public class TwitchAuthServiceTests : IDisposable
         });
 
         var service = new TwitchAuthService(settings, store, Options, new FakeEbsAuthApiClient(), browser, listener);
-        var result = await service.LoginAsync();
+        var result = await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(TwitchAuthStatus.Denied, result.Status);
         Assert.Equal("The user denied you access", result.Error);
@@ -135,7 +135,7 @@ public class TwitchAuthServiceTests : IDisposable
         var listener = new FakeCallbackListener(new OperationCanceledException());
 
         var service = new TwitchAuthService(settings, store, options, new FakeEbsAuthApiClient(), new FakeBrowserLauncher(), listener);
-        var result = await service.LoginAsync();
+        var result = await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(TwitchAuthStatus.Timeout, result.Status);
     }
@@ -170,7 +170,7 @@ public class TwitchAuthServiceTests : IDisposable
         });
 
         var service = new TwitchAuthService(settings, store, Options, api, browser, listener);
-        var result = await service.LoginAsync();
+        var result = await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(TwitchAuthStatus.Error, result.Status);
         Assert.Contains("PKCE verifier did not match", result.Error);
@@ -185,7 +185,7 @@ public class TwitchAuthServiceTests : IDisposable
         var browser = new ProbingBrowserLauncher(listener);
 
         var service = new TwitchAuthService(settings, store, Options, new FakeEbsAuthApiClient(), browser, listener);
-        await service.LoginAsync();
+        await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.True(browser.ListeningWhenOpened);
         Assert.False(string.IsNullOrEmpty(listener.ExpectedState));
@@ -203,7 +203,7 @@ public class TwitchAuthServiceTests : IDisposable
         };
 
         var service = new TwitchAuthService(settings, store, Options, new FakeEbsAuthApiClient(), browser, listener);
-        var result = await service.LoginAsync();
+        var result = await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(TwitchAuthStatus.Error, result.Status);
         Assert.Contains("port 59123 is taken", result.Error);
@@ -218,7 +218,7 @@ public class TwitchAuthServiceTests : IDisposable
         var browser = new ProbingBrowserLauncher(listener, fail: true);
 
         var service = new TwitchAuthService(settings, store, Options, new FakeEbsAuthApiClient(), browser, listener);
-        var result = await service.LoginAsync();
+        var result = await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(TwitchAuthStatus.Error, result.Status);
         Assert.Contains("browser", result.Error);
@@ -241,7 +241,7 @@ public class TwitchAuthServiceTests : IDisposable
         };
 
         var service = new TwitchAuthService(settings, store, Options, api, browser, listener);
-        var result = await service.LoginAsync();
+        var result = await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.True(listener.Released);
@@ -272,7 +272,7 @@ public class TwitchAuthServiceTests : IDisposable
         };
 
         var service = new TwitchAuthService(settings, store, Options, api, browser, listener);
-        await service.LoginAsync();
+        await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.Contains("redirect_uri=http%3A%2F%2Flocalhost%3A51234%2Fcallback", browser.LastUrl);
         Assert.Equal("http://localhost:51234/callback", exchangedRedirect);
@@ -289,7 +289,7 @@ public class TwitchAuthServiceTests : IDisposable
         var options = new TwitchOAuthOptions { EbsBaseUrl = baseUrl, LoginTimeout = TimeSpan.FromSeconds(5) };
 
         var service = new TwitchAuthService(settings, store, options, api, browser, new FakeCallbackListener(new Dictionary<string, string>()));
-        var result = await service.LoginAsync();
+        var result = await service.LoginAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(TwitchAuthStatus.Error, result.Status);
         Assert.Contains("https", result.Error);
@@ -309,7 +309,7 @@ public class TwitchAuthServiceTests : IDisposable
 
         var service = new TwitchAuthService(settings, store, options, api, new FakeBrowserLauncher(),
             new FakeCallbackListener(new Dictionary<string, string>()), cleanup);
-        await service.LogoutAsync();
+        await service.LogoutAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(0, api.RevokeCalls);
         Assert.Empty(cleanup.Pending);
@@ -344,7 +344,7 @@ public class TwitchAuthServiceTests : IDisposable
         var api = new FakeEbsAuthApiClient();
         var service = new TwitchAuthService(settings, store, Options, api, new FakeBrowserLauncher(), new FakeCallbackListener(new Dictionary<string, string>()));
 
-        await service.LogoutAsync();
+        await service.LogoutAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(1, api.RevokeCalls);
         Assert.Equal("ebs-token-1", api.LastRevokedToken);
@@ -362,7 +362,7 @@ public class TwitchAuthServiceTests : IDisposable
 
         var service = new TwitchAuthService(settings, store, Options, new ThrowingRevokeClient(), new FakeBrowserLauncher(), new FakeCallbackListener(new Dictionary<string, string>()));
 
-        await service.LogoutAsync();
+        await service.LogoutAsync(TestContext.Current.CancellationToken);
 
         Assert.False(service.IsLoggedIn);
         Assert.Null(settings.Twitch.Token);
@@ -379,7 +379,7 @@ public class TwitchAuthServiceTests : IDisposable
         var service = new TwitchAuthService(settings, store, Options, new ThrowingRevokeClient(), new FakeBrowserLauncher(),
             new FakeCallbackListener(new Dictionary<string, string>()), cleanup);
 
-        await service.LogoutAsync();
+        await service.LogoutAsync(TestContext.Current.CancellationToken);
 
         // Signed out locally, but the token still works on the EBS and the card is still up there:
         // the revoke has to be retried, with the token that is no longer anywhere else.

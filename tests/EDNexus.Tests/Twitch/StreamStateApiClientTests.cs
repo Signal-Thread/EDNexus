@@ -26,7 +26,7 @@ public class StreamStateApiClientTests
         });
 
         using var client = new StreamStateApiClient(new HttpClient(handler));
-        var result = await client.PublishAsync(Endpoint, "ebs-token", Snapshot());
+        var result = await client.PublishAsync(Endpoint, "ebs-token", Snapshot(), TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(HttpMethod.Post, captured!.Method);
@@ -51,7 +51,7 @@ public class StreamStateApiClientTests
         var handler = new StubHandler(_ => Task.FromResult(new HttpResponseMessage(status)));
 
         using var client = new StreamStateApiClient(new HttpClient(handler));
-        var result = await client.PublishAsync(Endpoint, "ebs-token", Snapshot());
+        var result = await client.PublishAsync(Endpoint, "ebs-token", Snapshot(), TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, result.Status);
         Assert.False(result.IsSuccess);
@@ -64,7 +64,7 @@ public class StreamStateApiClientTests
         var handler = new StubHandler(_ => throw new HttpRequestException("no route to host"));
 
         using var client = new StreamStateApiClient(new HttpClient(handler));
-        var result = await client.PublishAsync(Endpoint, "ebs-token", Snapshot());
+        var result = await client.PublishAsync(Endpoint, "ebs-token", Snapshot(), TestContext.Current.CancellationToken);
 
         Assert.Equal(StreamStatePublishStatus.Failed, result.Status);
         Assert.Contains("no route to host", result.Error);
@@ -82,7 +82,7 @@ public class StreamStateApiClientTests
         });
         using (var client = new StreamStateApiClient(new HttpClient(refused)))
         {
-            var result = await client.PublishAsync(Endpoint, "ebs-token", Snapshot());
+            var result = await client.PublishAsync(Endpoint, "ebs-token", Snapshot(), TestContext.Current.CancellationToken);
 
             Assert.Equal(StreamStatePublishStatus.BackendRejectedByTwitch, result.Status);
             Assert.False(result.IsSuccess);
@@ -93,7 +93,7 @@ public class StreamStateApiClientTests
         // The same status with no marker is just a failure, as before.
         var plain = new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
         using var plainClient = new StreamStateApiClient(new HttpClient(plain));
-        Assert.Equal(StreamStatePublishStatus.Failed, (await plainClient.PublishAsync(Endpoint, "ebs-token", Snapshot())).Status);
+        Assert.Equal(StreamStatePublishStatus.Failed, (await plainClient.PublishAsync(Endpoint, "ebs-token", Snapshot(), TestContext.Current.CancellationToken)).Status);
     }
 
     [Fact]
@@ -115,12 +115,12 @@ public class StreamStateApiClientTests
             return Task.FromResult(response);
         });
         using (var client = new StreamStateApiClient(new HttpClient(confirmed)))
-            Assert.Equal(StreamStatePublishStatus.ClearedNotDelivered, (await client.ClearAsync(Endpoint, "ebs-token")).Status);
+            Assert.Equal(StreamStatePublishStatus.ClearedNotDelivered, (await client.ClearAsync(Endpoint, "ebs-token", TestContext.Current.CancellationToken)).Status);
 
         // A proxy in front of an unreachable EBS: nothing says the card is gone.
         var proxy = new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway)));
         using (var client = new StreamStateApiClient(new HttpClient(proxy)))
-            Assert.Equal(StreamStatePublishStatus.Failed, (await client.ClearAsync(Endpoint, "ebs-token")).Status);
+            Assert.Equal(StreamStatePublishStatus.Failed, (await client.ClearAsync(Endpoint, "ebs-token", TestContext.Current.CancellationToken)).Status);
     }
 
     [Fact]

@@ -29,7 +29,7 @@ public class InaraClientTests
         var ts = new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var events = new[] { InaraEvent.SetCommanderCredits(ts, 1_000_000) };
 
-        var response = await client.SendAsync(Identity, events);
+        var response = await client.SendAsync(Identity, events, TestContext.Current.CancellationToken);
 
         Assert.True(response.IsOk);
         var sent = handler.Bodies[0];
@@ -47,7 +47,7 @@ public class InaraClientTests
         var handler = new RecordingHandler(body: """{ "header": { "eventStatus": 400, "eventStatusText": "Invalid API key" } }""");
         using var client = new InaraClient(Options, new HttpClient(handler));
 
-        var response = await client.SendAsync(Identity, new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) });
+        var response = await client.SendAsync(Identity, new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) }, TestContext.Current.CancellationToken);
 
         Assert.False(response.IsOk);
         Assert.True(response.IsHardError);
@@ -65,7 +65,7 @@ public class InaraClientTests
         var handler = new RecordingHandler(status: status, body: "");
         using var client = new InaraClient(Options, new HttpClient(handler));
 
-        var response = await client.SendAsync(Identity, new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) });
+        var response = await client.SendAsync(Identity, new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) }, TestContext.Current.CancellationToken);
 
         Assert.False(response.IsOk);
         Assert.Equal(transient, response.IsTransient);
@@ -77,7 +77,7 @@ public class InaraClientTests
         var handler = new RecordingHandler();
         using var client = new InaraClient(Options, new HttpClient(handler));
 
-        var response = await client.SendAsync(Identity, Array.Empty<InaraEvent>());
+        var response = await client.SendAsync(Identity, Array.Empty<InaraEvent>(), TestContext.Current.CancellationToken);
 
         Assert.True(response.IsOk);
         Assert.Equal(0, handler.CallCount);   // never hit the wire

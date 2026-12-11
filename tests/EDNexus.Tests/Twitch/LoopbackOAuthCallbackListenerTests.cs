@@ -34,7 +34,7 @@ public class LoopbackOAuthCallbackListenerTests
         using var session = new LoopbackOAuthCallbackListener().Listen(Redirect(port), "the-state", CancellationToken.None);
 
         var status = await GetAsync(session.RedirectUri, "/callback?code=abc%20123&state=the-state");
-        var result = await session.Callback.WaitAsync(Patience);
+        var result = await session.Callback.WaitAsync(Patience, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal("abc 123", result["code"]);
@@ -48,7 +48,7 @@ public class LoopbackOAuthCallbackListenerTests
         using var session = new LoopbackOAuthCallbackListener().Listen(Redirect(port), "the-state", CancellationToken.None);
 
         await GetAsync(session.RedirectUri, "/callback?error=access_denied&state=the-state");
-        var result = await session.Callback.WaitAsync(Patience);
+        var result = await session.Callback.WaitAsync(Patience, TestContext.Current.CancellationToken);
 
         Assert.Equal("access_denied", result["error"]);
     }
@@ -68,7 +68,7 @@ public class LoopbackOAuthCallbackListenerTests
 
         // The genuine redirect still gets through afterwards.
         await GetAsync(session.RedirectUri, "/callback?code=good&state=the-state");
-        var result = await session.Callback.WaitAsync(Patience);
+        var result = await session.Callback.WaitAsync(Patience, TestContext.Current.CancellationToken);
 
         Assert.Equal("good", result["code"]);
     }
@@ -83,7 +83,7 @@ public class LoopbackOAuthCallbackListenerTests
 
         cts.Cancel();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => session.Callback.WaitAsync(Patience));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => session.Callback.WaitAsync(Patience, TestContext.Current.CancellationToken));
         session.Dispose();
 
         // The same port can be bound again straight away.
@@ -117,7 +117,7 @@ public class LoopbackOAuthCallbackListenerTests
 
         // The fallback really is listening, on the URI it reports.
         await GetAsync(second.RedirectUri, "/callback?code=c&state=second");
-        var result = await second.Callback.WaitAsync(Patience);
+        var result = await second.Callback.WaitAsync(Patience, TestContext.Current.CancellationToken);
         Assert.Equal("c", result["code"]);
     }
 }

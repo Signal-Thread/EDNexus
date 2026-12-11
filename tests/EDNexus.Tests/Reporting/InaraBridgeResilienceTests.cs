@@ -195,7 +195,7 @@ public class InaraBridgeResilienceTests
         await WaitForAsync(() => handler.CallCount >= 1);
         bus.Publish(Entry("""{ "timestamp": "2020-01-01T00:11:00Z", "event": "Loadout", "Ship": "python", "ShipID": 7 }"""));
 
-        await bridge.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        await bridge.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(2, handler.CallCount);
     }
@@ -213,7 +213,7 @@ public class InaraBridgeResilienceTests
         await WaitForAsync(() => handler.CallCount >= 2);
         bus.Publish(Entry("""{ "timestamp": "2020-01-01T00:11:00Z", "event": "Loadout", "Ship": "python", "ShipID": 7 }"""));
 
-        await bridge.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        await bridge.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(2, handler.CallCount);   // the third would have been the 3rd request inside a minute
     }
@@ -227,7 +227,7 @@ public class InaraBridgeResilienceTests
         using var client = new InaraClient(ClientOptions, new HttpClient(handler));
 
         var response = await client.SendAsync(new InaraIdentity { ApiKey = "k", CommanderName = "J" },
-            new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) });
+            new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) }, TestContext.Current.CancellationToken);
 
         Assert.True(response.IsOk);
         Assert.False(response.IsTransient);
@@ -241,7 +241,7 @@ public class InaraBridgeResilienceTests
         using var client = new InaraClient(ClientOptions, new HttpClient(handler));
 
         var response = await client.SendAsync(new InaraIdentity { ApiKey = "k", CommanderName = "J" },
-            new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) });
+            new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) }, TestContext.Current.CancellationToken);
 
         Assert.True(response.IsTransient);
         Assert.Equal(TimeSpan.FromSeconds(7), response.RetryAfter);
@@ -254,7 +254,7 @@ public class InaraBridgeResilienceTests
         using var client = new InaraClient(ClientOptions, new HttpClient(handler));
 
         var response = await client.SendAsync(new InaraIdentity { ApiKey = "k", CommanderName = "J" },
-            new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) });
+            new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) }, TestContext.Current.CancellationToken);
 
         Assert.True(response.IsRateLimited);
         Assert.True(response.IsTransient);
@@ -268,7 +268,7 @@ public class InaraBridgeResilienceTests
         using var client = new InaraClient(ClientOptions, new HttpClient(handler));
 
         var response = await client.SendAsync(new InaraIdentity { ApiKey = "k", CommanderName = "J" },
-            new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) });
+            new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) }, TestContext.Current.CancellationToken);
 
         Assert.True(response.IsRateLimited);
         Assert.False(response.IsHardError);   // reporting must keep retrying, not stop like it does for a bad key

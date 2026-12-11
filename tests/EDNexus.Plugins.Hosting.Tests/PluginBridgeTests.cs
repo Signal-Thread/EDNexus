@@ -207,7 +207,7 @@ public sealed class PluginBridgeTests : IDisposable
                 Publish(sets[i % 2]);
                 Publish(i % 2 == 0 ? JumpTo("B", "B 1") : JumpTo("A", "A 1"));
             }
-        });
+        }, TestContext.Current.CancellationToken);
 
         var reads = 0;
         var deadline = DateTime.UtcNow.AddSeconds(1.5);
@@ -221,7 +221,7 @@ public sealed class PluginBridgeTests : IDisposable
             reads++;
         }
         stop.Cancel();
-        await writer.WaitAsync(Wait);
+        await writer.WaitAsync(Wait, TestContext.Current.CancellationToken);
 
         Assert.True(reads > 100, $"only {reads} reads");
     }
@@ -356,10 +356,10 @@ public sealed class PluginBridgeTests : IDisposable
         fast.Events.SubscribeAny(e => fastSeen.Add(e.Event));
 
         // The slow handler holds until released, so if Publish waited on it this would time out.
-        var publish = Task.Run(() => { Publish(Jump); Publish(Cargo); });
-        var finished = await Task.WhenAny(publish, Task.Delay(Wait));
+        var publish = Task.Run(() => { Publish(Jump); Publish(Cargo); }, TestContext.Current.CancellationToken);
+        var finished = await Task.WhenAny(publish, Task.Delay(Wait, TestContext.Current.CancellationToken));
         Assert.True(finished == publish, "Publish must not wait for plugin handlers.");
-        Assert.True(slowEntered.Wait(Wait));
+        Assert.True(slowEntered.Wait(Wait, TestContext.Current.CancellationToken));
         Assert.Equal(new[] { "FSDJump", "Cargo" }, TakeN(fastSeen, 2));
         Assert.Equal(1, slow.PendingEventCount);   // Cargo waits behind the blocked FSDJump.
 
@@ -417,7 +417,7 @@ public sealed class PluginBridgeTests : IDisposable
         session.Events.Subscribe("FSDJump", _ => Interlocked.Increment(ref laterHandlerRuns));
 
         Publish(Jump);
-        Assert.True(entered.Wait(Wait));   // first handler is mid-flight with the second already captured
+        Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));   // first handler is mid-flight with the second already captured
         session.Dispose();
         release.Set();
 
@@ -433,7 +433,7 @@ public sealed class PluginBridgeTests : IDisposable
         using var release = new ManualResetEventSlim();
         session.Events.SubscribeAny(_ => { entered.Set(); release.Wait(Long); });
         Publish(Jump);
-        Assert.True(entered.Wait(Wait));
+        Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));
 
         session.Dispose();
         Assert.False(session.WaitForExit(TimeSpan.FromMilliseconds(100)));
@@ -457,7 +457,7 @@ public sealed class PluginBridgeTests : IDisposable
         });
 
         Publish(JumpTo("A"));
-        Assert.True(entered.Wait(Wait));
+        Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));
         foreach (var system in new[] { "B", "C", "D" })
             Publish(JumpTo(system));
 
@@ -481,7 +481,7 @@ public sealed class PluginBridgeTests : IDisposable
         });
 
         Publish(JumpTo("A"));
-        Assert.True(entered.Wait(Wait));
+        Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));
         Publish(JumpTo("B"));
         for (var i = 0; i < 20; i++) Publish(Cargo);
         Publish(JumpTo("C"));
@@ -898,7 +898,7 @@ public sealed class PluginBridgeTests : IDisposable
             release.Wait(Long);
         });
         Publish(Padded(Payload, "first"));
-        Assert.True(entered.Wait(Wait));   // the plugin is now blocked inside its handler
+        Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));   // the plugin is now blocked inside its handler
 
         for (var i = 0; i < 20; i++)
             Publish(Padded(Payload, i.ToString()));
@@ -925,7 +925,7 @@ public sealed class PluginBridgeTests : IDisposable
         using var release = new ManualResetEventSlim();
         session.Events.SubscribeAny(_ => { entered.Set(); release.Wait(Long); });
         Publish(Jump);
-        Assert.True(entered.Wait(Wait));
+        Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));
         Publish(Cargo);                       // small: queued
         var pending = session.PendingEventBytes;
 
@@ -950,7 +950,7 @@ public sealed class PluginBridgeTests : IDisposable
         using var release = new ManualResetEventSlim();
         session.Events.SubscribeAny(_ => { entered.Set(); release.Wait(Long); });
         Publish(Jump);
-        Assert.True(entered.Wait(Wait));
+        Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));
 
         for (var i = 0; i < 10; i++) Publish(Cargo);
 

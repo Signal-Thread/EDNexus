@@ -349,10 +349,10 @@ public sealed class PluginServiceTests : IDisposable
             // The only wait that matters is the bound; the 30 s ceiling is reached only if Detach hangs.
             var detach = Task.Run(() => service.Detach(TimeSpan.FromMilliseconds(100)));
             bool finishedInTime;
-            try { finishedInTime = await detach.WaitAsync(TimeSpan.FromSeconds(30)); }
+            try { finishedInTime = await detach.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken); }
             catch (TimeoutException) { throw new Xunit.Sdk.XunitException("Detach(timeout) hung on a plugin whose Shutdown never returns"); }
 
-            Assert.True(entered.Wait(Wait));        // the plugin really is inside Shutdown
+            Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));        // the plugin really is inside Shutdown
             Assert.False(returned.IsSet);
             Assert.False(finishedInTime);           // it gave up waiting and said so
             Assert.Null(service.Runtime);           // and the runtime is detached either way
@@ -363,7 +363,7 @@ public sealed class PluginServiceTests : IDisposable
             gate.Set();
         }
         // Releasing it afterwards must be harmless.
-        Assert.True(returned.Wait(Wait));
+        Assert.True(returned.Wait(Wait, TestContext.Current.CancellationToken));
         Assert.True(service.ShutdownForExit(Wait));
     }
 

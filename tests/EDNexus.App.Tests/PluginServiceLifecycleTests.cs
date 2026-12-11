@@ -136,15 +136,15 @@ public sealed class PluginServiceLifecycleTests : IDisposable
         await service.StartAsync();
         Assert.Single(service.Runtime!.Host.Loaded);
 
-        var first = Task.Run(service.Detach);
-        Assert.True(latches.Entered.Wait(Ceiling));   // the first detach is inside the plugin's Shutdown
+        var first = Task.Run(service.Detach, TestContext.Current.CancellationToken);
+        Assert.True(latches.Entered.Wait(Ceiling, TestContext.Current.CancellationToken));   // the first detach is inside the plugin's Shutdown
 
         // The runtime is already detached, but its plugin is still shutting down: not "finished in time".
         Assert.False(service.ShutdownForExit(TimeSpan.FromMilliseconds(100)));
         Assert.False(first.IsCompleted);
 
         latches.Gate.Set();
-        await first.WaitAsync(Ceiling);
+        await first.WaitAsync(Ceiling, TestContext.Current.CancellationToken);
         Assert.True(service.ShutdownForExit(Ceiling));
         Assert.Empty(_errors);
     }
@@ -163,15 +163,15 @@ public sealed class PluginServiceLifecycleTests : IDisposable
         // the Windows runner) a WaitAsync timeout can't fire until the host's 5 s shutdown bound has let
         // the first one finish, so the "not done yet" check would pass or fail on scheduling, not on the join.
         var first = Task.Factory.StartNew(() => service.Detach(), TaskCreationOptions.LongRunning);
-        Assert.True(latches.Entered.Wait(Ceiling));
+        Assert.True(latches.Entered.Wait(Ceiling, TestContext.Current.CancellationToken));
         var second = Task.Factory.StartNew(() => service.Detach(Ceiling), TaskCreationOptions.LongRunning);
         // Joined to the first, which is parked: it cannot be done yet.
         Assert.False(SpinWait.SpinUntil(() => second.IsCompleted, TimeSpan.FromMilliseconds(200)));
 
         latches.Gate.Set();
 
-        Assert.True(await second.WaitAsync(Ceiling));
-        await first.WaitAsync(Ceiling);
+        Assert.True(await second.WaitAsync(Ceiling, TestContext.Current.CancellationToken));
+        await first.WaitAsync(Ceiling, TestContext.Current.CancellationToken);
         Assert.Null(service.Runtime);
     }
 
@@ -188,7 +188,7 @@ public sealed class PluginServiceLifecycleTests : IDisposable
         Assert.True(service.Attach(bus, state));
         var runtime = service.Runtime!;
         var start = service.StartAsync();
-        Assert.True(latches.Entered.Wait(Ceiling));   // the plugin is mid-Initialize: in no list the host keeps yet
+        Assert.True(latches.Entered.Wait(Ceiling, TestContext.Current.CancellationToken));   // the plugin is mid-Initialize: in no list the host keeps yet
 
         var detach = new Thread(service.Detach) { IsBackground = true };
         detach.Start();
@@ -204,7 +204,7 @@ public sealed class PluginServiceLifecycleTests : IDisposable
         latches.Gate.Set();
 
         Assert.True(detach.Join(Ceiling));
-        await start.WaitAsync(Ceiling);
+        await start.WaitAsync(Ceiling, TestContext.Current.CancellationToken);
         Assert.Equal("Sol", latches.Seen);
         Assert.Empty(runtime.Host.Loaded);   // and the plugin that finished initialising was unloaded, not left running
         Assert.Empty(_errors);

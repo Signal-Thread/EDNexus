@@ -48,8 +48,8 @@ public class ExobiologyPoiServiceTests
         };
         var client = Client(new FixedHandler(() => new StalledContent()), o);
 
-        var read = client.GetPointsOfInterestAsync();
-        var finished = await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(10)));
+        var read = client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
+        var finished = await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
 
         Assert.Same(read, finished);
         Assert.False((await read).IsOk);
@@ -83,7 +83,7 @@ public class ExobiologyPoiServiceTests
         var handler = new RecordingHandler(body: Canned);
         using var client = Client(handler);
 
-        var result = await client.GetPointsOfInterestAsync();
+        var result = await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal("https://gec.test/gec/json/all", handler.Uris.Single()!.ToString());
@@ -108,7 +108,7 @@ public class ExobiologyPoiServiceTests
     public async Task Client_treats_a_non_catalogue_body_as_ok_but_empty(string body)
     {
         using var client = Client(new RecordingHandler(body: body));
-        var result = await client.GetPointsOfInterestAsync();
+        var result = await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
         Assert.True(result.IsOk);
         Assert.Empty(result.Value!);
     }
@@ -117,7 +117,7 @@ public class ExobiologyPoiServiceTests
     public async Task Client_reports_unparseable_json_as_a_failure()
     {
         using var client = Client(new RecordingHandler(body: "not json"));
-        var result = await client.GetPointsOfInterestAsync();
+        var result = await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
         Assert.False(result.IsOk);
         Assert.Contains("unparseable", result.Error);
     }
@@ -126,7 +126,7 @@ public class ExobiologyPoiServiceTests
     public async Task Client_reports_http_failure_as_a_failure_result()
     {
         using var client = Client(new RecordingHandler(HttpStatusCode.InternalServerError));
-        var result = await client.GetPointsOfInterestAsync();
+        var result = await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
         Assert.False(result.IsOk);
         Assert.Equal("HTTP 500", result.Error);
     }
@@ -137,7 +137,7 @@ public class ExobiologyPoiServiceTests
         var handler = new RecordingHandler(n => n == 1 ? (HttpStatusCode.TooManyRequests, "") : (HttpStatusCode.OK, Canned));
         using var client = Client(handler);
 
-        var result = await client.GetPointsOfInterestAsync();
+        var result = await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(3, result.Value!.Count);
@@ -150,7 +150,7 @@ public class ExobiologyPoiServiceTests
         var handler = new RecordingHandler(HttpStatusCode.TooManyRequests);
         using var client = Client(handler);
 
-        var result = await client.GetPointsOfInterestAsync();
+        var result = await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal("HTTP 429", result.Error);
@@ -175,7 +175,7 @@ public class ExobiologyPoiServiceTests
         """;
         using var client = Client(new RecordingHandler(body: json));
 
-        var pois = (await client.GetPointsOfInterestAsync()).Value!;
+        var pois = (await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken)).Value!;
 
         Assert.Equal("Evil Name", pois[0].Name);                // bidi override + BEL stripped
         Assert.Null(pois[0].Url);                                // javascript: refused
@@ -195,7 +195,7 @@ public class ExobiologyPoiServiceTests
     public async Task Client_does_not_give_system_address_zero_or_negative()
     {
         using var client = Client(new RecordingHandler(body: """[{"id":1,"name":"A","id64":0},{"id":2,"name":"B","id64":-5},{"id":3,"name":"C"}]"""));
-        var pois = (await client.GetPointsOfInterestAsync()).Value!;
+        var pois = (await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken)).Value!;
         Assert.Equal(3, pois.Count);
         Assert.All(pois, p => Assert.Null(p.SystemId64));
     }
@@ -214,7 +214,7 @@ public class ExobiologyPoiServiceTests
         ]
         """;
         using var client = Client(new RecordingHandler(body: json));
-        var pois = (await client.GetPointsOfInterestAsync()).Value!;
+        var pois = (await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken)).Value!;
 
         Assert.Equal(new[] { "First", "No id", "No id", "Zero id" }, pois.Select(p => p.Name).ToArray());
         Assert.Equal(new long?[] { 1, 3, 4, 5 }, pois.Select(p => p.SystemId64).ToArray());
@@ -225,7 +225,7 @@ public class ExobiologyPoiServiceTests
     {
         using var client = Client(new RecordingHandler(body: Canned), WithLimit(64));
 
-        var result = await client.GetPointsOfInterestAsync();
+        var result = await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("too large", result.Error);
@@ -236,7 +236,7 @@ public class ExobiologyPoiServiceTests
     {
         using var client = Client(new FixedHandler(() => new UnknownLengthContent(new string(' ', 5000) + "[]")), WithLimit(1000));
 
-        var result = await client.GetPointsOfInterestAsync();
+        var result = await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("too large", result.Error);
@@ -246,7 +246,7 @@ public class ExobiologyPoiServiceTests
     public async Task Client_does_not_accept_a_redirect()
     {
         using var client = Client(new RecordingHandler(HttpStatusCode.Found, "moved"));
-        var result = await client.GetPointsOfInterestAsync();
+        var result = await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
         Assert.False(result.IsOk);
         Assert.Contains("redirect", result.Error);
     }
@@ -255,7 +255,7 @@ public class ExobiologyPoiServiceTests
     public async Task Client_refuses_a_reply_that_came_from_another_host()
     {
         using var client = Client(new FixedHandler(() => new StringContent(Canned), finalHost: "evil.test"));
-        var result = await client.GetPointsOfInterestAsync();
+        var result = await client.GetPointsOfInterestAsync(TestContext.Current.CancellationToken);
         Assert.False(result.IsOk);
         Assert.Contains("another host", result.Error);
     }
@@ -295,8 +295,8 @@ public class ExobiologyPoiServiceTests
         using var client = Client(handler);
         var svc = new ExobiologyPoiService(client, () => false);
 
-        Assert.Empty(await svc.GetForSystemAsync(11225133574));
-        Assert.Empty(await svc.GetNearbyAsync(new EdsmCoords(0, 0, 0), 1e9));
+        Assert.Empty(await svc.GetForSystemAsync(11225133574, ct: TestContext.Current.CancellationToken));
+        Assert.Empty(await svc.GetNearbyAsync(new EdsmCoords(0, 0, 0), 1e9, ct: TestContext.Current.CancellationToken));
         Assert.Equal(0, handler.CallCount);
     }
 
@@ -308,11 +308,11 @@ public class ExobiologyPoiServiceTests
         using var client = Client(handler);
         var svc = new ExobiologyPoiService(client, () => enabled);
 
-        Assert.Single(await svc.GetForSystemAsync(11225133574));
+        Assert.Single(await svc.GetForSystemAsync(11225133574, ct: TestContext.Current.CancellationToken));
         enabled = false;
-        Assert.Empty(await svc.GetForSystemAsync(11225133574));
+        Assert.Empty(await svc.GetForSystemAsync(11225133574, ct: TestContext.Current.CancellationToken));
         enabled = true;
-        Assert.Single(await svc.GetForSystemAsync(11225133574));
+        Assert.Single(await svc.GetForSystemAsync(11225133574, ct: TestContext.Current.CancellationToken));
 
         Assert.Equal(2, handler.CallCount);   // memory was dropped while off (no disk cache in this test)
     }
@@ -324,10 +324,10 @@ public class ExobiologyPoiServiceTests
         using var client = Client(handler);
         var svc = new ExobiologyPoiService(client, () => true);
 
-        var hit = await svc.GetForSystemAsync(11225133574);
+        var hit = await svc.GetForSystemAsync(11225133574, ct: TestContext.Current.CancellationToken);
         Assert.Equal("Black Sage Fields", Assert.Single(hit).Name);
-        Assert.Empty(await svc.GetForSystemAsync(11225133574, type: "Nebulae"));
-        Assert.Empty(await svc.GetForSystemAsync(999));
+        Assert.Empty(await svc.GetForSystemAsync(11225133574, type: "Nebulae", ct: TestContext.Current.CancellationToken));
+        Assert.Empty(await svc.GetForSystemAsync(999, ct: TestContext.Current.CancellationToken));
         Assert.Equal(1, handler.CallCount);
     }
 
@@ -340,7 +340,7 @@ public class ExobiologyPoiServiceTests
         using var client = Client(handler);
         var svc = new ExobiologyPoiService(client, () => true);
 
-        Assert.Empty(await svc.GetForSystemAsync(address));
+        Assert.Empty(await svc.GetForSystemAsync(address, ct: TestContext.Current.CancellationToken));
         Assert.Equal(0, handler.CallCount);   // short-circuited before any fetch
     }
 
@@ -351,9 +351,9 @@ public class ExobiologyPoiServiceTests
         using var client = Client(gate);
         var svc = new ExobiologyPoiService(client, () => true);
 
-        var a = svc.GetForSystemAsync(11225133574);
+        var a = svc.GetForSystemAsync(11225133574, ct: TestContext.Current.CancellationToken);
         await gate.Started.Task;          // first request is in flight
-        var b = svc.GetForSystemAsync(5); // second caller queues on the gate
+        var b = svc.GetForSystemAsync(5, ct: TestContext.Current.CancellationToken); // second caller queues on the gate
         gate.Release();
         var results = await Task.WhenAll(a, b);
 
@@ -380,7 +380,7 @@ public class ExobiologyPoiServiceTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => svc.GetForSystemAsync(5, ct: already.Token));
 
         gate.Release();   // a later, un-cancelled lookup still works (a cancel records no back-off)
-        Assert.Single(await svc.GetForSystemAsync(5));
+        Assert.Single(await svc.GetForSystemAsync(5, ct: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -389,18 +389,18 @@ public class ExobiologyPoiServiceTests
         using var client = Client(new RecordingHandler(body: Canned));
         var svc = new ExobiologyPoiService(client, () => true);
 
-        var near = await svc.GetNearbyAsync(Lyceum, 100);
+        var near = await svc.GetNearbyAsync(Lyceum, 100, ct: TestContext.Current.CancellationToken);
         Assert.Equal("The Ammonia Lyceum", Assert.Single(near).Poi.Name);
 
-        var all = await svc.GetNearbyAsync(Lyceum, 1e9);
+        var all = await svc.GetNearbyAsync(Lyceum, 1e9, ct: TestContext.Current.CancellationToken);
         Assert.Equal(2, all.Count);   // the coordinate-less entry is excluded
         Assert.True(all[0].DistanceLy <= all[1].DistanceLy);
 
-        var organic = await svc.GetNearbyAsync(Lyceum, 1e9, "organic");
+        var organic = await svc.GetNearbyAsync(Lyceum, 1e9, "organic", TestContext.Current.CancellationToken);
         Assert.Equal("Black Sage Fields", Assert.Single(organic).Poi.Name);
 
-        Assert.Empty(await svc.GetNearbyAsync(new EdsmCoords(0, 0, 0), double.NaN));
-        Assert.Empty(await svc.GetNearbyAsync(new EdsmCoords(0, 0, 0), -1));
+        Assert.Empty(await svc.GetNearbyAsync(new EdsmCoords(0, 0, 0), double.NaN, ct: TestContext.Current.CancellationToken));
+        Assert.Empty(await svc.GetNearbyAsync(new EdsmCoords(0, 0, 0), -1, ct: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -409,9 +409,9 @@ public class ExobiologyPoiServiceTests
         using var client = Client(new RecordingHandler(body: Canned));
         var svc = new ExobiologyPoiService(client, () => true);
 
-        Assert.Equal(2, (await svc.GetNearbyAsync(Lyceum, double.PositiveInfinity)).Count);
-        Assert.Empty(await svc.GetNearbyAsync(new EdsmCoords(double.NaN, 0, 0), 1e9));
-        Assert.Empty(await svc.GetNearbyAsync(new EdsmCoords(0, double.PositiveInfinity, 0), double.PositiveInfinity));
+        Assert.Equal(2, (await svc.GetNearbyAsync(Lyceum, double.PositiveInfinity, ct: TestContext.Current.CancellationToken)).Count);
+        Assert.Empty(await svc.GetNearbyAsync(new EdsmCoords(double.NaN, 0, 0), 1e9, ct: TestContext.Current.CancellationToken));
+        Assert.Empty(await svc.GetNearbyAsync(new EdsmCoords(0, double.PositiveInfinity, 0), double.PositiveInfinity, ct: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -420,12 +420,12 @@ public class ExobiologyPoiServiceTests
         var cache = new MemoryCache();
         var h1 = new RecordingHandler(body: Canned);
         using (var c1 = Client(h1))
-            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(5);
+            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(5, ct: TestContext.Current.CancellationToken);
         Assert.Equal(1, h1.CallCount);
 
         var h2 = new RecordingHandler(HttpStatusCode.InternalServerError);
         using var c2 = Client(h2);
-        var hit = await new ExobiologyPoiService(c2, () => true, cache).GetForSystemAsync(5);
+        var hit = await new ExobiologyPoiService(c2, () => true, cache).GetForSystemAsync(5, ct: TestContext.Current.CancellationToken);
 
         Assert.Equal("The Ammonia Lyceum", Assert.Single(hit).Name);
         Assert.Equal(0, h2.CallCount);
@@ -437,15 +437,15 @@ public class ExobiologyPoiServiceTests
     {
         var cache = new MemoryCache();
         using (var c1 = Client(new RecordingHandler(body: Canned)))
-            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(5);
+            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(5, ct: TestContext.Current.CancellationToken);
         cache.Expire = true;
 
         using var failing = Client(new RecordingHandler(HttpStatusCode.InternalServerError));
-        var stale = await new ExobiologyPoiService(failing, () => true, cache).GetForSystemAsync(5);
+        var stale = await new ExobiologyPoiService(failing, () => true, cache).GetForSystemAsync(5, ct: TestContext.Current.CancellationToken);
         Assert.Single(stale);
 
         using var failing2 = Client(new RecordingHandler(HttpStatusCode.InternalServerError));
-        Assert.Empty(await new ExobiologyPoiService(failing2, () => true).GetForSystemAsync(5));
+        Assert.Empty(await new ExobiologyPoiService(failing2, () => true).GetForSystemAsync(5, ct: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -456,13 +456,13 @@ public class ExobiologyPoiServiceTests
         using var client = Client(handler);
         var svc = new ExobiologyPoiService(client, () => true, time: clock);
 
-        Assert.Empty(await svc.GetForSystemAsync(5));
-        Assert.Empty(await svc.GetForSystemAsync(5));
-        Assert.Empty(await svc.GetNearbyAsync(Lyceum, 100));
+        Assert.Empty(await svc.GetForSystemAsync(5, ct: TestContext.Current.CancellationToken));
+        Assert.Empty(await svc.GetForSystemAsync(5, ct: TestContext.Current.CancellationToken));
+        Assert.Empty(await svc.GetNearbyAsync(Lyceum, 100, ct: TestContext.Current.CancellationToken));
         Assert.Equal(1, handler.CallCount);
 
         clock.Advance(ExobiologyPoiService.DefaultFailureBackoff + TimeSpan.FromSeconds(1));
-        Assert.Empty(await svc.GetForSystemAsync(5));
+        Assert.Empty(await svc.GetForSystemAsync(5, ct: TestContext.Current.CancellationToken));
         Assert.Equal(2, handler.CallCount);   // retried once the back-off lapsed
     }
 
@@ -472,7 +472,7 @@ public class ExobiologyPoiServiceTests
         var clock = new FakeTime();
         var cache = new MemoryCache();
         using (var c1 = Client(new RecordingHandler(body: Canned)))
-            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(5);
+            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(5, ct: TestContext.Current.CancellationToken);
         cache.Expire = true;
         cache.StaleReads = 0;
 
@@ -480,13 +480,13 @@ public class ExobiologyPoiServiceTests
         using var failing = Client(handler);
         var svc = new ExobiologyPoiService(failing, () => true, cache, clock);
 
-        for (var i = 0; i < 5; i++) Assert.Single(await svc.GetForSystemAsync(5));
+        for (var i = 0; i < 5; i++) Assert.Single(await svc.GetForSystemAsync(5, ct: TestContext.Current.CancellationToken));
 
         Assert.Equal(2, handler.CallCount);   // one attempt plus its single 503 retry; none for the other four lookups
         Assert.Equal(1, cache.StaleReads);    // deserialised once, then memoised
 
         clock.Advance(ExobiologyPoiService.DefaultFailureBackoff + TimeSpan.FromSeconds(1));
-        Assert.Single(await svc.GetForSystemAsync(5));
+        Assert.Single(await svc.GetForSystemAsync(5, ct: TestContext.Current.CancellationToken));
         Assert.Equal(4, handler.CallCount);   // tried again after the back-off, still serving the stale copy
         Assert.Equal(1, cache.StaleReads);
     }
@@ -497,7 +497,7 @@ public class ExobiologyPoiServiceTests
         var clock = new FakeTime();
         var cache = new MemoryCache();
         using (var c1 = Client(new RecordingHandler(body: Canned)))
-            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(5);
+            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(5, ct: TestContext.Current.CancellationToken);
         cache.Expire = true;
 
         var ok = false;
@@ -505,12 +505,12 @@ public class ExobiologyPoiServiceTests
         using var client = Client(handler);
         var svc = new ExobiologyPoiService(client, () => true, cache, clock);
 
-        Assert.Single(await svc.GetForSystemAsync(5));   // stale
+        Assert.Single(await svc.GetForSystemAsync(5, ct: TestContext.Current.CancellationToken));   // stale
         ok = true;
         clock.Advance(ExobiologyPoiService.DefaultFailureBackoff + TimeSpan.FromSeconds(1));
-        Assert.Single(await svc.GetForSystemAsync(5));   // refreshed
+        Assert.Single(await svc.GetForSystemAsync(5, ct: TestContext.Current.CancellationToken));   // refreshed
         var calls = handler.CallCount;
-        Assert.Single(await svc.GetForSystemAsync(5));
+        Assert.Single(await svc.GetForSystemAsync(5, ct: TestContext.Current.CancellationToken));
         Assert.Equal(calls, handler.CallCount);          // no longer stale: no more requests
     }
 
@@ -519,14 +519,14 @@ public class ExobiologyPoiServiceTests
     {
         var cache = new MemoryCache();
         using (var c1 = Client(new RecordingHandler(body: Catalogue(10))))
-            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(1001);
+            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(1001, ct: TestContext.Current.CancellationToken);
         cache.Expire = true;
 
         using var client = Client(new RecordingHandler(body: Catalogue(1)));
         var svc = new ExobiologyPoiService(client, () => true, cache);
 
-        Assert.Single(await svc.GetForSystemAsync(1001));
-        Assert.Single(await svc.GetForSystemAsync(1010));   // still present: the 1-entry reply was ignored
+        Assert.Single(await svc.GetForSystemAsync(1001, ct: TestContext.Current.CancellationToken));
+        Assert.Single(await svc.GetForSystemAsync(1010, ct: TestContext.Current.CancellationToken));   // still present: the 1-entry reply was ignored
         Assert.Contains("\"P10\"", cache.GetStale(ExobiologyPoiService.CacheKey)!);   // and not written over the cache
     }
 
@@ -535,14 +535,14 @@ public class ExobiologyPoiServiceTests
     {
         var cache = new MemoryCache();
         using (var c1 = Client(new RecordingHandler(body: Catalogue(10))))
-            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(1001);
+            await new ExobiologyPoiService(c1, () => true, cache).GetForSystemAsync(1001, ct: TestContext.Current.CancellationToken);
         cache.Expire = true;
 
         using var client = Client(new RecordingHandler(body: Catalogue(5)));
         var svc = new ExobiologyPoiService(client, () => true, cache);
 
-        Assert.Empty(await svc.GetForSystemAsync(1010));   // shrink to 5 was legitimate
-        Assert.Single(await svc.GetForSystemAsync(1001));
+        Assert.Empty(await svc.GetForSystemAsync(1010, ct: TestContext.Current.CancellationToken));   // shrink to 5 was legitimate
+        Assert.Single(await svc.GetForSystemAsync(1001, ct: TestContext.Current.CancellationToken));
     }
 
     // ---- test doubles ----

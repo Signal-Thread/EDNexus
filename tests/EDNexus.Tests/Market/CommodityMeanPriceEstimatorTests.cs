@@ -20,7 +20,7 @@ public class CommodityMeanPriceEstimatorTests
         });
         var estimator = new CommodityMeanPriceEstimator(trade);
 
-        var mean = await estimator.ResolveAsync("painite", "Painite");
+        var mean = await estimator.ResolveAsync("painite", "Painite", TestContext.Current.CancellationToken);
 
         Assert.Equal(110_000, mean);
         Assert.Equal(110_000, estimator.TryGet("painite"));
@@ -32,7 +32,7 @@ public class CommodityMeanPriceEstimatorTests
         var trade = new FakeTradeSearch(new List<TradeStationQuote>());
         var estimator = new CommodityMeanPriceEstimator(trade);
 
-        Assert.Null(await estimator.ResolveAsync("unobtainium", "Unobtainium"));
+        Assert.Null(await estimator.ResolveAsync("unobtainium", "Unobtainium", TestContext.Current.CancellationToken));
         Assert.Null(estimator.TryGet("unobtainium"));
     }
 
@@ -45,8 +45,8 @@ public class CommodityMeanPriceEstimatorTests
         });
         var estimator = new CommodityMeanPriceEstimator(trade);
 
-        await estimator.ResolveAsync("painite", "Painite");
-        await estimator.ResolveAsync("painite", "Painite");
+        await estimator.ResolveAsync("painite", "Painite", TestContext.Current.CancellationToken);
+        await estimator.ResolveAsync("painite", "Painite", TestContext.Current.CancellationToken);
 
         Assert.Equal(1, trade.CallCount);
     }

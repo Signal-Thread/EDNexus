@@ -244,13 +244,13 @@ public class TwitchCredentialCheckTests
         var (client, _) = factory.CreateBroadcasterClient("chan-rejected");
         factory.PubSub.RejectCredentialsFor.Add("chan-rejected");   // Twitch refuses the EBS's credentials for this call
 
-        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { v = 1, headline = "Docked at Home" } });
+        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { v = 1, headline = "Docked at Home" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("credentials", Assert.Single(response.Headers.GetValues(TwitchCredentialStatus.RejectedHeader)));
-        Assert.Contains("credentials", await response.Content.ReadAsStringAsync());
+        Assert.Contains("credentials", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         // The card is still stored, so a viewer who opens the channel gets it: only live pushes are lost.
-        Assert.Equal(HttpStatusCode.OK, (await factory.CreateClient().GetAsync("/api/initial-state/chan-rejected")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await factory.CreateClient().GetAsync("/api/initial-state/chan-rejected", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -260,7 +260,7 @@ public class TwitchCredentialCheckTests
         var (client, _) = factory.CreateBroadcasterClient("chan-flaky");
         factory.PubSub.RejectFor.Add("chan-flaky");   // fails, but Twitch never said the credentials were refused
 
-        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { v = 1, headline = "Docked at Home" } });
+        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { v = 1, headline = "Docked at Home" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
         Assert.False(response.Headers.Contains(TwitchCredentialStatus.RejectedHeader));
@@ -276,7 +276,7 @@ public class TwitchCredentialCheckTests
         // ...but THIS broadcast fails for an ordinary reason (a Twitch outage, a 400).
         factory.PubSub.RejectFor.Add("chan-stale");
 
-        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { v = 1, headline = "Docked at Home" } });
+        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { v = 1, headline = "Docked at Home" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
         Assert.False(response.Headers.Contains(TwitchCredentialStatus.RejectedHeader));
@@ -288,7 +288,7 @@ public class TwitchCredentialCheckTests
         using var factory = new EbsHostFactory();
         var (client, _) = factory.CreateBroadcasterClient("chan-fine");
 
-        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { v = 1, headline = "Docked at Home" } });
+        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { v = 1, headline = "Docked at Home" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.False(response.Headers.Contains(TwitchCredentialStatus.RejectedHeader));

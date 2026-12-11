@@ -205,7 +205,7 @@ public class PluginHostSafetyTests
         var (entered, gate) = Latches(plugin);
         Assert.True(JournalEntry.TryParse("""{"timestamp":"2026-09-26T10:00:00Z","event":"FSDJump"}""", false, out var entry));
         bus.Publish(entry);
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(5)), "the handler never started");
+        Assert.True(entered.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken), "the handler never started");
 
         try
         {
@@ -239,7 +239,7 @@ public class PluginHostSafetyTests
         var (entered, _) = Latches(plugin);
         Assert.True(JournalEntry.TryParse("""{"timestamp":"2026-09-26T10:00:00Z","event":"FSDJump"}""", false, out var entry));
         bus.Publish(entry);
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(entered.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
 
         var result = host.Unload("com.test.quick")!;
 

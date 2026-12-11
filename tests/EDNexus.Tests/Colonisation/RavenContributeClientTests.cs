@@ -66,7 +66,7 @@ public class RavenContributeClientTests
     {
         var (client, handler) = NewClient();
 
-        var result = await client.ContributeAsync("3684c1a4", "Jane Doe", Deltas(("aluminium", 50), ("cmmcomposite", 120)));
+        var result = await client.ContributeAsync("3684c1a4", "Jane Doe", Deltas(("aluminium", 50), ("cmmcomposite", 120)), TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         var sent = Assert.Single(handler.Requests);
@@ -91,7 +91,7 @@ public class RavenContributeClientTests
     {
         var (client, handler) = NewClient();
 
-        await client.ContributeAsync("b1", "A/B?C#D", Deltas(("steel", 1)));
+        await client.ContributeAsync("b1", "A/B?C#D", Deltas(("steel", 1)), TestContext.Current.CancellationToken);
 
         Assert.Equal("https://raven.test/api/project/b1/contribute/A%2FB%3FC%23D", handler.Requests.Single().Uri!.AbsoluteUri);
     }
@@ -108,7 +108,7 @@ public class RavenContributeClientTests
     {
         var (client, handler) = NewClient();
 
-        var result = await client.ContributeAsync(buildId, cmdr, Deltas(("steel", 1)));
+        var result = await client.ContributeAsync(buildId, cmdr, Deltas(("steel", 1)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(0, handler.Calls);
@@ -119,7 +119,7 @@ public class RavenContributeClientTests
     {
         var (client, handler) = NewClient();
 
-        var result = await client.ContributeAsync("b1", "Jane", new Dictionary<string, int>());
+        var result = await client.ContributeAsync("b1", "Jane", new Dictionary<string, int>(), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(0, handler.Calls);
@@ -130,7 +130,7 @@ public class RavenContributeClientTests
     {
         var (client, handler) = NewClient();
 
-        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 0), ("copper", -5), (" ", 10)));
+        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 0), ("copper", -5), (" ", 10)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(0, handler.Calls);
@@ -141,7 +141,7 @@ public class RavenContributeClientTests
     {
         var (client, handler) = NewClient();
 
-        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 0), ("copper", -5), ("aluminium", 7)));
+        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 0), ("copper", -5), ("aluminium", 7)), TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal("""{"aluminium":7}""", handler.Requests.Single().Body);
@@ -152,7 +152,7 @@ public class RavenContributeClientTests
     {
         var (client, handler) = NewClient((_, _) => Reply(HttpStatusCode.BadRequest));
 
-        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 1)));
+        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 1)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("400", result.Error);
@@ -164,7 +164,7 @@ public class RavenContributeClientTests
     {
         var (client, _) = NewClient((_, _) => throw new HttpRequestException("no route to host"));
 
-        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 1)));
+        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 1)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("no route", result.Error);
@@ -177,7 +177,7 @@ public class RavenContributeClientTests
             ? Reply((HttpStatusCode)429, TimeSpan.FromMilliseconds(10))
             : Reply(HttpStatusCode.OK));
 
-        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 3)));
+        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 3)), TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, handler.Calls);
@@ -190,7 +190,7 @@ public class RavenContributeClientTests
     {
         var (client, handler) = NewClient((_, _) => Reply(HttpStatusCode.ServiceUnavailable));
 
-        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 3)));
+        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 3)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("503", result.Error);
@@ -202,7 +202,7 @@ public class RavenContributeClientTests
     {
         var (client, handler) = NewClient((_, _) => Reply((HttpStatusCode)429, TimeSpan.FromMinutes(10)));
 
-        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 3)));
+        var result = await client.ContributeAsync("b1", "Jane", Deltas(("steel", 3)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("429", result.Error);

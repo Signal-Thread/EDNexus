@@ -37,7 +37,7 @@ public class SpanshRoutePlotterTests
     {
         var plotter = NewPlotter(new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : Ready)));
 
-        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 48));
+        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 48), TestContext.Current.CancellationToken);
 
         Assert.NotNull(plan);
         Assert.Equal(3, plan!.Hops.Count);
@@ -53,8 +53,8 @@ public class SpanshRoutePlotterTests
         var handler = new RecordingHandler(body: Ready);
         var plotter = NewPlotter(handler);
 
-        Assert.Null(await plotter.PlotAsync(new RoutePlotRequest("", "Colonia", 48)));
-        Assert.Null(await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 0)));
+        Assert.Null(await plotter.PlotAsync(new RoutePlotRequest("", "Colonia", 48), TestContext.Current.CancellationToken));
+        Assert.Null(await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 0), TestContext.Current.CancellationToken));
         Assert.Equal(0, handler.CallCount);
     }
 
@@ -65,7 +65,7 @@ public class SpanshRoutePlotterTests
         var cache = new InMemoryCache();
         var plotter = NewPlotter(handler, cache);
 
-        Assert.Null(await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 48)));
+        Assert.Null(await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 48), TestContext.Current.CancellationToken));
         Assert.Empty(cache.Keys);   // nothing cached — a later attempt will hit the network again
     }
 
@@ -76,9 +76,9 @@ public class SpanshRoutePlotterTests
         var plotter = NewPlotter(handler, new InMemoryCache());
         var request = new RoutePlotRequest("Sol", "Colonia", 48);
 
-        var first = await plotter.PlotAsync(request);
+        var first = await plotter.PlotAsync(request, TestContext.Current.CancellationToken);
         var callsAfterFirst = handler.CallCount;
-        var second = await plotter.PlotAsync(request);
+        var second = await plotter.PlotAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(callsAfterFirst, handler.CallCount);   // second served entirely from cache
         Assert.Equal(first!.TotalJumps, second!.TotalJumps);
@@ -97,7 +97,7 @@ public class SpanshRoutePlotterTests
         var plotter = NewPlotter(handler);
         var ship = new EDNexus.Core.Ship.ShipFsdProfile(1050, 280, 32, 0.63, 0.012, 2.45, 5, 0, 0);
 
-        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Wolf 359", 0, Mode: RouteMode.NoBoost, Ship: ship));
+        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Wolf 359", 0, Mode: RouteMode.NoBoost, Ship: ship), TestContext.Current.CancellationToken);
 
         Assert.Contains("/generic/route", handler.Uris[0]!.ToString());
         Assert.NotNull(plan);
@@ -127,7 +127,7 @@ public class SpanshRoutePlotterTests
         var plotter = NewPlotter(handler);
         var ship = new EDNexus.Core.Ship.ShipFsdProfile(1050, 280, 32, 0.63, 0.012, 2.45, 5, 0, 0);
 
-        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 0, Mode: RouteMode.NoBoost, Ship: ship, FirstJumpMultiplier: 1.5));
+        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 0, Mode: RouteMode.NoBoost, Ship: ship, FirstJumpMultiplier: 1.5), TestContext.Current.CancellationToken);
 
         Assert.NotNull(plan);
         Assert.Equal(new[] { "Sol", "Far", "Mid", "Colonia" }, plan!.Hops.Select(h => h.System));
@@ -144,7 +144,7 @@ public class SpanshRoutePlotterTests
         var handler = new RecordingHandler(body: Ready);
         var plotter = NewPlotter(handler);
 
-        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 0, Mode: RouteMode.NoBoost, Ship: null));
+        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 0, Mode: RouteMode.NoBoost, Ship: null), TestContext.Current.CancellationToken);
 
         Assert.Null(plan);
         Assert.Equal(0, handler.CallCount);
@@ -161,7 +161,7 @@ public class SpanshRoutePlotterTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : ready));
         var plotter = NewPlotter(handler);
 
-        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "HR 1183", 0, Mode: RouteMode.FleetCarrier));
+        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "HR 1183", 0, Mode: RouteMode.FleetCarrier), TestContext.Current.CancellationToken);
 
         Assert.Contains("/fleetcarrier/route", handler.Uris[0]!.ToString());
         // Fuel must be modelled as draining from a full tank, not topped up each stop, or the tank level

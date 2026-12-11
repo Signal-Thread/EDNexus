@@ -32,20 +32,20 @@ public sealed class RestartSurvivalTests : IDisposable
             var client = first.CreateClient();
             client.DefaultRequestHeaders.Authorization = new("Bearer", token);
 
-            var published = await client.PostAsJsonAsync("/api/update-state", new { state = new { system = "Sol" } });
+            var published = await client.PostAsJsonAsync("/api/update-state", new { state = new { system = "Sol" } }, cancellationToken: TestContext.Current.CancellationToken);
             published.EnsureSuccessStatusCode();
         }
 
         using var second = new Host(_data.Path);
         var viewer = second.CreateClient();
 
-        var initial = await viewer.GetAsync("/api/initial-state/chan-restart");
+        var initial = await viewer.GetAsync("/api/initial-state/chan-restart", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, initial.StatusCode);
-        Assert.Equal("Sol", (await initial.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("system").GetString());
+        Assert.Equal("Sol", (await initial.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("system").GetString());
 
         var desktop = second.CreateClient();
         desktop.DefaultRequestHeaders.Authorization = new("Bearer", token);
-        var update = await desktop.PostAsJsonAsync("/api/update-state", new { state = new { system = "Achenar" } });
+        var update = await desktop.PostAsJsonAsync("/api/update-state", new { state = new { system = "Achenar" } }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, update.StatusCode);
         Assert.True(second.PubSubClient.BroadcastCalls.ContainsKey("chan-restart"));
     }
@@ -60,14 +60,14 @@ public sealed class RestartSurvivalTests : IDisposable
                 .IssueToken("chan-revoked", "CMDR", "access", "refresh", DateTimeOffset.UtcNow.AddHours(4)).Token;
             var client = first.CreateClient();
             client.DefaultRequestHeaders.Authorization = new("Bearer", token);
-            (await client.PostAsync("/oauth/revoke", null)).EnsureSuccessStatusCode();
+            (await client.PostAsync("/oauth/revoke", null, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
         }
 
         using var second = new Host(_data.Path);
         var desktop = second.CreateClient();
         desktop.DefaultRequestHeaders.Authorization = new("Bearer", token);
 
-        var update = await desktop.PostAsJsonAsync("/api/update-state", new { state = new { system = "Sol" } });
+        var update = await desktop.PostAsJsonAsync("/api/update-state", new { state = new { system = "Sol" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, update.StatusCode);
     }
@@ -78,7 +78,7 @@ public sealed class RestartSurvivalTests : IDisposable
         using var host = new Host(_data.Path);
         var client = host.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        var response = await client.GetAsync("/");
+        var response = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("https://signal-thread.github.io/EDNexus/", response.Headers.Location?.ToString());

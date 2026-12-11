@@ -71,7 +71,7 @@ public class EddnBridgeBatchingTests
 
         bus.Publish(Entry(Jump));
         bus.Publish(Entry(Signal("A")));
-        for (var i = 0; i < 200 && handler.CallCount < 2; i++) await Task.Delay(25);
+        for (var i = 0; i < 200 && handler.CallCount < 2; i++) await Task.Delay(25, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, handler.CallCount);
     }

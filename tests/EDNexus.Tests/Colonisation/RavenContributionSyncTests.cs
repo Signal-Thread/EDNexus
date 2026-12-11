@@ -416,7 +416,7 @@ public class RavenContributionSyncTests
 
         Assert.False(sync.WhenIdleAsync().IsCompleted);
         gate.SetResult();
-        await sync.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await sync.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(1, slow.Posts);
     }
 
@@ -468,7 +468,7 @@ public class RavenContributionSyncTests
             new RavenColonialClientOptions { SoftwareName = "T", SoftwareVersion = "1", BaseUrl = "https://raven.test" },
             new HttpClient(handler)));
 
-        var found = await contributor.FindTargetAsync("Sol", 3956023042);
+        var found = await contributor.FindTargetAsync("Sol", 3956023042, TestContext.Current.CancellationToken);
 
         Assert.Null(found.Error);
         var target = found.Target!;
@@ -486,11 +486,11 @@ public class RavenContributionSyncTests
             new RavenColonialClientOptions { SoftwareName = "T", SoftwareVersion = "1", BaseUrl = "https://raven.test", TransientRetryDelay = TimeSpan.Zero },
             new HttpClient(h)));
 
-        var none = await Over(new RecordingHandler(body: "[]")).FindTargetAsync("Sol", 1);
+        var none = await Over(new RecordingHandler(body: "[]")).FindTargetAsync("Sol", 1, TestContext.Current.CancellationToken);
         Assert.Null(none.Target);
         Assert.Null(none.Error);
 
-        var down = await Over(new RecordingHandler(HttpStatusCode.InternalServerError, "x")).FindTargetAsync("Sol", 1);
+        var down = await Over(new RecordingHandler(HttpStatusCode.InternalServerError, "x")).FindTargetAsync("Sol", 1, TestContext.Current.CancellationToken);
         Assert.Null(down.Target);
         Assert.NotNull(down.Error);
     }
@@ -503,13 +503,13 @@ public class RavenContributionSyncTests
             new RavenColonialClientOptions { SoftwareName = "T", SoftwareVersion = "1", BaseUrl = "https://raven.test" },
             new HttpClient(ok)));
 
-        Assert.Null(await contributor.ContributeAsync("build-9", "Jane", new Dictionary<string, int> { ["Aluminium"] = 4 }));
+        Assert.Null(await contributor.ContributeAsync("build-9", "Jane", new Dictionary<string, int> { ["Aluminium"] = 4 }, TestContext.Current.CancellationToken));
         Assert.Equal("""{"Aluminium":4}""", ok.Bodies.Single());
 
         var bad = new RavenColonialContributor(new RavenColonialClient(
             new RavenColonialClientOptions { SoftwareName = "T", SoftwareVersion = "1", BaseUrl = "https://raven.test" },
             new HttpClient(new RecordingHandler(HttpStatusCode.BadRequest, ""))));
-        Assert.Contains("400", await bad.ContributeAsync("build-9", "Jane", new Dictionary<string, int> { ["Aluminium"] = 4 }));
+        Assert.Contains("400", await bad.ContributeAsync("build-9", "Jane", new Dictionary<string, int> { ["Aluminium"] = 4 }, TestContext.Current.CancellationToken));
     }
 
     // --- Settings ---

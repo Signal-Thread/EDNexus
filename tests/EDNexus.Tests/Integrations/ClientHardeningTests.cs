@@ -62,7 +62,7 @@ public class ClientHardeningTests
         }));
         var client = new SpanshClient(FastSpansh, new HttpClient(handler));
 
-        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 });
+        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 }, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, result.Waypoints.Count);
@@ -80,7 +80,7 @@ public class ClientHardeningTests
         });
         var client = new SpanshClient(FastSpansh, new HttpClient(handler));
 
-        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 });
+        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 }, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
     }
@@ -91,7 +91,7 @@ public class ClientHardeningTests
         var handler = new FuncHandler((n, _) => Task.FromResult(n == 1 ? Json(HttpStatusCode.OK, Submit) : Json(HttpStatusCode.BadGateway, "")));
         var client = new SpanshClient(FastSpansh, new HttpClient(handler));
 
-        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 });
+        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 }, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(1 + 4, handler.Calls);   // submit + the first poll + three retries
@@ -103,7 +103,7 @@ public class ClientHardeningTests
         var handler = new FuncHandler((n, _) => Task.FromResult(n == 1 ? Json(HttpStatusCode.OK, Submit) : Json(HttpStatusCode.NotFound, "")));
         var client = new SpanshClient(FastSpansh, new HttpClient(handler));
 
-        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 });
+        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 }, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(2, handler.Calls);
@@ -117,7 +117,7 @@ public class ClientHardeningTests
             : Task.FromException<HttpResponseMessage>(new TaskCanceledException("timed out")));   // as HttpClient.Timeout surfaces
         var client = new SpanshClient(FastSpansh, new HttpClient(handler));
 
-        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 });
+        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 }, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
     }
@@ -128,7 +128,7 @@ public class ClientHardeningTests
         var handler = new RecordingHandler(body: """{ "job": "..", "status": "queued" }""");
         var client = new SpanshClient(FastSpansh, new HttpClient(handler));
 
-        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 });
+        var result = await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48 }, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(1, handler.CallCount);   // never polled
@@ -142,7 +142,7 @@ public class ClientHardeningTests
             : Json(HttpStatusCode.OK, """{ "results": [] }""")));
         var client = new SpanshClient(FastSpansh, new HttpClient(handler));
 
-        var result = await client.SearchStationsAsync(new SpanshStationQuery { CommodityName = "gold", ReferenceSystem = "Sol" });
+        var result = await client.SearchStationsAsync(new SpanshStationQuery { CommodityName = "gold", ReferenceSystem = "Sol" }, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, handler.Calls);
@@ -155,7 +155,7 @@ public class ClientHardeningTests
         var client = new SpanshClient(FastSpansh, new HttpClient(handler));
 
         var sw = Stopwatch.StartNew();
-        var result = await client.SearchStationsAsync(new SpanshStationQuery { CommodityName = "gold", ReferenceSystem = "Sol" });
+        var result = await client.SearchStationsAsync(new SpanshStationQuery { CommodityName = "gold", ReferenceSystem = "Sol" }, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(1, handler.Calls);
@@ -175,7 +175,7 @@ public class ClientHardeningTests
         var handler = new RecordingHandler(body: """{ "name": "Partial", "coords": { "x": 5.5, "y": 6.5 } }""");
         var client = new EdsmClient(FastEdsm, new HttpClient(handler));
 
-        var result = await client.GetSystemAsync("Partial");
+        var result = await client.GetSystemAsync("Partial", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal("Partial", result.Value!.Name);
@@ -188,7 +188,7 @@ public class ClientHardeningTests
         var handler = new RecordingHandler(body: """{ "name": "Origin", "coords": { "x": 0, "y": 0, "z": 0 } }""");
         var client = new EdsmClient(FastEdsm, new HttpClient(handler));
 
-        var result = await client.GetSystemAsync("Origin");
+        var result = await client.GetSystemAsync("Origin", TestContext.Current.CancellationToken);
 
         Assert.Equal(new EdsmCoords(0, 0, 0), result.Value!.Coords);   // a genuine zero origin still works
     }
@@ -199,7 +199,7 @@ public class ClientHardeningTests
         var handler = new RecordingHandler(body: "[]");
         var client = new EdsmClient(FastEdsm, new HttpClient(handler));
 
-        await client.GetNearbySystemsAsync("Sol", double.NaN);
+        await client.GetNearbySystemsAsync("Sol", double.NaN, TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain("NaN", handler.Uris[0]!.ToString());
         Assert.Contains("radius=0", handler.Uris[0]!.ToString());
@@ -213,7 +213,7 @@ public class ClientHardeningTests
             : Json(HttpStatusCode.OK, """{ "name": "Sol", "coords": { "x": 0, "y": 0, "z": 0 } }""")));
         var client = new EdsmClient(FastEdsm, new HttpClient(handler));
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, handler.Calls);
@@ -225,7 +225,7 @@ public class ClientHardeningTests
         var handler = new FuncHandler((_, _) => Task.FromResult(Json(HttpStatusCode.ServiceUnavailable, "")));
         var client = new EdsmClient(FastEdsm, new HttpClient(handler));
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(2, handler.Calls);
@@ -237,7 +237,7 @@ public class ClientHardeningTests
         var handler = new FuncHandler((_, _) => Task.FromException<HttpResponseMessage>(new TaskCanceledException("timed out")));
         var client = new EdsmClient(FastEdsm, new HttpClient(handler));
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
     }
@@ -248,7 +248,7 @@ public class ClientHardeningTests
         var handler = new FuncHandler((_, _) => Task.FromResult(Json(HttpStatusCode.InternalServerError, "")));
         var lookup = new EdsmSystemLookup(new EdsmClient(FastEdsm, new HttpClient(handler)));
 
-        var distance = await lookup.DistanceBetweenAsync("A", "B");
+        var distance = await lookup.DistanceBetweenAsync("A", "B", TestContext.Current.CancellationToken);
 
         Assert.Null(distance);
         Assert.Equal(1, handler.Calls);
@@ -270,8 +270,8 @@ public class ClientHardeningTests
         var handler = new RecordingHandler(body: "{}");
         var client = new RavenColonialClient(FastRaven, new HttpClient(handler));
 
-        var project = await client.GetProjectAsync(id);
-        var system = await client.GetSystemProjectsAsync(id);
+        var project = await client.GetProjectAsync(id, TestContext.Current.CancellationToken);
+        var system = await client.GetSystemProjectsAsync(id, TestContext.Current.CancellationToken);
 
         Assert.True(project.IsOk);
         Assert.Null(project.Value);
@@ -294,7 +294,7 @@ public class ClientHardeningTests
             var handler = new RecordingHandler(body: """{ "buildId": "b1", "marketId": "-5", "systemAddress": "42" }""");
             var client = new RavenColonialClient(FastRaven, new HttpClient(handler));
 
-            var project = (await client.GetProjectAsync("b1")).Value!;
+            var project = (await client.GetProjectAsync("b1", TestContext.Current.CancellationToken)).Value!;
 
             Assert.Equal(-5L, project.MarketId);
             Assert.Equal(42L, project.SystemAddress);
@@ -310,7 +310,7 @@ public class ClientHardeningTests
             : Json(HttpStatusCode.OK, """{ "buildId": "b1" }""")));
         var client = new RavenColonialClient(FastRaven, new HttpClient(handler));
 
-        var result = await client.GetProjectAsync("b1");
+        var result = await client.GetProjectAsync("b1", TestContext.Current.CancellationToken);
 
         Assert.Equal("b1", result.Value!.BuildId);
         Assert.Equal(2, handler.Calls);
@@ -329,7 +329,7 @@ public class ClientHardeningTests
         var handler = new FuncHandler((_, _) => Task.FromResult(Json(HttpStatusCode.OK, new string('x', 5000))));
         var client = new GalnetClient(SmallGalnet, new HttpClient(handler));
 
-        var result = await client.GetLatestAsync();
+        var result = await client.GetLatestAsync(TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("larger than", result.Error);
@@ -344,7 +344,7 @@ public class ClientHardeningTests
         }));
         var client = new GalnetClient(SmallGalnet, new HttpClient(handler));
 
-        var result = await client.GetLatestAsync();
+        var result = await client.GetLatestAsync(TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
     }

@@ -26,8 +26,8 @@ public class EdsmSystemLookupTests
         var handler = new RecordingHandler(body: """{ "name": "Sol", "coords": { "x": 1, "y": 2, "z": 3 } }""");
         var lookup = NewLookup(handler, new InMemoryCache());
 
-        var first = await lookup.GetSystemAsync("Sol");
-        var second = await lookup.GetSystemAsync("Sol");
+        var first = await lookup.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
+        var second = await lookup.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.Equal("Sol", first!.Name);
         Assert.Equal(new SystemCoords(1, 2, 3), first.Coords);
@@ -44,7 +44,7 @@ public class EdsmSystemLookupTests
             : """{ "name": "Target", "coords": { "x": 3, "y": 4, "z": 0 } }"""));
         var lookup = NewLookup(handler);
 
-        var distance = await lookup.DistanceBetweenAsync("Sol", "Target");
+        var distance = await lookup.DistanceBetweenAsync("Sol", "Target", TestContext.Current.CancellationToken);
 
         Assert.NotNull(distance);
         Assert.Equal(5.0, distance!.Value, precision: 3);
@@ -58,7 +58,7 @@ public class EdsmSystemLookupTests
             : "[]"));   // second system unknown
         var lookup = NewLookup(handler);
 
-        Assert.Null(await lookup.DistanceBetweenAsync("Sol", "Nowhere"));
+        Assert.Null(await lookup.DistanceBetweenAsync("Sol", "Nowhere", TestContext.Current.CancellationToken));
     }
 
     private sealed class InMemoryCache : IResponseCache

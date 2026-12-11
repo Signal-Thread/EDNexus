@@ -250,14 +250,14 @@ public class DiscordPresenceServicePrivacyTests
         state.StarSystem = "Colonia";
         Assert.DoesNotContain(client.Sent, p => p.State?.Contains("Colonia") == true);   // queued, not sent
         var queued = service.PendingSend;
-        await scheduled.WaitAsync(TimeSpan.FromSeconds(10));   // its wait has started
+        await scheduled.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);   // its wait has started
 
         service.UpdatePrivacy(new DiscordPrivacyOptions(ShowSystem: false, ShowCommander: true));
 
         // Open the throttle and let the queued send's wait run out, so it would go through if it hadn't
         // been superseded, then wait for it to finish either way.
         time.Advance(TimeSpan.FromMinutes(1));
-        await queued.WaitAsync(TimeSpan.FromSeconds(10));
+        await queued.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain(client.Sent, p =>
             p.State?.Contains("Colonia") == true || p.Buttons.Any(b => b.Url.Contains("Colonia")));

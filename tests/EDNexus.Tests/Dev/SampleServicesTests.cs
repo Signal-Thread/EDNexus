@@ -15,7 +15,7 @@ public class SampleServicesTests
     {
         var plotter = new SampleRoutePlotter(new Random(1));
 
-        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 48));
+        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 48), TestContext.Current.CancellationToken);
 
         Assert.NotNull(plan);
         Assert.Equal("Sol", plan!.Hops[0].System);
@@ -30,8 +30,8 @@ public class SampleServicesTests
     {
         var plotter = new SampleRoutePlotter(new Random(1));
 
-        Assert.Null(await plotter.PlotAsync(new RoutePlotRequest("", "Colonia", 48)));
-        Assert.Null(await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 0)));
+        Assert.Null(await plotter.PlotAsync(new RoutePlotRequest("", "Colonia", 48), TestContext.Current.CancellationToken));
+        Assert.Null(await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 0), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class SampleServicesTests
     {
         var search = new SampleTradeSearch(new Random(2));
 
-        var quotes = await search.SearchAsync(new TradeQuery("Painite", "Sol"));
+        var quotes = await search.SearchAsync(new TradeQuery("Painite", "Sol"), TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(quotes);
         Assert.All(quotes, q => Assert.True(q.Price > 0));
@@ -53,7 +53,7 @@ public class SampleServicesTests
     {
         var search = new SampleTradeSearch(new Random(2));
 
-        Assert.Empty(await search.SearchAsync(new TradeQuery("", "Sol")));
-        Assert.Empty(await search.SearchAsync(new TradeQuery("Painite", "")));
+        Assert.Empty(await search.SearchAsync(new TradeQuery("", "Sol"), TestContext.Current.CancellationToken));
+        Assert.Empty(await search.SearchAsync(new TradeQuery("Painite", ""), TestContext.Current.CancellationToken));
     }
 }

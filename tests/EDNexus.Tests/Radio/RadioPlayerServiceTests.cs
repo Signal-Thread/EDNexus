@@ -85,11 +85,11 @@ public class RadioPlayerServiceTests
         var store = new SettingsStore(Path.Combine(Path.GetTempPath(), $"ednexus-radio-test-{Guid.NewGuid():N}.json"));
         using var radio = new RadioPlayerService(settings, store);
 
-        await radio.SetVolumeAsync(500);
+        await radio.SetVolumeAsync(500, TestContext.Current.CancellationToken);
         Assert.Equal(100, radio.Snapshot.Volume);
         Assert.Equal(100, settings.Radio.RadioVolume);
 
-        await radio.SetVolumeAsync(-20);
+        await radio.SetVolumeAsync(-20, TestContext.Current.CancellationToken);
         Assert.Equal(0, radio.Snapshot.Volume);
         Assert.Equal(0, settings.Radio.RadioVolume);
     }
@@ -101,7 +101,7 @@ public class RadioPlayerServiceTests
         var radio = new RadioPlayerService(temp.Settings, temp.Store, saveDelay: TimeSpan.FromHours(1));
 
         // A slider drag: many steps in quick succession.
-        for (var v = 10; v <= 70; v += 10) await radio.SetVolumeAsync(v);
+        for (var v = 10; v <= 70; v += 10) await radio.SetVolumeAsync(v, TestContext.Current.CancellationToken);
 
         Assert.Equal(70, radio.Snapshot.Volume);            // the player has it now
         Assert.Equal(70, temp.Settings.Radio.RadioVolume);  // and so do the in-memory settings
@@ -118,10 +118,10 @@ public class RadioPlayerServiceTests
         using var temp = new TempRadioSettings(wasPlaying: false);
         using var radio = new RadioPlayerService(temp.Settings, temp.Store, saveDelay: TimeSpan.FromMilliseconds(50));
 
-        await radio.SetVolumeAsync(33);
+        await radio.SetVolumeAsync(33, TestContext.Current.CancellationToken);
 
         var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (temp.Reload().RadioVolume != 33 && DateTime.UtcNow < deadline) await Task.Delay(20);
+        while (temp.Reload().RadioVolume != 33 && DateTime.UtcNow < deadline) await Task.Delay(20, TestContext.Current.CancellationToken);
         Assert.Equal(33, temp.Reload().RadioVolume);
     }
 
@@ -133,11 +133,11 @@ public class RadioPlayerServiceTests
         using var radio = new RadioPlayerService(temp.Settings, temp.Store,
             saveDelay: TimeSpan.FromMilliseconds(10), postSave: posted.Enqueue);
 
-        await radio.SetVolumeAsync(64);
+        await radio.SetVolumeAsync(64, TestContext.Current.CancellationToken);
 
         // The timer fires, but only hands the save to the owner; nothing is written from its thread.
         var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (posted.IsEmpty && DateTime.UtcNow < deadline) await Task.Delay(10);
+        while (posted.IsEmpty && DateTime.UtcNow < deadline) await Task.Delay(10, TestContext.Current.CancellationToken);
         Assert.True(posted.TryDequeue(out var save));
         Assert.Equal(50, temp.Reload().RadioVolume);
 
@@ -159,10 +159,10 @@ public class RadioPlayerServiceTests
             using var radio = new RadioPlayerService(settings, store,
                 saveDelay: TimeSpan.FromMilliseconds(10), postSave: posted.Enqueue);
 
-            await radio.SetVolumeAsync(42);
+            await radio.SetVolumeAsync(42, TestContext.Current.CancellationToken);
 
             var deadline = DateTime.UtcNow.AddSeconds(10);
-            while (posted.IsEmpty && DateTime.UtcNow < deadline) await Task.Delay(10);
+            while (posted.IsEmpty && DateTime.UtcNow < deadline) await Task.Delay(10, TestContext.Current.CancellationToken);
             Assert.True(posted.TryDequeue(out var firstTry));
             firstTry!();   // fails: the path is a directory
             Assert.False(File.Exists(path));
@@ -173,7 +173,7 @@ public class RadioPlayerServiceTests
             while (!File.Exists(path) && DateTime.UtcNow < deadline)
             {
                 if (posted.TryDequeue(out var retry)) retry();
-                else await Task.Delay(10);
+                else await Task.Delay(10, TestContext.Current.CancellationToken);
             }
 
             Assert.Equal(42, new SettingsStore(path).Load().Radio.RadioVolume);
@@ -215,8 +215,8 @@ public class RadioPlayerServiceTests
         using var temp = new TempRadioSettings(wasPlaying: false);
         using var radio = new RadioPlayerService(temp.Settings, temp.Store, saveDelay: TimeSpan.FromHours(1));
 
-        await radio.SetVolumeAsync(25);
-        await radio.SetMuteAsync(true);   // saved immediately, carrying the volume with it
+        await radio.SetVolumeAsync(25, TestContext.Current.CancellationToken);
+        await radio.SetMuteAsync(true, TestContext.Current.CancellationToken);   // saved immediately, carrying the volume with it
 
         var saved = temp.Reload();
         Assert.Equal(25, saved.RadioVolume);
@@ -229,7 +229,7 @@ public class RadioPlayerServiceTests
         var settings = new AppSettings();
         using var radio = new RadioPlayerService(settings);
 
-        await radio.SetMuteAsync(true);
+        await radio.SetMuteAsync(true, TestContext.Current.CancellationToken);
         Assert.True(radio.Snapshot.Muted);
         Assert.True(settings.Radio.RadioMute);
     }
@@ -240,10 +240,10 @@ public class RadioPlayerServiceTests
         var settings = new AppSettings();
         using var radio = new RadioPlayerService(settings);
 
-        await radio.SetEnabledAsync(true);
+        await radio.SetEnabledAsync(true, TestContext.Current.CancellationToken);
         Assert.True(settings.Radio.RadioEnabled);
 
-        await radio.SetEnabledAsync(false);
+        await radio.SetEnabledAsync(false, TestContext.Current.CancellationToken);
         Assert.False(settings.Radio.RadioEnabled);
         Assert.Equal(RadioPlaybackStatus.Stopped, radio.Snapshot.Status);
     }
@@ -252,7 +252,7 @@ public class RadioPlayerServiceTests
     public async Task RestoreAsync_is_a_no_op_when_nothing_was_previously_enabled()
     {
         using var radio = new RadioPlayerService();
-        await radio.RestoreAsync();
+        await radio.RestoreAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(RadioPlaybackStatus.Stopped, radio.Snapshot.Status);
     }
@@ -305,7 +305,7 @@ public class RadioPlayerServiceTests
         };
         using var radio = new RadioPlayerService(settings);
 
-        await radio.RestoreAsync();
+        await radio.RestoreAsync(TestContext.Current.CancellationToken);
 
         // Had it tried to play, the status would have moved to Buffering/Playing (or Error if no libvlc).
         Assert.Equal(RadioPlaybackStatus.Stopped, radio.Snapshot.Status);
@@ -366,7 +366,7 @@ public class RadioPlayerServiceTests
         using var temp = new TempRadioSettings();
         using var radio = new RadioPlayerService(temp.Settings, temp.Store);
 
-        await radio.PauseAsync();
+        await radio.PauseAsync(TestContext.Current.CancellationToken);
 
         var saved = temp.Reload();
         Assert.False(saved.RadioWasPlaying);
@@ -380,7 +380,7 @@ public class RadioPlayerServiceTests
         using var temp = new TempRadioSettings();
         using var radio = new RadioPlayerService(temp.Settings, temp.Store);
 
-        await radio.StopAsync();
+        await radio.StopAsync(TestContext.Current.CancellationToken);
 
         Assert.False(temp.Reload().RadioWasPlaying);
     }
@@ -391,7 +391,7 @@ public class RadioPlayerServiceTests
         using var temp = new TempRadioSettings();
         using var radio = new RadioPlayerService(temp.Settings, temp.Store);
 
-        await radio.SetEnabledAsync(false);
+        await radio.SetEnabledAsync(false, TestContext.Current.CancellationToken);
 
         var saved = temp.Reload();
         Assert.False(saved.RadioEnabled);
@@ -412,11 +412,11 @@ public class RadioPlayerServiceTests
 
         await (action switch
         {
-            "play-id" => radio.PlayAsync(RadioStationCatalog.Stations[1].Id),
-            "play-current" => radio.PlayAsync(),
-            "next" => radio.NextStationAsync(),
-            "previous" => radio.PreviousStationAsync(),
-            "toggle" => radio.TogglePlayPauseAsync(),
+            "play-id" => radio.PlayAsync(RadioStationCatalog.Stations[1].Id, TestContext.Current.CancellationToken),
+            "play-current" => radio.PlayAsync(TestContext.Current.CancellationToken),
+            "next" => radio.NextStationAsync(TestContext.Current.CancellationToken),
+            "previous" => radio.PreviousStationAsync(TestContext.Current.CancellationToken),
+            "toggle" => radio.TogglePlayPauseAsync(TestContext.Current.CancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         });
 
@@ -440,11 +440,11 @@ public class RadioPlayerServiceTests
         using var temp = new TempRadioSettings(wasPlaying: false);
         using var radio = new RadioPlayerService(temp.Settings, temp.Store);
 
-        await radio.PlayAsync(RadioStationCatalog.Stations[0].Id);
+        await radio.PlayAsync(RadioStationCatalog.Stations[0].Id, TestContext.Current.CancellationToken);
         Assert.Equal(RadioPlaybackStatus.Error, radio.Snapshot.Status); // no native libvlc under test
         Assert.True(temp.Reload().RadioWasPlaying);
 
-        await radio.TogglePlayPauseAsync();
+        await radio.TogglePlayPauseAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(RadioPlaybackStatus.Stopped, radio.Snapshot.Status);
         Assert.False(temp.Reload().RadioWasPlaying);
@@ -493,7 +493,7 @@ public class RadioPlayerServiceTests
         using var temp = new TempRadioSettings();
         using var radio = PlayingRadio(temp, status);
 
-        await radio.SuspendForDeveloperModeAsync();
+        await radio.SuspendForDeveloperModeAsync(TestContext.Current.CancellationToken);
 
         Assert.True(radio.IsSuspendedForDeveloperMode);
         Assert.Equal(RadioPlaybackStatus.Stopped, radio.Snapshot.Status);
@@ -507,8 +507,8 @@ public class RadioPlayerServiceTests
         using var temp = new TempRadioSettings();
         using var radio = PlayingRadio(temp, RadioPlaybackStatus.Playing);
 
-        await radio.SuspendForDeveloperModeAsync();
-        await radio.ResumeAfterDeveloperModeAsync();
+        await radio.SuspendForDeveloperModeAsync(TestContext.Current.CancellationToken);
+        await radio.ResumeAfterDeveloperModeAsync(TestContext.Current.CancellationToken);
 
         Assert.False(radio.IsSuspendedForDeveloperMode);
         Assert.NotEqual(RadioPlaybackStatus.Stopped, radio.Snapshot.Status); // a play was attempted
@@ -527,11 +527,11 @@ public class RadioPlayerServiceTests
         var wasPlaying = temp.Settings.Radio.RadioWasPlaying;
         using var radio = PlayingRadio(temp, status);
 
-        await radio.SuspendForDeveloperModeAsync();
+        await radio.SuspendForDeveloperModeAsync(TestContext.Current.CancellationToken);
         Assert.False(radio.IsSuspendedForDeveloperMode);
         Assert.Equal(status, radio.Snapshot.Status);
 
-        await radio.ResumeAfterDeveloperModeAsync();
+        await radio.ResumeAfterDeveloperModeAsync(TestContext.Current.CancellationToken);
         Assert.Equal(status, radio.Snapshot.Status);   // nothing restarted
         Assert.Equal(wasPlaying, temp.Settings.Radio.RadioWasPlaying);
         Assert.False(File.Exists(temp.Store.Path));
@@ -543,9 +543,9 @@ public class RadioPlayerServiceTests
         using var temp = new TempRadioSettings();
         using var radio = PlayingRadio(temp, RadioPlaybackStatus.Playing);
 
-        await radio.SuspendForDeveloperModeAsync();
-        await radio.SetEnabledAsync(false);             // Settings → Radio off while in dev mode
-        await radio.ResumeAfterDeveloperModeAsync();
+        await radio.SuspendForDeveloperModeAsync(TestContext.Current.CancellationToken);
+        await radio.SetEnabledAsync(false, TestContext.Current.CancellationToken);             // Settings → Radio off while in dev mode
+        await radio.ResumeAfterDeveloperModeAsync(TestContext.Current.CancellationToken);
 
         Assert.False(radio.IsSuspendedForDeveloperMode);
         Assert.Equal(RadioPlaybackStatus.Stopped, radio.Snapshot.Status);
@@ -560,19 +560,19 @@ public class RadioPlayerServiceTests
     {
         using var temp = new TempRadioSettings();
         using var radio = PlayingRadio(temp, RadioPlaybackStatus.Playing);
-        await radio.SuspendForDeveloperModeAsync();
+        await radio.SuspendForDeveloperModeAsync(TestContext.Current.CancellationToken);
 
         await (action switch
         {
-            "pause" => radio.PauseAsync(),
-            "stop" => radio.StopAsync(),
-            "play" => radio.PlayAsync(),
+            "pause" => radio.PauseAsync(TestContext.Current.CancellationToken),
+            "stop" => radio.StopAsync(TestContext.Current.CancellationToken),
+            "play" => radio.PlayAsync(TestContext.Current.CancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         });
         Assert.False(radio.IsSuspendedForDeveloperMode);
 
         radio.SetStatusForTest(RadioPlaybackStatus.Stopped); // so a (wrong) resume would show as a play attempt
-        await radio.ResumeAfterDeveloperModeAsync();
+        await radio.ResumeAfterDeveloperModeAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(RadioPlaybackStatus.Stopped, radio.Snapshot.Status);
         Assert.Equal(action == "play", temp.Reload().RadioWasPlaying); // the explicit action's own intent
@@ -588,9 +588,9 @@ public class RadioPlayerServiceTests
         // Hold the queued play back so its status is still Stopped when developer mode comes on.
         lock (radio.TransportGateForTest)
         {
-            play = radio.PlayAsync(RadioStationCatalog.Stations[0].Id);
+            play = radio.PlayAsync(RadioStationCatalog.Stations[0].Id, TestContext.Current.CancellationToken);
             Assert.Equal(RadioPlaybackStatus.Stopped, radio.Snapshot.Status);
-            suspend = radio.SuspendForDeveloperModeAsync();
+            suspend = radio.SuspendForDeveloperModeAsync(TestContext.Current.CancellationToken);
             Assert.True(radio.IsSuspendedForDeveloperMode);
         }
         await Task.WhenAll(play, suspend);
@@ -599,7 +599,7 @@ public class RadioPlayerServiceTests
         Assert.Null(radio.Snapshot.LastError);
         Assert.True(temp.Reload().RadioWasPlaying);                        // the user still wants it
 
-        await radio.ResumeAfterDeveloperModeAsync();
+        await radio.ResumeAfterDeveloperModeAsync(TestContext.Current.CancellationToken);
         Assert.NotEqual(RadioPlaybackStatus.Stopped, radio.Snapshot.Status); // now it plays
     }
 
@@ -608,13 +608,13 @@ public class RadioPlayerServiceTests
     {
         using var temp = new TempRadioSettings();
         using var radio = PlayingRadio(temp, RadioPlaybackStatus.Playing);
-        await radio.SuspendForDeveloperModeAsync();
+        await radio.SuspendForDeveloperModeAsync(TestContext.Current.CancellationToken);
         Task resume, suspend;
 
         lock (radio.TransportGateForTest)
         {
-            resume = radio.ResumeAfterDeveloperModeAsync();   // leave: a play is queued, status still Stopped
-            suspend = radio.SuspendForDeveloperModeAsync();   // and straight back in
+            resume = radio.ResumeAfterDeveloperModeAsync(TestContext.Current.CancellationToken);   // leave: a play is queued, status still Stopped
+            suspend = radio.SuspendForDeveloperModeAsync(TestContext.Current.CancellationToken);   // and straight back in
             Assert.True(radio.IsSuspendedForDeveloperMode);
         }
         await Task.WhenAll(resume, suspend);
@@ -632,7 +632,7 @@ public class RadioPlayerServiceTests
         var radio = new RadioPlayerService(temp.Settings, temp.Store);
         radio.SetStatusForTest(RadioPlaybackStatus.Playing);
 
-        await radio.SuspendForDeveloperModeAsync();
+        await radio.SuspendForDeveloperModeAsync(TestContext.Current.CancellationToken);
         radio.Dispose();
 
         var saved = temp.Reload();
@@ -648,7 +648,7 @@ public class RadioPlayerServiceTests
         using var temp = new TempRadioSettings();
         var radio = new RadioPlayerService(temp.Settings, temp.Store, TimeSpan.FromMinutes(1), postSave: null,
             nativeTeardownTimeout: TimeSpan.FromMilliseconds(200));
-        await radio.SetVolumeAsync(17);
+        await radio.SetVolumeAsync(17, TestContext.Current.CancellationToken);
 
         using var held = new ManualResetEventSlim();
         using var release = new ManualResetEventSlim();
@@ -657,13 +657,13 @@ public class RadioPlayerServiceTests
             lock (radio.TransportGateForTest) { held.Set(); release.Wait(); }
         }) { IsBackground = true };
         wedge.Start();
-        held.Wait();
+        held.Wait(TestContext.Current.CancellationToken);
 
         try
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            var dispose = Task.Run(radio.Dispose);
-            var finished = await Task.WhenAny(dispose, Task.Delay(TimeSpan.FromSeconds(10)));
+            var dispose = Task.Run(radio.Dispose, TestContext.Current.CancellationToken);
+            var finished = await Task.WhenAny(dispose, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             sw.Stop();
             Assert.Same(dispose, finished); // returned despite the wedge
             await dispose;                  // and didn't fault
@@ -685,11 +685,11 @@ public class RadioPlayerServiceTests
         var radio = new RadioPlayerService(temp.Settings, temp.Store);
         radio.Dispose();
 
-        await radio.PauseAsync();
-        await radio.StopAsync();
-        await radio.SetVolumeAsync(30);
-        await radio.SetMuteAsync(true);
-        await radio.PlayAsync(RadioStationCatalog.Stations[0].Id);
+        await radio.PauseAsync(TestContext.Current.CancellationToken);
+        await radio.StopAsync(TestContext.Current.CancellationToken);
+        await radio.SetVolumeAsync(30, TestContext.Current.CancellationToken);
+        await radio.SetMuteAsync(true, TestContext.Current.CancellationToken);
+        await radio.PlayAsync(RadioStationCatalog.Stations[0].Id, TestContext.Current.CancellationToken);
 
         Assert.Null(radio.Snapshot.LastError);
         Assert.Equal(RadioPlaybackStatus.Stopped, radio.Snapshot.Status); // no engine brought back up
@@ -703,7 +703,7 @@ public class RadioPlayerServiceTests
         radio.SetNowPlayingForTest("Artist - Song");
         Assert.Equal("Artist - Song", radio.Snapshot.NowPlaying);
 
-        await radio.StopAsync();
+        await radio.StopAsync(TestContext.Current.CancellationToken);
 
         Assert.Null(radio.Snapshot.NowPlaying);
     }

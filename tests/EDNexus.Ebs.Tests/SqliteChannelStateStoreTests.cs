@@ -131,7 +131,7 @@ public sealed class SqliteChannelStateStoreTests : IDisposable
 
         var read = Task.Run(() => store.TryGet("channel-1", out _));
 
-        var finished = await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(5)));
+        var finished = await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         Assert.True(finished == read, "TryGet blocked behind the writer lock");
         Assert.True(await read);
     }

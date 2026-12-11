@@ -115,7 +115,7 @@ public sealed class PluginCrashAttributionTests : IDisposable
         var started = (Task)plugin.GetMethod("FailInTask")!.Invoke(null, null)!;
 
         var awaited = await Assert.ThrowsAsync<InvalidOperationException>(() => started);
-        var aggregate = Assert.Throws<AggregateException>(() => started.Wait());
+        var aggregate = Assert.Throws<AggregateException>(() => started.Wait(TestContext.Current.CancellationToken));
 
         Assert.Equal("com.test.crash.task", PluginCrashAttribution.FindPlugin(awaited));
         // What TaskScheduler.UnobservedTaskException hands CrashReporting.Capture.

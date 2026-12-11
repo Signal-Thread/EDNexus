@@ -37,7 +37,7 @@ public class SpanshRouteClientTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n switch { 1 => Submit, 2 => Queued, _ => Ready }));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotRouteAsync(Query);
+        var result = await client.PlotRouteAsync(Query, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(3, result.Waypoints.Count);
@@ -57,7 +57,7 @@ public class SpanshRouteClientTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : Ready));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48.5, Efficiency = 60 });
+        await client.PlotRouteAsync(new SpanshRouteQuery { From = "Sol", To = "Colonia", RangeLy = 48.5, Efficiency = 60 }, TestContext.Current.CancellationToken);
 
         var submitUrl = handler.Uris[0]!.ToString();
         Assert.Contains("/route?", submitUrl);
@@ -75,7 +75,7 @@ public class SpanshRouteClientTests
         var handler = new RecordingHandler(HttpStatusCode.ServiceUnavailable, "nope");
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotRouteAsync(Query);
+        var result = await client.PlotRouteAsync(Query, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("503", result.Error);
@@ -88,7 +88,7 @@ public class SpanshRouteClientTests
             n == 1 ? Submit : """{ "status": "error", "error": "no route found" }"""));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotRouteAsync(Query);
+        var result = await client.PlotRouteAsync(Query, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("no route found", result.Error);
@@ -101,7 +101,7 @@ public class SpanshRouteClientTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : Queued));
         using var client = new SpanshClient(Options(attempts: 3), new HttpClient(handler));
 
-        var result = await client.PlotRouteAsync(Query);
+        var result = await client.PlotRouteAsync(Query, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("timed out", result.Error);
@@ -129,7 +129,7 @@ public class SpanshRouteClientTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : GalaxyReady));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotGalaxyRouteAsync(GalaxyQuery);
+        var result = await client.PlotGalaxyRouteAsync(GalaxyQuery, TestContext.Current.CancellationToken);
 
         Assert.Contains("/generic/route", handler.Uris[0]!.ToString());
         var body = handler.Bodies[0];
@@ -166,7 +166,7 @@ public class SpanshRouteClientTests
         var result = await client.PlotFleetCarrierRouteAsync(new SpanshFleetCarrierRouteQuery
         {
             From = "Sol", To = "HR 1183", CapacityUsed = 120, CalculateStartingFuel = true,
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.Contains("/fleetcarrier/route", handler.Uris[0]!.ToString());
         var body = handler.Bodies[0];

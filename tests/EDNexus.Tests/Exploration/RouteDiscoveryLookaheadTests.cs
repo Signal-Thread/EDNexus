@@ -276,7 +276,7 @@ public class RouteDiscoveryLookaheadTests
     public async Task Spansh_search_parses_counts_and_skips_barycentres()
     {
         var handler = new RecordingHandler(HttpStatusCode.OK, SearchReply);
-        var result = await Client(handler).SearchSystemsAsync(new long[] { 650821667441, 650821667433, 1 }, null);
+        var result = await Client(handler).SearchSystemsAsync(new long[] { 650821667441, 650821667433, 1 }, null, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, result.Systems.Count);

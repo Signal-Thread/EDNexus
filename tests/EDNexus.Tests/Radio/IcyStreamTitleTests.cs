@@ -37,21 +37,21 @@ public class IcyStreamTitleTests
     public async Task Reads_the_title_from_the_first_metadata_block()
     {
         using var body = new MemoryStream(Body(100, "StreamTitle='Artist - Song';"));
-        Assert.Equal("Artist - Song", await IcyStreamTitle.ReadFromStreamAsync(body, 100, default));
+        Assert.Equal("Artist - Song", await IcyStreamTitle.ReadFromStreamAsync(body, 100, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task Skips_an_empty_block_and_reads_the_next()
     {
         using var body = new MemoryStream(Body(64, null, "StreamTitle='Second';"));
-        Assert.Equal("Second", await IcyStreamTitle.ReadFromStreamAsync(body, 64, default));
+        Assert.Equal("Second", await IcyStreamTitle.ReadFromStreamAsync(body, 64, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task A_stream_that_ends_early_gives_no_title()
     {
         using var body = new MemoryStream(new byte[50]);
-        Assert.Null(await IcyStreamTitle.ReadFromStreamAsync(body, 100, default));
+        Assert.Null(await IcyStreamTitle.ReadFromStreamAsync(body, 100, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class IcyStreamTitleTests
         });
         using var http = new HttpClient(handler);
 
-        var title = await IcyStreamTitle.ReadAsync(new Uri("https://example.invalid/stream"), http: http);
+        var title = await IcyStreamTitle.ReadAsync(new Uri("https://example.invalid/stream"), TestContext.Current.CancellationToken, http: http);
 
         Assert.Equal("Live Song", title);
         Assert.Equal("1", handler.Last!.Headers.GetValues("Icy-MetaData").Single());
@@ -95,17 +95,17 @@ public class IcyStreamTitleTests
     public async Task A_stream_without_icy_metadata_or_a_failing_server_gives_null()
     {
         using var noIcy = new HttpClient(new Handler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[10]) }));
-        Assert.Null(await IcyStreamTitle.ReadAsync(new Uri("https://example.invalid/a"), http: noIcy));
+        Assert.Null(await IcyStreamTitle.ReadAsync(new Uri("https://example.invalid/a"), TestContext.Current.CancellationToken, http: noIcy));
 
         using var down = new HttpClient(new Handler(_ => throw new HttpRequestException("down")));
-        Assert.Null(await IcyStreamTitle.ReadAsync(new Uri("https://example.invalid/b"), http: down));
+        Assert.Null(await IcyStreamTitle.ReadAsync(new Uri("https://example.invalid/b"), TestContext.Current.CancellationToken, http: down));
     }
 
     [Fact]
     public async Task Metadata_without_a_title_reads_as_no_title_rather_than_unknown()
     {
         using var body = new MemoryStream(Body(64, "StreamUrl='http://x';"));
-        Assert.Equal("", await IcyStreamTitle.ReadFromStreamAsync(body, 64, default));
+        Assert.Equal("", await IcyStreamTitle.ReadFromStreamAsync(body, 64, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Headers arrive, then the body never does.</summary>
@@ -139,8 +139,8 @@ public class IcyStreamTitleTests
         });
         using var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
 
-        var read = IcyStreamTitle.ReadAsync(new Uri("https://example.invalid/s"), http: http, timeout: TimeSpan.FromMilliseconds(200));
+        var read = IcyStreamTitle.ReadAsync(new Uri("https://example.invalid/s"), TestContext.Current.CancellationToken, http: http, timeout: TimeSpan.FromMilliseconds(200));
 
-        Assert.Null(await read.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Null(await read.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
     }
 }

@@ -41,7 +41,7 @@ public class SpanshSystemDumpTests
         var handler = new RecordingHandler(HttpStatusCode.OK, Dump);
         using var client = new SpanshClient(Options, new HttpClient(handler));
 
-        var result = await client.GetSystemDumpAsync(2871051298217);
+        var result = await client.GetSystemDumpAsync(2871051298217, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         var system = Assert.IsType<SpanshSystemDump>(result.Value);
@@ -73,7 +73,7 @@ public class SpanshSystemDumpTests
         var handler = new RecordingHandler(HttpStatusCode.OK, Dump);
         using var client = new SpanshClient(Options, new HttpClient(handler));
 
-        await client.GetSystemDumpAsync(2871051298217);
+        await client.GetSystemDumpAsync(2871051298217, TestContext.Current.CancellationToken);
 
         Assert.Equal("https://spansh.co.uk/api/dump/2871051298217", handler.Uris[0]!.ToString());
     }
@@ -83,7 +83,7 @@ public class SpanshSystemDumpTests
     {
         using var client = new SpanshClient(Options, new HttpClient(new RecordingHandler(HttpStatusCode.NotFound, "{}")));
 
-        var result = await client.GetSystemDumpAsync(1);
+        var result = await client.GetSystemDumpAsync(1, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Null(result.Value);
@@ -98,7 +98,7 @@ public class SpanshSystemDumpTests
     {
         using var client = new SpanshClient(Options, new HttpClient(new RecordingHandler(status, body)));
 
-        var result = await client.GetSystemDumpAsync(1);
+        var result = await client.GetSystemDumpAsync(1, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.NotNull(result.Error);

@@ -38,7 +38,7 @@ public class GalnetNewsFeedTests
     {
         var feed = NewFeed(new RecordingHandler(body: Feed));
 
-        var article = Assert.Single(await feed.GetLatestAsync());
+        var article = Assert.Single(await feed.GetLatestAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal("a1", article.Id);
         Assert.Equal("Colonia Celebrations Get Underway", article.Title);
@@ -52,8 +52,8 @@ public class GalnetNewsFeedTests
         var handler = new RecordingHandler(body: Feed);
         var feed = NewFeed(handler, new InMemoryCache());
 
-        var first = await feed.GetLatestAsync();
-        var second = await feed.GetLatestAsync();
+        var first = await feed.GetLatestAsync(TestContext.Current.CancellationToken);
+        var second = await feed.GetLatestAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(1, handler.CallCount);
         Assert.Equal(first.Select(a => a.Id), second.Select(a => a.Id));
@@ -67,7 +67,7 @@ public class GalnetNewsFeedTests
         // News is ambiance: it must never take the dashboard down with it.
         var feed = NewFeed(new RecordingHandler(HttpStatusCode.ServiceUnavailable, "down for maintenance"));
 
-        Assert.Empty(await feed.GetLatestAsync());
+        Assert.Empty(await feed.GetLatestAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -79,8 +79,8 @@ public class GalnetNewsFeedTests
             n == 1 ? "down" : Feed));
         var feed = NewFeed(handler, new InMemoryCache());
 
-        Assert.Empty(await feed.GetLatestAsync());
-        Assert.Single(await feed.GetLatestAsync());
+        Assert.Empty(await feed.GetLatestAsync(TestContext.Current.CancellationToken));
+        Assert.Single(await feed.GetLatestAsync(TestContext.Current.CancellationToken));
         Assert.Equal(2, handler.CallCount);
     }
 
@@ -91,7 +91,7 @@ public class GalnetNewsFeedTests
         cache.Put("galnet|feed", "{ this is not the array we used to write }");
         var handler = new RecordingHandler(body: Feed);
 
-        var articles = await NewFeed(handler, cache).GetLatestAsync();
+        var articles = await NewFeed(handler, cache).GetLatestAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("a1", Assert.Single(articles).Id);
         Assert.Equal(1, handler.CallCount);
@@ -103,12 +103,12 @@ public class GalnetNewsFeedTests
         // Simulates going offline after the cache's TTL has already lapsed (Get would miss): the
         // commander should still see the last-known headlines rather than an empty card.
         var cache = new InMemoryCache();
-        var live = await NewFeed(new RecordingHandler(body: Feed), cache).GetLatestAsync();
+        var live = await NewFeed(new RecordingHandler(body: Feed), cache).GetLatestAsync(TestContext.Current.CancellationToken);
         Assert.Single(live);
 
         cache.ExpireEverything();   // ordinary Get now misses, as if the TTL had lapsed
         var offline = await NewFeed(new RecordingHandler(HttpStatusCode.ServiceUnavailable, "down"), cache)
-            .GetLatestAsync();
+            .GetLatestAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("a1", Assert.Single(offline).Id);
     }
@@ -118,7 +118,7 @@ public class GalnetNewsFeedTests
     {
         var feed = NewFeed(new RecordingHandler(HttpStatusCode.ServiceUnavailable, "down"), new InMemoryCache());
 
-        Assert.Empty(await feed.GetLatestAsync());
+        Assert.Empty(await feed.GetLatestAsync(TestContext.Current.CancellationToken));
     }
 
     private sealed class InMemoryCache : IResponseCache

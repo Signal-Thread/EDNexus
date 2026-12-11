@@ -311,10 +311,10 @@ public class JournalWatcherTests : IDisposable
         var run = watcher.RunAsync(cts.Token);
 
         Append(FirstName, "[]\n5\n" + Line("Docked") + "\n");
-        for (var i = 0; i < 200 && !_seen.Any(e => e.Event == "Docked"); i++) await Task.Delay(10);
+        for (var i = 0; i < 200 && !_seen.Any(e => e.Event == "Docked"); i++) await Task.Delay(10, TestContext.Current.CancellationToken);
 
         cts.Cancel();
-        await run.WaitAsync(TimeSpan.FromSeconds(5));
+        await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Contains(_seen, e => e.Event == "Docked");
     }
 }
