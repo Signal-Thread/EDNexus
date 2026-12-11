@@ -30,8 +30,8 @@ public class RadioEngineStartTests
             throw new InvalidOperationException("native start finished badly");
         }, startTimeout: TimeSpan.FromSeconds(30));
 
-        var play = radio.PlayAsync(StationId);
-        Assert.True(started.Wait(TimeSpan.FromSeconds(10)), "the engine start never began");
+        var play = radio.PlayAsync(StationId, TestContext.Current.CancellationToken);
+        Assert.True(started.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "the engine start never began");
         try
         {
             // This is what the UI thread does every 250 ms; it must not wait for the native start.
@@ -40,14 +40,14 @@ public class RadioEngineStartTests
             // the lock. The start is held for 30 s, so a read blocked on it cannot finish inside 10.
             var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             new Thread(() => { _ = radio.Snapshot; read.SetResult(); }) { IsBackground = true }.Start();
-            await read.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await read.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         }
         finally
         {
             release.Set();
         }
 
-        await play.WaitAsync(TimeSpan.FromSeconds(10));
+        await play.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         var snapshot = radio.Snapshot;
         Assert.Equal(RadioPlaybackStatus.Error, snapshot.Status);
         Assert.Contains("native start finished badly", snapshot.LastError);
@@ -65,7 +65,7 @@ public class RadioEngineStartTests
 
         try
         {
-            await radio.PlayAsync(StationId).WaitAsync(TimeSpan.FromSeconds(10));
+            await radio.PlayAsync(StationId, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
             var snapshot = radio.Snapshot;
             Assert.Equal(RadioPlaybackStatus.Error, snapshot.Status);
@@ -88,11 +88,11 @@ public class RadioEngineStartTests
             throw new DllNotFoundException("libvlc is missing");
         }, startTimeout: TimeSpan.FromSeconds(10));
 
-        await radio.PlayAsync(StationId).WaitAsync(TimeSpan.FromSeconds(10));
+        await radio.PlayAsync(StationId, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(RadioPlaybackStatus.Error, radio.Snapshot.Status);
         Assert.Contains("libvlc is missing", radio.Snapshot.LastError);
 
-        await radio.PlayAsync(StationId).WaitAsync(TimeSpan.FromSeconds(10));
+        await radio.PlayAsync(StationId, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(2, attempts);
     }
 }

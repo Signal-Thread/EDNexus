@@ -43,7 +43,7 @@ public class SpanshStationServiceFinderTests
     {
         var finder = NewFinder(new RecordingHandler(body: Response));
 
-        var found = await finder.FindAsync(Query(flavour: "Manufactured"));
+        var found = await finder.FindAsync(Query(flavour: "Manufactured"), TestContext.Current.CancellationToken);
 
         Assert.True(found.IsOk);
         Assert.Equal(2, found.Stations.Count);
@@ -62,7 +62,7 @@ public class SpanshStationServiceFinderTests
     [Fact]
     public async Task A_station_deep_in_the_system_is_flagged_as_far_from_entry()
     {
-        var found = await NewFinder(new RecordingHandler(body: Response)).FindAsync(Query());
+        var found = await NewFinder(new RecordingHandler(body: Response)).FindAsync(Query(), TestContext.Current.CancellationToken);
 
         Assert.False(found.Stations[0].IsFarFromEntry);   // 963 Ls: incidental
         Assert.True(found.Stations[1].IsFarFromEntry);    // 18,450 Ls: a trip in its own right
@@ -73,7 +73,7 @@ public class SpanshStationServiceFinderTests
     {
         var handler = new RecordingHandler(body: Response);
 
-        await NewFinder(handler).FindAsync(Query(flavour: "Manufactured", largePad: true));
+        await NewFinder(handler).FindAsync(Query(flavour: "Manufactured", largePad: true), TestContext.Current.CancellationToken);
 
         using var sent = JsonDocument.Parse(handler.Bodies[0]);
         var root = sent.RootElement;
@@ -90,7 +90,7 @@ public class SpanshStationServiceFinderTests
         const string reply = """{ "results": [ { "name":"Jameson Memorial", "system_name":"Shinrarta Dezhra", "services":[ "Shipyard" ] } ] }""";
         var handler = new RecordingHandler(body: reply);
 
-        var found = await NewFinder(handler).FindAsync(Query("shipyard", flavour: "Raw"));
+        var found = await NewFinder(handler).FindAsync(Query("shipyard", flavour: "Raw"), TestContext.Current.CancellationToken);
 
         Assert.True(found.IsOk);
         Assert.Null(Assert.Single(found.Stations).Flavour);
@@ -111,7 +111,7 @@ public class SpanshStationServiceFinderTests
         ] }
         """;
 
-        var found = await NewFinder(new RecordingHandler(body: reply)).FindAsync(Query(flavour: "Raw"));
+        var found = await NewFinder(new RecordingHandler(body: reply)).FindAsync(Query(flavour: "Raw"), TestContext.Current.CancellationToken);
 
         Assert.Equal("Right", Assert.Single(found.Stations).Station);
     }
@@ -123,13 +123,13 @@ public class SpanshStationServiceFinderTests
         var cache = new InMemoryCache();
         var finder = NewFinder(handler, cache);
 
-        await finder.FindAsync(Query(flavour: "Manufactured"));
-        var again = await finder.FindAsync(Query(flavour: "Manufactured"));
+        await finder.FindAsync(Query(flavour: "Manufactured"), TestContext.Current.CancellationToken);
+        var again = await finder.FindAsync(Query(flavour: "Manufactured"), TestContext.Current.CancellationToken);
         Assert.Equal(1, handler.CallCount);
         Assert.Equal(2, again.Stations.Count);
 
         // A different flavour is a different question and must not be answered from the first one.
-        await finder.FindAsync(Query(flavour: "Raw"));
+        await finder.FindAsync(Query(flavour: "Raw"), TestContext.Current.CancellationToken);
         Assert.Equal(2, handler.CallCount);
     }
 
@@ -140,13 +140,13 @@ public class SpanshStationServiceFinderTests
         var cache = new InMemoryCache();
         var finder = NewFinder(handler, cache);
 
-        var failed = await finder.FindAsync(Query());
+        var failed = await finder.FindAsync(Query(), TestContext.Current.CancellationToken);
         Assert.False(failed.IsOk);
         Assert.Contains("500", failed.Error);
         Assert.Empty(failed.Stations);
         Assert.Equal(0, cache.Count);
 
-        var retried = await finder.FindAsync(Query());
+        var retried = await finder.FindAsync(Query(), TestContext.Current.CancellationToken);
         Assert.True(retried.IsOk);
         Assert.Equal(2, retried.Stations.Count);
     }
@@ -154,7 +154,7 @@ public class SpanshStationServiceFinderTests
     [Fact]
     public async Task No_rows_is_an_empty_success_not_a_failure()
     {
-        var found = await NewFinder(new RecordingHandler(body: """{ "results": [] }""")).FindAsync(Query());
+        var found = await NewFinder(new RecordingHandler(body: """{ "results": [] }""")).FindAsync(Query(), TestContext.Current.CancellationToken);
 
         Assert.True(found.IsOk);
         Assert.Empty(found.Stations);
@@ -165,7 +165,7 @@ public class SpanshStationServiceFinderTests
     {
         var handler = new RecordingHandler(body: Response);
 
-        var found = await NewFinder(handler).FindAsync(new StationServiceQuery(StationServices.Default, "  "));
+        var found = await NewFinder(handler).FindAsync(new StationServiceQuery(StationServices.Default, "  "), TestContext.Current.CancellationToken);
 
         Assert.False(found.IsOk);
         Assert.Equal(0, handler.CallCount);
@@ -187,7 +187,7 @@ public class SpanshStationServiceFinderTests
 
         for (var i = 0; i < 20; i++)
         {
-            var found = await finder.FindAsync(query);
+            var found = await finder.FindAsync(query, TestContext.Current.CancellationToken);
             Assert.True(found.IsOk);
             Assert.All(found.Stations, s => Assert.Equal("Encoded", s.Flavour));
             Assert.All(found.Stations, s => Assert.True(s.HasLargePad));

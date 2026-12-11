@@ -191,7 +191,7 @@ public class TwitchStreamCardServiceTests
         service.RequestPublish();
 
         Assert.True(await client.WaitForPublishAsync());
-        await reauth.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await reauth.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.True(service.StoppedForReauth);
 
         var attempts = client.Snapshots.Count;
@@ -221,7 +221,7 @@ public class TwitchStreamCardServiceTests
         service.ReauthRequired += () => reauth.TrySetResult();
         service.RequestPublish();
         Assert.True(await client.WaitForPublishAsync());
-        await reauth.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await reauth.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.True(service.StoppedForReauth);
 
         // The commander logs in again: a different credential is what tells the service the
@@ -370,7 +370,7 @@ public class TwitchStreamCardServiceTests
 
         // Switched off: the token callback already reads null, so the caller supplies the old one.
         enabled = false;
-        var result = await service.TakeOffAirAsync(Endpoint, "ebs-token");
+        var result = await service.TakeOffAirAsync(Endpoint, "ebs-token", TestContext.Current.CancellationToken);
 
         Assert.Equal(StreamStatePublishStatus.Cleared, result.Status);
         Assert.Equal(new[] { "ebs-token" }, client.Clears.ToArray());
@@ -389,7 +389,7 @@ public class TwitchStreamCardServiceTests
         Assert.True(await client.WaitForPublishAsync());
 
         enabled = false;
-        await service.TakeOffAirAsync(Endpoint, "ebs-token");
+        await service.TakeOffAirAsync(Endpoint, "ebs-token", TestContext.Current.CancellationToken);
 
         // Nothing about the commander changed, but the EBS no longer holds the card: the
         // deduplication key must not suppress this publish.
@@ -411,7 +411,7 @@ public class TwitchStreamCardServiceTests
             static () => Endpoint, static () => "ebs-token", null, null, FastInterval, clock: null);
         service.PublishCompleted += r => { lock (reported) reported.Add(r); };
         service.RequestPublish();
-        Assert.True(await client.Entered.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.True(await client.Entered.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
 
         // Dispose gives up waiting after two seconds with the EBS still not answering.
         service.Dispose();
@@ -419,7 +419,7 @@ public class TwitchStreamCardServiceTests
 
         // The pump then finishes on its own: no ObjectDisposedException from the semaphores it still
         // held, and nothing reported to a UI that has already let go of the service.
-        await service.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+        await service.Completion.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.False(service.Completion.IsFaulted);
         lock (reported) Assert.Empty(reported);
     }
@@ -432,16 +432,16 @@ public class TwitchStreamCardServiceTests
         using var release = new ManualResetEventSlim();
         service.PublishCompleted += _ => { entered.Set(); release.Wait(TimeSpan.FromSeconds(10)); };
         service.RequestPublish();
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(entered.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
 
         // Once Dispose returns, the caller may tear down whatever the handler touches, so it must not
         // return while one is still running — including past the two seconds it gives the pump.
-        var disposing = Task.Run(service.Dispose);
-        await Task.Delay(TimeSpan.FromSeconds(2.5));
+        var disposing = Task.Run(service.Dispose, TestContext.Current.CancellationToken);
+        await Task.Delay(TimeSpan.FromSeconds(2.5), TestContext.Current.CancellationToken);
         Assert.False(disposing.IsCompleted);
 
         release.Set();
-        await disposing.WaitAsync(TimeSpan.FromSeconds(5));
+        await disposing.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     }
 
     /// <summary>Holds every publish until the test releases it, like an EBS that is slow to answer.</summary>
@@ -504,7 +504,7 @@ public class TwitchStreamCardServiceTests
         // Give the retries room to reach the successful attempt.
         var success = DateTime.UtcNow.AddSeconds(10);
         while (DateTime.UtcNow < success && attempts < 3)
-            await Task.Delay(FastInterval * 2);
+            await Task.Delay(FastInterval * 2, TestContext.Current.CancellationToken);
 
         Assert.True(attempts >= 3, $"Expected the pump to retry unprompted; it stopped after {attempts} attempt(s).");
     }
@@ -526,7 +526,7 @@ public class TwitchStreamCardServiceTests
 
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (DateTime.UtcNow < deadline && attempts < 3)
-            await Task.Delay(FastInterval * 2);
+            await Task.Delay(FastInterval * 2, TestContext.Current.CancellationToken);
 
         Assert.True(attempts >= 3, $"Expected the pump to keep retrying a backend fault; it stopped after {attempts} attempt(s).");
     }
@@ -552,7 +552,7 @@ public class TwitchStreamCardServiceTests
 
         var deadline = DateTime.UtcNow.AddSeconds(15);
         while (DateTime.UtcNow < deadline && attempts < fixedAt)
-            await Task.Delay(50);
+            await Task.Delay(50, TestContext.Current.CancellationToken);
 
         Assert.True(attempts >= fixedAt,
             $"Expected retries to continue past the cap until the backend recovered; stopped after {attempts} attempt(s).");
@@ -594,7 +594,7 @@ public class TwitchStreamCardServiceTests
             if (r.Status == StreamStatePublishStatus.BackendRejectedByTwitch) faulted.TrySetResult();
         };
         service.RequestPublish();
-        await faulted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await faulted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, Volatile.Read(ref reauth));   // the commander's sign-in is not the problem
         Assert.False(service.StoppedForReauth);
@@ -830,7 +830,7 @@ public class TwitchStreamCardServiceTests
         // would see it. What is under test here is the queue's retry alone, as after an app restart.
         service.Dispose();
         client.RespondToClear = () => StreamStatePublishResult.ClearedOk;
-        Assert.Equal(0, await env.Queue.RetryPendingAsync());
+        Assert.Equal(0, await env.Queue.RetryPendingAsync(TestContext.Current.CancellationToken));
         Assert.Empty(env.Store.Load().Twitch.PendingCleanups);
     }
 

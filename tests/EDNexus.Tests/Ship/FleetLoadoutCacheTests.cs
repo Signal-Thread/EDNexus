@@ -288,7 +288,7 @@ public sealed class FleetLoadoutCacheTests : IDisposable
 
         var bus = new JournalEventBus();
         var cache = new FleetLoadoutCache(bus);
-        Assert.True(cache.SweepHistory(journals) > 0);
+        Assert.True(cache.SweepHistory(journals, TestContext.Current.CancellationToken) > 0);
 
         // The live replay names the commander; the sweep has already filled their fleet.
         Publish(bus, Login(59));
@@ -334,6 +334,6 @@ public sealed class FleetLoadoutCacheTests : IDisposable
         Assert.Contains(cache.Snapshot(), s => s.ShipId == 77);
         cache.Flush();
         Assert.Equal(saved, File.ReadAllText(store.PathFor("Jameson")));
-        Assert.Equal(0, cache.SweepHistory(_dir));
+        Assert.Equal(0, cache.SweepHistory(_dir, TestContext.Current.CancellationToken));
     }
 }

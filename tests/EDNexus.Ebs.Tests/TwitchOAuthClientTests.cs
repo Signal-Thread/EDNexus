@@ -25,7 +25,7 @@ public class TwitchOAuthClientTests
             """);
         var client = CreateClient(handler);
 
-        var token = await client.ExchangeAuthorizationCodeAsync("auth-code", "https://ebs.example.com/oauth/callback");
+        var token = await client.ExchangeAuthorizationCodeAsync("auth-code", "https://ebs.example.com/oauth/callback", TestContext.Current.CancellationToken);
 
         Assert.Equal("abc123", token.AccessToken);
         Assert.Equal("ref456", token.RefreshToken);
@@ -47,7 +47,7 @@ public class TwitchOAuthClientTests
             """);
         var client = CreateClient(handler);
 
-        var token = await client.RefreshTokenAsync("old-refresh");
+        var token = await client.RefreshTokenAsync("old-refresh", TestContext.Current.CancellationToken);
 
         Assert.Equal("new-token", token.AccessToken);
         Assert.Contains("grant_type=refresh_token", handler.Bodies[0]);
@@ -62,7 +62,7 @@ public class TwitchOAuthClientTests
         var client = CreateClient(handler);
 
         var ex = await Assert.ThrowsAsync<TwitchOAuthException>(() =>
-            client.ExchangeAuthorizationCodeAsync("bad-code", "https://ebs.example.com/oauth/callback"));
+            client.ExchangeAuthorizationCodeAsync("bad-code", "https://ebs.example.com/oauth/callback", TestContext.Current.CancellationToken));
 
         Assert.Equal(400, ex.StatusCode);
         Assert.Contains("Invalid authorization code", ex.Message);
@@ -74,7 +74,7 @@ public class TwitchOAuthClientTests
         var handler = new RecordingHandler(HttpStatusCode.BadRequest, """{ "message": "Invalid refresh token" }""");
         var client = CreateClient(handler);
 
-        await Assert.ThrowsAsync<TwitchOAuthException>(() => client.RefreshTokenAsync("revoked-refresh"));
+        await Assert.ThrowsAsync<TwitchOAuthException>(() => client.RefreshTokenAsync("revoked-refresh", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class TwitchOAuthClientTests
             """);
         var client = CreateClient(handler);
 
-        var user = await client.GetUserAsync("abc123");
+        var user = await client.GetUserAsync("abc123", TestContext.Current.CancellationToken);
 
         Assert.NotNull(user);
         Assert.Equal("12345", user!.Id);
@@ -100,7 +100,7 @@ public class TwitchOAuthClientTests
         var handler = new RecordingHandler(body: """{ "data": [] }""");
         var client = CreateClient(handler);
 
-        var user = await client.GetUserAsync("abc123");
+        var user = await client.GetUserAsync("abc123", TestContext.Current.CancellationToken);
 
         Assert.Null(user);
     }
@@ -111,7 +111,7 @@ public class TwitchOAuthClientTests
         var handler = new RecordingHandler(HttpStatusCode.BadRequest, "{}");
         var client = CreateClient(handler);
 
-        await client.RevokeTokenAsync("some-token");
+        await client.RevokeTokenAsync("some-token", TestContext.Current.CancellationToken);
         // Reaching here without an exception is the assertion.
     }
 }

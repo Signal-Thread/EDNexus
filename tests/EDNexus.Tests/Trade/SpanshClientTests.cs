@@ -42,7 +42,7 @@ public class SpanshClientTests
         {
             CommodityName = "Painite",
             ReferenceSystem = "Diaguandri",
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, result.Stations.Count);
@@ -70,7 +70,7 @@ public class SpanshClientTests
             CommodityName = "Painite",
             ReferenceSystem = "Sol",
             WantsDemand = true,
-        });
+        }, TestContext.Current.CancellationToken);
 
         var sent = handler.Bodies[0];
         Assert.Contains("\"reference_system\":\"Sol\"", sent);
@@ -87,7 +87,7 @@ public class SpanshClientTests
         {
             CommodityName = "Painite",
             ReferenceSystem = "Sol",
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("503", result.Error);
@@ -103,7 +103,7 @@ public class SpanshClientTests
         {
             CommodityName = "Painite",
             ReferenceSystem = "Sol",
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Empty(result.Stations);

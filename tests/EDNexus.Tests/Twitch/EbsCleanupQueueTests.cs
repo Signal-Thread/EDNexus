@@ -61,11 +61,11 @@ public class EbsCleanupQueueTests : IDisposable
         queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
 
         _state.RespondToClear = () => new StreamStatePublishResult(StreamStatePublishStatus.Failed, "EBS unreachable");
-        Assert.Equal(1, await queue.RetryPendingAsync());
+        Assert.Equal(1, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
         Assert.Single(Store.Load().Twitch.PendingCleanups);
 
         _state.RespondToClear = () => StreamStatePublishResult.ClearedOk;
-        Assert.Equal(0, await queue.RetryPendingAsync());
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
         Assert.Empty(Store.Load().Twitch.PendingCleanups);
         Assert.Equal(new[] { "ebs-token", "ebs-token" }, _state.Clears.ToArray());
     }
@@ -80,7 +80,7 @@ public class EbsCleanupQueueTests : IDisposable
         // issued there. Retrying cannot change that.
         _state.RespondToClear = () => new StreamStatePublishResult(StreamStatePublishStatus.Unauthorized, "HTTP 401");
 
-        Assert.Equal(0, await queue.RetryPendingAsync());
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class EbsCleanupQueueTests : IDisposable
         queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
         _state.RespondToClear = () => new StreamStatePublishResult(StreamStatePublishStatus.RateLimited, "HTTP 429");
 
-        Assert.Equal(1, await queue.RetryPendingAsync());
+        Assert.Equal(1, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -100,10 +100,10 @@ public class EbsCleanupQueueTests : IDisposable
         queue.Enqueue(EbsCleanupKind.Revoke, RevokeEndpoint, "ebs-token");
 
         _auth.Fail = true;
-        Assert.Equal(1, await queue.RetryPendingAsync());
+        Assert.Equal(1, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
 
         _auth.Fail = false;
-        Assert.Equal(0, await queue.RetryPendingAsync());
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
         Assert.Equal(RevokeEndpoint, _auth.LastEndpoint);
         Assert.Equal("ebs-token", _auth.LastToken);
     }
@@ -114,7 +114,7 @@ public class EbsCleanupQueueTests : IDisposable
         var (_, queue) = NewQueue();
         queue.Enqueue(EbsCleanupKind.Revoke, "http://ebs.example.com/oauth/revoke", "ebs-token");
 
-        Assert.Equal(0, await queue.RetryPendingAsync());
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
         Assert.Null(_auth.LastToken);
     }
 
@@ -146,7 +146,7 @@ public class EbsCleanupQueueTests : IDisposable
             queue.Start();
             var deadline = DateTime.UtcNow.AddSeconds(5);
             while (settings.Twitch.PendingCleanups.Count > 0 && DateTime.UtcNow < deadline)
-                await Task.Delay(20);
+                await Task.Delay(20, TestContext.Current.CancellationToken);
         }
 
         Assert.Empty(Store.Load().Twitch.PendingCleanups);
@@ -165,7 +165,7 @@ public class EbsCleanupQueueTests : IDisposable
         // The EBS may not expire snapshots on its own (a limit of 0), so the card could still be
         // public: never give up while nothing says it is gone.
         time.Now += TimeSpan.FromDays(30);
-        Assert.Equal(1, await queue.RetryPendingAsync());
+        Assert.Equal(1, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -177,14 +177,14 @@ public class EbsCleanupQueueTests : IDisposable
         queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
         _state.RespondToClear = () => new StreamStatePublishResult(StreamStatePublishStatus.ClearedNotDelivered, "HTTP 502");
 
-        Assert.Equal(1, await queue.RetryPendingAsync());
+        Assert.Equal(1, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
         Assert.NotNull(Store.Load().Twitch.PendingCleanups.Single().SnapshotRemovedAt);
 
         time.Now += TimeSpan.FromHours(23);
-        Assert.Equal(1, await queue.RetryPendingAsync());
+        Assert.Equal(1, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
 
         time.Now += TimeSpan.FromHours(2);
-        Assert.Equal(0, await queue.RetryPendingAsync());
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public class EbsCleanupQueueTests : IDisposable
         _auth.Fail = true;
 
         time.Now += TimeSpan.FromDays(30);
-        Assert.Equal(1, await queue.RetryPendingAsync());
+        Assert.Equal(1, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -264,7 +264,7 @@ public class EbsCleanupQueueTests : IDisposable
         // The disk recovers; the entry must reach it without being re-enqueued.
         File.Delete(blocker);
         _state.RespondToClear = () => new StreamStatePublishResult(StreamStatePublishStatus.Failed, "EBS unreachable");
-        Assert.Equal(1, await queue.RetryPendingAsync());
+        Assert.Equal(1, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
 
         Assert.Single(new SettingsStore(path).Load().Twitch.PendingCleanups);
     }

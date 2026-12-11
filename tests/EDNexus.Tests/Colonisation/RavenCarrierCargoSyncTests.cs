@@ -587,9 +587,9 @@ public class RavenCarrierCargoSyncTests
         var (adapter, handler) = NewAdapter(_ => Reply(HttpStatusCode.OK, """{ "steel": 5 }"""), () => key);
         var deltas = new Dictionary<string, int> { ["steel"] = 5 };
 
-        await adapter.PatchAsync(Mine, deltas);
+        await adapter.PatchAsync(Mine, deltas, TestContext.Current.CancellationToken);
         key = "second-key";
-        await adapter.PatchAsync(Mine, deltas);
+        await adapter.PatchAsync(Mine, deltas, TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "first-key", "second-key" }, handler.Requests.Select(r => r.Key));
     }
@@ -601,7 +601,7 @@ public class RavenCarrierCargoSyncTests
     {
         var (adapter, _) = NewAdapter(_ => Reply(status), () => "k");
 
-        var write = await adapter.PatchAsync(Mine, new Dictionary<string, int> { ["steel"] = 5 });
+        var write = await adapter.PatchAsync(Mine, new Dictionary<string, int> { ["steel"] = 5 }, TestContext.Current.CancellationToken);
 
         Assert.True(write.KeyRejected);
     }
@@ -611,7 +611,7 @@ public class RavenCarrierCargoSyncTests
     {
         var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.InternalServerError), () => "k");
 
-        var write = await adapter.PatchAsync(Mine, new Dictionary<string, int> { ["steel"] = 5 });
+        var write = await adapter.PatchAsync(Mine, new Dictionary<string, int> { ["steel"] = 5 }, TestContext.Current.CancellationToken);
 
         Assert.False(write.KeyRejected);
         Assert.NotNull(write.Error);
@@ -622,7 +622,7 @@ public class RavenCarrierCargoSyncTests
     {
         var (adapter, handler) = NewAdapter(_ => Reply(HttpStatusCode.OK), () => "  ");
 
-        var write = await adapter.PatchAsync(Mine, new Dictionary<string, int> { ["steel"] = 5 });
+        var write = await adapter.PatchAsync(Mine, new Dictionary<string, int> { ["steel"] = 5 }, TestContext.Current.CancellationToken);
 
         Assert.NotNull(write.Error);
         Assert.Empty(handler.Requests);
@@ -633,7 +633,7 @@ public class RavenCarrierCargoSyncTests
     {
         var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.OK, """[ { "marketId": 3700009999, "name": "SQD-1AA", "cargo": {} } ]"""), () => "k");
 
-        var lookup = await adapter.FindAsync("Jane Doe", Mine);
+        var lookup = await adapter.FindAsync("Jane Doe", Mine, TestContext.Current.CancellationToken);
 
         Assert.False(lookup.Known);
         Assert.Null(lookup.Error);
@@ -644,7 +644,7 @@ public class RavenCarrierCargoSyncTests
     {
         var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.OK, "[]"), () => "k");
 
-        var lookup = await adapter.FindAsync("Nobody", Mine);
+        var lookup = await adapter.FindAsync("Nobody", Mine, TestContext.Current.CancellationToken);
 
         Assert.False(lookup.Known);
         Assert.Null(lookup.Error);
@@ -658,7 +658,7 @@ public class RavenCarrierCargoSyncTests
               { "marketId": 3711552256, "name": "X8J-LVZ", "cargo": { "Steel": 1276 } } ]
             """), () => "k");
 
-        var lookup = await adapter.FindAsync("Jane Doe", Mine);
+        var lookup = await adapter.FindAsync("Jane Doe", Mine, TestContext.Current.CancellationToken);
 
         Assert.True(lookup.Known);
         Assert.Equal(1276, lookup.Cargo["steel"]);
@@ -671,7 +671,7 @@ public class RavenCarrierCargoSyncTests
     {
         var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.InternalServerError, ""), () => "k");
 
-        var lookup = await adapter.FindAsync("Jane Doe", Mine);
+        var lookup = await adapter.FindAsync("Jane Doe", Mine, TestContext.Current.CancellationToken);
 
         Assert.False(lookup.Known);
         Assert.NotNull(lookup.Error);

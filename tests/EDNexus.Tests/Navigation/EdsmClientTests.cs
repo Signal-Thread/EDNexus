@@ -23,7 +23,7 @@ public class EdsmClientTests
         using var client = NewClient(new RecordingHandler(
             body: """{ "name": "Sol", "coords": { "x": 0, "y": 0, "z": 0 }, "coordsLocked": true }"""));
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.NotNull(result.Value);
@@ -37,7 +37,7 @@ public class EdsmClientTests
         // EDSM answers "not found" with an empty array where a hit would be an object.
         using var client = NewClient(new RecordingHandler(body: "[]"));
 
-        var result = await client.GetSystemAsync("Nowhere");
+        var result = await client.GetSystemAsync("Nowhere", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Null(result.Value);
@@ -52,7 +52,7 @@ public class EdsmClientTests
           { "name": "Alpha Centauri", "coords": { "x": 3, "y": -0.1, "z": 3 }, "distance": 4.38 } ]
         """));
 
-        var result = await client.GetNearbySystemsAsync("Sol", 20);
+        var result = await client.GetNearbySystemsAsync("Sol", 20, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Collection(result.Value!,
@@ -67,7 +67,7 @@ public class EdsmClientTests
         var handler = new RecordingHandler(body: "[]");
         using var client = NewClient(handler);
 
-        await client.GetNearbySystemsAsync("Sol", 5000);
+        await client.GetNearbySystemsAsync("Sol", 5000, TestContext.Current.CancellationToken);
 
         Assert.Contains("radius=100", handler.Uris[0]!.ToString());
     }
@@ -81,7 +81,7 @@ public class EdsmClientTests
             { "name": "Mars",  "type": "Planet", "subType": "High metal content world", "isLandable": true, "distanceToArrival": 750.1 } ] }
         """));
 
-        var result = await client.GetBodiesAsync("Sol");
+        var result = await client.GetBodiesAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal("Sol", result.Value!.SystemName);
@@ -96,7 +96,7 @@ public class EdsmClientTests
     {
         using var client = NewClient(new RecordingHandler(HttpStatusCode.InternalServerError, "boom"));
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("500", result.Error);

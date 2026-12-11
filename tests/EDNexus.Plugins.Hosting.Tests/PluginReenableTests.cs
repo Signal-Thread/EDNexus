@@ -98,7 +98,7 @@ public sealed class PluginReenableTests : IDisposable
         var runtime = Runtime(threshold: 1, unloadTimeout: TimeSpan.Zero);
         runtime.Start();
         Publish();
-        Assert.True(entered.Wait(Wait));
+        Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));
 
         Assert.True(runtime.Supervisor.Disable(id));
         Assert.Equal(PluginState.Disabled, runtime.Supervisor.GetStatus(id)!.State);

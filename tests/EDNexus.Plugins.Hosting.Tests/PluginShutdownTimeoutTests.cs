@@ -122,7 +122,7 @@ public sealed class PluginShutdownTimeoutTests : IDisposable
         var errorsBefore = result.Errors.ToArray();
 
         latches.Gate.Set();
-        Assert.True(latches.Returned.Wait(Ceiling), "the released Shutdown never finished");
+        Assert.True(latches.Returned.Wait(Ceiling, TestContext.Current.CancellationToken), "the released Shutdown never finished");
 
         Assert.Equal(errorsBefore, result.Errors);   // the late worker did not write into the result
         Assert.True(result.Stuck);
@@ -141,7 +141,7 @@ public sealed class PluginShutdownTimeoutTests : IDisposable
 
         // An exception leaking from the worker would take the whole test process down.
         latches.Gate.Set();
-        Assert.True(latches.Returned.Wait(Ceiling), "the released Shutdown never finished");
+        Assert.True(latches.Returned.Wait(Ceiling, TestContext.Current.CancellationToken), "the released Shutdown never finished");
 
         Assert.Equal(errorsBefore, result.Errors);
         Assert.Single(errorsBefore);

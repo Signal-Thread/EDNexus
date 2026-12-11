@@ -2,7 +2,7 @@ using static EDNexus.Plugins.Hosting.Tests.TestPackages;
 
 namespace EDNexus.Plugins.Hosting.Tests;
 
-public class PluginInstallerTests(Xunit.Abstractions.ITestOutputHelper output)
+public class PluginInstallerTests(ITestOutputHelper output)
 {
     [Fact]
     public void Install_ValidPackage_LandsInRootSlashId()

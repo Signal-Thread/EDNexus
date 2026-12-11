@@ -102,7 +102,7 @@ public sealed class PluginSupervisorFirstLoadTests : IDisposable
         supervisor.Start();
 
         // Never quarantined mid-load; the verdict is taken once the load result is recorded.
-        var status = await quarantined.Task.WaitAsync(Wait);
+        var status = await quarantined.Task.WaitAsync(Wait, TestContext.Current.CancellationToken);
         Assert.Equal(id, status.Id);
         Assert.Contains("quarantined", status.LastError);
         Assert.Equal(3, status.TotalFaults);

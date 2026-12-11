@@ -124,7 +124,7 @@ public sealed class PluginRuntimeTests : IDisposable
         Publish();
         Publish();   // more than one failure in the window
 
-        await quarantined.WaitAsync(Wait);
+        await quarantined.WaitAsync(Wait, TestContext.Current.CancellationToken);
         var status = runtime.Supervisor.GetStatus(id)!;
         Assert.Equal(PluginState.Quarantined, status.State);
         Assert.Contains("boom", status.LastError);
@@ -186,7 +186,7 @@ public sealed class PluginRuntimeTests : IDisposable
         runtime.Supervisor.ReportHandlerError(new PluginHandlerError(id, "FSDJump", "System.Exception", "fresh", newGen));
         Assert.Equal(1, runtime.Supervisor.GetStatus(id)!.TotalFaults);
         runtime.Supervisor.ReportHandlerError(new PluginHandlerError(id, "FSDJump", "System.Exception", "fresh", newGen));
-        await quarantined.WaitAsync(Wait);
+        await quarantined.WaitAsync(Wait, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public sealed class PluginRuntimeTests : IDisposable
         var runtime = Runtime(unloadTimeout: TimeSpan.Zero);
         runtime.Start();
         Publish();
-        Assert.True(entered.Wait(Wait));
+        Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));
 
         // The rebuilt plugin: same id, different code.
         Install(id, "RtStuck", "context.Events.SubscribeAny(e => { });");

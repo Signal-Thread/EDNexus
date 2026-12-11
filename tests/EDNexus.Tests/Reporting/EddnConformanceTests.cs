@@ -126,7 +126,7 @@ public class EddnConformanceTests
         var second = Message("second");
         uploader.Enqueue(first);
         uploader.Enqueue(second);
-        await uploader.FlushAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await uploader.FlushAsync().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         Assert.Equal(3, handler.CallCount);
         Assert.Contains("first", sent[0]);
@@ -157,7 +157,7 @@ public class EddnConformanceTests
         uploader.EnqueueBacklog(Message("old-3"));
         await WaitFor(() => handler.CallCount >= 1);
         uploader.Enqueue(Message("live"));
-        await uploader.FlushAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await uploader.FlushAsync().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "old-1", "live", "old-2", "old-3" },
             sent.Select(b => JsonDocument.Parse(b).RootElement.GetProperty("message").GetProperty("tag").GetString()));

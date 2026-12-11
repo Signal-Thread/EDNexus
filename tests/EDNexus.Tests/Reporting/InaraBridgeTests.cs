@@ -60,7 +60,7 @@ public class InaraBridgeTests
         bus.Publish(Live("""{ "timestamp": "2020-01-01T00:00:02Z", "event": "Rank", "Combat": 3 }"""));
 
         // Let any flush those events might have scheduled run first, so a dock cannot cancel it unseen.
-        await bridge.WhenSettledAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await bridge.WhenSettledAsync().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(0, handler.CallCount);   // nothing sent — no trigger occurred
 
         // A dock is a trigger, and flushes synchronously on this thread. Had any of the events above

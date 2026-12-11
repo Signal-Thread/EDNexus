@@ -106,7 +106,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
 
         var response = await client.GetAsync(
             "/oauth/authorize?redirect_uri=" + Uri.EscapeDataString("http://localhost:59123/callback") +
-            "&state=desktop-state-123&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256");
+            "&state=desktop-state-123&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Found, response.StatusCode);
         var location = response.Headers.Location!;
@@ -123,7 +123,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
 
         var response = await client.GetAsync(
             "/oauth/authorize?redirect_uri=" + Uri.EscapeDataString("http://localhost:59123/callback") +
-            "&state=desktop-state-123&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256");
+            "&state=desktop-state-123&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256", TestContext.Current.CancellationToken);
 
         var scope = ExtractQueryParam(response.Headers.Location!, "scope");
         var requested = scope.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -141,7 +141,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
 
         var response = await client.GetAsync(
             "/oauth/authorize?redirect_uri=" + Uri.EscapeDataString("http://evil.example.com/callback") +
-            "&state=s&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+            "&state=s&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -151,7 +151,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
     {
         using var client = NoRedirectClient(_factory);
 
-        var response = await client.GetAsync("/oauth/authorize?state=s");
+        var response = await client.GetAsync("/oauth/authorize?state=s", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -166,7 +166,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
         // Step 1: desktop hits /oauth/authorize.
         var authorizeResponse = await client.GetAsync(
             "/oauth/authorize?redirect_uri=" + Uri.EscapeDataString("http://localhost:59123/callback") +
-            "&state=desktop-state-123&code_challenge=" + challenge + "&code_challenge_method=S256");
+            "&state=desktop-state-123&code_challenge=" + challenge + "&code_challenge_method=S256", TestContext.Current.CancellationToken);
         var twitchAuthorizeUrl = authorizeResponse.Headers.Location!;
         var sessionId = ExtractQueryParam(twitchAuthorizeUrl, "state");
 
@@ -177,7 +177,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
         };
 
         // Step 2: Twitch "redirects" back to /oauth/callback with the session id as state.
-        var callbackResponse = await client.GetAsync($"/oauth/callback?code=twitch-auth-code&state={sessionId}");
+        var callbackResponse = await client.GetAsync($"/oauth/callback?code=twitch-auth-code&state={sessionId}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Found, callbackResponse.StatusCode);
         var desktopRedirect = callbackResponse.Headers.Location!;
         Assert.StartsWith("http://localhost:59123/callback", desktopRedirect.ToString());
@@ -191,10 +191,10 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
             code = authCode,
             code_verifier = verifier,
             redirect_uri = "http://localhost:59123/callback",
-        });
+        }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, tokenResponse.StatusCode);
-        var issued = await tokenResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var issued = await tokenResponse.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("999", issued.GetProperty("channelId").GetString());
         Assert.Equal("CMDR_Jameson", issued.GetProperty("username").GetString());
         var ebsToken = issued.GetProperty("token").GetString();
@@ -203,7 +203,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
         // The minted token authenticates POST /api/update-state.
         using var authedClient = _factory.CreateClient();
         authedClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ebsToken);
-        var updateResponse = await authedClient.PostAsJsonAsync("/api/update-state", new { state = new { system = "Sol" } });
+        var updateResponse = await authedClient.PostAsJsonAsync("/api/update-state", new { state = new { system = "Sol" } }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
     }
 
@@ -215,10 +215,10 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
 
         var authorizeResponse = await client.GetAsync(
             "/oauth/authorize?redirect_uri=" + Uri.EscapeDataString("http://localhost:59123/callback") +
-            "&state=s&code_challenge=" + challenge + "&code_challenge_method=S256");
+            "&state=s&code_challenge=" + challenge + "&code_challenge_method=S256", TestContext.Current.CancellationToken);
         var sessionId = ExtractQueryParam(authorizeResponse.Headers.Location!, "state");
 
-        var callbackResponse = await client.GetAsync($"/oauth/callback?code=twitch-code&state={sessionId}");
+        var callbackResponse = await client.GetAsync($"/oauth/callback?code=twitch-code&state={sessionId}", TestContext.Current.CancellationToken);
         var authCode = ExtractQueryParam(callbackResponse.Headers.Location!, "code");
 
         var tokenResponse = await client.PostAsJsonAsync("/oauth/token", new
@@ -226,7 +226,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
             code = authCode,
             code_verifier = "totally-the-wrong-verifier",
             redirect_uri = "http://localhost:59123/callback",
-        });
+        }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, tokenResponse.StatusCode);
     }
@@ -240,11 +240,11 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
 
         var authorizeResponse = await client.GetAsync(
             "/oauth/authorize?redirect_uri=" + Uri.EscapeDataString("http://localhost:59123/callback") +
-            "&state=s&code_challenge=" + challenge + "&code_challenge_method=S256");
+            "&state=s&code_challenge=" + challenge + "&code_challenge_method=S256", TestContext.Current.CancellationToken);
         var sessionId = ExtractQueryParam(authorizeResponse.Headers.Location!, "state");
 
         _factory.TwitchClient.OnExchange = _ => new TwitchTokenResponse { AccessToken = "a", RefreshToken = "r", ExpiresIn = 14400 };
-        var callbackResponse = await client.GetAsync($"/oauth/callback?code=twitch-code&state={sessionId}");
+        var callbackResponse = await client.GetAsync($"/oauth/callback?code=twitch-code&state={sessionId}", TestContext.Current.CancellationToken);
         var authCode = ExtractQueryParam(callbackResponse.Headers.Location!, "code");
 
         // A different redirect_uri than the one bound at /oauth/authorize — must be rejected even
@@ -254,7 +254,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
             code = authCode,
             code_verifier = verifier,
             redirect_uri = "http://localhost:59999/callback",
-        });
+        }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, tokenResponse.StatusCode);
     }
@@ -269,7 +269,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
             code = "never-issued",
             code_verifier = "whatever",
             redirect_uri = "http://localhost:59123/callback",
-        });
+        }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, tokenResponse.StatusCode);
     }
@@ -279,7 +279,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
     {
         using var client = NoRedirectClient(_factory);
 
-        var response = await client.GetAsync("/oauth/callback?code=abc&state=not-a-real-session");
+        var response = await client.GetAsync("/oauth/callback?code=abc&state=not-a-real-session", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -290,10 +290,10 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
         using var client = NoRedirectClient(_factory);
         var authorizeResponse = await client.GetAsync(
             "/oauth/authorize?redirect_uri=" + Uri.EscapeDataString("http://localhost:59123/callback") +
-            "&state=desktop-state-xyz&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+            "&state=desktop-state-xyz&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", TestContext.Current.CancellationToken);
         var sessionId = ExtractQueryParam(authorizeResponse.Headers.Location!, "state");
 
-        var callbackResponse = await client.GetAsync($"/oauth/callback?state={sessionId}&error=access_denied&error_description=nope");
+        var callbackResponse = await client.GetAsync($"/oauth/callback?state={sessionId}&error=access_denied&error_description=nope", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Found, callbackResponse.StatusCode);
         var location = callbackResponse.Headers.Location!;
@@ -307,7 +307,7 @@ public class OAuthEndpointsTests : IClassFixture<OAuthEndpointsTests.Factory>
     {
         using var client = _factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { system = "Sol" } });
+        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { system = "Sol" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

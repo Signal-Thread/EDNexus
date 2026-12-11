@@ -124,7 +124,7 @@ public sealed class PluginLifecycleRaceTests : IDisposable
         var start = Task.Run(() => runtime.Supervisor.Start());
         try
         {
-            Assert.True(entered.Wait(Ceiling));      // the pass is running, parked in the first plugin
+            Assert.True(entered.Wait(Ceiling, TestContext.Current.CancellationToken));      // the pass is running, parked in the first plugin
             runtime.Supervisor.Dispose();            // what PluginRuntime.Dispose does first
         }
         finally
@@ -153,7 +153,7 @@ public sealed class PluginLifecycleRaceTests : IDisposable
         var parked = store.ParkNext(id, value: false);
 
         var enable = Task.Run(() => runtime.Supervisor.Enable(id));       // passes Known, parks in the store write
-        Assert.True(parked.Entered.Wait(Ceiling));
+        Assert.True(parked.Entered.Wait(Ceiling, TestContext.Current.CancellationToken));
         Assert.True(runtime.Uninstalled(id));                              // Forget completes underneath it
         parked.Release.Set();
 
@@ -175,7 +175,7 @@ public sealed class PluginLifecycleRaceTests : IDisposable
         var parked = store.ParkNext(id, value: true);
 
         var disable = Task.Run(() => runtime.Supervisor.Disable(id));     // passes Known, parks before persisting
-        Assert.True(parked.Entered.Wait(Ceiling));
+        Assert.True(parked.Entered.Wait(Ceiling, TestContext.Current.CancellationToken));
         Assert.True(runtime.Uninstalled(id));                              // forget + clear the flag + revoke
         parked.Release.Set();
 

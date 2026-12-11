@@ -109,14 +109,14 @@ public sealed class PluginServiceExitTests : IDisposable
         var finishedInTime = Bounded(() => service.ShutdownForExit(ShortBound), "ShutdownForExit");
 
         Assert.False(finishedInTime);
-        Assert.True(latches.ShutdownEntered.Wait(Ceiling));   // the plugin really is inside Shutdown, on the worker
+        Assert.True(latches.ShutdownEntered.Wait(Ceiling, TestContext.Current.CancellationToken));   // the plugin really is inside Shutdown, on the worker
         Assert.False(latches.ShutdownReturned.IsSet);
         Assert.Null(service.Runtime);                          // detached either way: the app is exiting
         Assert.Empty(_errors);
 
         // Releasing the plugin afterwards lets the background teardown finish; it must be harmless.
         latches.ShutdownGate.Set();
-        Assert.True(latches.ShutdownReturned.Wait(Ceiling));
+        Assert.True(latches.ShutdownReturned.Wait(Ceiling, TestContext.Current.CancellationToken));
         Assert.True(Bounded(() => service.ShutdownForExit(Ceiling), "a second ShutdownForExit"));
         Assert.Empty(_errors);
     }
@@ -140,7 +140,7 @@ public sealed class PluginServiceExitTests : IDisposable
     {
         var (service, bus, latches) = await LoadBlockingPlugin("com.test.exit.stuckhandler", "ExitStuckHandler", shutdownBlocks: false, handlerBlocks: true);
         Publish(bus);
-        Assert.True(latches.HandlerEntered.Wait(Ceiling));   // the handler is running on the plugin's dispatch thread
+        Assert.True(latches.HandlerEntered.Wait(Ceiling, TestContext.Current.CancellationToken));   // the handler is running on the plugin's dispatch thread
 
         // The runtime is torn down while that handler is mid-flight: the unload waits for it (up to the
         // host's unload timeout), so the bounded exit has to give up first.
@@ -152,7 +152,7 @@ public sealed class PluginServiceExitTests : IDisposable
         Assert.Empty(_errors);
 
         latches.HandlerGate.Set();
-        Assert.True(latches.HandlerReturned.Wait(Ceiling));   // releasing it afterwards is harmless
+        Assert.True(latches.HandlerReturned.Wait(Ceiling, TestContext.Current.CancellationToken));   // releasing it afterwards is harmless
         Assert.True(Bounded(() => service.ShutdownForExit(Ceiling), "a second ShutdownForExit"));
         Assert.Empty(_errors);
     }
@@ -162,13 +162,13 @@ public sealed class PluginServiceExitTests : IDisposable
     {
         var (service, bus, latches) = await LoadBlockingPlugin("com.test.exit.boundedhandler", "ExitBoundedHandler", shutdownBlocks: false, handlerBlocks: true);
         Publish(bus);
-        Assert.True(latches.HandlerEntered.Wait(Ceiling));
+        Assert.True(latches.HandlerEntered.Wait(Ceiling, TestContext.Current.CancellationToken));
 
         Assert.False(Bounded(() => service.Detach(ShortBound), "Detach(timeout)"));
 
         Assert.True(SpinWait.SpinUntil(() => service.Runtime is null, Ceiling));
         latches.HandlerGate.Set();
-        Assert.True(latches.HandlerReturned.Wait(Ceiling));
+        Assert.True(latches.HandlerReturned.Wait(Ceiling, TestContext.Current.CancellationToken));
     }
 
     // ---- a: a runtime that fails while being disposed ----------------------------------------------

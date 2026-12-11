@@ -188,7 +188,7 @@ public class ResponseCacheResilienceTests : IDisposable
         var cache = new FakeCache("""{ "unexpected": "shape" }""");
         var search = new SpanshTradeSearch(new SpanshClient(new SpanshClientOptions { SoftwareName = "T", SoftwareVersion = "1" }, new HttpClient(handler)), cache);
 
-        var quotes = await search.SearchAsync(new TradeQuery("painite", "Sol"));
+        var quotes = await search.SearchAsync(new TradeQuery("painite", "Sol"), TestContext.Current.CancellationToken);
 
         Assert.Single(quotes);
         Assert.Equal(1, handler.CallCount);
@@ -202,7 +202,7 @@ public class ResponseCacheResilienceTests : IDisposable
         var cache = new FakeCache("null");
         var lookup = new EdsmSystemLookup(new EdsmClient(new EdsmClientOptions { SoftwareName = "T", SoftwareVersion = "1" }, new HttpClient(handler)), cache);
 
-        var info = await lookup.GetSystemAsync("Sol");
+        var info = await lookup.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.Equal(new SystemCoords(1, 2, 3), info!.Coords);
         Assert.Equal(1, handler.CallCount);
@@ -221,7 +221,7 @@ public class ResponseCacheResilienceTests : IDisposable
         var plotter = new SpanshRoutePlotter(new SpanshClient(
             new SpanshClientOptions { SoftwareName = "T", SoftwareVersion = "1", RoutePollInterval = TimeSpan.Zero }, new HttpClient(handler)), cache);
 
-        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 48));
+        var plan = await plotter.PlotAsync(new RoutePlotRequest("Sol", "Colonia", 48), TestContext.Current.CancellationToken);
 
         Assert.NotNull(plan);
         Assert.Single(cache.Removed);

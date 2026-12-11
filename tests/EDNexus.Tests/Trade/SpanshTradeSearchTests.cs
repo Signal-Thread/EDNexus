@@ -39,7 +39,7 @@ public class SpanshTradeSearchTests
         var search = NewSearch(new RecordingHandler(body: Response));
 
         // Query with a case/spacing-variant name to prove canonical matching against Spansh's label.
-        var quotes = await search.SearchAsync(new TradeQuery("painite", "Diaguandri"));
+        var quotes = await search.SearchAsync(new TradeQuery("painite", "Diaguandri"), TestContext.Current.CancellationToken);
 
         Assert.Equal(2, quotes.Count);
         Assert.Equal("Ray Gateway", quotes[0].Station);    // nearest first, as Spansh ordered
@@ -55,7 +55,7 @@ public class SpanshTradeSearchTests
     {
         var search = NewSearch(new RecordingHandler(body: Response));
 
-        var quotes = await search.SearchAsync(new TradeQuery("gold", "Diaguandri", TradeMode.Buy));
+        var quotes = await search.SearchAsync(new TradeQuery("gold", "Diaguandri", TradeMode.Buy), TestContext.Current.CancellationToken);
 
         var gold = Assert.Single(quotes);
         Assert.Equal("Ray Gateway", gold.Station);
@@ -68,7 +68,7 @@ public class SpanshTradeSearchTests
     {
         var search = NewSearch(new RecordingHandler(body: Response));
 
-        var quotes = await search.SearchAsync(new TradeQuery("tritium", "Diaguandri"));
+        var quotes = await search.SearchAsync(new TradeQuery("tritium", "Diaguandri"), TestContext.Current.CancellationToken);
 
         Assert.Empty(quotes);
     }
@@ -79,8 +79,8 @@ public class SpanshTradeSearchTests
         var handler = new RecordingHandler(body: Response);
         var search = NewSearch(handler, new InMemoryCache());
 
-        await search.SearchAsync(new TradeQuery("painite", "Diaguandri"));
-        var second = await search.SearchAsync(new TradeQuery("painite", "Diaguandri"));
+        await search.SearchAsync(new TradeQuery("painite", "Diaguandri"), TestContext.Current.CancellationToken);
+        var second = await search.SearchAsync(new TradeQuery("painite", "Diaguandri"), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, handler.CallCount);        // second served from cache
         Assert.Equal("Ray Gateway", second[0].Station);   // round-trips through the cache intact

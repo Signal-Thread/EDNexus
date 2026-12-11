@@ -72,7 +72,7 @@ public class EddnUploaderResilienceTests
 
         var messages = Enumerable.Range(0, 10).Select(Message).ToList();
         uploader.Enqueue(messages[0]);
-        await inFlight.Task.WaitAsync(TimeSpan.FromSeconds(10));   // message 0 is now in flight, queue empty
+        await inFlight.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);   // message 0 is now in flight, queue empty
         foreach (var m in messages.Skip(1)) uploader.Enqueue(m);
 
         gate.SetResult();
@@ -115,10 +115,10 @@ public class EddnUploaderResilienceTests
         var uploader = new EddnUploader(Options(o => o.RetryDelay = TimeSpan.FromHours(1)), new HttpClient(handler));
 
         uploader.Enqueue(Message(1));
-        await attempted.Task.WaitAsync(TimeSpan.FromSeconds(10));   // the first attempt is failing; the retry waits an hour
+        await attempted.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);   // the first attempt is failing; the retry waits an hour
 
         var sw = Stopwatch.StartNew();
-        await uploader.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await uploader.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5));
         Assert.Equal(1, handler.Calls);   // the retry never ran
     }
@@ -138,7 +138,7 @@ public class EddnUploaderResilienceTests
         uploader.Enqueue(Message(1));
         await started.Task;
 
-        await uploader.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await uploader.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.True(uploader.FlushAsync().IsCompleted);   // the worker has actually stopped
     }
 
@@ -174,7 +174,7 @@ public class EddnUploaderResilienceTests
         await using var uploader = new EddnUploader(Options(o => o.MaxRetryAfter = TimeSpan.FromMilliseconds(50)), new HttpClient(handler));
 
         uploader.Enqueue(Message(1));
-        await uploader.FlushAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await uploader.FlushAsync().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         Assert.Equal(2, handler.Calls);
     }

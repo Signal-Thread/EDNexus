@@ -79,7 +79,7 @@ public class RavenCarrierClientTests
           "systemName": "Sol", "cargo": { "Steel": 1276, "titanium": "32", "Zero": 0 } }
         """));
 
-        var result = await client.GetCarrierAsync(3711552256);
+        var result = await client.GetCarrierAsync(3711552256, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         var request = Assert.Single(handler.Requests);
@@ -98,7 +98,7 @@ public class RavenCarrierClientTests
     {
         var (client, _) = NewClient((_, _) => Json(HttpStatusCode.NotFound, ""));
 
-        var result = await client.GetCarrierAsync(1234);
+        var result = await client.GetCarrierAsync(1234, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Null(result.Value);
@@ -109,7 +109,7 @@ public class RavenCarrierClientTests
     {
         var (client, handler) = NewClient();
 
-        var result = await client.GetCarrierAsync(0);
+        var result = await client.GetCarrierAsync(0, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Null(result.Value);
@@ -126,7 +126,7 @@ public class RavenCarrierClientTests
           { "marketId": "3700009999", "name": "SQD-1AA", "cargo": {} } ]
         """));
 
-        var result = await client.GetCommanderCarriersAsync("Jane Doe");
+        var result = await client.GetCommanderCarriersAsync("Jane Doe", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         var request = Assert.Single(handler.Requests);
@@ -141,7 +141,7 @@ public class RavenCarrierClientTests
     {
         var (client, _) = NewClient((_, _) => Json(HttpStatusCode.OK, "[]"));
 
-        var result = await client.GetCommanderCarriersAsync("Nobody");
+        var result = await client.GetCommanderCarriersAsync("Nobody", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Empty(result.Value!);
@@ -153,8 +153,8 @@ public class RavenCarrierClientTests
         var (notFound, _) = NewClient((_, _) => Json(HttpStatusCode.NotFound, ""));
         var (odd, _) = NewClient((_, _) => Json(HttpStatusCode.OK, """{ "unexpected": true }"""));
 
-        Assert.Empty((await notFound.GetCommanderCarriersAsync("Nobody")).Value!);
-        Assert.Empty((await odd.GetCommanderCarriersAsync("Nobody")).Value!);
+        Assert.Empty((await notFound.GetCommanderCarriersAsync("Nobody", TestContext.Current.CancellationToken)).Value!);
+        Assert.Empty((await odd.GetCommanderCarriersAsync("Nobody", TestContext.Current.CancellationToken)).Value!);
     }
 
     [Theory]
@@ -165,7 +165,7 @@ public class RavenCarrierClientTests
     {
         var (client, handler) = NewClient();
 
-        var result = await client.GetCommanderCarriersAsync(cmdr);
+        var result = await client.GetCommanderCarriersAsync(cmdr, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Empty(result.Value!);
@@ -177,7 +177,7 @@ public class RavenCarrierClientTests
     {
         var (client, _) = NewClient((_, _) => Json(HttpStatusCode.InternalServerError, ""));
 
-        Assert.False((await client.GetCommanderCarriersAsync("Jane")).IsOk);
+        Assert.False((await client.GetCommanderCarriersAsync("Jane", TestContext.Current.CancellationToken)).IsOk);
     }
 
     // --- Writing cargo ---
@@ -187,7 +187,7 @@ public class RavenCarrierClientTests
     {
         var (client, handler) = NewClient((_, _) => Json(HttpStatusCode.OK, """{ "steel": 1376, "titanium": 5 }"""));
 
-        var result = await client.PatchCarrierCargoAsync(3711552256, Key, Deltas(("steel", 100), ("titanium", -32)));
+        var result = await client.PatchCarrierCargoAsync(3711552256, Key, Deltas(("steel", 100), ("titanium", -32)), TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         var sent = Assert.Single(handler.Requests);
@@ -211,7 +211,7 @@ public class RavenCarrierClientTests
         var (client, handler) = NewClient();
 
         var result = await client.PatchCarrierCargoAsync(1, Key,
-            Deltas(("Steel", 40), ("$steel_name;", 60), ("Gold", 0), ("  ", 5)));
+            Deltas(("Steel", 40), ("$steel_name;", 60), ("Gold", 0), ("  ", 5)), TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         using var body = JsonDocument.Parse(Assert.Single(handler.Requests).Body);
@@ -224,7 +224,7 @@ public class RavenCarrierClientTests
     {
         var (client, handler) = NewClient();
 
-        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5), ("$steel_name;", -5)));
+        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5), ("$steel_name;", -5)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Empty(handler.Requests);
@@ -235,7 +235,7 @@ public class RavenCarrierClientTests
     {
         var (client, _) = NewClient((_, _) => Json(HttpStatusCode.OK, ""));
 
-        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)));
+        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)), TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Empty(result.Value!.Totals);
@@ -250,7 +250,7 @@ public class RavenCarrierClientTests
     {
         var (client, handler) = NewClient();
 
-        var result = await client.PatchCarrierCargoAsync(1, key, Deltas(("steel", 5)));
+        var result = await client.PatchCarrierCargoAsync(1, key, Deltas(("steel", 5)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Empty(handler.Requests);
@@ -261,8 +261,8 @@ public class RavenCarrierClientTests
     {
         var (client, handler) = NewClient();
 
-        Assert.False((await client.PatchCarrierCargoAsync(0, Key, Deltas(("steel", 5)))).IsOk);
-        Assert.False((await client.PatchCarrierCargoAsync(-4, Key, Deltas(("steel", 5)))).IsOk);
+        Assert.False((await client.PatchCarrierCargoAsync(0, Key, Deltas(("steel", 5)), TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.PatchCarrierCargoAsync(-4, Key, Deltas(("steel", 5)), TestContext.Current.CancellationToken)).IsOk);
         Assert.Empty(handler.Requests);
     }
 
@@ -273,7 +273,7 @@ public class RavenCarrierClientTests
     {
         var (client, _) = NewClient((_, _) => Json(status, $"denied for {Key}"));
 
-        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)));
+        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal((int)status, result.StatusCode);
@@ -291,7 +291,7 @@ public class RavenCarrierClientTests
             new RavenColonialClientOptions { SoftwareName = "T", SoftwareVersion = "1", BaseUrl = baseUrl },
             new HttpClient(handler));
 
-        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)));
+        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("https", result.Error!);
@@ -315,7 +315,7 @@ public class RavenCarrierClientTests
             return redirect;
         });
 
-        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)));
+        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal((int)status, result.StatusCode);
@@ -327,7 +327,7 @@ public class RavenCarrierClientTests
     {
         var (client, _) = NewClient((_, _) => throw new HttpRequestException($"boom {Key}"));
 
-        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)));
+        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.DoesNotContain(Key, result.Error!);
@@ -340,7 +340,7 @@ public class RavenCarrierClientTests
             ? Json(HttpStatusCode.ServiceUnavailable, "")
             : Json(HttpStatusCode.OK, """{ "steel": 5 }"""));
 
-        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)));
+        var result = await client.PatchCarrierCargoAsync(1, Key, Deltas(("steel", 5)), TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, handler.Requests.Count);

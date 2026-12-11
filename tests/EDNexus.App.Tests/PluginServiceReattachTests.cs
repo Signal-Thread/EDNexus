@@ -156,7 +156,7 @@ public sealed class PluginServiceReattachTests : IDisposable
         Assert.False(finishedInTime);              // the older teardown is still running
         // But the new plugin's Shutdown runs: it is not left running at exit. ShutdownForExit bounds the
         // whole teardown, so on a slow machine it can return first; wait for it rather than assume it.
-        Assert.True(fresh.Returned.Wait(Ceiling));
+        Assert.True(fresh.Returned.Wait(Ceiling, TestContext.Current.CancellationToken));
         Assert.Null(service.Runtime);
         var (bus3, state3) = Engine();
         Assert.False(service.Attach(bus3, state3));   // closed for good
@@ -179,14 +179,14 @@ public sealed class PluginServiceReattachTests : IDisposable
         await service.StartAsync();
         Assert.Contains(service.Runtime!.Host.Loaded, p => p.Id == NewId);
 
-        var detach = Task.Run(service.Detach);   // unbounded: joins the older teardown (join timeout is 10 minutes)
+        var detach = Task.Run(service.Detach, TestContext.Current.CancellationToken);   // unbounded: joins the older teardown (join timeout is 10 minutes)
 
-        Assert.True(fresh.Returned.Wait(Ceiling));                                                              // the current runtime was torn down at once
-        await Assert.ThrowsAsync<TimeoutException>(() => detach.WaitAsync(TimeSpan.FromMilliseconds(200)));      // and the call still waits for the older one
+        Assert.True(fresh.Returned.Wait(Ceiling, TestContext.Current.CancellationToken));                                                              // the current runtime was torn down at once
+        await Assert.ThrowsAsync<TimeoutException>(() => detach.WaitAsync(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken));      // and the call still waits for the older one
         Assert.Null(service.Runtime);
 
         stuck.Gate.Set();
-        await detach.WaitAsync(Ceiling);
+        await detach.WaitAsync(Ceiling, TestContext.Current.CancellationToken);
         Assert.True(Bounded(() => service.Detach(Ceiling), "a further Detach"));   // nothing left in flight
         Assert.Empty(_errors);
     }
@@ -197,10 +197,10 @@ public sealed class PluginServiceReattachTests : IDisposable
         var (service, stuck) = AStuckTeardownInFlight("com.test.reattach.join.stuck", "ReattachJoinStuck");
 
         var second = Task.Run(() => service.Detach(Ceiling));
-        await Assert.ThrowsAsync<TimeoutException>(() => second.WaitAsync(TimeSpan.FromMilliseconds(200)));   // parked behind the older teardown
+        await Assert.ThrowsAsync<TimeoutException>(() => second.WaitAsync(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken));   // parked behind the older teardown
 
         stuck.Gate.Set();
-        Assert.True(await second.WaitAsync(Ceiling));
+        Assert.True(await second.WaitAsync(Ceiling, TestContext.Current.CancellationToken));
         Assert.Empty(_errors);
     }
 

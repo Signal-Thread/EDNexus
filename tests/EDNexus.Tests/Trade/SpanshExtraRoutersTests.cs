@@ -46,7 +46,7 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n switch { 1 => Submit, 2 => Queued, _ => Riches }));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotRoadToRichesAsync(Survey);
+        var result = await client.PlotRoadToRichesAsync(Survey, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, result.Systems.Count);
@@ -79,7 +79,7 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : exo));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotExobiologyRouteAsync(Survey);
+        var result = await client.PlotExobiologyRouteAsync(Survey, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         var landmark = Assert.Single(result.Systems[0].Bodies[0].Landmarks);
@@ -97,14 +97,14 @@ public class SpanshExtraRoutersTests
             n == 1 ? Submit : """{ "status": "error", "error": "no systems" }"""));
         using (var client = new SpanshClient(Options(), new HttpClient(errored)))
         {
-            var r = await client.PlotRoadToRichesAsync(Survey);
+            var r = await client.PlotRoadToRichesAsync(Survey, TestContext.Current.CancellationToken);
             Assert.False(r.IsOk);
             Assert.Equal("no systems", r.Error);
         }
 
         using (var client = new SpanshClient(Options(), new HttpClient(new RecordingHandler(HttpStatusCode.InternalServerError, "x"))))
         {
-            var r = await client.PlotExobiologyRouteAsync(Survey);
+            var r = await client.PlotExobiologyRouteAsync(Survey, TestContext.Current.CancellationToken);
             Assert.False(r.IsOk);
             Assert.Contains("500", r.Error);
         }
@@ -116,7 +116,7 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : Queued));
         using var client = new SpanshClient(Options(attempts: 3), new HttpClient(handler));
 
-        var result = await client.PlotRoadToRichesAsync(Survey);
+        var result = await client.PlotRoadToRichesAsync(Survey, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(4, handler.CallCount);   // one submit + three polls, then give up
@@ -128,7 +128,7 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : "<html>not json"));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotRoadToRichesAsync(Survey);
+        var result = await client.PlotRoadToRichesAsync(Survey, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("unparseable", result.Error);
@@ -142,7 +142,7 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : ready));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotExobiologyRouteAsync(Survey);
+        var result = await client.PlotExobiologyRouteAsync(Survey, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("unrecognised", result.Error);
@@ -154,7 +154,7 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : """{ "status": "ok", "result": [] }"""));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotRoadToRichesAsync(Survey);
+        var result = await client.PlotRoadToRichesAsync(Survey, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Empty(result.Systems);
@@ -166,7 +166,7 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : """{ "status": "ok", "result": "nope" }"""));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotTouristRouteAsync(new SpanshTouristRouteQuery { From = "A", Systems = new[] { "B" }, RangeLy = 30 });
+        var result = await client.PlotTouristRouteAsync(new SpanshTouristRouteQuery { From = "A", Systems = new[] { "B" }, RangeLy = 30 }, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("unrecognised", result.Error);
@@ -179,7 +179,7 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : ready));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotTouristRouteAsync(new SpanshTouristRouteQuery { From = "A", Systems = new[] { "B" }, RangeLy = 30 });
+        var result = await client.PlotTouristRouteAsync(new SpanshTouristRouteQuery { From = "A", Systems = new[] { "B" }, RangeLy = 30 }, TestContext.Current.CancellationToken);
 
         var stop = Assert.Single(result.Waypoints);
         Assert.Equal("Named", stop.System);
@@ -191,12 +191,12 @@ public class SpanshExtraRoutersTests
     {
         var blank = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : Riches));
         using (var client = new SpanshClient(Options(), new HttpClient(blank)))
-            await client.PlotRoadToRichesAsync(new SpanshSurveyRouteQuery { From = "Sol", To = "  ", RangeLy = 40 });
+            await client.PlotRoadToRichesAsync(new SpanshSurveyRouteQuery { From = "Sol", To = "  ", RangeLy = 40 }, TestContext.Current.CancellationToken);
         Assert.DoesNotContain("to=", blank.Bodies[0]);
 
         var set = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : Riches));
         using (var client = new SpanshClient(Options(), new HttpClient(set)))
-            await client.PlotRoadToRichesAsync(Survey);
+            await client.PlotRoadToRichesAsync(Survey, TestContext.Current.CancellationToken);
         Assert.Contains("to=Colonia", set.Bodies[0]);
     }
 
@@ -206,13 +206,13 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(HttpStatusCode.OK, "{}");
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        Assert.False((await client.PlotRoadToRichesAsync(null!)).IsOk);
-        Assert.False((await client.PlotExobiologyRouteAsync(new SpanshSurveyRouteQuery { From = " ", RangeLy = 40 })).IsOk);
-        Assert.False((await client.PlotRoadToRichesAsync(new SpanshSurveyRouteQuery { From = "Sol", RangeLy = double.NaN })).IsOk);
-        Assert.False((await client.PlotRoadToRichesAsync(new SpanshSurveyRouteQuery { From = "Sol", RangeLy = 0 })).IsOk);
-        Assert.False((await client.PlotTouristRouteAsync(null!)).IsOk);
-        Assert.False((await client.PlotTouristRouteAsync(new SpanshTouristRouteQuery { From = "A", Systems = Array.Empty<string>(), RangeLy = 30 })).IsOk);
-        Assert.False((await client.PlotTouristRouteAsync(new SpanshTouristRouteQuery { From = "A", Systems = null!, RangeLy = 30 })).IsOk);
+        Assert.False((await client.PlotRoadToRichesAsync(null!, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.PlotExobiologyRouteAsync(new SpanshSurveyRouteQuery { From = " ", RangeLy = 40 }, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.PlotRoadToRichesAsync(new SpanshSurveyRouteQuery { From = "Sol", RangeLy = double.NaN }, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.PlotRoadToRichesAsync(new SpanshSurveyRouteQuery { From = "Sol", RangeLy = 0 }, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.PlotTouristRouteAsync(null!, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.PlotTouristRouteAsync(new SpanshTouristRouteQuery { From = "A", Systems = Array.Empty<string>(), RangeLy = 30 }, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.PlotTouristRouteAsync(new SpanshTouristRouteQuery { From = "A", Systems = null!, RangeLy = 30 }, TestContext.Current.CancellationToken)).IsOk);
         Assert.Equal(0, handler.CallCount);
     }
 
@@ -253,7 +253,7 @@ public class SpanshExtraRoutersTests
         var result = await client.PlotTouristRouteAsync(new SpanshTouristRouteQuery
         {
             From = "A", Systems = new[] { "B", "C" }, RangeLy = 30,
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, result.Waypoints.Count);
@@ -281,7 +281,7 @@ public class SpanshExtraRoutersTests
         var result = await client.SearchBodiesAsync(new SpanshBodyQuery
         {
             ReferenceSystem = "Sol", SubTypes = new[] { SpanshBodyTypes.Ammonia }, Landable = false, MaxResults = 5,
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, result.Bodies.Count);   // the Water world row is filtered out client-side (case-insensitive match kept)
@@ -310,7 +310,7 @@ public class SpanshExtraRoutersTests
         var landable = new RecordingHandler(HttpStatusCode.OK, reply);
         using (var client = new SpanshClient(Options(), new HttpClient(landable)))
         {
-            var r = await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "Water world" }, Landable = true });
+            var r = await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "Water world" }, Landable = true }, TestContext.Current.CancellationToken);
             Assert.Equal("Land", Assert.Single(r.Bodies).Name);
         }
         using (var sent = JsonDocument.Parse(landable.Bodies[0]))
@@ -319,7 +319,7 @@ public class SpanshExtraRoutersTests
         var any = new RecordingHandler(HttpStatusCode.OK, reply);
         using (var client = new SpanshClient(Options(), new HttpClient(any)))
         {
-            var r = await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "Water world" } });
+            var r = await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "Water world" } }, TestContext.Current.CancellationToken);
             Assert.Equal(2, r.Bodies.Count);
         }
         using (var sent = JsonDocument.Parse(any.Bodies[0]))
@@ -332,7 +332,7 @@ public class SpanshExtraRoutersTests
         const string reply = """{ "results": [ { "name": "X", "subtype": "Water world" } ] }""";
         using var client = new SpanshClient(Options(), new HttpClient(new RecordingHandler(HttpStatusCode.OK, reply)));
 
-        var r = await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "Ammonia world" } });
+        var r = await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "Ammonia world" } }, TestContext.Current.CancellationToken);
 
         Assert.False(r.IsOk);
         Assert.Contains("none matched", r.Error);
@@ -346,12 +346,12 @@ public class SpanshExtraRoutersTests
     {
         using var client = new SpanshClient(Options(), new HttpClient(new RecordingHandler(HttpStatusCode.OK, reply)));
 
-        Assert.False((await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "x" } })).IsOk);
-        Assert.False((await client.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = new[] { "x" } })).IsOk);
+        Assert.False((await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "x" } }, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = new[] { "x" } }, TestContext.Current.CancellationToken)).IsOk);
 
         using var empty = new SpanshClient(Options(), new HttpClient(new RecordingHandler(HttpStatusCode.OK, """{ "results": [] }""")));
-        Assert.True((await empty.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "x" } })).IsOk);
-        Assert.True((await empty.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = new[] { "x" } })).IsOk);
+        Assert.True((await empty.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "x" } }, TestContext.Current.CancellationToken)).IsOk);
+        Assert.True((await empty.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = new[] { "x" } }, TestContext.Current.CancellationToken)).IsOk);
     }
 
     [Fact]
@@ -360,13 +360,13 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(HttpStatusCode.OK, """{ "results": [] }""");
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        Assert.False((await client.SearchBodiesAsync(null!)).IsOk);
-        Assert.False((await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = null! })).IsOk);
-        Assert.False((await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = Array.Empty<string>() })).IsOk);
-        Assert.False((await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = " ", SubTypes = new[] { "x" } })).IsOk);
-        Assert.False((await client.SearchStationsByServiceAsync(null!)).IsOk);
-        Assert.False((await client.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = null! })).IsOk);
-        Assert.False((await client.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = Array.Empty<string>() })).IsOk);
+        Assert.False((await client.SearchBodiesAsync(null!, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = null! }, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = Array.Empty<string>() }, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = " ", SubTypes = new[] { "x" } }, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.SearchStationsByServiceAsync(null!, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = null! }, TestContext.Current.CancellationToken)).IsOk);
+        Assert.False((await client.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = Array.Empty<string>() }, TestContext.Current.CancellationToken)).IsOk);
         Assert.Equal(0, handler.CallCount);
     }
 
@@ -379,7 +379,7 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(HttpStatusCode.OK, """{ "results": [] }""");
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "x" }, MaxResults = requested });
+        await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "x" }, MaxResults = requested }, TestContext.Current.CancellationToken);
 
         using var sent = JsonDocument.Parse(handler.Bodies[0]);
         Assert.Equal(expected, sent.RootElement.GetProperty("size").GetInt32());
@@ -402,7 +402,7 @@ public class SpanshExtraRoutersTests
         var result = await client.SearchStationsByServiceAsync(new SpanshServiceQuery
         {
             ReferenceSystem = "Sol", Services = new[] { SpanshServices.Shipyard }, RequireLargePad = true,
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         var station = Assert.Single(result.Stations);
@@ -429,7 +429,7 @@ public class SpanshExtraRoutersTests
         var result = await client.SearchStationsByServiceAsync(new SpanshServiceQuery
         {
             ReferenceSystem = "Sol", Services = new[] { SpanshServices.Shipyard }, RequireLargePad = false,
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.Equal("Outpost", Assert.Single(result.Stations).StationName);
         using var sent = JsonDocument.Parse(handler.Bodies[0]);
@@ -452,7 +452,7 @@ public class SpanshExtraRoutersTests
         var result = await client.SearchStationsByServiceAsync(new SpanshServiceQuery
         {
             ReferenceSystem = "Sol", Services = new[] { "shipyard" }, RequireLargePad = true,
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Good", "FlagOnly" }, result.Stations.Select(s => s.StationName).ToArray());
     }
@@ -463,7 +463,7 @@ public class SpanshExtraRoutersTests
         const string reply = """{ "results": [ { "name": "A", "services": [ "Refuel" ] } ] }""";
         using var client = new SpanshClient(Options(), new HttpClient(new RecordingHandler(HttpStatusCode.OK, reply)));
 
-        var r = await client.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = new[] { "Shipyard" } });
+        var r = await client.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = new[] { "Shipyard" } }, TestContext.Current.CancellationToken);
 
         Assert.False(r.IsOk);
         Assert.Contains("none matched", r.Error);
@@ -476,7 +476,7 @@ public class SpanshExtraRoutersTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : ready));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotRoadToRichesAsync(Survey);
+        var result = await client.PlotRoadToRichesAsync(Survey, TestContext.Current.CancellationToken);
 
         var body = result.Systems[0].Bodies[0];
         Assert.Equal(long.MaxValue, body.ScanValue);
@@ -488,14 +488,14 @@ public class SpanshExtraRoutersTests
     {
         using (var client = new SpanshClient(Options(), new HttpClient(new RecordingHandler(HttpStatusCode.BadGateway, "x"))))
         {
-            var bodies = await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "x" } });
+            var bodies = await client.SearchBodiesAsync(new SpanshBodyQuery { ReferenceSystem = "Sol", SubTypes = new[] { "x" } }, TestContext.Current.CancellationToken);
             Assert.False(bodies.IsOk);
             Assert.Contains("502", bodies.Error);
         }
 
         using (var client = new SpanshClient(Options(), new HttpClient(new RecordingHandler(HttpStatusCode.OK, "not json"))))
         {
-            var stations = await client.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = new[] { "x" } });
+            var stations = await client.SearchStationsByServiceAsync(new SpanshServiceQuery { ReferenceSystem = "Sol", Services = new[] { "x" } }, TestContext.Current.CancellationToken);
             Assert.False(stations.IsOk);
             Assert.Contains("unparseable", stations.Error);
         }

@@ -45,9 +45,9 @@ public class EbsHardeningTests
         using var factory = new EbsHostFactory(TightInitialStateLimit(), ProxyAddress);
         var client = factory.CreateClient();
 
-        var viewerOne = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1"));
-        var viewerTwo = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.2"));
-        var viewerOneAgain = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1"));
+        var viewerOne = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1"), TestContext.Current.CancellationToken);
+        var viewerTwo = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.2"), TestContext.Current.CancellationToken);
+        var viewerOneAgain = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, viewerOne.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, viewerTwo.StatusCode); // would be 429 if all viewers shared the proxy's bucket
@@ -60,8 +60,8 @@ public class EbsHardeningTests
         using var factory = new EbsHostFactory(TightInitialStateLimit(), PublicAddress);
         var client = factory.CreateClient();
 
-        await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1"));
-        var spoofed = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.99"));
+        await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1"), TestContext.Current.CancellationToken);
+        var spoofed = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.99"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, spoofed.StatusCode);
     }
@@ -74,8 +74,8 @@ public class EbsHardeningTests
         using var factory = new EbsHostFactory(config, ProxyAddress); // 172.18.0.2 is now untrusted
         var client = factory.CreateClient();
 
-        await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1"));
-        var second = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.2"));
+        await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1"), TestContext.Current.CancellationToken);
+        var second = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.2"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
     }
@@ -87,8 +87,8 @@ public class EbsHardeningTests
         var client = factory.CreateClient();
 
         // The client prepended a made-up address; the proxy appended the real one. Only the last hop counts.
-        await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.77, 198.51.100.1"));
-        var sameRealClient = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.88, 198.51.100.1"));
+        await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.77, 198.51.100.1"), TestContext.Current.CancellationToken);
+        var sameRealClient = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.88, 198.51.100.1"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, sameRealClient.StatusCode);
     }
@@ -100,9 +100,9 @@ public class EbsHardeningTests
     {
         using var factory = new EbsHostFactory();
         var (broadcaster, _) = factory.CreateBroadcasterClient("chan-cache");
-        (await broadcaster.PostAsJsonAsync("/api/update-state", new { state = new { v = 1 } })).EnsureSuccessStatusCode();
+        (await broadcaster.PostAsJsonAsync("/api/update-state", new { state = new { v = 1 } }, cancellationToken: TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
 
-        var response = await factory.CreateClient().SendAsync(InitialState("chan-cache", origin: "https://abc.ext-twitch.tv"));
+        var response = await factory.CreateClient().SendAsync(InitialState("chan-cache", origin: "https://abc.ext-twitch.tv"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("public, max-age=5", response.Headers.CacheControl?.ToString());
@@ -115,9 +115,9 @@ public class EbsHardeningTests
     {
         using var factory = new EbsHostFactory(new() { ["Ebs:InitialStateCacheSeconds"] = "0" });
         var (broadcaster, _) = factory.CreateBroadcasterClient("chan-nocache");
-        (await broadcaster.PostAsJsonAsync("/api/update-state", new { state = new { v = 1 } })).EnsureSuccessStatusCode();
+        (await broadcaster.PostAsJsonAsync("/api/update-state", new { state = new { v = 1 } }, cancellationToken: TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
 
-        var response = await factory.CreateClient().SendAsync(InitialState("chan-nocache"));
+        var response = await factory.CreateClient().SendAsync(InitialState("chan-nocache"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Null(response.Headers.CacheControl);
@@ -128,7 +128,7 @@ public class EbsHardeningTests
     {
         using var factory = new EbsHostFactory();
 
-        var response = await factory.CreateClient().SendAsync(InitialState("never-published"));
+        var response = await factory.CreateClient().SendAsync(InitialState("never-published"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.NotEqual(true, response.Headers.CacheControl?.Public);
@@ -141,8 +141,8 @@ public class EbsHardeningTests
         var client = factory.CreateClient();
         const string origin = "https://abc.ext-twitch.tv";
 
-        await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1", origin: origin));
-        var limited = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1", origin: origin));
+        await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1", origin: origin), TestContext.Current.CancellationToken);
+        var limited = await client.SendAsync(InitialState("chan", forwardedFor: "198.51.100.1", origin: origin), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
         // Without Access-Control-Expose-Headers the extension's script cannot read Retry-After at all.
@@ -162,7 +162,7 @@ public class EbsHardeningTests
         var (client, _) = factory.CreateBroadcasterClient("chan-big");
         var oversized = new StringContent("{\"state\":{\"blob\":\"" + new string('x', 20_000) + "\"}}", Encoding.UTF8, "application/json");
 
-        var response = await client.PostAsync("/api/update-state", oversized);
+        var response = await client.PostAsync("/api/update-state", oversized, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
         Assert.False(factory.PubSub.BroadcastCalls.ContainsKey("chan-big"));
@@ -174,7 +174,7 @@ public class EbsHardeningTests
         using var factory = new EbsHostFactory();
         var oversized = new StringContent("{\"code\":\"" + new string('x', 20_000) + "\"}", Encoding.UTF8, "application/json");
 
-        var response = await factory.CreateClient().PostAsync("/oauth/token", oversized);
+        var response = await factory.CreateClient().PostAsync("/oauth/token", oversized, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
     }
@@ -190,11 +190,11 @@ public class EbsHardeningTests
         using var factory = new EbsHostFactory();
         var (client, _) = factory.CreateBroadcasterClient("chan-bad-state");
 
-        var response = await client.PostAsync("/api/update-state", new StringContent(body, Encoding.UTF8, "application/json"));
+        var response = await client.PostAsync("/api/update-state", new StringContent(body, Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.False(factory.PubSub.BroadcastCalls.ContainsKey("chan-bad-state"));
-        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().SendAsync(InitialState("chan-bad-state"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().SendAsync(InitialState("chan-bad-state"), TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class EbsHardeningTests
         // 8 bytes compact, hundreds as sent: the limit only ever saw the compact form.
         var padded = "{\n  \"state\": {\n    \"a\"   :   1,\n    \"b\"   :   [ 1 ,  2 ]\n  }\n}";
 
-        var response = await client.PostAsync("/api/update-state", new StringContent(padded, Encoding.UTF8, "application/json"));
+        var response = await client.PostAsync("/api/update-state", new StringContent(padded, Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var stored = factory.Services.GetRequiredService<IChannelStateStore>();
@@ -224,10 +224,10 @@ public class EbsHardeningTests
 
         HttpRequestMessage Callback(string client) => new(HttpMethod.Get, "/oauth/callback?state=nope") { Headers = { { "X-Forwarded-For", client } } };
 
-        var first = await client.SendAsync(Callback("198.51.100.1"));
-        var second = await client.SendAsync(Callback("198.51.100.1"));
-        var third = await client.SendAsync(Callback("198.51.100.1"));
-        var someoneElse = await client.SendAsync(Callback("198.51.100.2"));
+        var first = await client.SendAsync(Callback("198.51.100.1"), TestContext.Current.CancellationToken);
+        var second = await client.SendAsync(Callback("198.51.100.1"), TestContext.Current.CancellationToken);
+        var third = await client.SendAsync(Callback("198.51.100.1"), TestContext.Current.CancellationToken);
+        var someoneElse = await client.SendAsync(Callback("198.51.100.2"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, first.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
@@ -242,9 +242,9 @@ public class EbsHardeningTests
         using var factory = new EbsHostFactory(new() { ["Ebs:OAuthRateLimit"] = "2", ["Ebs:OAuthRateLimitWindowSeconds"] = "60" });
         var client = factory.CreateClient();
 
-        await client.PostAsync("/oauth/revoke", null);
-        await client.PostAsJsonAsync("/oauth/token", new { code = "a", code_verifier = "b", redirect_uri = "c" });
-        var limited = await client.PostAsync("/oauth/revoke", null);
+        await client.PostAsync("/oauth/revoke", null, TestContext.Current.CancellationToken);
+        await client.PostAsJsonAsync("/oauth/token", new { code = "a", code_verifier = "b", redirect_uri = "c" }, cancellationToken: TestContext.Current.CancellationToken);
+        var limited = await client.PostAsync("/oauth/revoke", null, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
     }
@@ -263,7 +263,7 @@ public class EbsHardeningTests
         using var factory = new EbsHostFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        var response = await client.GetAsync(AuthorizeUrl(challenge: challenge));
+        var response = await client.GetAsync(AuthorizeUrl(challenge: challenge), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -274,9 +274,9 @@ public class EbsHardeningTests
         using var factory = new EbsHostFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        var longState = await client.GetAsync(AuthorizeUrl(state: new string('s', 600)));
-        var longRedirect = await client.GetAsync(AuthorizeUrl(redirect: "http://localhost:59123/" + new string('p', 600)));
-        var fine = await client.GetAsync(AuthorizeUrl(state: new string('s', 43)));
+        var longState = await client.GetAsync(AuthorizeUrl(state: new string('s', 600)), TestContext.Current.CancellationToken);
+        var longRedirect = await client.GetAsync(AuthorizeUrl(redirect: "http://localhost:59123/" + new string('p', 600)), TestContext.Current.CancellationToken);
+        var fine = await client.GetAsync(AuthorizeUrl(state: new string('s', 43)), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, longState.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, longRedirect.StatusCode);
@@ -299,15 +299,15 @@ public class EbsHardeningTests
         signOut.DefaultRequestHeaders.Authorization = new("Bearer", token);
 
         var update = Task.Run(() => publisher.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked" } }));
-        Assert.True(store.SetEntered.Wait(TimeSpan.FromSeconds(10)), "the publish never reached the store");
+        Assert.True(store.SetEntered.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "the publish never reached the store");
         var revoke = Task.Run(() => signOut.PostAsync("/oauth/revoke", null));
-        await Task.WhenAny(revoke, Task.Delay(500)); // the sign-out must now be queued behind the publish
+        await Task.WhenAny(revoke, Task.Delay(500, TestContext.Current.CancellationToken)); // the sign-out must now be queued behind the publish
         store.ReleaseSet.Set();
         await Task.WhenAll(update, revoke);
 
         Assert.False(factory.Tokens.TryGetByToken(token, out _));
         // Whichever finished last, no snapshot may outlive the sign-out.
-        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().SendAsync(InitialState("chan-race"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().SendAsync(InitialState("chan-race"), TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -324,16 +324,16 @@ public class EbsHardeningTests
         signOut.DefaultRequestHeaders.Authorization = new("Bearer", token);
 
         var revoke = Task.Run(() => signOut.PostAsync("/oauth/revoke", null));
-        Assert.True(pubSub.OfflineEntered.Wait(TimeSpan.FromSeconds(10)), "the sign-out never reached the offline broadcast");
+        Assert.True(pubSub.OfflineEntered.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "the sign-out never reached the offline broadcast");
         // The token still exists, so this passes authentication and then queues for the channel.
         var update = Task.Run(() => publisher.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Too late" } }));
-        await Task.Delay(300);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
         pubSub.ReleaseOffline.SetResult();
         var updateResponse = await update;
         (await revoke).EnsureSuccessStatusCode();
 
         Assert.Equal(HttpStatusCode.Unauthorized, updateResponse.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().SendAsync(InitialState("chan-queued"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().SendAsync(InitialState("chan-queued"), TestContext.Current.CancellationToken)).StatusCode);
     }
 
     // ───── clears are idempotent (the desktop sends one on shutdown, on exit and at launch) ─────
@@ -343,16 +343,16 @@ public class EbsHardeningTests
     {
         using var factory = new EbsHostFactory();
         var (client, _) = factory.CreateBroadcasterClient("chan-repeat-clear");
-        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked" } })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked" } }, cancellationToken: TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
 
-        var first = await client.DeleteAsync("/api/update-state");
-        var second = await client.DeleteAsync("/api/update-state");
-        var third = await client.DeleteAsync("/api/update-state");
+        var first = await client.DeleteAsync("/api/update-state", TestContext.Current.CancellationToken);
+        var second = await client.DeleteAsync("/api/update-state", TestContext.Current.CancellationToken);
+        var third = await client.DeleteAsync("/api/update-state", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, second.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, third.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().SendAsync(InitialState("chan-repeat-clear"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().SendAsync(InitialState("chan-repeat-clear"), TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -361,7 +361,7 @@ public class EbsHardeningTests
         using var factory = new EbsHostFactory();
         var (client, _) = factory.CreateBroadcasterClient("chan-never-published");
 
-        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/update-state")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/update-state", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     // ───── EBS-9: startup validation ─────

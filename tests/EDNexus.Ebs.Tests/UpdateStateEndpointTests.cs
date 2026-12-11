@@ -28,7 +28,7 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
     {
         var client = _factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } });
+        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -39,7 +39,7 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", "not-a-real-token");
 
-        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } });
+        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -52,7 +52,7 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", record.Token);
 
-        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } });
+        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -64,10 +64,10 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", record.Token);
 
-        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } });
+        var response = await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("chan-valid", body.GetProperty("channelId").GetString());
         Assert.True(_factory.PubSubClient.BroadcastCalls.ContainsKey("chan-valid"));
     }
@@ -94,9 +94,9 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var clientB = factory.CreateClient();
         clientB.DefaultRequestHeaders.Authorization = new("Bearer", recordB.Token);
 
-        var firstA = await clientA.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } });
-        var firstB = await clientB.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } });
-        var secondA = await clientA.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } });
+        var firstA = await clientA.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } }, cancellationToken: TestContext.Current.CancellationToken);
+        var firstB = await clientB.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } }, cancellationToken: TestContext.Current.CancellationToken);
+        var secondA = await clientA.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, firstA.StatusCode);
         Assert.Equal(HttpStatusCode.OK, firstB.StatusCode); // would be 429 under the old IP-fallback bug
@@ -109,12 +109,12 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var record = _factory.TokenStore.IssueToken("chan-clear", "CMDR", "access", "refresh", DateTimeOffset.UtcNow.AddHours(4));
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", record.Token);
-        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } }, cancellationToken: TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
 
-        var cleared = await client.DeleteAsync("/api/update-state");
+        var cleared = await client.DeleteAsync("/api/update-state", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, cleared.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _factory.CreateClient().GetAsync("/api/initial-state/chan-clear")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _factory.CreateClient().GetAsync("/api/initial-state/chan-clear", TestContext.Current.CancellationToken)).StatusCode);
         Assert.True(_factory.PubSubClient.LastMessage["chan-clear"].GetProperty("offline").GetBoolean());
     }
 
@@ -124,7 +124,7 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", "not-a-real-token");
 
-        var response = await client.DeleteAsync("/api/update-state");
+        var response = await client.DeleteAsync("/api/update-state", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -135,11 +135,11 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var record = _factory.TokenStore.IssueToken("chan-signout", "CMDR", "access", "refresh", DateTimeOffset.UtcNow.AddHours(4));
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", record.Token);
-        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } }, cancellationToken: TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
 
-        (await client.PostAsync("/oauth/revoke", null)).EnsureSuccessStatusCode();
+        (await client.PostAsync("/oauth/revoke", null, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
 
-        Assert.Equal(HttpStatusCode.NotFound, (await _factory.CreateClient().GetAsync("/api/initial-state/chan-signout")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _factory.CreateClient().GetAsync("/api/initial-state/chan-signout", TestContext.Current.CancellationToken)).StatusCode);
         Assert.True(_factory.PubSubClient.LastMessage["chan-signout"].GetProperty("offline").GetBoolean());
     }
 
@@ -149,15 +149,15 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var record = _factory.TokenStore.IssueToken("chan-lapsed-clear", "CMDR", "access", "refresh", DateTimeOffset.UtcNow.AddHours(4));
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", record.Token);
-        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } }, cancellationToken: TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
 
         // A failed background refresh. Publishing now needs a new sign-in; clearing must not.
         _factory.TokenStore.MarkTwitchGrantInvalid("chan-lapsed-clear");
 
         Assert.Equal(HttpStatusCode.Unauthorized,
-            (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Still here" } })).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/update-state")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _factory.CreateClient().GetAsync("/api/initial-state/chan-lapsed-clear")).StatusCode);
+            (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Still here" } }, cancellationToken: TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/update-state", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _factory.CreateClient().GetAsync("/api/initial-state/chan-lapsed-clear", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Theory]
@@ -185,16 +185,16 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var record = _factory.TokenStore.IssueToken("chan-pubsub-down", "CMDR", "access", "refresh", DateTimeOffset.UtcNow.AddHours(4));
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", record.Token);
-        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } }, cancellationToken: TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
         _factory.PubSubClient.RejectFor.Add("chan-pubsub-down");
 
-        var response = await client.DeleteAsync("/api/update-state");
+        var response = await client.DeleteAsync("/api/update-state", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
         // What tells the app this 502 is the EBS's own, with the card already gone.
         Assert.Equal("true", Assert.Single(response.Headers.GetValues(ChannelStateClearing.SnapshotRemovedHeader)));
 
         // Removed regardless: new viewers never see it, and retrying the DELETE is harmless.
-        Assert.Equal(HttpStatusCode.NotFound, (await _factory.CreateClient().GetAsync("/api/initial-state/chan-pubsub-down")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _factory.CreateClient().GetAsync("/api/initial-state/chan-pubsub-down", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -203,14 +203,14 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var record = _factory.TokenStore.IssueToken("chan-signout-pubsub-down", "CMDR", "access", "refresh", DateTimeOffset.UtcNow.AddHours(4));
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", record.Token);
-        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } }, cancellationToken: TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
         _factory.PubSubClient.RejectFor.Add("chan-signout-pubsub-down");
 
-        (await client.PostAsync("/oauth/revoke", null)).EnsureSuccessStatusCode();
+        (await client.PostAsync("/oauth/revoke", null, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
 
         // A PubSub outage must not keep a signed-out credential alive.
         Assert.False(_factory.TokenStore.TryGetByToken(record.Token, out _));
-        Assert.Equal(HttpStatusCode.NotFound, (await _factory.CreateClient().GetAsync("/api/initial-state/chan-signout-pubsub-down")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _factory.CreateClient().GetAsync("/api/initial-state/chan-signout-pubsub-down", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         client.DefaultRequestHeaders.Authorization = new("Bearer", record.Token);
 
         // A 500 in production; TestServer rethrows the app's exception instead.
-        try { Assert.False((await client.PostAsync("/oauth/revoke", null)).IsSuccessStatusCode); }
+        try { Assert.False((await client.PostAsync("/oauth/revoke", null, TestContext.Current.CancellationToken)).IsSuccessStatusCode); }
         catch (InvalidOperationException) { }
 
         // The card is still up, so the credential that can take it down must survive.
@@ -248,8 +248,8 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", record.Token);
 
-        await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } });
-        var limited = await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } });
+        await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } }, cancellationToken: TestContext.Current.CancellationToken);
+        var limited = await client.PostAsJsonAsync("/api/update-state", new { state = new { foo = "bar" } }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
         var retryAfter = limited.Headers.RetryAfter?.Delta;
@@ -264,7 +264,7 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/initial-state/chan-1");
         request.Headers.Add("Origin", "https://abc123.ext-twitch.tv");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.True(response.Headers.Contains("Access-Control-Allow-Origin"));
     }
@@ -276,7 +276,7 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/initial-state/chan-1");
         request.Headers.Add("Origin", "https://evil.example.com");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
     }

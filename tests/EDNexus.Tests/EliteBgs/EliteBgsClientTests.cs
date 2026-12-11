@@ -91,7 +91,7 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json(SystemJson));
         using var client = NewClient(h, gate: () => throw new InvalidOperationException("settings disposed"));
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(0, h.Calls);
@@ -104,9 +104,9 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Status(HttpStatusCode.TooManyRequests, TimeSpan.FromSeconds(2_000_000_000)));
         using var client = NewClient(h, clock);
 
-        await client.GetSystemAsync("Sol");
+        await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
         clock.Now += TimeSpan.FromMinutes(16);
-        await client.GetSystemAsync("Sol");
+        await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.Equal(2, h.Calls);   // cool-down capped at 15 minutes, not 63 years
     }
@@ -117,8 +117,8 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Status(HttpStatusCode.ServiceUnavailable, TimeSpan.FromMinutes(2)));
         using var client = NewClient(h);
 
-        var first = await client.GetSystemAsync("Sol");
-        var second = await client.GetFactionAsync("X");
+        var first = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
+        var second = await client.GetFactionAsync("X", TestContext.Current.CancellationToken);
 
         Assert.False(first.IsOk);
         Assert.Equal("HTTP 503", first.Error);
@@ -132,12 +132,12 @@ public class EliteBgsClientTests
         var h = new Handler(n => n == 1 ? Status(HttpStatusCode.ServiceUnavailable, TimeSpan.Zero) : Status(HttpStatusCode.TooManyRequests, TimeSpan.Zero));
         using var client = NewClient(h);
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.True(result.IsRateLimited);
         Assert.Equal(2, h.Calls);
-        await client.GetSystemAsync("Sol");
+        await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
         Assert.Equal(2, h.Calls);   // cooling down
     }
 
@@ -154,7 +154,7 @@ public class EliteBgsClientTests
         });
         using var client = NewClient(h, clock);
 
-        Assert.True((await client.GetSystemAsync("Sol")).IsOk);
+        Assert.True((await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken)).IsOk);
         Assert.Equal(2, h.Calls);
 
         var far = new Handler(_ =>
@@ -164,13 +164,13 @@ public class EliteBgsClientTests
             return r;
         });
         using var client2 = NewClient(far, clock);
-        await client2.GetSystemAsync("Sol");
+        await client2.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
         Assert.Equal(1, far.Calls);   // 5 minutes exceeds MaxRetryAfter, so no retry
         clock.Now += TimeSpan.FromMinutes(4);
-        Assert.True((await client2.GetSystemAsync("Sol")).IsRateLimited);
+        Assert.True((await client2.GetSystemAsync("Sol", TestContext.Current.CancellationToken)).IsRateLimited);
         Assert.Equal(1, far.Calls);
         clock.Now += TimeSpan.FromMinutes(2);
-        await client2.GetSystemAsync("Sol");
+        await client2.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
         Assert.Equal(2, far.Calls);
     }
 
@@ -188,7 +188,7 @@ public class EliteBgsClientTests
         gate.SetResult();
 
         using var timingOut = NewClient(null!, http: new HttpClient(new Handler(_ => throw new TaskCanceledException("timeout"))));
-        var result = await timingOut.GetSystemAsync("Sol");
+        var result = await timingOut.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
         Assert.False(result.IsOk);
     }
 
@@ -235,15 +235,15 @@ public class EliteBgsClientTests
         // Eviction: capacity 2, three distinct names -> the first is evicted.
         var seq = new Handler(_ => Json("""{ "docs": [ { "name": "A" }, { "name": "B" }, { "name": "C" } ] }"""));
         using var c3 = NewClient(seq, clock, maxCache: 2);
-        await c3.GetSystemAsync("A"); clock.Now += TimeSpan.FromSeconds(1);
-        await c3.GetSystemAsync("B"); clock.Now += TimeSpan.FromSeconds(1);
-        await c3.GetSystemAsync("C"); clock.Now += TimeSpan.FromSeconds(1);
-        Assert.False((await c3.GetSystemAsync("A")).FromCache);   // evicted
+        await c3.GetSystemAsync("A", TestContext.Current.CancellationToken); clock.Now += TimeSpan.FromSeconds(1);
+        await c3.GetSystemAsync("B", TestContext.Current.CancellationToken); clock.Now += TimeSpan.FromSeconds(1);
+        await c3.GetSystemAsync("C", TestContext.Current.CancellationToken); clock.Now += TimeSpan.FromSeconds(1);
+        Assert.False((await c3.GetSystemAsync("A", TestContext.Current.CancellationToken)).FromCache);   // evicted
         Assert.Equal(4, seq.Calls);
-        Assert.True((await c3.GetSystemAsync("C")).FromCache);
+        Assert.True((await c3.GetSystemAsync("C", TestContext.Current.CancellationToken)).FromCache);
 
         c3.ClearCache();
-        Assert.False((await c3.GetSystemAsync("C")).FromCache);
+        Assert.False((await c3.GetSystemAsync("C", TestContext.Current.CancellationToken)).FromCache);
     }
 
     [Fact]
@@ -252,8 +252,8 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json("""{ "docs": [ { "name": "Sol" } ] }"""));
         using var client = NewClient(h);
 
-        await client.GetSystemAsync("Sol");
-        var faction = await client.GetFactionAsync("Sol");
+        await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
+        var faction = await client.GetFactionAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.False(faction.FromCache);
         Assert.Equal(2, h.Calls);
@@ -266,8 +266,8 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json("""{ "docs": [ { "title": "Sol" }, { "title": "Other" } ] }"""));
         using var client = NewClient(h);
 
-        var first = await client.GetSystemAsync("Sol");
-        await client.GetSystemAsync("Sol");
+        var first = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
+        await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.False(first.IsOk);
         Assert.Equal("unrecognised response shape", first.Error);
@@ -280,8 +280,8 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json("""{ "docs": [ { "name": "Sol Workers" } ], "hasNextPage": true }"""));
         using var client = NewClient(h);
 
-        Assert.Null((await client.GetFactionAsync("Sol")).Value);
-        Assert.Null((await client.GetFactionAsync("Sol")).Value);
+        Assert.Null((await client.GetFactionAsync("Sol", TestContext.Current.CancellationToken)).Value);
+        Assert.Null((await client.GetFactionAsync("Sol", TestContext.Current.CancellationToken)).Value);
 
         Assert.Equal(2, h.Calls);
     }
@@ -292,8 +292,8 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json("""{ "docs": [] }"""));
         using var client = NewClient(h);
 
-        await client.GetFactionAsync("Nobody");
-        Assert.True((await client.GetFactionAsync("Nobody")).FromCache);
+        await client.GetFactionAsync("Nobody", TestContext.Current.CancellationToken);
+        Assert.True((await client.GetFactionAsync("Nobody", TestContext.Current.CancellationToken)).FromCache);
         Assert.Equal(1, h.Calls);
     }
 
@@ -306,7 +306,7 @@ public class EliteBgsClientTests
             SoftwareName = "t", SoftwareVersion = "1", MaxResponseBytes = 2048,
         }, new HttpClient(h));
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal("response too large", result.Error);
@@ -320,7 +320,7 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json("""{ "docs": [] }"""));
         using var client = NewClient(h);
 
-        await client.GetFactionAsync(name);
+        await client.GetFactionAsync(name, TestContext.Current.CancellationToken);
 
         Assert.EndsWith("?name=" + expected, h.Uris[0]!.AbsoluteUri);
     }
@@ -331,8 +331,8 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json("""{ "docs": [ { "name": "Café" } ] }"""));
         using var client = NewClient(h);
 
-        await client.GetSystemAsync("Café");
-        var nfd = await client.GetSystemAsync("Café");
+        await client.GetSystemAsync("Café", TestContext.Current.CancellationToken);
+        var nfd = await client.GetSystemAsync("Café", TestContext.Current.CancellationToken);
 
         Assert.True(nfd.FromCache);
         Assert.Equal(1, h.Calls);
@@ -344,7 +344,7 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json("{}"));
         using var client = NewClient(h);
 
-        var result = await client.GetSystemAsync(new string('a', 5000));
+        var result = await client.GetSystemAsync(new string('a', 5000), TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(0, h.Calls);
@@ -360,7 +360,7 @@ public class EliteBgsClientTests
             """));
         using var client = NewClient(h);
 
-        var s = (await client.GetSystemAsync("Sol")).Value!;
+        var s = (await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken)).Value!;
 
         Assert.Equal(new[] { "Big", "Alpha", "Zed", "None" }, s.Factions.Select(f => f.Name).ToArray());
         Assert.Equal(1.0, s.Factions[0].Influence);
@@ -374,7 +374,7 @@ public class EliteBgsClientTests
         var http = new HttpClient(h);
         using var client = NewClient(h, http: http);
 
-        await client.GetSystemAsync("Sol");
+        await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.Empty(http.DefaultRequestHeaders.UserAgent);
     }
@@ -395,7 +395,7 @@ public class EliteBgsClientTests
     {
         using var client = NewClient(new Handler(_ => Json(FactionJson)));
 
-        var result = await client.GetFactionAsync("federal reclamation co");
+        var result = await client.GetFactionAsync("federal reclamation co", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         var f = result.Value!;
@@ -427,7 +427,7 @@ public class EliteBgsClientTests
     {
         using var client = NewClient(new Handler(_ => Json(SystemJson)));
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         var s = result.Value!;
         Assert.Equal("Mother Gaia", s.ControllingFaction);
@@ -444,7 +444,7 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json("""{ "docs": [] }"""));
         using var client = NewClient(h);
 
-        await client.GetFactionAsync("Fed & Co");
+        await client.GetFactionAsync("Fed & Co", TestContext.Current.CancellationToken);
 
         Assert.Equal("https://elitebgs.app/api/ebgs/v5/factions?name=Fed%20%26%20Co", h.Uris[0]!.AbsoluteUri);
     }
@@ -459,7 +459,7 @@ public class EliteBgsClientTests
     {
         using var client = NewClient(new Handler(_ => Json(body)));
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Null(result.Value);
@@ -469,12 +469,12 @@ public class EliteBgsClientTests
     public async Task Malformed_json_and_server_errors_fail_without_throwing()
     {
         using var bad = NewClient(new Handler(_ => Json("<html>")));
-        var r1 = await bad.GetFactionAsync("X");
+        var r1 = await bad.GetFactionAsync("X", TestContext.Current.CancellationToken);
         Assert.False(r1.IsOk);
         Assert.Contains("unparseable", r1.Error);
 
         using var down = NewClient(new Handler(_ => Status(HttpStatusCode.InternalServerError)));
-        var r2 = await down.GetFactionAsync("X");
+        var r2 = await down.GetFactionAsync("X", TestContext.Current.CancellationToken);
         Assert.False(r2.IsOk);
         Assert.Equal("HTTP 500", r2.Error);
         Assert.False(r2.IsRateLimited);
@@ -487,14 +487,14 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json(SystemJson));
         using var client = NewClient(h, clock);
 
-        var first = await client.GetSystemAsync("Sol");
-        var second = await client.GetSystemAsync("  SOL ");
+        var first = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
+        var second = await client.GetSystemAsync("  SOL ", TestContext.Current.CancellationToken);
         Assert.False(first.FromCache);
         Assert.True(second.FromCache);
         Assert.Equal(1, h.Calls);
 
         clock.Now += TimeSpan.FromMinutes(16);
-        var third = await client.GetSystemAsync("Sol");
+        var third = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
         Assert.False(third.FromCache);
         Assert.Equal(2, h.Calls);
     }
@@ -505,8 +505,8 @@ public class EliteBgsClientTests
         var h = new Handler(n => n == 1 ? Status(HttpStatusCode.InternalServerError) : Json(SystemJson));
         using var client = NewClient(h);
 
-        Assert.False((await client.GetSystemAsync("Sol")).IsOk);
-        Assert.NotNull((await client.GetSystemAsync("Sol")).Value);
+        Assert.False((await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken)).IsOk);
+        Assert.NotNull((await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken)).Value);
     }
 
     [Fact]
@@ -516,12 +516,12 @@ public class EliteBgsClientTests
         var enabled = false;
         using var client = NewClient(h, gate: () => enabled);
 
-        var off = await client.GetSystemAsync("Sol");
+        var off = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
         Assert.False(off.IsOk);
         Assert.Equal(0, h.Calls);
 
         enabled = true;
-        Assert.True((await client.GetSystemAsync("Sol")).IsOk);
+        Assert.True((await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken)).IsOk);
         Assert.Equal(1, h.Calls);
     }
 
@@ -531,7 +531,7 @@ public class EliteBgsClientTests
         var h = new Handler(n => n == 1 ? Status(HttpStatusCode.TooManyRequests, TimeSpan.Zero) : Json(SystemJson));
         using var client = NewClient(h);
 
-        var result = await client.GetSystemAsync("Sol");
+        var result = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Equal(2, h.Calls);
@@ -544,17 +544,17 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Status(HttpStatusCode.TooManyRequests, TimeSpan.FromMinutes(2)));
         using var client = NewClient(h, clock);
 
-        var first = await client.GetSystemAsync("Sol");
+        var first = await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
         Assert.False(first.IsOk);
         Assert.True(first.IsRateLimited);
         Assert.Equal(1, h.Calls);   // Retry-After exceeded the wait ceiling: no retry
 
-        var during = await client.GetFactionAsync("Anyone");
+        var during = await client.GetFactionAsync("Anyone", TestContext.Current.CancellationToken);
         Assert.True(during.IsRateLimited);
         Assert.Equal(1, h.Calls);   // cool-down: no request sent
 
         clock.Now += TimeSpan.FromMinutes(3);
-        await client.GetFactionAsync("Anyone");
+        await client.GetFactionAsync("Anyone", TestContext.Current.CancellationToken);
         Assert.Equal(2, h.Calls);   // cool-down over (Retry-After of 2 min honoured, not just the 30s default)
     }
 
@@ -564,7 +564,7 @@ public class EliteBgsClientTests
         var h = new Handler(_ => Json(SystemJson));
         using var client = NewClient(h);
 
-        var result = await client.GetSystemAsync("   ");
+        var result = await client.GetSystemAsync("   ", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Null(result.Value);

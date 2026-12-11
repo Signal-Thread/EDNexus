@@ -125,7 +125,7 @@ public sealed class PluginRevokeStuckTests : IDisposable
 
         // Releasing it afterwards is clean, and a repeat revoke is a no-op for the stopped plugin.
         latches.Gate.Set();
-        Assert.True(latches.Returned.Wait(Ceiling), "the released Shutdown never finished");
+        Assert.True(latches.Returned.Wait(Ceiling, TestContext.Current.CancellationToken), "the released Shutdown never finished");
         var again = Bounded(() => runtime.Revoke(Id), "second Revoke");
         Assert.False(again.StillRunning);
         Assert.False(again.GrantRemoved);
@@ -141,7 +141,7 @@ public sealed class PluginRevokeStuckTests : IDisposable
         runtime.Start();
         var latches = Probe(runtime, Id);
         Publish();
-        Assert.True(latches.Entered.Wait(Ceiling), "the handler never ran");
+        Assert.True(latches.Entered.Wait(Ceiling, TestContext.Current.CancellationToken), "the handler never ran");
 
         var result = Bounded(() => runtime.Revoke(Id), "Revoke");
 
@@ -151,7 +151,7 @@ public sealed class PluginRevokeStuckTests : IDisposable
         Assert.False(latches.Returned.IsSet);
 
         latches.Gate.Set();
-        Assert.True(latches.Returned.Wait(Ceiling), "the released handler never finished");
+        Assert.True(latches.Returned.Wait(Ceiling, TestContext.Current.CancellationToken), "the released handler never finished");
         PluginBridgeSession session;
         lock (_sessions) session = _sessions.Last(s => s.Id == Id).Session;
         Assert.True(session.WaitForExit(Ceiling));

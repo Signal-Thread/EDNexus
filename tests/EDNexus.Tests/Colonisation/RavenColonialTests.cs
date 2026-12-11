@@ -48,7 +48,7 @@ public class RavenColonialTests
     public async Task A_project_parses_including_numbers_the_service_sends_as_strings()
     {
         var project = (await NewClient(new RecordingHandler(body: ProjectJson))
-            .GetProjectAsync("3684c1a4-46b2-467f-9a1e-0eee8c876056")).Value!;
+            .GetProjectAsync("3684c1a4-46b2-467f-9a1e-0eee8c876056", TestContext.Current.CancellationToken)).Value!;
 
         Assert.Equal("Hutton Annex", project.BuildName);
         Assert.Equal("Sol", project.SystemName);
@@ -66,7 +66,7 @@ public class RavenColonialTests
     public async Task A_depot_nobody_tracks_is_an_ordinary_empty_answer_not_a_failure()
     {
         // Most builds are solo and never registered, so 404 here is normal, not a fault.
-        var result = await NewClient(new RecordingHandler(HttpStatusCode.NotFound, "")).GetProjectForDepotAsync(1, 2);
+        var result = await NewClient(new RecordingHandler(HttpStatusCode.NotFound, "")).GetProjectForDepotAsync(1, 2, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Null(result.Value);
@@ -76,7 +76,7 @@ public class RavenColonialTests
     public async Task A_server_error_is_a_failure_with_the_status_in_it()
     {
         var result = await NewClient(new RecordingHandler(HttpStatusCode.InternalServerError, "boom"))
-            .GetProjectAsync("abc");
+            .GetProjectAsync("abc", TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Contains("500", result.Error);
@@ -85,7 +85,7 @@ public class RavenColonialTests
     [Fact]
     public async Task Junk_in_place_of_a_project_is_a_failure_not_an_exception()
     {
-        var result = await NewClient(new RecordingHandler(body: "<html>not json</html>")).GetProjectAsync("abc");
+        var result = await NewClient(new RecordingHandler(body: "<html>not json</html>")).GetProjectAsync("abc", TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.NotNull(result.Error);
@@ -96,7 +96,7 @@ public class RavenColonialTests
     {
         var handler = new RecordingHandler(body: ProjectJson);
 
-        var result = await NewClient(handler).GetProjectAsync("   ");
+        var result = await NewClient(handler).GetProjectAsync("   ", TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Null(result.Value);
@@ -115,7 +115,7 @@ public class RavenColonialTests
         ]
         """;
 
-        var projects = (await NewClient(new RecordingHandler(body: json)).GetSystemProjectsAsync("Sol")).Value!;
+        var projects = (await NewClient(new RecordingHandler(body: json)).GetSystemProjectsAsync("Sol", TestContext.Current.CancellationToken)).Value!;
 
         Assert.Equal(new[] { "a", "b" }, projects.Select(p => p.BuildId));
         Assert.Equal(111L, projects[0].MarketId);
@@ -128,7 +128,7 @@ public class RavenColonialTests
     {
         const string json = """[ { "buildName": "Orphan" }, { "buildId": "b", "buildName": "Real" } ]""";
 
-        var projects = (await NewClient(new RecordingHandler(body: json)).GetSystemProjectsAsync("Sol")).Value!;
+        var projects = (await NewClient(new RecordingHandler(body: json)).GetSystemProjectsAsync("Sol", TestContext.Current.CancellationToken)).Value!;
 
         Assert.Equal("b", Assert.Single(projects).BuildId);
     }
@@ -150,7 +150,7 @@ public class RavenColonialTests
     [Fact]
     public async Task The_adapter_maps_the_shared_totals_for_a_depot()
     {
-        var shared = await NewLookup(DepotHandler(ProjectJson)).GetForDepotAsync("Sol", 123456);
+        var shared = await NewLookup(DepotHandler(ProjectJson)).GetForDepotAsync("Sol", 123456, TestContext.Current.CancellationToken);
 
         Assert.NotNull(shared);
         Assert.Equal("Hutton Annex", shared!.BuildName);
@@ -172,7 +172,7 @@ public class RavenColonialTests
         }
         """;
 
-        var shared = await NewLookup(DepotHandler(json)).GetForDepotAsync("Sol", 123456);
+        var shared = await NewLookup(DepotHandler(json)).GetForDepotAsync("Sol", 123456, TestContext.Current.CancellationToken);
 
         Assert.Equal(150, shared!.Remaining["cmmcomposite"]);
     }
@@ -187,7 +187,7 @@ public class RavenColonialTests
         }
         """;
 
-        var shared = await NewLookup(DepotHandler(json)).GetForDepotAsync("Sol", 123456);
+        var shared = await NewLookup(DepotHandler(json)).GetForDepotAsync("Sol", 123456, TestContext.Current.CancellationToken);
 
         Assert.Equal(15, shared!.SumRemaining);
     }
@@ -201,7 +201,7 @@ public class RavenColonialTests
         // Before the game has reported both the system and the depot there is nothing to match on.
         var handler = new RecordingHandler(body: ProjectJson);
 
-        Assert.Null(await NewLookup(handler).GetForDepotAsync(systemName, marketId));
+        Assert.Null(await NewLookup(handler).GetForDepotAsync(systemName, marketId, TestContext.Current.CancellationToken));
         Assert.Equal(0, handler.CallCount);
     }
 
@@ -211,7 +211,7 @@ public class RavenColonialTests
         // The commander is at a depot nobody registered, in a system that has other builds.
         var handler = DepotHandler(ProjectJson, marketId: 999);
 
-        Assert.Null(await NewLookup(handler).GetForDepotAsync("Sol", 123456));
+        Assert.Null(await NewLookup(handler).GetForDepotAsync("Sol", 123456, TestContext.Current.CancellationToken));
         Assert.Equal(1, handler.CallCount);   // stopped after the listing; no project fetch
     }
 
@@ -222,6 +222,6 @@ public class RavenColonialTests
         // lookup that fails must degrade to "no shared data", never to an error on the card.
         var lookup = NewLookup(new RecordingHandler(HttpStatusCode.ServiceUnavailable, "down"));
 
-        Assert.Null(await lookup.GetForDepotAsync("Sol", 123456));
+        Assert.Null(await lookup.GetForDepotAsync("Sol", 123456, TestContext.Current.CancellationToken));
     }
 }
