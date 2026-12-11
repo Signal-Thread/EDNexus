@@ -21,4 +21,16 @@ public sealed class Workspace
 
     /// <summary>Per-card arrangement for the cards on this page.</summary>
     public List<CardLayout> Cards { get; set; } = new();
+
+    /// <summary>
+    /// The activity mode this page belongs to (see <c>EDNexus.Core.Modes.ModeIds</c>), or null for an
+    /// ordinary page. Kept when modes are switched off, so switching them back on finds the same page.
+    /// </summary>
+    public string? ModeId { get; set; }
+
+    /// <summary>
+    /// True once the commander has renamed a mode page. Until then its name is the mode's name in the
+    /// app's language, worked out at display time, and <see cref="Name"/> is only a fallback.
+    /// </summary>
+    public bool CustomName { get; set; }
 }

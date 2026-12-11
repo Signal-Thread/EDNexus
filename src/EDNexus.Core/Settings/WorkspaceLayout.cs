@@ -83,6 +83,8 @@ public static class WorkspaceLayout
                     ? clean
                     : (i == 0 ? Workspace.DefaultName : $"Workspace {i + 1}"),
                 Cards = DashboardLayout.Merge(pageKnown, entries).ToList(),
+                ModeId = string.IsNullOrWhiteSpace(w.ModeId) ? null : w.ModeId,
+                CustomName = w.CustomName,
             });
         }
 
