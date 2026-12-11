@@ -2364,6 +2364,71 @@
             </Border>
           </DataTemplate>
 
+          <!-- Bounties — running tally of the bounties and fines on the commander: totals, this session's
+               crimes, and the five factions holding the most. Unconfirmed amounts (waiting for an
+               authority scan, update 4.5) are flagged in the warning colour. -->
+          <DataTemplate DataType="vm:BountiesCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <TextBlock Classes="label" Text="{Binding Summary}" TextWrapping="Wrap" />
+
+                  <Grid ColumnDefinitions="*,*" Margin="0,8,0,0" IsVisible="{Binding HasRecord}">
+                    <StackPanel Grid.Column="0">
+                      <TextBlock Classes="label" FontSize="11" Text="{Binding BountyLabel}" />
+                      <TextBlock Classes="value" FontSize="18" FontWeight="SemiBold"
+                                 Foreground="{StaticResource Bad}" Text="{Binding TotalBounty}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Classes="label" FontSize="11" Text="{Binding FinesLabel}" />
+                      <TextBlock Classes="value" FontSize="18" FontWeight="SemiBold"
+                                 Foreground="{StaticResource Warning}" Text="{Binding TotalFines}" />
+                    </StackPanel>
+                  </Grid>
+
+                  <Grid ColumnDefinitions="Auto,*" Margin="0,8,0,0">
+                    <TextBlock Grid.Column="0" Classes="label" FontSize="11" MinWidth="86"
+                               VerticalAlignment="Center" Text="{Binding SessionLabel}" />
+                    <TextBlock Grid.Column="1" Classes="value" FontSize="12" TextWrapping="Wrap"
+                               VerticalAlignment="Center" Text="{Binding Session}" />
+                  </Grid>
+
+                  <TextBlock Classes="label" FontSize="11" Margin="0,10,0,4" Text="{Binding TopHeader}"
+                             IsVisible="{Binding HasRecord}" />
+                  <ItemsControl ItemsSource="{Binding Factions}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:BountyRow">
+                        <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="0,0,0,6">
+                          <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto">
+                              <TextBlock Grid.Column="0" Text="{Binding Faction}" Classes="value" FontSize="13"
+                                         TextWrapping="Wrap" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Total}" FontSize="13" FontWeight="SemiBold"
+                                         VerticalAlignment="Center" Foreground="{StaticResource AmberBrush}" Margin="8,0,0,0" />
+                            </Grid>
+                            <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource InkDim}" Margin="0,3,0,0" />
+                            <TextBlock Text="{Binding Unconfirmed}" FontSize="11" Foreground="{StaticResource Warning}"
+                                       IsVisible="{Binding HasUnconfirmed}" Margin="0,2,0,0" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="label" FontSize="11" Text="{Binding More}" IsVisible="{Binding HasMore}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
           <!-- Powerplay — pledge, rank progress, merits this session/cycle by activity with the tick
                countdown, and the current system's Powerplay state. Only shown while pledged; rows the
                journal leaves out are hidden rather than shown as zero. -->

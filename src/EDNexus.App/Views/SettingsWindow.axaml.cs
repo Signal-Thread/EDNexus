@@ -131,6 +131,7 @@ public partial class SettingsWindow : Window
         CarrierJumpLockedToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierJumpLocked));
         CarrierCooldownToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierCooldownOver));
         CarrierLowBalanceToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierLowBalance));
+        ScannedWithStolenCargoToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.ScannedWithStolenCargo));
 
         _radioEnabledAtOpen = boot.Settings.Radio.RadioEnabled;
         RadioToggle.IsChecked = _radioEnabledAtOpen;
@@ -389,6 +390,7 @@ public partial class SettingsWindow : Window
         if (CarrierJumpLockedToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierJumpLocked);
         if (CarrierCooldownToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierCooldownOver);
         if (CarrierLowBalanceToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierLowBalance);
+        if (ScannedWithStolenCargoToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.ScannedWithStolenCargo);
     }
 
     /// <summary>Speak a short sample line through the currently selected voice/volume, without saving.</summary>

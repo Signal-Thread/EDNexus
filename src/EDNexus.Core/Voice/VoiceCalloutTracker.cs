@@ -29,6 +29,13 @@ public sealed class VoiceCalloutTracker
     private readonly Dictionary<string, bool> _shoppingCovered = new();
     private long? _lastArrivalSystem;
 
+    // Stolen tonnes in the ship's hold, from the last Cargo event that listed the ship's inventory.
+    private int _stolenAboard;
+
+    // Live scans waiting for the end of the watcher poll they arrived in (see AttachWatcher).
+    private bool _deferScans;
+    private int _pendingScans;
+
     // Fleet carrier: which booked departure / completed jump has already been announced, and whether the
     // balance is currently below the low-balance line (so it is said once per drop, not per event).
     private DateTimeOffset? _lockAnnouncedFor;
@@ -68,6 +75,8 @@ public sealed class VoiceCalloutTracker
         bus.Subscribe("Status", OnStatus);
         bus.Subscribe("ScanOrganic", OnScanOrganic);
         bus.Subscribe("Cargo", OnCargo);
+        bus.Subscribe("Cargo", OnStolenCargo);
+        bus.Subscribe("Scanned", OnScanned);
         bus.Subscribe("FSDJump", OnArrival);
         bus.Subscribe("CarrierJump", OnArrival);
         bus.Subscribe("Location", OnArrival);
@@ -157,6 +166,89 @@ public sealed class VoiceCalloutTracker
             if (justCovered && !e.IsHistorical)
                 Raise(VoiceCalloutKind.ShoppingListItemAcquired, $"{item.Name} acquired — enough aboard for the build.");
         }
+    }
+
+    /// <summary>
+    /// Keep count of the stolen tonnes in the ship's hold. Only a <c>Cargo</c> event for the ship that
+    /// lists its inventory changes it: one without <c>Inventory</c> defers to <c>Cargo.json</c>, which
+    /// arrives as its own <c>Cargo</c> event, and the SRV's hold is not the ship's.
+    /// </summary>
+    private void OnStolenCargo(JournalEntry e)
+    {
+        var vessel = e.GetString("Vessel");
+        if (vessel is not null && !string.Equals(vessel, "Ship", StringComparison.OrdinalIgnoreCase)) return;
+        if (!e.Raw.TryGetProperty("Inventory", out var inv) || inv.ValueKind != System.Text.Json.JsonValueKind.Array) return;
+
+        var stolen = 0;
+        foreach (var item in inv.EnumerateArray())
+        {
+            if (item.ValueKind == System.Text.Json.JsonValueKind.Object
+                && item.TryGetProperty("Stolen", out var s) && s.ValueKind == System.Text.Json.JsonValueKind.Number
+                && s.TryGetInt32(out var n) && n > 0)
+                stolen += n;
+        }
+
+        lock (_gate) _stolenAboard = stolen;
+    }
+
+    /// <summary>
+    /// Judge scans against the hold as it stands at the end of each watcher poll. The watcher publishes a
+    /// poll's journal lines before its sidecar files, so a <c>Scanned</c> line and the <c>Cargo.json</c>
+    /// rewrite from the same moment would otherwise be judged against the previous hold. Without a
+    /// watcher (tests, the harness) a scan is judged when it arrives.
+    /// </summary>
+    public void AttachWatcher(JournalWatcher watcher)
+    {
+        lock (_gate) _deferScans = true;
+        watcher.PollCompleted += FlushScans;
+    }
+
+    private void FlushScans()
+    {
+        int scans, stolen;
+        lock (_gate)
+        {
+            scans = _pendingScans;
+            _pendingScans = 0;
+            stolen = _stolenAboard;
+        }
+        // Several scans in one poll are one warning.
+        if (scans > 0) RaiseStolenCargoWarning(stolen);
+    }
+
+    private void RaiseStolenCargoWarning(int stolen)
+    {
+        if (stolen <= 0) return;
+        Raise(VoiceCalloutKind.ScannedWithStolenCargo, stolen == 1
+            ? "Warning: scanned with 1 tonne of stolen cargo aboard."
+            : $"Warning: scanned with {stolen} tonnes of stolen cargo aboard.");
+    }
+
+    /// <summary>
+    /// The ship being scanned while stolen cargo is aboard. Cargo and crime scans can find it, and the
+    /// 4.5 journal also writes scans of type <c>Unknown</c>, so those count too; cabin and data scans
+    /// do not look at the hold. The journal cannot say whether a commodity is illegal where the
+    /// commander is, so only stolen cargo raises it.
+    /// </summary>
+    private void OnScanned(JournalEntry e)
+    {
+        if (e.IsHistorical) return;
+        var type = e.GetString("ScanType");
+        if (string.Equals(type, "Cabin", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(type, "Data", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        int stolen;
+        lock (_gate)
+        {
+            if (_deferScans)
+            {
+                _pendingScans++;
+                return;
+            }
+            stolen = _stolenAboard;
+        }
+        RaiseStolenCargoWarning(stolen);
     }
 
     /// <summary>

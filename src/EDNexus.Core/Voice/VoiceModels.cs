@@ -23,6 +23,9 @@ public enum VoiceCalloutKind
 
     /// <summary>The own fleet carrier's balance has dropped below the set number of weeks of upkeep.</summary>
     CarrierLowBalance,
+
+    /// <summary>An authority scan of the ship (cargo, crime or unknown) while stolen cargo is aboard.</summary>
+    ScannedWithStolenCargo,
 }
 
 /// <summary>One spoken callout: which kind of moment it was, and the text to speak.</summary>
