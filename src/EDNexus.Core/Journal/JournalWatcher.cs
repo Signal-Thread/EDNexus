@@ -69,6 +69,14 @@ public sealed partial class JournalWatcher
     public string Directory => _dir;
 
     /// <summary>
+    /// Raised after each live poll, once the journal and every sidecar file have been read and their
+    /// events published. Within one poll the journal's lines are published before the sidecars, so a
+    /// subscriber that needs both (a journal event judged against the cargo hold, say) waits for this.
+    /// Not raised during <see cref="Replay"/>.
+    /// </summary>
+    public event Action? PollCompleted;
+
+    /// <summary>
     /// Raised when a poll tick fails for a reason other than a transient file-sharing error, so the
     /// host can log it. The loop keeps running afterwards: a bad file must not silently end watching.
     /// </summary>
@@ -129,6 +137,9 @@ public sealed partial class JournalWatcher
 
         foreach (var sf in StatusFiles)
             EmitStatusFileSafe(sf, historical: false);
+
+        try { PollCompleted?.Invoke(); }
+        catch (Exception ex) { ReportError(ex); }
     }
 
     // A fault that recurs every 250 ms tick (or on every line of a bad file) is reported once a minute.

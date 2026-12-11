@@ -108,6 +108,8 @@ public sealed class EngineHost : IDisposable
     /// <summary>Powerplay merits this session and this weekly cycle, by activity.</summary>
     public Powerplay.PowerplayTracker Powerplay { get; }
 
+    /// <summary>Bounties and fines on the commander, per faction, from every journal on disk.</summary>
+    public Crime.CrimeTracker Crime { get; }
     /// <summary>Lifetime statistics from the login <c>Statistics</c> snapshot: wealth, time played, earnings.</summary>
     public Statistics.StatisticsTracker Statistics { get; }
 
@@ -236,6 +238,8 @@ public sealed class EngineHost : IDisposable
         Ranks = new RankTracker(Bus);
         // Qualified: the property name matches the EDNexus.Core.Powerplay namespace.
         this.Powerplay = new Powerplay.PowerplayTracker(Bus);
+        // Qualified: the property name matches the EDNexus.Core.Crime namespace.
+        this.Crime = new Crime.CrimeTracker(Bus, PlaySession);
         // Qualified: the property name matches the EDNexus.Core.Statistics namespace.
         this.Statistics = new Statistics.StatisticsTracker(Bus);
         Mining = new MiningTracker(Bus);
@@ -425,7 +429,10 @@ public sealed class EngineHost : IDisposable
         }
 
         if (JournalDirectory is not null)
+        {
             _watcher = new JournalWatcher(JournalDirectory, Bus);
+            VoiceCallouts.AttachWatcher(_watcher);
+        }
     }
 
     /// <summary>
@@ -477,13 +484,15 @@ public sealed class EngineHost : IDisposable
     }
 
     /// <summary>
-    /// The start-up replay: the fleet cache from every journal on disk and earlier journals from this
-    /// Powerplay cycle first (the replay itself only covers the newest file), then the newest journal.
+    /// The start-up replay: the fleet cache and the crime tally from every journal on disk, and earlier
+    /// journals from this Powerplay cycle, first (the replay itself only covers the newest file), then
+    /// the newest journal.
     /// </summary>
     private void ReplayHistory(JournalWatcher watcher)
     {
         SweepFleetHistory();
         if (JournalDirectory is not null) this.Powerplay.LoadCycleHistory(JournalDirectory);
+        if (JournalDirectory is not null) this.Crime.LoadHistory(JournalDirectory);
         watcher.Replay();
     }
 

@@ -49,12 +49,13 @@ and folds that into a single live commander state that every feature reads from.
 - **Missions, community goals & Galnet** — held missions (including massacre stacks), active
   community goals, and the Galnet news feed.
 - **Ranks** — Combat, Trade, Exploration, Exobiologist and Mercenary ranks with progress to the next tier.
+- **Bounties** — a running tally of the bounties and fines on you, the five factions holding the most (unconfirmed amounts flagged, update 4.5), and what this session added.
 - **Mining** — prospector results, session yield, a "worth mining" price threshold (prices learned
   from the markets you visit) and remembered surface mining spots.
 - **Radio** — a background internet-radio player with station, volume and mute remembered.
 - **In-game overlay & voice callouts** — a transparent click-through HUD over the game and spoken
   callouts (fuel low, scan complete, shopping-list item acquired, carrier jump locked in, carrier ready to
-  jump, carrier balance low). Windows-only; both are off by default.
+  jump, carrier balance low, scanned with stolen cargo aboard). Windows-only; both are off by default.
 - **Discord Rich Presence** — mirrors your system/ship/activity onto your own Discord client, with
   options to hide the system and commander name.
 - **Twitch stream card** — publishes a viewer-facing card of your session to a Twitch extension

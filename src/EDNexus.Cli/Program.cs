@@ -2,6 +2,7 @@ using System.Globalization;
 using EDNexus.Cli;
 using EDNexus.Plugins.Hosting;
 using EDNexus.Core.Colonisation;
+using EDNexus.Core.Crime;
 using EDNexus.Core.Discord;
 using EDNexus.Core.Engineering;
 using EDNexus.Core.Exobio;
@@ -153,6 +154,7 @@ var lookahead = new RouteDiscoveryLookahead(
 var explorationSession = new ExplorationSessionTally(bus);
 var engineering = new EngineeringTracker(bus);
 var ranks = new RankTracker(bus);
+var crime = new CrimeTracker(bus, playSession);
 var powerplay = new PowerplayTracker(bus, powerplayAt is { } ppAt ? new FixedTimeProvider(ppAt) : null);
 var mining = new MiningTracker(bus);
 var statistics = new EDNexus.Core.Statistics.StatisticsTracker(bus);
@@ -205,6 +207,7 @@ var fleetSweep = System.Diagnostics.Stopwatch.StartNew();
 var fleetEvents = fleet.SweepHistory(dir);
 fleetSweep.Stop();
 powerplay.LoadCycleHistory(dir);   // earlier journals from this Powerplay cycle, as the app does
+crime.LoadHistory(dir);            // bounties outlive a session: every journal on disk, as the app does
 watcher.Replay();
 plugins?.Drain(PluginHarness.ReplayDrainTimeout);
 exploration.RequestLookup();
@@ -251,6 +254,7 @@ PrintExplorationSession(explorationSession);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
+PrintBounties(crime);
 PrintStatistics(statistics);
 PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
@@ -289,6 +293,7 @@ PrintExplorationSession(explorationSession);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
+PrintBounties(crime);
 PrintStatistics(statistics);
 PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
@@ -938,6 +943,34 @@ static void PrintStatistics(EDNexus.Core.Statistics.StatisticsTracker tracker)
         Console.WriteLine($"  Combat       : {c.BountiesClaimed:N0} bounties, {c.CombatBonds:N0} bonds");
     if (s.Trading is { } t)
         Console.WriteLine($"  Trade        : {t.MarketsTradedWith:N0} markets, best trade {t.HighestSingleTransaction:N0} cr");
+}
+
+/// <summary>
+/// Bounties and fines on the commander from every journal on disk: totals, this session's live
+/// crimes (none in a replay) and the five factions holding the most, as the Bounties card shows them.
+/// </summary>
+static void PrintBounties(CrimeTracker tracker)
+{
+    Console.WriteLine();
+    Console.WriteLine("======== Bounties ========");
+    // Printed even with a clean record: a bounty picked up and paid off this session still shows here.
+    Console.WriteLine($"  Session   : {tracker.SessionCrimes:N0} crimes, {tracker.SessionBounty:N0} cr bounty, {tracker.SessionFines:N0} cr fines");
+    var all = tracker.Jurisdictions;
+    if (all.Count == 0)
+    {
+        Console.WriteLine("  No bounties or fines on record.");
+        return;
+    }
+
+    Console.WriteLine($"  Bounty    : {tracker.TotalBounty:N0} cr");
+    Console.WriteLine($"  Fines     : {tracker.TotalFines:N0} cr");
+    Console.WriteLine($"  Factions  : {all.Count}");
+    foreach (var j in tracker.Top(5))
+    {
+        var unconfirmed = j.HasUnconfirmed ? $"  ({j.UnconfirmedBounty + j.UnconfirmedFine:N0} cr unconfirmed)" : "";
+        Console.WriteLine($"    {j.Faction,-36} bounty {j.Bounty,12:N0}  fines {j.Fine,9:N0}  crimes {j.Crimes,3}{unconfirmed}");
+    }
+    if (all.Count > 5) Console.WriteLine($"    +{all.Count - 5} more");
 }
 
 static void PrintSession(SessionLedger ledger, CommanderState s, ExobiologyTracker exobio)
