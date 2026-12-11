@@ -15,8 +15,10 @@ public sealed class ColonisationTracker
     private readonly CommanderState? _state;
     private readonly object _gate = new();
     private readonly Dictionary<long, ColonisationSite> _sites = new();
+    private readonly Dictionary<string, AdoptedProject> _adopted = new(StringComparer.Ordinal);
     private long? _activeMarketId;
     private long? _selectedMarketId;
+    private string? _selectedBuildId;
     private bool _showAll;
 
     /// <summary>Raised after any depot/contribution event changes the tracked picture.</summary>
@@ -48,14 +50,50 @@ public sealed class ColonisationTracker
     /// <summary>
     /// The project the card shows on its own: the one the commander picked, else the one whose
     /// depot/contribution was seen most recently. Seeing a depot picks it, as docking always has.
+    /// Null while an adopted project with no local depot is selected (see <see cref="SelectedAdopted"/>).
     /// </summary>
     public ColonisationSite? SelectedSite
     {
         get
         {
             lock (_gate)
+            {
+                if (_selectedBuildId is not null && !_showAll) return null;
                 return _selectedMarketId is long id && _sites.TryGetValue(id, out var s) ? s : ActiveSiteLocked();
+            }
         }
+    }
+
+    /// <summary>Shared-tracker projects adopted by id, most recently adopted first.</summary>
+    public IReadOnlyList<AdoptedProject> AdoptedProjects
+    {
+        get { lock (_gate) return _adopted.Values.OrderByDescending(a => a.Adopted).ThenBy(a => a.BuildId, StringComparer.Ordinal).ToList(); }
+    }
+
+    /// <summary>
+    /// The adopted project the card shows on its own when it has no local depot to show instead: the
+    /// one the commander picked, else (when no local project is known at all) the newest adopted one.
+    /// Null when a local project, or the combined list, is showing.
+    /// </summary>
+    public AdoptedProject? SelectedAdopted
+    {
+        get
+        {
+            lock (_gate)
+            {
+                if (_showAll) return null;
+                if (_selectedBuildId is { } id) return _adopted.TryGetValue(id, out var a) ? a : null;
+                if (_sites.Count > 0 || _adopted.Count == 0) return null;
+                return _adopted.Values.OrderByDescending(p => p.Adopted).ThenBy(p => p.BuildId, StringComparer.Ordinal).First();
+            }
+        }
+    }
+
+    /// <summary>The adopted project that is the same build as a local depot, if any.</summary>
+    public AdoptedProject? AdoptedForMarket(long marketId)
+    {
+        if (marketId <= 0) return null;
+        lock (_gate) return AdoptedForMarketLocked(marketId);
     }
 
     /// <summary>True when the commander wants the combined all-projects list rather than one project.</summary>
@@ -75,6 +113,7 @@ public sealed class ColonisationTracker
             lock (_gate)
             {
                 if (_showAll) return _sites.Values.Where(s => s.IsOpen).OrderByDescending(s => s.Updated).ToList();
+                if (_selectedBuildId is not null) return Array.Empty<ColonisationSite>();
                 var one = _selectedMarketId is long id && _sites.TryGetValue(id, out var s) ? s : ActiveSiteLocked();
                 return one is null ? Array.Empty<ColonisationSite>() : new[] { one };
             }
@@ -90,12 +129,73 @@ public sealed class ColonisationTracker
         lock (_gate)
         {
             if (!_sites.ContainsKey(marketId)) return;
-            if (_selectedMarketId == marketId && !_showAll) return;
+            if (_selectedMarketId == marketId && !_showAll && _selectedBuildId is null) return;
             _selectedMarketId = marketId;
+            _selectedBuildId = null;
             _showAll = false;
         }
         Changed?.Invoke();
     }
+
+    /// <summary>
+    /// Remembers a shared project the commander adopted by id (replacing an earlier copy of the same
+    /// one, whose original adoption time is kept) and shows it: its local depot when one is tracked,
+    /// otherwise the adopted project on its own.
+    /// </summary>
+    public void Adopt(AdoptedProject project)
+    {
+        lock (_gate)
+        {
+            if (_adopted.TryGetValue(project.BuildId, out var existing))
+                project = project with { Adopted = existing.Adopted };
+            _adopted[project.BuildId] = project;
+            SelectAdoptedLocked(project);
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>Shows an adopted project on its own (or its local depot, when one is tracked). An unknown id is ignored.</summary>
+    public void SelectAdopted(string buildId)
+    {
+        lock (_gate)
+        {
+            if (!_adopted.TryGetValue(buildId, out var project)) return;
+            SelectAdoptedLocked(project);
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Stops following an adopted project. A local depot for the same build is kept: it is the
+    /// commander's own record and only <see cref="Forget"/> drops it.
+    /// </summary>
+    public bool Unadopt(string buildId)
+    {
+        lock (_gate)
+        {
+            if (!_adopted.Remove(buildId)) return false;
+            if (_selectedBuildId == buildId) _selectedBuildId = null;
+        }
+        Changed?.Invoke();
+        return true;
+    }
+
+    private void SelectAdoptedLocked(AdoptedProject project)
+    {
+        _showAll = false;
+        if (project.MarketId is long market && _sites.ContainsKey(market))
+        {
+            _selectedMarketId = market;
+            _selectedBuildId = null;
+        }
+        else
+        {
+            _selectedBuildId = project.BuildId;
+        }
+    }
+
+    private AdoptedProject? AdoptedForMarketLocked(long marketId) =>
+        _adopted.Values.Where(a => a.MarketId == marketId).OrderByDescending(a => a.Adopted).FirstOrDefault();
 
     /// <summary>Switches between the combined all-projects list and the single-project view.</summary>
     public void SetShowAll(bool showAll)
@@ -130,8 +230,10 @@ public sealed class ColonisationTracker
         lock (_gate)
         {
             _sites.Clear();
+            _adopted.Clear();
             _activeMarketId = null;
             _selectedMarketId = null;
+            _selectedBuildId = null;
             _showAll = false;
         }
         Changed?.Invoke();
@@ -144,33 +246,47 @@ public sealed class ColonisationTracker
             return new ColonisationProjectData
             {
                 SelectedMarketId = _selectedMarketId,
+                SelectedBuildId = _selectedBuildId,
                 ShowAll = _showAll,
                 Projects = _sites.Values.OrderBy(s => s.MarketId).Select(s => (ColonisationProjectRecord?)ColonisationProjectRecord.From(s)).ToList(),
+                Adopted = _adopted.Values.OrderBy(a => a.Adopted).ThenBy(a => a.BuildId, StringComparer.Ordinal)
+                    .Select(a => (AdoptedProjectRecord?)AdoptedProjectRecord.From(a)).ToList(),
             };
     }
 
     /// <summary>
     /// Folds remembered projects in. A project already seen this session is replaced only by a
     /// strictly newer saved copy, so journal events that arrived first are never rolled back. The
-    /// saved selection is adopted only if nothing has been selected yet.
+    /// saved selection is adopted only if nothing has been selected yet. Adopted projects already
+    /// adopted this session are kept as they are.
     /// </summary>
     public void Restore(ColonisationProjectData data)
     {
         var sites = data.ToSites();
+        var adopted = data.ToAdopted();
         lock (_gate)
         {
             foreach (var site in sites)
                 if (!_sites.TryGetValue(site.MarketId, out var existing) || site.Updated > existing.Updated)
                     _sites[site.MarketId] = site;
+            foreach (var project in adopted)
+                _adopted.TryAdd(project.BuildId, project);
 
             if (_activeMarketId is null && _sites.Count > 0)
                 _activeMarketId = _sites.Values.OrderByDescending(s => s.Updated).First().MarketId;
-            if (_selectedMarketId is null && data.SelectedMarketId is long sel && _sites.ContainsKey(sel))
+            var nothingSelected = _selectedMarketId is null && _selectedBuildId is null;
+            if (nothingSelected && data.SelectedMarketId is long sel && _sites.ContainsKey(sel))
                 _selectedMarketId = sel;
+            // An adopted selection sits on top of the depot one, exactly as it did when saved.
+            if (nothingSelected && RavenBuildIdOrNull(data.SelectedBuildId) is { } build && _adopted.ContainsKey(build))
+                _selectedBuildId = build;
             _showAll = data.ShowAll || _showAll;
         }
         Changed?.Invoke();
     }
+
+    private static string? RavenBuildIdOrNull(string? raw) =>
+        EliteDangerous.RavenColonial.RavenBuildId.TryParse(raw, out var id) ? id : null;
 
     private ColonisationSite? ActiveSiteLocked() =>
         _activeMarketId is long id && _sites.TryGetValue(id, out var s) ? s : null;
@@ -214,6 +330,7 @@ public sealed class ColonisationTracker
             _sites[marketId] = site;
             _activeMarketId = marketId;
             _selectedMarketId = marketId;
+            _selectedBuildId = null;
         }
         Changed?.Invoke();
     }
@@ -260,6 +377,7 @@ public sealed class ColonisationTracker
             };
             _activeMarketId = marketId;
             _selectedMarketId = marketId;
+            _selectedBuildId = null;
         }
         Changed?.Invoke();
     }

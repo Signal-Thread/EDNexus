@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Player-facing text for the Colonisation card's shared-project (Raven Colonial) block and the
+  adopt-by-id panel. Translations go in sibling files (ColonisationCardStrings.de.resx, ...), which the
+  build turns into satellite assemblies. Placeholders are named ({name}, {id}...) and filled by
+  ColonisationCardStrings, so a translation can reorder them.
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="AdoptPlaceholder" xml:space="preserve">
+    <value>Paste a Raven Colonial project link or build id</value>
+  </data>
+  <data name="AdoptButton" xml:space="preserve">
+    <value>Adopt</value>
+  </data>
+  <data name="AdoptTip" xml:space="preserve">
+    <value>Follow a project shared on Raven Colonial without docking at its depot first</value>
+  </data>
+  <data name="AdoptSampleButton" xml:space="preserve">
+    <value>Sample link</value>
+  </data>
+  <data name="AdoptSampleTip" xml:space="preserve">
+    <value>Developer mode: fill in a link the offline sample tracker knows</value>
+  </data>
+  <data name="AdoptInvalid" xml:space="preserve">
+    <value>That is not a Raven Colonial project. Paste a link like https://ravencolonial.com/#build=… or the build id on its own.</value>
+  </data>
+  <data name="AdoptUnknown" xml:space="preserve">
+    <value>Raven Colonial has no project with the id {id}.</value>
+    <comment>{id} = the build id the commander pasted, already normalised.</comment>
+  </data>
+  <data name="AdoptFailed" xml:space="preserve">
+    <value>Could not reach Raven Colonial ({error}). Try again in a moment.</value>
+    <comment>{error} = a short technical reason, e.g. HTTP 503.</comment>
+  </data>
+  <data name="AdoptLookupOff" xml:space="preserve">
+    <value>Looking up shared projects is turned off. Turn on "Look up shared colonisation projects on Raven Colonial" in Settings to adopt one.</value>
+    <comment>Quotes the Settings checkbox label; keep it in step with that label's translation.</comment>
+  </data>
+  <data name="AdoptedOk" xml:space="preserve">
+    <value>Now following {name}.</value>
+    <comment>{name} = the project's name on Raven Colonial.</comment>
+  </data>
+  <data name="Unadopt" xml:space="preserve">
+    <value>Unadopt</value>
+  </data>
+  <data name="UnadoptTip" xml:space="preserve">
+    <value>Stop following this Raven Colonial project (a depot you have docked at is kept)</value>
+  </data>
+  <data name="AdoptedChoice" xml:space="preserve">
+    <value>{name} · {system} — Raven Colonial</value>
+    <comment>Picker entry for an adopted project with no local depot. {name} = project name, {system} = its system.</comment>
+  </data>
+  <data name="AdoptedChoiceNoSystem" xml:space="preserve">
+    <value>{name} — Raven Colonial</value>
+    <comment>Picker entry when the project has no system name. {name} = project name.</comment>
+  </data>
+  <data name="AdoptedTitle" xml:space="preserve">
+    <value>{name} · {system}</value>
+    <comment>{name} = project name, {system} = its system.</comment>
+  </data>
+  <data name="AdoptedNote" xml:space="preserve">
+    <value>Adopted from Raven Colonial. Figures are the squadron's; dock at the depot to add your own depot snapshot.</value>
+  </data>
+  <data name="AdoptedLoading" xml:space="preserve">
+    <value>Loading the shared totals…</value>
+  </data>
+  <data name="AdoptedGone" xml:space="preserve">
+    <value>Raven Colonial no longer has this project. Unadopt it to remove it from the list.</value>
+  </data>
+  <data name="AdoptedUnavailable" xml:space="preserve">
+    <value>Could not load the shared totals ({error}).</value>
+    <comment>{error} = a short technical reason, e.g. HTTP 503.</comment>
+  </data>
+  <data name="AdoptedLookupOff" xml:space="preserve">
+    <value>Looking up shared projects is turned off in Settings, so this adopted project's totals cannot be shown.</value>
+  </data>
+  <data name="AdoptedSummary" xml:space="preserve">
+    <value>{count} commodities · {remaining} t remaining</value>
+    <comment>{count} = commodities still owed, {remaining} = tons still owed, both formatted.</comment>
+  </data>
+  <data name="StatusComplete" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="StatusPercent" xml:space="preserve">
+    <value>{percent}%</value>
+    <comment>{percent} = delivery progress, already formatted (e.g. 42.5).</comment>
+  </data>
+  <data name="SharedTitleWithArchitect" xml:space="preserve">
+    <value>{name} · started by {architect}</value>
+    <comment>{name} = project name, {architect} = commander who started it.</comment>
+  </data>
+  <data name="SharedComplete" xml:space="preserve">
+    <value>Shared tracker reports this build complete.</value>
+  </data>
+  <data name="SharedSquadron" xml:space="preserve">
+    <value>Squadron-wide: {remaining} t still needed · {delivered} of {total} t delivered</value>
+    <comment>All three are formatted ton counts.</comment>
+  </data>
+  <data name="SharedOneContributor" xml:space="preserve">
+    <value>{name} contributing · {source}</value>
+    <comment>{name} = a commander, {source} = the tracker's name (Raven Colonial).</comment>
+  </data>
+  <data name="SharedManyContributors" xml:space="preserve">
+    <value>{count} commanders contributing · {source}</value>
+    <comment>{count} = formatted number, {source} = the tracker's name.</comment>
+  </data>
+</root>
