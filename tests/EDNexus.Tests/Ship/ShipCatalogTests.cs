@@ -8,6 +8,8 @@ public class ShipCatalogTests
     // The journal writes the ship as an internal symbol: Loadout and ShipyardSwap in lower case,
     // LoadGame in its original casing. Only some events add a Ship_Localised.
     [Theory]
+    [InlineData("mediumsmuggler01", "Copperhead")]
+    [InlineData("MediumSmuggler01", "Copperhead")]
     [InlineData("anacondamkii", "Anaconda Mk II")]
     [InlineData("mediumtransport01", "Lynx Highliner")]
     [InlineData("smallcombat01_nx", "Kestrel Mk II")]
@@ -29,7 +31,13 @@ public class ShipCatalogTests
 
     [Fact]
     public void An_unknown_symbol_passes_through_so_a_brand_new_ship_still_shows_something()
-        => Assert.Equal("copperhead", ShipCatalog.DisplayName("copperhead"));
+        => Assert.Equal("brandnewship01", ShipCatalog.DisplayName("brandnewship01"));
+
+    // LoadGame names a suit or SRV in Ship when the session starts off the ship; the fleet cache tells
+    // the cases apart with IsKnownShip, so a missing row would treat a Copperhead as a suit.
+    [Fact]
+    public void The_copperhead_is_known_as_a_ship()
+        => Assert.True(ShipCatalog.IsKnownShip("MediumSmuggler01"));
 
     [Fact]
     public void An_already_localised_name_passes_through_unchanged()
