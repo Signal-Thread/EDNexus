@@ -16,11 +16,11 @@
     "hono": "^4.13.23"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261201.1",
-    "@types/node": "^24.19.4",
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.170.0"
+    "wrangler": "^4.171.0"
   },
   "overrides": {
     "ws": "^8.23.0"
