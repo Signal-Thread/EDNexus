@@ -162,19 +162,82 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Raised after the workspace list or the active workspace changes.</summary>
     public event Action? WorkspacesChanged;
 
+    /// <summary>The tab strip: tabs, selection, and tab management. Bound by the main window.</summary>
+    public WorkspaceTabs WorkspaceTabs { get; private set; } = null!; // set by ApplySavedLayout()
+
     /// <summary>
-    /// Show another workspace. Re-applies that page's arrangement to the existing card view models;
-    /// nothing is recreated, so card state survives the switch. Unknown ids are ignored.
-    /// Must be called on the UI thread (it rebuilds <see cref="Cards"/>, which the view is bound to).
+    /// True while the commander is dragging a card or renaming a tab; an automatic mode switch waits
+    /// until it ends. Set by the view.
     /// </summary>
-    public void SelectWorkspace(string? id)
+    public bool IsInteracting
+    {
+        get => _isInteracting;
+        set
+        {
+            if (_isInteracting == value) return;
+            _isInteracting = value;
+            if (!value) InteractionEnded?.Invoke();
+        }
+    }
+    private bool _isInteracting;
+
+    /// <summary>Raised when <see cref="IsInteracting"/> goes back to false.</summary>
+    public event Action? InteractionEnded;
+
+    /// <summary>
+    /// Show another workspace as the commander's own choice. Re-applies that page's arrangement to the
+    /// existing card view models; nothing is recreated, so card state survives the switch. Unknown ids
+    /// are ignored. Must be called on the UI thread (it rebuilds <see cref="Cards"/>).
+    /// </summary>
+    public void SelectWorkspace(string? id) => SelectWorkspace(id, remember: true);
+
+    /// <summary>
+    /// Show another workspace. <paramref name="remember"/> false is an automatic switch (activity
+    /// modes): the page is shown but the app still opens on the commander's last choice.
+    /// </summary>
+    public void SelectWorkspace(string? id, bool remember)
     {
         Dispatcher.UIThread.VerifyAccess();
-        if (_session.Select(id, CurrentLayout()) is not { } layout) return;
+        if (id is not null) WorkspaceTabs.Select(id, remember);
+    }
 
-        Rearrange(layout);
-        SaveLayout();
-        WorkspacesChanged?.Invoke();
+    /// <summary>Tab strip: show a tab (click).</summary>
+    [RelayCommand]
+    private void SelectTab(string? id) => SelectWorkspace(id);
+
+    /// <summary>Tab strip: Ctrl+1..9.</summary>
+    [RelayCommand]
+    private void SelectTabByIndex(string? oneBased)
+    {
+        if (int.TryParse(oneBased, out var n)) WorkspaceTabs.SelectByIndex(n);
+    }
+
+    /// <summary>Tab strip: the "+" button.</summary>
+    [RelayCommand]
+    private void AddTab() => WorkspaceTabs.Add();
+
+    /// <summary>Tab menu: move left.</summary>
+    [RelayCommand]
+    private void MoveTabLeft(string? id) { if (id is not null) WorkspaceTabs.MoveLeft(id); }
+
+    /// <summary>Tab menu: move right.</summary>
+    [RelayCommand]
+    private void MoveTabRight(string? id) { if (id is not null) WorkspaceTabs.MoveRight(id); }
+
+    /// <summary>
+    /// Delete a tab (the view confirms first). Deleting a mode tab turns that mode off, so its next
+    /// trigger has nowhere to go until the commander turns it back on.
+    /// </summary>
+    public bool DeleteTab(string id)
+    {
+        var mode = _session.Find(id)?.ModeId;
+        if (!WorkspaceTabs.Delete(id)) return false;
+        if (mode is not null && _boot.Settings.Modes.IsModeOn(mode))
+        {
+            _boot.Settings.Modes.DisabledModes.Add(mode);
+            _boot.SaveModeSettings();
+        }
+        return true;
     }
 
     // "Find to buy" drives the Trade card, which may be on another page (or none). Bring it on screen
@@ -235,6 +298,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         _session = new WorkspaceSession(AllCardDefaults(), _boot.Settings.Dashboard);
         Rearrange(_session.Active.Cards);
+        WorkspaceTabs = new WorkspaceTabs(_session,
+            _allCards.Select(c => new WorkspaceCard(c.Id, c.Title, c.DefaultWidth)).ToList(),
+            CurrentLayout, Rearrange, SaveLayout);
+        WorkspaceTabs.Changed += () => WorkspacesChanged?.Invoke();
     }
 
     /// <summary>Put <see cref="Cards"/> into the given order and push each card's settings onto it.</summary>

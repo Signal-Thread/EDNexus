@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Player-facing text for the workspace tab strip and activity modes. Translations go in sibling files
+  (WorkspaceStrings.de.resx, ...). Placeholders are named ({name}) so a translation can reorder them.
+  Mode keys are Mode_<id> / ModeHint_<id>, with ids from EDNexus.Core.Modes.ModeIds.
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Mode_combat" xml:space="preserve">
+    <value>Combat</value>
+  </data>
+  <data name="Mode_trading" xml:space="preserve">
+    <value>Trading</value>
+  </data>
+  <data name="Mode_hauling" xml:space="preserve">
+    <value>Hauling</value>
+  </data>
+  <data name="Mode_exploration" xml:space="preserve">
+    <value>Exploration</value>
+  </data>
+  <data name="Mode_mining" xml:space="preserve">
+    <value>Mining</value>
+  </data>
+  <data name="Mode_exobio" xml:space="preserve">
+    <value>Exobiology</value>
+  </data>
+  <data name="Mode_onfoot" xml:space="preserve">
+    <value>On foot</value>
+  </data>
+  <data name="Mode_carrier" xml:space="preserve">
+    <value>Carrier ops</value>
+  </data>
+  <data name="ModeHint_combat" xml:space="preserve">
+    <value>Weapons deployed, under attack, interdicted, or a wanted target scanned.</value>
+  </data>
+  <data name="ModeHint_trading" xml:space="preserve">
+    <value>Buying or selling at a market.</value>
+  </data>
+  <data name="ModeHint_hauling" xml:space="preserve">
+    <value>Buying for a colonisation project, delivering to a depot, or moving cargo to a carrier.</value>
+  </data>
+  <data name="ModeHint_exploration" xml:space="preserve">
+    <value>Honking, full-system scans, detailed body scans and surface mapping.</value>
+  </data>
+  <data name="ModeHint_mining" xml:space="preserve">
+    <value>Launching prospector or collector limpets, prospecting, refining or cracking asteroids.</value>
+  </data>
+  <data name="ModeHint_exobio" xml:space="preserve">
+    <value>Sampling organics.</value>
+  </data>
+  <data name="ModeHint_onfoot" xml:space="preserve">
+    <value>Out of the ship on a planet or at a settlement (not in a station concourse).</value>
+  </data>
+  <data name="ModeHint_carrier" xml:space="preserve">
+    <value>Docked at your own carrier, or managing its jumps, orders and fuel.</value>
+  </data>
+  <data name="TabAccessibleNameFormat" xml:space="preserve">
+    <value>{name} workspace</value>
+  </data>
+  <data name="TabModeAccessibleNameFormat" xml:space="preserve">
+    <value>{name} workspace, activity mode</value>
+  </data>
+  <data name="AddTabTip" xml:space="preserve">
+    <value>Add a workspace</value>
+  </data>
+  <data name="MenuRename" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="MenuCards" xml:space="preserve">
+    <value>Cards on this tab…</value>
+  </data>
+  <data name="MenuMoveLeft" xml:space="preserve">
+    <value>Move left</value>
+  </data>
+  <data name="MenuMoveRight" xml:space="preserve">
+    <value>Move right</value>
+  </data>
+  <data name="MenuResetModeCards" xml:space="preserve">
+    <value>Reset cards to mode defaults</value>
+  </data>
+  <data name="MenuDelete" xml:space="preserve">
+    <value>Delete tab</value>
+  </data>
+  <data name="RenameOk" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CardsHeader" xml:space="preserve">
+    <value>Cards on this tab</value>
+  </data>
+  <data name="ConfirmDeleteFormat" xml:space="preserve">
+    <value>Delete the “{name}” tab? Cards only on this tab move to the first tab.</value>
+  </data>
+  <data name="ConfirmDeleteModeFormat" xml:space="preserve">
+    <value>Delete the “{name}” tab? Its mode stops switching until you turn it back on in Settings.</value>
+  </data>
+  <data name="ConfirmResetFormat" xml:space="preserve">
+    <value>Reset the cards on “{name}” to the mode's defaults? Your arrangement of this tab is lost.</value>
+  </data>
+  <data name="ConfirmResetAll" xml:space="preserve">
+    <value>Reset every mode tab to its default cards? Missing mode tabs are re-created; tabs of modes you turned off are left alone.</value>
+  </data>
+  <data name="Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="SettingsHeader" xml:space="preserve">
+    <value>ACTIVITY MODES</value>
+  </data>
+  <data name="SettingsIntro" xml:space="preserve">
+    <value>A tab for each activity, with the cards that matter for it. Optionally the app switches to the right tab while you play and goes back about a minute after the activity ends. Clicking a tab yourself always wins.</value>
+  </data>
+  <data name="SettingsEnabled" xml:space="preserve">
+    <value>Use activity modes</value>
+  </data>
+  <data name="SettingsAutoSwitch" xml:space="preserve">
+    <value>Switch tabs automatically during play</value>
+  </data>
+  <data name="SettingsResetAll" xml:space="preserve">
+    <value>Reset all mode tabs</value>
+  </data>
+  <data name="SettingsResetDone" xml:space="preserve">
+    <value>Mode tabs reset.</value>
+  </data>
+</root>
