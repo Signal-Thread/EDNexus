@@ -1,3 +1,4 @@
+using System.Globalization;
 using EDNexus.Cli;
 using EDNexus.Plugins.Hosting;
 using EDNexus.Core.Colonisation;
@@ -19,6 +20,7 @@ using EDNexus.Core.Missions;
 using EDNexus.Core.Session;
 using EDNexus.Core.State;
 using EDNexus.Core.Stations;
+using EDNexus.Core.Trade;
 using EDNexus.Core.Twitch;
 using EDNexus.Core.Voice;
 
@@ -37,6 +39,10 @@ using EDNexus.Core.Voice;
 //   --services  after the replay, ask Spansh for the nearest station offering each catalogued service
 //               (each flavour of material trader / tech broker separately), measured from the current
 //               system. Network requests, uncached, and only when asked.
+//   --trade-route [hops] [hop-ly]
+//               after the replay, ask Spansh's trade router for the most profitable route from the docked
+//               station, using the ship's cargo rack, the credit balance and the ship's pad size (default
+//               4 hops of at most 30 ly). Needs a journal that ends docked. Network, uncached, only when asked.
 //   --twitch-card [--show-credits]
 //               print the StreamCardSnapshot the Twitch extension would show viewers, exactly as
 //               it goes on the wire. Credits are withheld unless --show-credits is passed, matching
@@ -287,6 +293,7 @@ PrintDiscordPresence(state);
 PrintSession(ledger, state, exobio);
 if (planId is not null) PrintEngineeringPlan(planId, planGrade, planRolls, state);
 if (args.Contains("--services")) await PrintNearestServices(state);
+if (Array.IndexOf(args, "--trade-route") is var tr and >= 0) await PrintTradeRoute(state, args, tr);
 if (ravenProject is not null) await PrintRavenProject(ravenProject, colonisation, carrierCargo, state);
 
 plugins?.PrintSummary(Console.Out);
@@ -923,6 +930,70 @@ static async Task PrintNearestServices(CommanderState s)
                 (top.Flavour is { Length: > 0 } f ? $"  ({f})" : ""));
         }
     }
+}
+
+/// <summary>
+/// The most profitable trade route from the docked station, via Spansh's trade router. The optional two
+/// arguments after --trade-route are the hop count and the longest hop in ly. Network-backed and uncached,
+/// so it only runs when asked.
+/// </summary>
+static async Task PrintTradeRoute(CommanderState s, string[] args, int at)
+{
+    Console.WriteLine();
+    Console.WriteLine("======== Trade route ========");
+    var hops = at + 1 < args.Length && int.TryParse(args[at + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var h) && h > 0 ? h : 4;
+    var hopLy = at + 2 < args.Length && double.TryParse(args[at + 2], NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && d > 0 ? d : 30;
+
+    var start = TradeRouteStart.FromState(s);
+    if (start.Station is null || start.System is null)
+    {
+        Console.WriteLine("  Not docked at the end of this journal - a trade route starts at a station.");
+        return;
+    }
+    if (start.CargoCapacity <= 0)
+    {
+        Console.WriteLine("  No cargo rack in the last Loadout (or no Loadout seen) - nothing to haul with.");
+        return;
+    }
+    if (start.Capital <= 0)
+    {
+        Console.WriteLine("  No credit balance seen - nothing to buy the first load with.");
+        return;
+    }
+
+    var request = new TradeRouteRequest(start.System, start.Station, start.MarketId, start.CargoCapacity, start.Capital, hops, hopLy)
+    {
+        RequiresLargePad = start.NeedsLargePad ?? false,
+    };
+    Console.WriteLine($"  From {start.Station} [{start.System}]{(start.MarketId is { } m ? $" (market {m})" : "")}");
+    Console.WriteLine($"  {start.CargoCapacity} t cargo, {start.Capital:N0} cr, {hops} hops of <= {hopLy:0.#} ly, large pad {(request.RequiresLargePad ? "required" : "not required")}");
+
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+    var router = new SpanshTradeRouter(new EliteDangerous.Spansh.SpanshClient(
+        new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
+    var result = await router.PlotAsync(request);
+    if (!result.IsOk)
+    {
+        Console.WriteLine($"  Plot failed: {result.Error}");
+        return;
+    }
+    if (result.Plan!.Legs.Count == 0)
+    {
+        Console.WriteLine("  No profitable route found with these limits.");
+        return;
+    }
+
+    var now = DateTimeOffset.UtcNow;
+    for (var i = 0; i < result.Plan.Legs.Count; i++)
+    {
+        var leg = result.Plan.Legs[i];
+        var age = leg.To.Age(now) is { } a ? $", prices {a.TotalHours:0}h old" : "";
+        Console.WriteLine($"  {i + 1}. {leg.From.Station} [{leg.From.System}] -> {leg.To.Station} [{leg.To.System}]  {leg.DistanceLy:0.0} ly, {leg.To.DistanceToArrivalLs:N0} Ls{age}");
+        foreach (var c in leg.Cargo)
+            Console.WriteLine($"       {c.Tons,4} t {c.Commodity,-28} buy {c.BuyPrice,7:N0}  sell {c.SellPrice,7:N0}  +{c.ProfitPerTon:N0}/t = {c.Profit:N0} cr");
+        Console.WriteLine($"       leg profit {leg.Profit:N0} cr, running {leg.CumulativeProfit:N0} cr");
+    }
+    Console.WriteLine($"  Total: {result.Plan.TotalProfit:N0} cr over {result.Plan.TotalDistanceLy:0.0} ly via {router.SourceName}.");
 }
 
 /// <summary>

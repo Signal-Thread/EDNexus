@@ -166,6 +166,62 @@ public sealed class SampleTradeSearch : ITradeSearch
 }
 
 /// <summary>
+/// An offline <see cref="ITradeRouter"/> for developer mode: it fabricates a plausible chain of legs from the
+/// requested start, honouring the cargo, capital and hop limits, so the trade route view is exercisable
+/// without the game running or the Spansh API.
+/// </summary>
+public sealed class SampleTradeRouter : ITradeRouter
+{
+    private static readonly (string Name, int Price)[] Commodities =
+    {
+        ("Gold", 46_000), ("Palladium", 49_000), ("Silver", 4_800), ("Beryllium", 8_200), ("Tantalum", 4_000),
+        ("Consumer Technology", 6_500), ("Superconductors", 7_000), ("Agri-Medicines", 1_100),
+        ("Performance Enhancers", 6_800), ("Progenitor Cells", 6_900), ("Bertrandite", 2_500), ("Biowaste", 60),
+    };
+
+    private readonly Random _rng;
+
+    public string SourceName => "Spansh (dev)";
+
+    public SampleTradeRouter(Random rng) => _rng = rng;
+
+    public Task<TradeRouteResult> PlotAsync(TradeRouteRequest request, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.System) || string.IsNullOrWhiteSpace(request.Station))
+            return Task.FromResult(TradeRouteResult.Failure("system and station are required"));
+        if (request.CargoCapacity <= 0 || request.Capital <= 0)
+            return Task.FromResult(TradeRouteResult.Failure("cargo capacity and capital must be > 0"));
+
+        var legs = new List<TradeRouteLeg>();
+        var from = new TradeRouteStop(request.System.Trim(), request.Station.Trim(), _rng.Next(50, 3000), DateTimeOffset.UtcNow.AddMinutes(-_rng.Next(5, 600)));
+        long capital = request.Capital, running = 0;
+        var count = Math.Clamp(_rng.Next(2, request.MaxHops + 1), 1, Math.Max(1, request.MaxHops));
+
+        for (var i = 0; i < count; i++)
+        {
+            var (name, basePrice) = Commodities[_rng.Next(Commodities.Length)];
+            var buy = (int)Math.Round(basePrice * (0.6 + _rng.NextDouble() * 0.2));
+            var sell = (int)Math.Round(basePrice * (1.0 + _rng.NextDouble() * 0.3));
+            var tons = (int)Math.Min(request.CargoCapacity, Math.Max(1, capital / Math.Max(1, buy)));
+            var perTon = sell - buy;
+            long profit = (long)perTon * tons;
+            running += profit;
+            capital += profit;
+
+            var to = new TradeRouteStop(
+                SamplePools.Pick(_rng, SamplePools.Systems), SamplePools.Pick(_rng, SamplePools.Stations),
+                _rng.Next(50, request.MaxStationDistanceLs), DateTimeOffset.UtcNow.AddMinutes(-_rng.Next(5, 2000)));
+            legs.Add(new TradeRouteLeg(
+                from, to, Math.Round(2 + _rng.NextDouble() * Math.Max(1, request.MaxHopDistanceLy - 2), 2),
+                new[] { new TradeRouteCargo(name, tons, buy, sell, perTon, profit) }, profit, running));
+            from = to;
+        }
+
+        return Task.FromResult(TradeRouteResult.Ok(new TradeRoutePlan(legs)));
+    }
+}
+
+/// <summary>
 /// An offline <see cref="INewsFeed"/> for developer mode: it fabricates plausible Galnet copy from
 /// the shared name pools, so the news card is fully exercisable without the game running or
 /// Frontier's feed reachable.

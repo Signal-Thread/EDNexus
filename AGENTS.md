@@ -31,6 +31,11 @@ dotnet run --project src/EDNexus.Cli -- --once --plan fsd_increased_range 5 3
 # (per flavour for material traders / tech brokers), measured from the current system. Network, uncached.
 dotnet run --project src/EDNexus.Cli -- --once --services
 
+# Ask Spansh's trade router for the most profitable route from the docked station, using the ship's cargo
+# rack, the credit balance and the ship's pad size. Optional: hop count and longest hop in ly (default 4 30).
+# Needs a journal that ends docked. Network, uncached.
+dotnet run --project src/EDNexus.Cli -- --once --trade-route 4 30
+
 # Look up one Raven Colonial project by its share link or build id, as adopting it in the
 # Colonisation card would (one read-only GET, uncached), with its shopping list against the live hold.
 dotnet run --project src/EDNexus.Cli -- --once --raven "https://ravencolonial.com/#build=<build id>"

@@ -81,4 +81,20 @@ public static class ShipCatalog
     /// callers that key on the ship id use this to tell the cases apart.
     /// </summary>
     public static bool IsKnownShip(string? symbol) => symbol is not null && Names.ContainsKey(symbol);
+
+    // Ships that need a large landing pad (EDCD FDevIDs / in-game shipyard, Dec 2026). Every other known
+    // ship fits a medium pad or smaller.
+    private static readonly HashSet<string> LargeShips = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "empire_trader", "orca", "type9", "type9_military", "belugaliner", "anaconda", "anacondamkii",
+        "federation_corvette", "cutter", "panthermkii", "explorer_nx",
+    };
+
+    /// <summary>
+    /// Whether the ship needs a large landing pad: true or false for a ship this table knows, null for
+    /// anything else (a suit, an SRV, or a ship newer than the table), so callers can leave the choice to
+    /// the commander rather than guess.
+    /// </summary>
+    public static bool? NeedsLargePad(string? symbol)
+        => IsKnownShip(symbol) ? LargeShips.Contains(symbol!) : null;
 }

@@ -28,8 +28,9 @@ and folds that into a single live commander state that every feature reads from.
 
 - **Colonisation tracker** — construction depot progress, commodity shopping lists, and hauling
   progress for system colonisation.
-- **Market & trade route search** — commodity market lookups and profitable trade route plotting,
-  powered by [Spansh](https://spansh.co.uk/) and [EDSM](https://www.edsm.net/).
+- **Market & trade route search** — commodity market lookups, and a trade route planner: the most
+  profitable chain of buy-here-sell-there legs from the station you're docked at, sized to your cargo
+  rack and credits. Powered by [Spansh](https://spansh.co.uk/) and [EDSM](https://www.edsm.net/).
 - **Engineering** — blueprint pinning, material shopping lists across every engineering grade and
   roll count, and Odyssey on-foot suit/weapon upgrades.
 - **Fleet carrier** — your own carrier in one card: location, booked jump and cooldown, fuel, the
@@ -159,7 +160,7 @@ counted in developer mode.
 - `settings.feature_toggled`: when one of those features is switched on or off (`feature`, `enabled`)
 - `settings.opened`, `twitch.sign_in` (with its outcome), `twitch.sign_out`
 - `radio.play_started` and `radio.listen_duration` (seconds), with the station id
-- `route.plotted` (plotter mode), `services.search` (service id), `trade.search` (buy or sell)
+- `route.plotted` (plotter mode), `services.search` (service id), `trade.search` (buy or sell), `trade.route`
 - App version and the same random install id as crash reports
 
 **What is never sent:** what you typed or searched for (systems, commodities), API keys or tokens,
@@ -188,6 +189,7 @@ that is not listed here.
 | Fleet carrier cargo (write) | Raven Colonial | **Opt-in, default off, needs your Raven Colonial API key**; each live change to the cargo in **your own** carrier (transfers, and trades at its market), and only if that carrier is registered to you on Raven Colonial | The carrier's market id and the commodities and tons that moved, sent with your API key (see below) |
 | Exobiology points of interest | EDAstro (Galactic Exploration Catalog, `edastro.com/gec/json/all`) | **Not available yet** - the code exists but no setting, UI or wiring uses it. Planned as opt-in, default off | When enabled: one request for the public POI catalogue, then cached; after a failure it waits 5 minutes before trying again (a flaky link does not retry on every lookup). No commander, system or journal data is sent. Content is CC BY-NC-SA 3.0 and is **not** covered by EDNexus's own licence: it is fetched at runtime, never bundled, and credited to EDAstro in Settings > Open source contributions |
 | Route & market search | Spansh, EDSM | When you run a search | The search/route parameters (systems, ranges, commodities) |
+| Trade route planner | Spansh (`spansh.co.uk/api/trade/route`) | When you press Plot route on the Trade card (Route mode) | The starting system and station (or its market id), the cargo space and credits shown in the card (filled from your journal unless you change them), and the hop and station filters. Plotted routes are cached on disk for 30 minutes |
 | System bodies (read) | Spansh (`spansh.co.uk/api/dump/<address>`) | Once per system when you arrive (never for replayed history or in developer mode), unless switched off in Settings → Data reporting | The system's address (its `SystemAddress` id). Replies are cached on disk for a day |
 | Faction influence & BGS states (read) | EliteBGS (elitebgs.app) | Not yet wired into the app. Will be **opt-in, default off** once the Settings toggle lands (#95); only when a faction or system is looked up | The faction or system name being looked up, plus a `User-Agent` with the software name and version. Replies are cached briefly in memory |
 | News | Galnet | When the Galnet card refreshes | A plain request for the public RSS feed |
@@ -308,7 +310,7 @@ may warn on first run.
 - [x] Journal engine (watcher, event bus, commander state)
 - [x] Avalonia dashboard shell
 - [x] Colonisation tracker (construction depots, shopping lists, hauling progress)
-- [x] Market / trade search + route plotting (Spansh, EDSM)
+- [x] Market / trade search, trade route planner + route plotting (Spansh, EDSM)
 - [x] Engineering (blueprint pinning, material guidance, Odyssey on-foot upgrades)
 - [x] Materials & exobiology tracking
 - [x] Missions, community goals & Galnet news
