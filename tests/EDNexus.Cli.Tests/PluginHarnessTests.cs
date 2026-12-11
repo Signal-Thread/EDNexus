@@ -1,5 +1,6 @@
 using EDNexus.Cli;
 using EDNexus.Core.Journal;
+using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using EDNexus.Plugins.Hosting;
 using EDNexus.Plugins.Hosting.Tests;
@@ -20,8 +21,15 @@ public sealed class PluginHarnessTests : IDisposable
         try { Directory.Delete(_root, recursive: true); } catch { /* best effort */ }
     }
 
-    private PluginHarness Harness(string? root = null, string? single = null)
-        => new(_bus, new CommanderState(), root, single, App);
+    private readonly StringWriter _warnings = new();
+
+    /// <summary>A harness as <c>--trust-plugins</c> runs it (every declared capability), unless <paramref name="options"/> says otherwise.</summary>
+    private PluginHarness Harness(string? root = null, string? single = null, PluginHarnessOptions? options = null)
+        => new(_bus, new CommanderState(), root, single, App, options ?? new PluginHarnessOptions { TrustAllDeclared = true, Warnings = _warnings });
+
+    /// <summary>A harness as a bare <c>--plugins</c> runs it: the app's choices in <paramref name="settings"/>, read-only.</summary>
+    private PluginHarness AppConsentHarness(AppSettings settings, bool realData = false)
+        => Harness(_root, options: new PluginHarnessOptions { AppSettings = settings, UseRealPluginData = realData, Warnings = _warnings });
 
     private static string Summary(PluginHarness harness)
     {
@@ -94,7 +102,7 @@ public sealed class PluginHarnessTests : IDisposable
     }
 
     [Fact]
-    public void Capabilities_are_granted_as_declared_and_storage_is_the_real_sandboxed_backend()
+    public void Trusted_capabilities_are_granted_as_declared_and_storage_is_the_real_sandboxed_backend()
     {
         Install(_root, "com.example.granted", "GrantedPlugin", "\"events\",\"storage\"",
             initBody: "context.Storage.SetString(\"k\", \"v\"); context.Storage.SetString(\"gone\", \"x\"); context.Storage.Remove(\"gone\");");
@@ -104,7 +112,7 @@ public sealed class PluginHarnessTests : IDisposable
         // The real backend's key rules apply (the old in-memory stub would have accepted this key).
         Install(_root, "com.example.badkey", "BadKeyPlugin", "\"events\",\"storage\"",
             initBody: "context.Storage.SetString(\"not a valid key!\", \"v\");");
-        using var harness = Harness(_root);
+        using var harness = Harness(_root, options: new PluginHarnessOptions { TrustAllDeclared = true, UseRealPluginData = true, Warnings = _warnings });
         var report = harness.Load()!;
 
         Assert.Equal(PluginLoadStatus.Loaded, report.Plugins.Single(p => p.FolderName == "com.example.granted").Status);
@@ -118,6 +126,100 @@ public sealed class PluginHarnessTests : IDisposable
         var data = Path.Combine(_root, "com.example.granted", "data");
         Assert.True(Directory.Exists(data));
         Assert.NotEmpty(Directory.GetFiles(data, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void By_default_storage_goes_to_a_scratch_data_root_never_the_plugins_folder_and_is_removed()
+    {
+        Install(_root, "com.example.scratch", "ScratchPlugin", "\"events\",\"storage\"",
+            initBody: "context.Storage.SetString(\"k\", \"v\");");
+        using var harness = Harness(_root);
+        var scratch = harness.ScratchDataRoot!;
+        Assert.Equal(PluginLoadStatus.Loaded, Assert.Single(harness.Load()!.Plugins).Status);
+
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(scratch, "com.example.scratch", "data")));
+        // The app's copy's data folder is untouched.
+        Assert.False(Directory.Exists(Path.Combine(_root, "com.example.scratch", "data")));
+        Assert.Contains("scratch data root, removed on exit", Summary(harness));
+        harness.Dispose();
+        Assert.False(Directory.Exists(scratch));
+    }
+
+    [Fact]
+    public void Without_trust_a_plugin_the_app_has_not_approved_is_denied_and_runs_no_code()
+    {
+        Install(_root, "com.example.unapproved", "UnapprovedPlugin");
+        using var harness = AppConsentHarness(new AppSettings());
+        var report = harness.Load()!;
+
+        Assert.Equal(PluginLoadStatus.Denied, Assert.Single(report.Plugins).Status);
+        Assert.Contains(harness.Problems, p => p.Contains("com.example.unapproved") && p.Contains("--trust-plugins"));
+        Assert.Contains("hint    : not approved in the app", Summary(harness));
+        Assert.DoesNotContain("--trust-plugins:", _warnings.ToString());
+    }
+
+    [Fact]
+    public void Without_trust_the_apps_grant_is_honoured_with_exactly_the_granted_capabilities_and_nothing_is_saved()
+    {
+        // Declares storage too, but the commander granted only events: touching storage is refused.
+        var dir = Install(_root, "com.example.approved", "ApprovedPlugin", "\"events\",\"storage\"",
+            initBody: "context.Events.SubscribeAny(e => { }); try { context.Storage.SetString(\"k\", \"v\"); } catch (System.Exception) { context.Log.Info(\"storage refused\"); }");
+        var settings = new AppSettings();
+        var saves = 0;
+        new AppSettingsPluginGrantStore(settings, _ => saves++).Grant(dir, ["events"]);
+        saves = 0;
+        var before = System.Text.Json.JsonSerializer.Serialize(settings);
+
+        using var harness = AppConsentHarness(settings);
+        Assert.Equal(PluginLoadStatus.Loaded, Assert.Single(harness.Load()!.Plugins).Status);
+        PublishEvents(2);
+        Assert.True(harness.Drain(TimeSpan.FromSeconds(10)));
+
+        var text = Summary(harness);
+        Assert.Contains("2 seen", text);
+        Assert.Contains("0 write(s)", text);
+        Assert.Contains("the app's grants and disabled flags (read-only)", text);
+        Assert.Empty(harness.Problems);
+        // The harness changed nothing in the settings it was handed.
+        Assert.Equal(before, System.Text.Json.JsonSerializer.Serialize(settings));
+    }
+
+    [Fact]
+    public void Without_trust_a_plugin_disabled_in_the_app_is_not_loaded_and_is_not_a_strict_problem()
+    {
+        var dir = Install(_root, "com.example.off", "OffPlugin");
+        var settings = new AppSettings();
+        new AppSettingsPluginGrantStore(settings, _ => { }).Grant(dir, ["events"]);
+        new AppSettingsPluginEnablementStore(settings, _ => { }).SetDisabled("com.example.off", true);
+
+        using var harness = AppConsentHarness(settings);
+        Assert.Equal(PluginLoadStatus.Disabled, Assert.Single(harness.Load()!.Plugins).Status);
+        Assert.Empty(harness.Problems);
+    }
+
+    [Fact]
+    public void Trust_ignores_the_apps_disabled_flag_and_warns_before_any_plugin_code_runs()
+    {
+        // The constructor throws, so if the network warning were written once the plugin had been
+        // built (as it used to be, from the context factory) it would never appear.
+        Install(_root, "com.example.netctor", "NetCtorPlugin", "\"events\",\"network\"");
+        var ctorThrows = Path.Combine(_root, "com.example.ctor");
+        TestPlugins.WriteFolder(_root, "com.example.ctor",
+            TestPlugins.Manifest("com.example.ctor", "CtorPlugin.dll", "CtorPlugin.Plugin", capabilities: "\"state\",\"network\""),
+            ("CtorPlugin.dll", TestPlugins.Compile("CtorPlugin", TestPlugins.PluginSource("CtorPlugin", ctorBody: "throw new System.InvalidOperationException(\"ctor\");"))));
+        var settings = new AppSettings();
+        new AppSettingsPluginEnablementStore(settings, _ => { }).SetDisabled("com.example.netctor", true);
+
+        using var harness = Harness(_root, options: new PluginHarnessOptions { AppSettings = settings, TrustAllDeclared = true, Warnings = _warnings });
+        Assert.Contains("--trust-plugins:", _warnings.ToString());   // written at construction, before Load
+        var report = harness.Load()!;
+
+        Assert.Equal(PluginLoadStatus.Loaded, report.Plugins.Single(p => p.FolderName == "com.example.netctor").Status);
+        Assert.Equal(PluginLoadStatus.Failed, report.Plugins.Single(p => p.FolderName == "com.example.ctor").Status);
+        var warnings = _warnings.ToString();
+        Assert.Contains("'com.example.netctor' runs with network and events/state", warnings);
+        Assert.Contains("'com.example.ctor' runs with network and events/state", warnings);
+        Assert.True(Directory.Exists(ctorThrows));
     }
 
     [Fact]

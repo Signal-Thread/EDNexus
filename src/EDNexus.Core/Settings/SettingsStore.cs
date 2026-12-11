@@ -24,14 +24,14 @@ public sealed class SettingsStore
 
     public static string DefaultPath()
     {
-        // Settings live under per-user local app data (LocalAppData\EDNexus on Windows;
-        // ~/.local/share/EDNexus on Linux), alongside the logs — deliberately NOT the install
-        // directory (read-only for normal users) and NOT Documents, which is commonly
-        // cloud-synced (OneDrive Known Folder Move): that would copy the settings — including
-        // the Inara API key — off-machine and invite sync conflicts on a frequently
-        // rewritten file.
-        var dir = System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EDNexus");
+        // Settings live under the per-user data folder (LocalAppData\EDNexus on Windows;
+        // $XDG_DATA_HOME/EDNexus, i.e. ~/.local/share/EDNexus by default, on Linux;
+        // ~/Library/Application Support/EDNexus on macOS — see AppDataPaths), beside the plugins
+        // folder — deliberately NOT the install directory (read-only for normal users) and NOT
+        // Documents, which is commonly cloud-synced (OneDrive Known Folder Move): that would copy
+        // the settings — including the Inara API key — off-machine and invite sync conflicts on a
+        // frequently rewritten file.
+        var dir = System.IO.Path.Combine(AppDataPaths.AppDataDirectory() ?? "", "EDNexus");
         return System.IO.Path.Combine(dir, "settings.json");
     }
 
@@ -214,8 +214,8 @@ public sealed class SettingsStore
             {
                 // The file on disk is the real settings and could not be read at startup; what is in
                 // memory is a backup or defaults. Writing it would replace (and then, via the next
-                // save's backup, destroy) the original � the Inara key, Twitch token and pending
-                // cleanups � so nothing is saved until the app is restarted with a readable file.
+                // save's backup, destroy) the original — the Inara key, Twitch token and pending
+                // cleanups — so nothing is saved until the app is restarted with a readable file.
                 System.Diagnostics.Trace.TraceWarning($"Settings: not saving; {_path} could not be read at startup and would be overwritten.");
                 return false;
             }

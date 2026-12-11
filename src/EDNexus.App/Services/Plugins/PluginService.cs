@@ -38,7 +38,10 @@ namespace EDNexus.App.Services.Plugins;
 /// <para>
 /// <b>Persistence.</b> Choices are changed in memory on the calling thread (copy-on-write) and the
 /// file write is handed to <c>postToUi</c>, where every other edit of the shared settings object
-/// is serialised.
+/// is serialised. Once the UI loop is shutting down (<c>canPostToUi</c> false) a posted write could
+/// be dropped with the dispatcher's queue, so writes are then made on the calling thread instead;
+/// <see cref="ShutdownForExit"/> and <see cref="Dispose"/> also write any still-pending save before
+/// they return, and every later change is written synchronously (see <see cref="PluginSettingsSaver"/>).
 /// </para>
 /// </remarks>
 public sealed class PluginService : IDisposable
@@ -50,6 +53,7 @@ public sealed class PluginService : IDisposable
     private readonly Func<PluginConsentRequest, IReadOnlyCollection<string>?> _consent;
     private readonly Action<Exception> _onError;
     private readonly AppSettings _settings;
+    private readonly PluginSettingsSaver _saver;
 
     private readonly object _gate = new();
     private PluginRuntime? _runtime;
@@ -67,6 +71,7 @@ public sealed class PluginService : IDisposable
     /// <param name="consent">Replaces the default deny-unless-granted policy. The future consent UI plugs in here or through <see cref="Grants"/>.</param>
     /// <param name="developerTools">Whether developer tools are available; default <see cref="FeatureFlags.DeveloperTools"/>. Tests only.</param>
     /// <param name="getEnvironmentVariable">Environment lookup for the plugins-root override; default the process environment. Tests only.</param>
+    /// <param name="canPostToUi">False once the UI loop is shutting down, so a posted save might never run and is made on the calling thread instead. Default: always true.</param>
     public PluginService(
         AppSettings settings,
         Action<AppSettings> save,
@@ -77,16 +82,17 @@ public sealed class PluginService : IDisposable
         string? pluginsRoot = null,
         Func<PluginConsentRequest, IReadOnlyCollection<string>?>? consent = null,
         bool? developerTools = null,
-        Func<string, string?>? getEnvironmentVariable = null)
+        Func<string, string?>? getEnvironmentVariable = null,
+        Func<bool>? canPostToUi = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(save);
         ArgumentNullException.ThrowIfNull(postToUi);
         ArgumentNullException.ThrowIfNull(isSimulated);
         _settings = settings;
-        void SaveOnUi(AppSettings s) => postToUi(() => save(s));
-        Enablement = new AppSettingsPluginEnablementStore(settings, SaveOnUi);
-        Grants = new AppSettingsPluginGrantStore(settings, SaveOnUi);
+        _saver = new PluginSettingsSaver(save, postToUi, canPostToUi);
+        Enablement = new AppSettingsPluginEnablementStore(settings, _saver.Request);
+        Grants = new AppSettingsPluginGrantStore(settings, _saver.Request);
         _isSimulated = isSimulated;
         _onError = onError ?? (static _ => { });
         _appVersion = appVersion ?? ResolveAppVersion();
@@ -387,7 +393,9 @@ public sealed class PluginService : IDisposable
     /// <paramref name="timeout"/> (the process is ending anyway). Returns whether it finished in time,
     /// including when another detach was already in progress and has now finished. From here on
     /// <see cref="Attach"/> and <see cref="StartAsync"/> do nothing, so an engine rebuild that is
-    /// still under way cannot bring plugins back after the exit began.
+    /// still under way cannot bring plugins back after the exit began. Before returning it writes any
+    /// settings save still waiting for the UI thread, on the calling thread, and every later change
+    /// to the plugin choices is written straight away (the UI loop may never run a posted save again).
     /// </summary>
     public bool ShutdownForExit(TimeSpan timeout)
     {
@@ -401,6 +409,10 @@ public sealed class PluginService : IDisposable
         {
             Trace.TraceWarning($"Plugins: could not shut the plugin host down on exit: {ex.Message}");
             return false;
+        }
+        finally
+        {
+            _saver.Close();
         }
     }
 
@@ -466,11 +478,15 @@ public sealed class PluginService : IDisposable
         return older;
     }
 
-    /// <summary>Equivalent to <see cref="Detach"/>, and nothing is attached or loaded afterwards.</summary>
+    /// <summary>
+    /// Equivalent to <see cref="Detach"/>, and nothing is attached or loaded afterwards; pending
+    /// settings saves are written as in <see cref="ShutdownForExit"/>.
+    /// </summary>
     public void Dispose()
     {
         lock (_gate) _closed = true;
-        Detach();
+        try { Detach(); }
+        finally { _saver.Close(); }
     }
 
     private void OnStatusChanged(PluginStatus status)

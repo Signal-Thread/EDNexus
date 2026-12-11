@@ -62,7 +62,7 @@ and folds that into a single live commander state that every feature reads from.
   define the plugin contract and loader. The desktop app loads plugins but is deny-all: it runs one only
   after you allow it under **Settings → Plugins**, which lists installed plugins with their state and
   last error and lets you enable / disable, grant or revoke each declared capability, reload, and open
-  the plugins folder. Plugin developers can also use the CLI harness (`--once --plugin <folder>`). See the **[plugin developer guide](docs/PLUGINS.md)** and the
+  the plugins folder. Plugin developers can also use the CLI harness (`--once --plugin <folder> --trust-plugins`; without `--trust-plugins` it applies the app's consent). See the **[plugin developer guide](docs/PLUGINS.md)** and the
   [`Hello Commander` sample](samples/HelloCommander/README.md).
 - **Live journal parsing** — a watcher tails the game's own `Journal.*.log` and status sidecar files
   (no third-party account or API key required to get started).

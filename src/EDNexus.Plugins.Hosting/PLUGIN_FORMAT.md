@@ -15,12 +15,13 @@ Each installed plugin is a folder named after its id under the per-user plugins 
 | OS | Plugins root |
 |---|---|
 | Windows | `%LOCALAPPDATA%\EDNexus\plugins\` |
-| Linux | `~/.local/share/EDNexus/plugins/` (Flatpak: `~/.var/app/<app-id>/data/EDNexus/plugins/`) |
-| macOS | **Unverified** (tracked in #295). `PluginPaths.DefaultRoot` uses whatever .NET reports as `Environment.SpecialFolder.LocalApplicationData` and does not special-case macOS; `~/Library/Application Support/EDNexus/plugins/` is the intended location per the code comments but has not been checked on a Mac. Set `EDNEXUS_PLUGINS_DIR` rather than rely on it |
+| Linux | `$XDG_DATA_HOME/EDNexus/plugins/` when `XDG_DATA_HOME` is set (to an absolute path), otherwise `~/.local/share/EDNexus/plugins/` (Flatpak: `~/.var/app/<app-id>/data/EDNexus/plugins/`) |
+| macOS | `~/Library/Application Support/EDNexus/plugins/`. Chosen explicitly in code (`AppDataPaths`, unit-tested with an injected OS check), not left to .NET; `XDG_DATA_HOME` is not consulted. It equals what .NET 8+ reports for `LocalApplicationData` on macOS, so no existing data moved. Not yet confirmed on a physical Mac (#295) |
 
-The default root is `<LocalApplicationData>/EDNexus/plugins` (on Linux `$XDG_DATA_HOME`, i.e.
-`~/.local/share` by default), falling back to `~/.local/share` when the OS reports no such folder, and
-to no plugins root at all when there is no home folder either (the host then runs with no plugins).
+The default root is `EDNexus/plugins` under the per-user data folder `AppDataPaths.AppDataDirectory()`
+also uses for `settings.json` (`Environment.SpecialFolder.LocalApplicationData` on Windows and Linux,
+`~/Library/Application Support` on macOS), falling back to `~/.local/share` when the OS reports no such
+folder, and to no plugins root at all when there is no home folder either (the host then runs with no plugins).
 Set `EDNEXUS_PLUGINS_DIR` to an **absolute** path to use a different folder while developing
 (mirrors `EDNEXUS_JOURNAL_DIR`). It does not need to exist yet; relative values are ignored so the
 root can never depend on the current directory.
@@ -222,7 +223,7 @@ What the consent screen has to say, per capability:
 | `events` | Every journal event, as it happens or is replayed, **including the commander's name and credit balance** (`LoadGame`, `Commander`, `Statistics`) and everything else the game logs (location, ship, cargo, materials, missions). Data-equivalent to `state`. |
 | `state` | The commander's **in-game name and credit balance**, current system, body, station, ship, cargo and materials, as of the last completed event. There is no narrower grant for the name or the balance. |
 | `network` | Not enforceable in-process. It is a declaration that the plugin phones home; **with `events` or `state` it can send all of the above off the machine.** Say so when the two are requested together. |
-| `storage` | Lets the plugin save its own key/value data in `<plugins root>/<id>/data/` (see below). Live in the app and the CLI harness: `PluginRuntime` hands the bridge the same plugins root the host scans (`PluginBridgeOptions.PluginsRoot`). A bridge built without a root still refuses every storage call. |
+| `storage` | Lets the plugin save its own key/value data in `<plugins root>/<id>/data/` (see below). Live in the app and the CLI harness: `PluginRuntime` hands the bridge the same plugins root the host scans (`PluginBridgeOptions.PluginsRoot`), unless `PluginRuntimeOptions.StorageRoot` names another one (the CLI harness uses a scratch root unless `--plugins-real-data`). A bridge built without a root still refuses every storage call. |
 | `ui.dashboard`, `ui.overlay` | Reserved: the bridge has no UI contribution points yet, so `Register` currently refuses every call whatever is granted (`PluginBridgeSession.Ui`, a `DeniedUiRegistry`). The registries are #58 (dashboard) and #59 (overlay). The CLI harness differs: for a plugin granted either capability it substitutes a counting stub on which `Register` *succeeds*, so a plugin can pass `--plugins-strict` and still fail in the app. |
 
 **Storage contract** (`IPluginStorage`). Keys are 1-100 characters from `A-Z a-z 0-9 . _ -` and are
@@ -285,7 +286,8 @@ host cannot tell that a handler is still running at unload.
 
 The snippet above is what `PluginRuntime.Create` does for you, and the app and the CLI harness both
 use it. It is the single owner of the plugins root (the same string goes to `PluginHost` and to
-`PluginBridgeOptions.PluginsRoot`, which is what makes storage work), builds the host, the bridge and
+`PluginBridgeOptions.PluginsRoot`, which is what makes storage work, unless
+`PluginRuntimeOptions.StorageRoot` sets a separate storage root), builds the host, the bridge and
 a `PluginSupervisor` together, binds `PluginBridgeOptions.HandlerError` to
 `PluginSupervisor.ReportHandlerError`, and builds each plugin's context (`PluginContext`) from a
 bridge session. A bridge is bound to one engine's bus, so build a new runtime when the engine is
@@ -341,8 +343,9 @@ through `AppSettingsPluginGrantStore`. A missing or `null` hash reads as empty (
 plugin manager (Settings → Plugins, `PluginsViewModel` through `PluginService.Approve`) records consent with `IPluginGrantStore.Grant(request, capabilities)` using the
 `PluginConsentRequest` it showed (`PluginConsentRequest.TryRead(folder, ...)` builds the same request
 the host would; `Grant(folder, capabilities)` does both steps). There is deliberately no overload
-that takes only a manifest. Nothing else records a grant in the desktop app (the CLI harness is
-different: it grants everything declared, and says so; whether it should honour the app's grants is #295).
+that takes only a manifest. Nothing else records a grant. The CLI harness reads these grants and
+`Plugins.DisabledIds` read-only (`SettingsStore.Peek`, with no-op save callbacks) and applies them as the
+app does; only with `--trust-plugins` does it grant everything declared instead, and it says so.
 Plugin signing is #294.
 
 Consent is applied in one place, `PluginHost`, on every load, **including a reload**: the host

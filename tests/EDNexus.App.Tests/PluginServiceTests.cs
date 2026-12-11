@@ -272,7 +272,9 @@ public sealed class PluginServiceTests : IDisposable
         Assert.Equal(0, Volatile.Read(ref _saves));   // posted, not run
         Assert.Equal(2, _uiQueue.Count);
         foreach (var action in _uiQueue) action();
-        Assert.Equal(2, Volatile.Read(ref _saves));
+        // One write: the first flush already carries both changes (they edit the one settings object),
+        // so the second finds nothing pending (PluginSettingsSaver coalesces).
+        Assert.Equal(1, Volatile.Read(ref _saves));
         Assert.True(_settings.Plugins.Grants.ContainsKey("com.test.app.save"));
         Assert.Contains("com.test.app.save", _settings.Plugins.DisabledIds);
     }

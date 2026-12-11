@@ -1,17 +1,20 @@
+using EDNexus.Core.Settings;
+
 namespace EDNexus.Plugins.Hosting;
 
 /// <summary>
 /// Locates the per-user plugins root. Plugins live beside the settings file, in an
-/// <c>EDNexus/plugins</c> folder under whatever .NET reports as
-/// <see cref="Environment.SpecialFolder.LocalApplicationData"/> (<c>%LOCALAPPDATA%\EDNexus\plugins</c>
-/// on Windows, <c>~/.local/share/EDNexus/plugins</c> on Linux) — never in the install directory,
-/// which stays read-only. Each installed plugin is a folder <c>&lt;root&gt;/&lt;id&gt;/</c>.
+/// <c>EDNexus/plugins</c> folder under the per-user data folder chosen by
+/// <see cref="AppDataPaths.AppDataDirectory()"/>: <c>%LOCALAPPDATA%\EDNexus\plugins</c> on Windows,
+/// <c>$XDG_DATA_HOME/EDNexus/plugins</c> (<c>~/.local/share/EDNexus/plugins</c> when
+/// <c>XDG_DATA_HOME</c> is unset) on Linux, and <c>~/Library/Application Support/EDNexus/plugins</c>
+/// on macOS — never in the install directory, which stays read-only. Each installed plugin is a
+/// folder <c>&lt;root&gt;/&lt;id&gt;/</c>.
 /// </summary>
 /// <remarks>
-/// <b>macOS is unverified (tracked in #295).</b> The code does not special-case it: the location is
-/// whatever .NET returns there, which has not been checked on a Mac. It is expected, but not
-/// confirmed, to be under <c>~/Library/Application Support</c>. Set <see cref="OverrideEnvVar"/>
-/// rather than rely on it.
+/// The macOS location is chosen explicitly in code (and unit-tested with an injected OS check); it
+/// is the folder .NET 8+ already reports for <see cref="Environment.SpecialFolder.LocalApplicationData"/>
+/// there, so no existing data moves. It has not yet been confirmed on a physical Mac (#295).
 /// </remarks>
 public static class PluginPaths
 {
@@ -62,20 +65,13 @@ public static class PluginPaths
     /// <summary>
     /// The default plugins root under the per-user local app-data folder, alongside
     /// <c>settings.json</c> (see <c>EDNexus.Core.Settings.SettingsStore.DefaultPath</c>), or
-    /// <see langword="null"/> when the OS reports no per-user data or home folder.
+    /// <see langword="null"/> when the OS reports no per-user data or home folder (see
+    /// <see cref="AppDataPaths.AppDataDirectory()"/>).
     /// </summary>
     public static string? DefaultRoot()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (string.IsNullOrEmpty(appData))
-        {
-            // Some minimal Linux environments have no XDG mapping; use ~/.local/share if HOME is known.
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (string.IsNullOrEmpty(home))
-                return null;
-            appData = Path.Combine(home, ".local", "share");
-        }
-        return Path.GetFullPath(Path.Combine(appData, "EDNexus", FolderName));
+        var appData = AppDataPaths.AppDataDirectory();
+        return appData is null ? null : Path.GetFullPath(Path.Combine(appData, "EDNexus", FolderName));
     }
 
     /// <summary>The install folder for plugin <paramref name="id"/> under <paramref name="root"/>.</summary>

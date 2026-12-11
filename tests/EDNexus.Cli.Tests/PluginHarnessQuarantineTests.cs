@@ -41,7 +41,8 @@ public sealed class PluginHarnessQuarantineTests : IDisposable
         }
     }
 
-    private PluginHarness Harness() => new(_bus, new CommanderState(), _root, null, SemanticVersion.Parse("1.0.0"));
+    private PluginHarness Harness() => new(_bus, new CommanderState(), _root, null, SemanticVersion.Parse("1.0.0"),
+        new PluginHarnessOptions { TrustAllDeclared = true, Warnings = TextWriter.Null });
 
     [Fact]
     public void A_plugin_the_supervisor_quarantines_is_reported_as_a_problem()
