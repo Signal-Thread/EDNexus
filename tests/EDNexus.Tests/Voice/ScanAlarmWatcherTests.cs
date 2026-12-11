@@ -37,10 +37,20 @@ public class ScanAlarmWatcherTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch { }
     }
 
-    private void WriteCargo(int stolen, string at) => File.WriteAllText(Path.Combine(_dir, "Cargo.json"), $$"""
-        { "timestamp":"{{at}}", "event":"Cargo", "Vessel":"Ship", "Count":5,
-          "Inventory":[ { "Name":"gold", "Name_Localised":"Gold", "Count":5, "Stolen":{{stolen}} } ] }
-        """);
+    // The watcher spots a rewrite by write time and length. Stolen 5 and 0 have the same length and two
+    // quick writes can share a timestamp, so each write gets its own time, as the game's rewrites do.
+    private DateTime _cargoWrittenAt = new(2026, 12, 10, 2, 0, 0, DateTimeKind.Utc);
+
+    private void WriteCargo(int stolen, string at)
+    {
+        var path = Path.Combine(_dir, "Cargo.json");
+        File.WriteAllText(path, $$"""
+            { "timestamp":"{{at}}", "event":"Cargo", "Vessel":"Ship", "Count":5,
+              "Inventory":[ { "Name":"gold", "Name_Localised":"Gold", "Count":5, "Stolen":{{stolen}} } ] }
+            """);
+        _cargoWrittenAt = _cargoWrittenAt.AddSeconds(1);
+        File.SetLastWriteTimeUtc(path, _cargoWrittenAt);
+    }
 
     private void AppendJournal(string line) => File.AppendAllText(Path.Combine(_dir, JournalName), line + "\n");
 
