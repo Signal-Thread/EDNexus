@@ -96,7 +96,7 @@ public class AdoptedProjectTests : IDisposable
     public async Task GetByIdAsync_maps_the_project_with_its_id_and_market()
     {
         var handler = new RecordingHandler(body: ProjectJson);
-        var result = await Lookup(handler).GetByIdAsync(Id);
+        var result = await Lookup(handler).GetByIdAsync(Id, TestContext.Current.CancellationToken);
 
         Assert.Null(result.Error);
         var p = result.Project!;
@@ -111,11 +111,11 @@ public class AdoptedProjectTests : IDisposable
     [Fact]
     public async Task GetByIdAsync_tells_an_unknown_project_from_a_failed_lookup()
     {
-        var unknown = await Lookup(new RecordingHandler(HttpStatusCode.NotFound, "")).GetByIdAsync(Id);
+        var unknown = await Lookup(new RecordingHandler(HttpStatusCode.NotFound, "")).GetByIdAsync(Id, TestContext.Current.CancellationToken);
         Assert.Null(unknown.Project);
         Assert.Null(unknown.Error);
 
-        var failed = await Lookup(new RecordingHandler(HttpStatusCode.InternalServerError, "boom")).GetByIdAsync(Id);
+        var failed = await Lookup(new RecordingHandler(HttpStatusCode.InternalServerError, "boom")).GetByIdAsync(Id, TestContext.Current.CancellationToken);
         Assert.Null(failed.Project);
         Assert.Contains("500", failed.Error);
     }
@@ -124,7 +124,7 @@ public class AdoptedProjectTests : IDisposable
     public async Task GetByIdAsync_never_sends_something_that_is_not_a_build_id()
     {
         var handler = new RecordingHandler(body: ProjectJson);
-        var result = await Lookup(handler).GetByIdAsync("../fc/1");
+        var result = await Lookup(handler).GetByIdAsync("../fc/1", TestContext.Current.CancellationToken);
         Assert.Null(result.Project);
         Assert.Null(result.Error);
         Assert.Equal(0, handler.CallCount);
@@ -361,8 +361,8 @@ public class AdoptedProjectTests : IDisposable
         var sample = new SampleSharedProjectLookup();
         foreach (var id in SampleSharedProjectLookup.ExampleBuildIds)
         {
-            var a = await sample.GetByIdAsync(RavenBuildId.ToLink(id));
-            var b = await sample.GetByIdAsync(id);
+            var a = await sample.GetByIdAsync(RavenBuildId.ToLink(id), TestContext.Current.CancellationToken);
+            var b = await sample.GetByIdAsync(id, TestContext.Current.CancellationToken);
             Assert.Null(a.Error);
             Assert.NotNull(a.Project);
             Assert.Equal(id, a.Project!.BuildId);
@@ -372,11 +372,11 @@ public class AdoptedProjectTests : IDisposable
             Assert.True(a.Project.MaxNeed >= a.Project.SumRemaining);
         }
 
-        var unknown = await sample.GetByIdAsync(SampleSharedProjectLookup.ExampleUnknownBuildId);
+        var unknown = await sample.GetByIdAsync(SampleSharedProjectLookup.ExampleUnknownBuildId, TestContext.Current.CancellationToken);
         Assert.Null(unknown.Project);
         Assert.Null(unknown.Error);
 
-        var failing = await sample.GetByIdAsync("fa110000-0000-4000-8000-000000000000");
+        var failing = await sample.GetByIdAsync("fa110000-0000-4000-8000-000000000000", TestContext.Current.CancellationToken);
         Assert.Null(failing.Project);
         Assert.NotNull(failing.Error);
     }
@@ -388,11 +388,11 @@ public class AdoptedProjectTests : IDisposable
         var live = new RecordingHandler(HttpStatusCode.NotFound, "");
         var lookup = new DevSwitchingSharedProjectLookup(Lookup(live), new SampleSharedProjectLookup(), () => dev);
 
-        Assert.Null((await lookup.GetByIdAsync(SampleSharedProjectLookup.ExampleBuildIds[0])).Project);
+        Assert.Null((await lookup.GetByIdAsync(SampleSharedProjectLookup.ExampleBuildIds[0], TestContext.Current.CancellationToken)).Project);
         Assert.Equal(1, live.CallCount);
 
         dev = true;
-        Assert.NotNull((await lookup.GetByIdAsync(SampleSharedProjectLookup.ExampleBuildIds[0])).Project);
+        Assert.NotNull((await lookup.GetByIdAsync(SampleSharedProjectLookup.ExampleBuildIds[0], TestContext.Current.CancellationToken)).Project);
         Assert.Equal(1, live.CallCount);   // nothing left the machine
     }
 }
