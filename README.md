@@ -66,9 +66,9 @@ and folds that into a single live commander state that every feature reads from.
   [`Hello Commander` sample](samples/HelloCommander/README.md).
 - **Live journal parsing** — a watcher tails the game's own `Journal.*.log` and status sidecar files
   (no third-party account or API key required to get started).
-- **Auto-update (Windows)** — opt-in: downloads the new installer, checks it against the SHA-256
-  checksum published with the release, and only then offers to install it. Linux updates come
-  through Flatpak.
+- **Auto-update (Windows)** — opt-in: downloads the new installer, checks its release signature
+  against the EDNexus signing key built into the app (no valid signature, no install), and only then
+  offers to install it. Linux updates come through Flatpak.
 
 ## Stack
 
@@ -294,10 +294,12 @@ packaging/flatpak/build-flatpak.sh 0.1.0
 
 Tagging a release (`git tag v0.1.0 && git push --tags`) triggers `.github/workflows/release.yml`,
 (after the test suite passes) builds the Windows installer, the Linux self-contained tarball (the
-payload the Flatpak consumes) and the `.flatpak` bundle, with a `.sha256` checksum beside every file —
+payload the Flatpak consumes) and the `.flatpak` bundle, with a `.sig` release signature and a
+`.sha256` checksum beside every file —
 injecting the DSN from the `SENTRY_DSN` secret (and uploading debug symbols when
 `SENTRY_AUTH_TOKEN` is set) — and attaches them to a GitHub Release. See the workflow header for
-the required Actions secrets. The Windows installer is not yet Authenticode-signed (the workflow has
+the required Actions secrets; the release fails without the `RELEASE_SIGNING_KEY` secret, whose
+one-time setup is in [`docs/RELEASE_SIGNING.md`](docs/RELEASE_SIGNING.md). The Windows installer is not yet Authenticode-signed (the workflow has
 an optional signing step that activates when signing secrets are configured), so Windows SmartScreen
 may warn on first run.
 

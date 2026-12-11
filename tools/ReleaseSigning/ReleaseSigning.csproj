@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Release-signing helper (issue #104): keygen, sign, verify. It compiles the app's own signing code
+    (ReleaseSignature.cs / ReleaseSigningKeys.cs) rather than referencing EDNexus.Core, so it has no
+    package dependencies and cannot drift from the format the updater checks.
+    See docs/RELEASE_SIGNING.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\EDNexus.Core\Updates\ReleaseSignature.cs" Link="Shared\ReleaseSignature.cs" />
+    <Compile Include="..\..\src\EDNexus.Core\Updates\ReleaseSigningKeys.cs" Link="Shared\ReleaseSigningKeys.cs" />
+  </ItemGroup>
+
+</Project>

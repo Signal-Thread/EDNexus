@@ -17,8 +17,9 @@ namespace EDNexus.App.Services
 
     /// <summary>
     /// GitHub Releases-based updater (app-side wrapper over <see cref="UpdateChecker"/>). It only ever
-    /// surfaces an installer whose SHA-256 matches the checksum published with the release, downloaded
-    /// to a per-user directory; Linux is not self-updated (the package manager / Flatpak owns that).
+    /// surfaces an installer carrying a valid release signature (see <see cref="ReleaseSignature"/>),
+    /// downloaded to a fresh private per-user directory; Linux is not self-updated (the package manager /
+    /// Flatpak owns that).
     /// </summary>
     public static class AutoUpdateService
     {
@@ -30,8 +31,11 @@ namespace EDNexus.App.Services
         /// <summary>Path of the verified installer, or null if none.</summary>
         public static string? LastDownloadedPath { get; private set; }
 
-        /// <summary>SHA-256 (hex) the installer at <see cref="LastDownloadedPath"/> was verified against.</summary>
+        /// <summary>SHA-256 (hex) of the signature-verified installer at <see cref="LastDownloadedPath"/>.</summary>
         public static string? LastVerifiedSha256 { get; private set; }
+
+        /// <summary>Release signature the installer at <see cref="LastDownloadedPath"/> was verified against.</summary>
+        private static byte[]? LastSignature { get; set; }
 
         /// <summary>Message of the most recent check (e.g. "Update v0.2.0 is available: update through your package manager or Flatpak.").</summary>
         public static string? LastMessage { get; private set; }
@@ -45,10 +49,11 @@ namespace EDNexus.App.Services
             var res = await Checker.CheckAsync().ConfigureAwait(false);
             LastMessage = res.Message;
 
-            if (res.Status == UpdateStatus.Downloaded && res.Path is not null && res.Sha256 is not null)
+            if (res.Status == UpdateStatus.Downloaded && res.Path is not null && res.Sha256 is not null && res.Signature is { Length: > 0 })
             {
                 LastDownloadedPath = res.Path;
                 LastVerifiedSha256 = res.Sha256;
+                LastSignature = res.Signature;
                 UpdateDownloaded?.Invoke(res.Path);
                 return new AutoUpdateResult(true, res.Message, res.Path, true);
             }
@@ -57,7 +62,21 @@ namespace EDNexus.App.Services
             // earlier installer; drop the stale state so the UI does not offer a file that is gone.
             LastDownloadedPath = null;
             LastVerifiedSha256 = null;
+            LastSignature = null;
             return new AutoUpdateResult(false, res.Message, null, false);
+        }
+
+        /// <summary>
+        /// Re-verifies the installer at <paramref name="path"/> against the release signature it was accepted
+        /// with, and returns it held open so it cannot be modified, replaced or deleted until the stream is
+        /// disposed; null if there is no verified download for that path or it no longer verifies.
+        /// Launch the installer while holding the stream, so the bytes that run are the bytes verified.
+        /// </summary>
+        public static FileStream? OpenVerifiedInstaller(string path)
+        {
+            var sig = LastSignature;
+            if (sig is null || !string.Equals(path, LastDownloadedPath, StringComparison.Ordinal)) return null;
+            return ReleaseSignature.OpenVerified(path, sig, Checker.TrustedKeys);
         }
 
         private static UpdateChecker CreateChecker()

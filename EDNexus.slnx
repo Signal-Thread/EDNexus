@@ -17,6 +17,9 @@
   <Folder Name="/samples/">
     <Project Path="samples/HelloCommander/HelloCommander.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ReleaseSigning/ReleaseSigning.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/EDNexus.App.Tests/EDNexus.App.Tests.csproj" />
     <Project Path="tests/EDNexus.Cli.Tests/EDNexus.Cli.Tests.csproj" />

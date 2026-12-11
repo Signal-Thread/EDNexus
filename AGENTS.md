@@ -57,6 +57,9 @@ dotnet run --project src/EDNexus.Cli -- --once --plugins-strict
 # Unit tests (xUnit).
 dotnet test EDNexus.slnx
 
+# Release-signing helper for the updater (keygen / sign / verify); see docs/RELEASE_SIGNING.md.
+dotnet run --project tools/ReleaseSigning -- verify path/to/EDNexus-1.2.3-setup.exe
+
 # Build the sample plugin and run it through the plugin host against a synthetic journal
 # (the build assembles samples/HelloCommander/out/com.ednexus.samples.hellocommander/).
 dotnet build samples/HelloCommander/HelloCommander.csproj

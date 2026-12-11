@@ -668,7 +668,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (string.IsNullOrEmpty(UpdatePath)) return;
 
-        // Only a download the updater verified against its published checksum is ever offered.
+        // Only a download the updater verified against a trusted release signature is ever offered.
         var verifiedSha = EDNexus.App.Services.AutoUpdateService.LastVerifiedSha256;
         var installerPath = UpdatePath;
         if (string.IsNullOrEmpty(verifiedSha))
@@ -690,30 +690,34 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var result = await dlg.ShowDialog<bool>(owner);
         if (!result) return;
 
-        // Re-hash right before running it, so a file swapped on disk since the check (or while the dialog
-        // was open) is refused rather than launched elevated.
-        if (!await Task.Run(() => EDNexus.Core.Updates.UpdateChecker.HashMatches(installerPath, verifiedSha)))
+        // Re-verify the signature right before running it, through a handle that denies writes and deletes
+        // to everyone else, and keep that handle open across the launch: a file swapped on disk since the
+        // check (or while the dialog was open) is refused, and it cannot be swapped between check and launch.
+        using (var locked = await Task.Run(() => EDNexus.App.Services.AutoUpdateService.OpenVerifiedInstaller(installerPath)))
         {
-            Trace.TraceWarning($"Update: {installerPath} failed re-verification; not installing");
-            UpdateAvailable = false;
-            UpdatePath = "";
-            return;
-        }
-
-        try
-        {
-            var psi = new ProcessStartInfo
+            if (locked is null)
             {
-                FileName = installerPath,
-                UseShellExecute = true
-            };
-            Process.Start(psi)?.Dispose();
-        }
-        catch (Exception ex)
-        {
-            // Launch failed (e.g. UAC declined) — stay open so the user isn't left with nothing running.
-            Trace.TraceWarning($"Update: failed to launch installer {installerPath}: {ex.Message}");
-            return;
+                Trace.TraceWarning($"Update: {installerPath} failed signature re-verification; not installing");
+                UpdateAvailable = false;
+                UpdatePath = "";
+                return;
+            }
+
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = installerPath,
+                    UseShellExecute = true
+                };
+                Process.Start(psi)?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                // Launch failed (e.g. UAC declined) — stay open so the user isn't left with nothing running.
+                Trace.TraceWarning($"Update: failed to launch installer {installerPath}: {ex.Message}");
+                return;
+            }
         }
 
         // The installer can't replace EDNexus's files while this process holds them open, so exit
