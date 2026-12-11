@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Player-facing text for the Ship card's build export and fleet list. Translations go in sibling files
+  (ShipCardStrings.de.resx, ...), which the build turns into satellite assemblies. Placeholders are
+  named ({ship}, {station}...) and filled by ShipCardStrings.Format, so a translation can reorder them.
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Title" xml:space="preserve">
+    <value>STATS</value>
+  </data>
+  <data name="NoSnapshot" xml:space="preserve">
+    <value>No lifetime statistics yet. The game writes them each time you log in.</value>
+  </data>
+  <data name="TotalWealth" xml:space="preserve">
+    <value>Total wealth</value>
+  </data>
+  <data name="TimePlayed" xml:space="preserve">
+    <value>Time played</value>
+  </data>
+  <data name="HoursFormat" xml:space="preserve">
+    <value>{hours} h</value>
+    <comment>{hours} = whole hours played, already formatted with group separators.</comment>
+  </data>
+  <data name="SnapshotAt" xml:space="preserve">
+    <value>As of {time}</value>
+    <comment>{time} = when the game wrote the snapshot (the commander's last login), as a short date and time.</comment>
+  </data>
+  <data name="EarningsHeader" xml:space="preserve">
+    <value>EARNINGS BY ACTIVITY</value>
+  </data>
+  <data name="NoEarnings" xml:space="preserve">
+    <value>No earnings reported yet.</value>
+  </data>
+  <data name="HighlightsHeader" xml:space="preserve">
+    <value>HIGHLIGHTS</value>
+  </data>
+  <data name="CreditsFormat" xml:space="preserve">
+    <value>{credits} cr</value>
+    <comment>{credits} = a credit amount, already formatted (for example 12.4M).</comment>
+  </data>
+  <data name="LightYearsFormat" xml:space="preserve">
+    <value>{ly} ly</value>
+    <comment>{ly} = a distance in light years, already formatted.</comment>
+  </data>
+  <data name="Activity_Trading" xml:space="preserve">
+    <value>Trading</value>
+  </data>
+  <data name="Activity_Exobiology" xml:space="preserve">
+    <value>Exobiology</value>
+  </data>
+  <data name="Activity_Mining" xml:space="preserve">
+    <value>Mining</value>
+  </data>
+  <data name="Activity_Exploration" xml:space="preserve">
+    <value>Exploration data</value>
+  </data>
+  <data name="Activity_BountyHunting" xml:space="preserve">
+    <value>Bounty hunting</value>
+  </data>
+  <data name="Activity_CombatBonds" xml:space="preserve">
+    <value>Combat bonds</value>
+  </data>
+  <data name="Activity_Assassinations" xml:space="preserve">
+    <value>Assassinations</value>
+  </data>
+  <data name="Activity_Smuggling" xml:space="preserve">
+    <value>Smuggling</value>
+  </data>
+  <data name="Activity_SearchAndRescue" xml:space="preserve">
+    <value>Search and rescue</value>
+  </data>
+  <data name="Activity_Multicrew" xml:space="preserve">
+    <value>Multicrew</value>
+  </data>
+  <data name="Activity_Cqc" xml:space="preserve">
+    <value>CQC</value>
+  </data>
+  <data name="Group_Combat" xml:space="preserve">
+    <value>Combat</value>
+  </data>
+  <data name="Group_Exploration" xml:space="preserve">
+    <value>Exploration</value>
+  </data>
+  <data name="Group_Trade" xml:space="preserve">
+    <value>Trade</value>
+  </data>
+  <data name="Group_Exobiology" xml:space="preserve">
+    <value>Exobiology</value>
+  </data>
+  <data name="Group_Fleet" xml:space="preserve">
+    <value>Fleet</value>
+  </data>
+  <data name="BountiesClaimed" xml:space="preserve">
+    <value>Bounties claimed</value>
+  </data>
+  <data name="CombatBonds" xml:space="preserve">
+    <value>Combat bonds</value>
+  </data>
+  <data name="ConflictZonesWon" xml:space="preserve">
+    <value>Conflict zones won</value>
+  </data>
+  <data name="HighestReward" xml:space="preserve">
+    <value>Highest single reward</value>
+  </data>
+  <data name="SystemsVisited" xml:space="preserve">
+    <value>Systems visited</value>
+  </data>
+  <data name="Jumps" xml:space="preserve">
+    <value>Hyperspace jumps</value>
+  </data>
+  <data name="DistanceJumped" xml:space="preserve">
+    <value>Distance jumped</value>
+  </data>
+  <data name="FurthestFromStart" xml:space="preserve">
+    <value>Furthest from start</value>
+  </data>
+  <data name="Footfalls" xml:space="preserve">
+    <value>First footfalls</value>
+  </data>
+  <data name="MarketsTradedWith" xml:space="preserve">
+    <value>Markets traded with</value>
+  </data>
+  <data name="ResourcesTraded" xml:space="preserve">
+    <value>Goods traded (t)</value>
+  </data>
+  <data name="BiggestTrade" xml:space="preserve">
+    <value>Biggest single trade</value>
+  </data>
+  <data name="SpeciesEncountered" xml:space="preserve">
+    <value>Species encountered</value>
+  </data>
+  <data name="FirstLogged" xml:space="preserve">
+    <value>First logged</value>
+  </data>
+  <data name="ShipsOwned" xml:space="preserve">
+    <value>Ships owned</value>
+  </data>
+  <data name="CarrierJumps" xml:space="preserve">
+    <value>Carrier jumps</value>
+  </data>
+  <data name="CarrierDistance" xml:space="preserve">
+    <value>Carrier distance</value>
+  </data>
+</root>

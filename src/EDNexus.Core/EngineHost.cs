@@ -108,6 +108,9 @@ public sealed class EngineHost : IDisposable
     /// <summary>Powerplay merits this session and this weekly cycle, by activity.</summary>
     public Powerplay.PowerplayTracker Powerplay { get; }
 
+    /// <summary>Lifetime statistics from the login <c>Statistics</c> snapshot: wealth, time played, earnings.</summary>
+    public Statistics.StatisticsTracker Statistics { get; }
+
     /// <summary>Prospected-asteroid history for the current mining session.</summary>
     public MiningTracker Mining { get; }
 
@@ -227,6 +230,8 @@ public sealed class EngineHost : IDisposable
         Ranks = new RankTracker(Bus);
         // Qualified: the property name matches the EDNexus.Core.Powerplay namespace.
         this.Powerplay = new Powerplay.PowerplayTracker(Bus);
+        // Qualified: the property name matches the EDNexus.Core.Statistics namespace.
+        this.Statistics = new Statistics.StatisticsTracker(Bus);
         Mining = new MiningTracker(Bus);
         Fleet = new Ship.FleetLoadoutCache(
             Bus,
