@@ -4,6 +4,7 @@ namespace EDNexus.Core.Exploration;
 /// Estimates what Universal Cartographics pays for a body's scan and surface map, using the community
 /// formula published by MattG ("Exploration value formulae", Frontier forums, updated for Odyssey).
 /// The constants are facts about the game; the code is written from the published description.
+/// Sources, the formula in words and its known uncertainties are in <c>Exploration/SOURCES.md</c>.
 /// </summary>
 /// <remarks>
 /// Accepts both the journal's planet-class spelling ("High metal content body", "Earthlike body",
@@ -28,8 +29,13 @@ public static class CartographyValue
     /// <summary>What a planet pays once its surface is mapped (DSS), scan value included.</summary>
     /// <param name="firstMapped">No other commander has mapped it.</param>
     /// <param name="efficient">Mapped within the efficiency target's probe count.</param>
+    /// <param name="odysseyUplift">
+    /// Apply the mapping uplift added with Odyssey (on by default: it is what the live game pays).
+    /// Off reproduces the pre-Odyssey (3.3) figures the published worked examples were made with.
+    /// </param>
     public static long PlanetMapped(
-        string planetClass, bool terraformable, double massEm, bool firstDiscovery, bool firstMapped, bool efficient)
+        string planetClass, bool terraformable, double massEm, bool firstDiscovery, bool firstMapped, bool efficient,
+        bool odysseyUplift = true)
     {
         var multiplier = firstDiscovery && firstMapped ? FirstDiscoveredAndMapped
             : firstMapped ? FirstMappedOnly
@@ -37,7 +43,7 @@ public static class CartographyValue
         if (efficient) multiplier *= EfficiencyBonus;
 
         var value = Base(planetClass, terraformable, massEm) * multiplier;
-        value += Math.Max(value * 0.3, 555);   // Odyssey mapping uplift
+        if (odysseyUplift) value += Math.Max(value * 0.3, 555);
         return Finish(value, firstDiscovery);
     }
 
