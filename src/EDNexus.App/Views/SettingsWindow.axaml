@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:EDNexus.App.Resources"
         xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
         xmlns:controls="clr-namespace:EDNexus.App.Controls"
         xmlns:session="clr-namespace:EDNexus.Core.Session;assembly=EDNexus.Core"
@@ -171,6 +172,29 @@
               <CheckBox x:Name="MiningSpotAnnounceToggle" Content="Call out known planetary mining spots on arrival" Foreground="{StaticResource Ink}" />
               <TextBlock x:Name="MiningSpotsSummary" Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="Whenever you refine a commodity at or above the value above from an SRV, EDNexus records where on the planet you mined it. Arriving in that system again speaks the spots worth mining. Needs voice callouts turned on under Overlay &amp; Voice." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Activity modes (#194): a tab per activity, optionally switched to automatically. -->
+        <StackPanel x:Name="ModesSection" Spacing="8">
+          <TextBlock Text="{x:Static res:WorkspaceStrings.SettingsHeader}" Foreground="{StaticResource AmberBrush}" FontSize="12"
+                     FontWeight="SemiBold" LetterSpacing="2" />
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="{x:Static res:WorkspaceStrings.SettingsIntro}" />
+              <CheckBox x:Name="ModesToggle" Content="{x:Static res:WorkspaceStrings.SettingsEnabled}"
+                        Foreground="{StaticResource Ink}" IsCheckedChanged="OnModesChanged" />
+              <CheckBox x:Name="ModesAutoSwitchToggle" Content="{x:Static res:WorkspaceStrings.SettingsAutoSwitch}"
+                        Foreground="{StaticResource Ink}" IsCheckedChanged="OnModesChanged" />
+              <StackPanel x:Name="ModeList" Spacing="6" Margin="20,0,0,0" />
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button x:Name="ResetModesButton" Content="{x:Static res:WorkspaceStrings.SettingsResetAll}"
+                        Click="OnResetAllModes" Padding="10,4" FontSize="12" />
+                <TextBlock x:Name="ModesStatus" Foreground="{StaticResource AmberBrush}" FontSize="12"
+                           VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="False" />
+              </StackPanel>
             </StackPanel>
           </Border>
         </StackPanel>

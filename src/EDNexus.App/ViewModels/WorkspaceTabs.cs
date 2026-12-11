@@ -235,6 +235,25 @@ public sealed class WorkspaceTabs
         return tab;
     }
 
+    /// <summary>
+    /// When modes are on, make sure every mode that is turned on has a tab (appended after the
+    /// commander's own tabs, which are never renamed or moved). Never removes a tab.
+    /// </summary>
+    public void ApplyModes(ModeSettings settings)
+    {
+        if (!settings.Enabled) return;
+        foreach (var mode in ModeCatalog.All.Where(m => settings.IsModeOn(m.Id)))
+            EnsureModeTab(mode.Id);
+    }
+
+    /// <summary>Reset every mode tab of a mode that is turned on, re-creating any that are missing.</summary>
+    public void ResetAllModeTabs(ModeSettings settings)
+    {
+        foreach (var mode in ModeCatalog.All.Where(m => settings.IsModeOn(m.Id)))
+            ResetModeCards(EnsureModeTab(mode.Id).Id);
+        Refresh();
+    }
+
     /// <summary>The id of the tab for <paramref name="modeId"/>, or null.</summary>
     public string? FindModeTab(string modeId) => _session.FindMode(modeId)?.Id;
 

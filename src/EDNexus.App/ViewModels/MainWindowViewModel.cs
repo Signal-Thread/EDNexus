@@ -203,6 +203,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (id is not null) WorkspaceTabs.Select(id, remember);
     }
 
+    /// <summary>
+    /// Apply the activity-mode settings: when modes are on, every enabled mode gets a tab (existing tabs
+    /// are kept as they are), and the switcher re-decides against the current detector state.
+    /// </summary>
+    public void ApplyModeSettings()
+    {
+        WorkspaceTabs.ApplyModes(_boot.Settings.Modes);
+        _modeSwitcher?.OnActiveModesChanged(_host.Modes.ActiveModes);
+    }
+
     /// <summary>Tab strip: show a tab (click).</summary>
     [RelayCommand]
     private void SelectTab(string? id) => SelectWorkspace(id);
@@ -308,6 +318,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _modeSwitcher = new ModeSwitcher(new ModeSwitchTarget(this), () => _boot.Settings.Modes);
         WorkspaceTabs.UserSelected += id => _modeSwitcher.OnUserSelected(id);
         InteractionEnded += () => _modeSwitcher.OnInteractionEnded();
+        WorkspaceTabs.ApplyModes(_boot.Settings.Modes);
     }
 
     private ModeSwitcher? _modeSwitcher;

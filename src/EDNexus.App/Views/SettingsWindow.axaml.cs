@@ -91,6 +91,8 @@ public partial class SettingsWindow : Window
         _boot = boot;
         _dashboard = dashboard;
         DashboardSection.IsVisible = dashboard is not null;
+        ModesSection.IsVisible = dashboard is not null;
+        LoadModes();
         if (dashboard is not null) CardList.ItemsSource = dashboard.Cards;
         _crashConsentAtOpen = boot.Settings.CrashReportingEnabled;
         CrashToggle.IsChecked = boot.Settings.CrashReportingEnabled == true;
@@ -882,5 +884,64 @@ public partial class SettingsWindow : Window
     {
         LayoutStatus.Text = message;
         LayoutStatus.IsVisible = true;
+    }
+
+    // --- Activity modes ---
+
+    private bool _loadingModes;
+
+    private void LoadModes()
+    {
+        if (_boot is null || _dashboard is null) return;
+        _loadingModes = true;
+        var m = _boot.Settings.Modes;
+        ModesToggle.IsChecked = m.Enabled;
+        ModesAutoSwitchToggle.IsChecked = m.AutoSwitch;
+        ModeList.Children.Clear();
+        foreach (var mode in EDNexus.Core.Modes.ModeCatalog.All)
+        {
+            var box = new CheckBox
+            {
+                Content = EDNexus.App.Resources.WorkspaceStrings.ModeName(mode.Id),
+                Tag = mode.Id,
+                IsChecked = m.IsModeOn(mode.Id),
+                Foreground = (Avalonia.Media.IBrush)this.FindResource("Ink")!,
+            };
+            ToolTip.SetTip(box, EDNexus.App.Resources.WorkspaceStrings.ModeHint(mode.Id));
+            box.IsCheckedChanged += OnModesChanged;
+            ModeList.Children.Add(box);
+        }
+        UpdateModesEnabled();
+        _loadingModes = false;
+    }
+
+    private void UpdateModesEnabled()
+    {
+        var on = ModesToggle.IsChecked == true;
+        ModesAutoSwitchToggle.IsEnabled = on;
+        ModeList.IsEnabled = on;
+        ResetModesButton.IsEnabled = on;
+    }
+
+    private void OnModesChanged(object? sender, RoutedEventArgs e)
+    {
+        if (_loadingModes || _boot is null || _dashboard is null) return;
+        var m = _boot.Settings.Modes;
+        m.Enabled = ModesToggle.IsChecked == true;
+        m.AutoSwitch = ModesAutoSwitchToggle.IsChecked == true;
+        m.DisabledModes = ModeList.Children.OfType<CheckBox>()
+            .Where(b => b.IsChecked != true).Select(b => (string)b.Tag!).ToList();
+        _boot.SaveModeSettings();
+        _dashboard.ApplyModeSettings();
+        UpdateModesEnabled();
+    }
+
+    private async void OnResetAllModes(object? sender, RoutedEventArgs e)
+    {
+        if (_boot is null || _dashboard is null) return;
+        if (!await Dialogs.ConfirmAsync(this, EDNexus.App.Resources.WorkspaceStrings.ConfirmResetAll)) return;
+        _dashboard.WorkspaceTabs.ResetAllModeTabs(_boot.Settings.Modes);
+        ModesStatus.Text = EDNexus.App.Resources.WorkspaceStrings.SettingsResetDone;
+        ModesStatus.IsVisible = true;
     }
 }
