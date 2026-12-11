@@ -76,6 +76,10 @@ public sealed class AppSettings
     /// <summary>Spoken-callout on/off state, chosen voice, volume and which callouts fire.</summary>
     public VoiceSettings Voice { get; set; } = new();
 
+    /// <summary>Activity modes: on/off, automatic switching and which modes are in use.</summary>
+    public Modes.ModeSettings Modes { get => _modes; set => _modes = value ?? new(); }
+    private Modes.ModeSettings _modes = new();
+
     /// <summary>The Fleet carrier card's choices (the low-balance warning threshold).</summary>
     public CarrierSettings Carrier { get; set; } = new();
 
