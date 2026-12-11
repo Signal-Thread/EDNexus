@@ -5,7 +5,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using EDNexus.App.Controls;
+using EDNexus.App.Resources;
 using EDNexus.App.ViewModels;
+using EDNexus.Core.Settings;
 
 namespace EDNexus.App.Views;
 
@@ -45,6 +47,8 @@ public partial class MainWindow : Window
         var data = new DataTransfer();
         data.Add(DataTransferItem.Create(CardFormat, card.Id));
 
+        var vm = DataContext as MainWindowViewModel;
+        if (vm is not null) vm.IsInteracting = true;   // an automatic mode switch waits for the drop
         try
         {
             await DragDrop.DoDragDropAsync(e, data, DragDropEffects.Move);
@@ -52,6 +56,7 @@ public partial class MainWindow : Window
         finally
         {
             ClearIndicator();
+            if (vm is not null) vm.IsInteracting = false;
         }
     }
 
@@ -136,5 +141,59 @@ public partial class MainWindow : Window
         }
 
         return null;
+    }
+
+    // --- Workspace tab menu. Each item carries its tab id in Tag. ---
+
+    private static string? TabId(object? sender) => (sender as Control)?.Tag as string;
+
+    private Workspace? TabWorkspace(object? sender)
+        => DataContext is MainWindowViewModel vm && TabId(sender) is { } id
+            ? vm.Workspaces.FirstOrDefault(w => w.Id == id) : null;
+
+    private async void OnRenameTab(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm || TabWorkspace(sender) is not { } w) return;
+        vm.IsInteracting = true;
+        try
+        {
+            var name = await Dialogs.PromptAsync(this, WorkspaceStrings.MenuRename, WorkspaceTabs.DisplayName(w),
+                WorkspaceStrings.RenameOk, Core.Settings.WorkspaceLayout.MaxNameLength);
+            if (name is not null) vm.WorkspaceTabs.Rename(w.Id, name);
+        }
+        finally { vm.IsInteracting = false; }
+    }
+
+    private async void OnTabCards(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm || TabWorkspace(sender) is not { } w) return;
+        await Dialogs.CardPickerAsync(this, WorkspaceStrings.CardsHeader + " — " + WorkspaceTabs.DisplayName(w),
+            vm.WorkspaceTabs.CardPicker(w.Id));
+    }
+
+    private void OnMoveTabLeft(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm && TabId(sender) is { } id) vm.WorkspaceTabs.MoveLeft(id);
+    }
+
+    private void OnMoveTabRight(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm && TabId(sender) is { } id) vm.WorkspaceTabs.MoveRight(id);
+    }
+
+    private async void OnResetModeCards(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm || TabWorkspace(sender) is not { } w) return;
+        if (await Dialogs.ConfirmAsync(this, WorkspaceStrings.ConfirmReset(WorkspaceTabs.DisplayName(w))))
+            vm.WorkspaceTabs.ResetModeCards(w.Id);
+    }
+
+    private async void OnDeleteTab(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm || TabWorkspace(sender) is not { } w) return;
+        if (vm.Workspaces.Count <= 1) return;
+        var name = WorkspaceTabs.DisplayName(w);
+        var message = w.ModeId is null ? WorkspaceStrings.ConfirmDelete(name) : WorkspaceStrings.ConfirmDeleteMode(name);
+        if (await Dialogs.ConfirmAsync(this, message)) vm.DeleteTab(w.Id);
     }
 }

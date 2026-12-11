@@ -14,6 +14,17 @@
         Width="980" Height="660" MinWidth="720" MinHeight="480"
         Background="{StaticResource Surface0}">
 
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+D1" Command="{Binding SelectTabByIndexCommand}" CommandParameter="1" />
+    <KeyBinding Gesture="Ctrl+D2" Command="{Binding SelectTabByIndexCommand}" CommandParameter="2" />
+    <KeyBinding Gesture="Ctrl+D3" Command="{Binding SelectTabByIndexCommand}" CommandParameter="3" />
+    <KeyBinding Gesture="Ctrl+D4" Command="{Binding SelectTabByIndexCommand}" CommandParameter="4" />
+    <KeyBinding Gesture="Ctrl+D5" Command="{Binding SelectTabByIndexCommand}" CommandParameter="5" />
+    <KeyBinding Gesture="Ctrl+D6" Command="{Binding SelectTabByIndexCommand}" CommandParameter="6" />
+    <KeyBinding Gesture="Ctrl+D7" Command="{Binding SelectTabByIndexCommand}" CommandParameter="7" />
+    <KeyBinding Gesture="Ctrl+D8" Command="{Binding SelectTabByIndexCommand}" CommandParameter="8" />
+    <KeyBinding Gesture="Ctrl+D9" Command="{Binding SelectTabByIndexCommand}" CommandParameter="9" />
+  </Window.KeyBindings>
   <Window.Styles>
     <Style Selector="Border.card">
       <Setter Property="Background" Value="{StaticResource CardBg}" />
@@ -89,6 +100,21 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="ToolTip.Tip" Value="Collapse / expand" />
+    </Style>
+    <!-- Workspace tab strip -->
+    <Style Selector="Button.tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="CornerRadius" Value="4,4,0,0" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Button.tab.active">
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="BorderBrush" Value="{StaticResource AmberBrush}" />
+      <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
     </Style>
     <Style Selector="Button.devbar">
       <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
@@ -308,6 +334,45 @@
                   Background="{StaticResource SurfaceRaised}" Foreground="{StaticResource Ink}" ToolTip.Tip="Settings" />
         </StackPanel>
       </Grid>
+    </Border>
+
+    <!-- Workspace tab strip (#196): click to switch, Ctrl+1..9, right-click for the tab menu. -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource Surface100}" BorderBrush="{StaticResource CardBorder}"
+            BorderThickness="0,0,0,1" Padding="16,4,16,0">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <ItemsControl ItemsSource="{Binding WorkspaceTabs.Tabs}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:WorkspaceTabViewModel">
+              <Button Classes="tab" Classes.active="{Binding IsActive}" Content="{Binding Name}"
+                      AutomationProperties.Name="{Binding AccessibleName}"
+                      Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).SelectTabCommand}"
+                      CommandParameter="{Binding Id}">
+                <Button.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuRename}" Tag="{Binding Id}" Click="OnRenameTab" />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuCards}" Tag="{Binding Id}" Click="OnTabCards" />
+                    <Separator />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuMoveLeft}" Tag="{Binding Id}" Click="OnMoveTabLeft" />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuMoveRight}" Tag="{Binding Id}" Click="OnMoveTabRight" />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuResetModeCards}" Tag="{Binding Id}"
+                              IsVisible="{Binding IsMode}" Click="OnResetModeCards" />
+                    <Separator />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuDelete}" Tag="{Binding Id}" Click="OnDeleteTab" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="tab" Content="+" Command="{Binding AddTabCommand}"
+                ToolTip.Tip="{x:Static res:WorkspaceStrings.AddTabTip}"
+                AutomationProperties.Name="{x:Static res:WorkspaceStrings.AddTabTip}" />
+      </StackPanel>
     </Border>
 
     <!-- Developer mode action bar -->
