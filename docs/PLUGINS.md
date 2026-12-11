@@ -12,7 +12,7 @@ is not implemented yet, this guide says so rather than describing the intended d
 > | Manifest, folder layout, `.ednplugin` packaging and install (`EDNexus.Plugins.Hosting`) | An install-from-package button, a command-line installer, a NuGet package for the SDK, a plugin gallery, plugin signing (#294) |
 > | Loading in an isolated, unloadable `AssemblyLoadContext`; fault isolation; quarantine | A timeout on your constructor, `Initialize` or event handlers (only `Shutdown` is time-bounded), and a stable guarantee about what `ui.*` will look like |
 > | **The desktop app loads plugins** (`PluginService`, one `PluginRuntime` per engine) with **deny-all consent**: a plugin runs only after the user allows it in **Settings → Plugins** (the plugin manager, #61) | |
-> | The CLI harness: `--once --plugin <folder>` / `--plugins` / `--plugins-strict` | |
+> | The CLI harness: `--once --plugin <folder>` / `--plugins` / `--plugins-strict`, honouring the app's grants read-only unless `--trust-plugins` | |
 >
 > A runnable, tested example is [`samples/HelloCommander`](../samples/HelloCommander/README.md).
 > The on-disk format is specified in
@@ -160,14 +160,17 @@ any folder holding a `Journal.*.log` (this repository ships a synthetic one in
 ```sh
 dotnet run --project "$EDNEXUS/src/EDNexus.Cli" -- --once \
   --dir "$EDNEXUS/samples/HelloCommander/sample-journal" \
-  --plugin out/com.acme.jumpcounter
+  --plugin out/com.acme.jumpcounter --trust-plugins
 ```
 
 You should see `[plugin info]` lines for each jump and, in the `Plugins` section of the summary,
 `com.acme.jumpcounter 1.0.0  [Loaded]` with `events : 3 seen`. A status other than `Loaded` comes
-with a `reason :` line; see [Troubleshooting](#troubleshooting). The harness runs your code in-process
-with every declared capability granted and **no consent prompt**; it replays the journal you point it
-at, so use `--dir` with a synthetic journal when you do not want a plugin near your real one.
+with a `reason :` line; see [Troubleshooting](#troubleshooting). By default the harness only runs a
+plugin the desktop app has approved for exactly these files (read-only from the app's
+`settings.json`), so a plugin you have just built is `Denied`; `--trust-plugins` runs it in-process
+with every declared capability granted and **no consent prompt** (a warning says so before any of its
+code runs). It replays the journal you point it at, so use `--dir` with a synthetic journal when you
+do not want a plugin near your real one.
 
 To run it in the desktop app, copy this folder into the app's plugins folder (**Settings → Plugins →
 Open plugins folder**), press **Rescan**, and **Allow to run** it there: the app is deny-all until you
@@ -345,8 +348,9 @@ entry. Only the plugin manager (**Settings → Plugins**) writes grants: it show
 declared capability, and records a grant for exactly those files with the capabilities the user ticks
 (`network` cannot be unticked, because it cannot be enforced; it is shown with a warning instead).
 Unticking a capability later, or revoking, reloads or stops the running plugin at once. On a fresh
-install no plugin runs. The CLI harness grants everything you declare and says so (whether it should
-honour the app's grants instead is #295; plugin signing is #294).
+install no plugin runs. The CLI harness applies the same grants and disabled flags, read-only (it never
+writes `settings.json`); `--trust-plugins` makes it grant everything you declare instead, and says so
+(plugin signing is #294).
 
 What a grant is bound to, so you know when your users will be asked again:
 
@@ -542,14 +546,15 @@ do not mention this; it follows from how the serializer caches types.)
 Schema versioning is yours: store a version key next to your data. **A plugin update that replaces
 the plugin folder does not yet preserve `data/`.**
 
-Storage is the real sandboxed backend in both hosts: the desktop app and the CLI harness each give the
-bridge the plugins root, and the key rules and quotas above are enforced for real in both. Where the
-data lands:
+Storage is the real sandboxed backend in both hosts, and the key rules and quotas above are enforced
+for real in both. The CLI harness keeps out of the app's data unless you ask, so a copy it runs cannot
+read or overwrite what the app's copy stored. Where the data lands:
 
 | Run | Data folder |
 |---|---|
 | Desktop app | `<plugins root>/<id>/data/` |
-| `--once --plugins` | `<plugins folder>/<id>/data/` (persists between runs, so use this to test persistence) |
+| `--once --plugins` | a scratch data root (`<temp>/ednexus-cli-plugin-data-*/<id>/data/`), deleted on exit |
+| `--once --plugins --plugins-real-data` | `<plugins folder>/<id>/data/`, the app's copy's data (persists between runs, so use this to test persistence) |
 | `--once --plugin <folder>` | the harness's scratch **copy** of your folder, which is deleted on exit, so nothing persists between `--plugin` runs |
 
 Storage can still be refused (not granted, or a read / write error), so write storage code that
@@ -613,21 +618,30 @@ calls `Ui.Register` passes `--plugins-strict` but fails in the app. See
 ### In the CLI harness
 
 ```sh
-# Load ONE plugin folder (copied to a temp folder first; siblings are never scanned)
-dotnet run --project src/EDNexus.Cli -- --once --plugin path/to/com.acme.jumpcounter
+# Load ONE plugin folder (copied to a temp folder first; siblings are never scanned). A plugin you
+# are developing has no grant in the app, so trust it explicitly:
+dotnet run --project src/EDNexus.Cli -- --once --plugin path/to/com.acme.jumpcounter --trust-plugins
 
-# Load every plugin in EDNEXUS_PLUGINS_DIR (or the default plugins folder) before the replay
+# Load every plugin in EDNEXUS_PLUGINS_DIR (or the default plugins folder) before the replay, with the
+# app's own consent: only plugins approved in Settings -> Plugins run, with the granted capabilities,
+# and plugins disabled there are skipped. Storage goes to a scratch root, removed on exit.
 dotnet run --project src/EDNexus.Cli -- --once --plugins
 
-# CI: as --plugins / --plugin, but exit 1 on a non-Loaded plugin (a quarantined one included),
-# handler/log error, drain timeout, or unload problem.
+# ... the same, but storage uses the real <plugins folder>/<id>/data (the app's copy's data)
+dotnet run --project src/EDNexus.Cli -- --once --plugins --plugins-real-data
+
+# CI: as --plugins / --plugin, but exit 1 on a plugin that is not Loaded (Denied and quarantined
+# included; Disabled in the app is not a problem), handler/log error, drain timeout, or unload problem.
 # Exit: 0 ok, 1 no journal / plugin problems, 2 usage error, harness cannot start, or (with
 # --plugins-strict) no plugins folder could be determined
-dotnet run --project src/EDNexus.Cli -- --once --plugins-strict --plugin path/to/com.acme.jumpcounter
+dotnet run --project src/EDNexus.Cli -- --once --plugins-strict --trust-plugins --plugin path/to/com.acme.jumpcounter
 
 # Use a specific journal folder
 ... -- --once --dir path/to/journals --plugin ...
 ```
+
+`--trust-plugins` works with `--plugins`, `--plugins-strict` and `--plugin`; `--plugins-real-data` with
+`--plugins` and `--plugins-strict` only (a usage error otherwise).
 
 The harness uses the same `PluginRuntime` / `PluginHost` / `PluginSupervisor` as the desktop app, so
 loading, fault isolation, quarantine and the shutdown timeout behave the same. What it stands in for,
@@ -635,10 +649,10 @@ and where it differs from the app:
 
 | | CLI harness | Desktop app |
 |---|---|---|
-| Consent | Every declared capability is granted without a prompt (a stderr warning appears for plugins declaring `network` together with `events`/`state`) | Deny-all unless a matching persisted grant exists; grants are recorded only in **Settings → Plugins** |
+| Consent | The app's grants and disabled flags, read from its `settings.json` without writing it: deny unless a matching grant exists. With `--trust-plugins`, every declared capability is granted without a prompt and disabled flags are ignored (a stderr warning says so at start). Either way a stderr warning names each plugin about to run with `network` together with `events`/`state`, written before its constructor runs | Deny-all unless a matching persisted grant exists; grants are recorded only in **Settings → Plugins** |
 | Load time | **Before** the journal replay: you receive the replayed (`IsHistorical`) events | **After** the replay, on a background thread: no replayed events, `State` already populated |
 | `Ui.Register` | A plugin granted `ui.dashboard` or `ui.overlay` gets a *counting stub* on which `Register` **succeeds** (counted, not rendered). Without either grant it throws like the app | `Register` **always throws** `UnauthorizedAccessException`, whatever is granted. A plugin that calls it passes `--plugins-strict` but fails in the app |
-| Storage | The real sandboxed storage (key rules, 256 keys / 8 MiB quota, 1 MiB values), wrapped in a call counter. `--plugins`: `<plugins folder>/<id>/data`. `--plugin <folder>`: the scratch copy, deleted on exit | The real sandboxed storage in `<plugins root>/<id>/data` |
+| Storage | The real sandboxed storage (key rules, 256 keys / 8 MiB quota, 1 MiB values), wrapped in a call counter. `--plugins`: a scratch data root, deleted on exit (`--plugins-real-data`: `<plugins folder>/<id>/data`). `--plugin <folder>`: the scratch copy, deleted on exit | The real sandboxed storage in `<plugins root>/<id>/data` |
 | Quarantine | Yes: default policy (more than 10 faults in 60 s). A quarantined plugin is listed as a problem and fails `--plugins-strict` | Yes, same policy; cleared when the engine is rebuilt |
 | Lifecycle | One load and one unload per run | `Initialize` / `Shutdown` can run several times per process (engine rebuilds) |
 | Logs | `[plugin info] ...` lines on stderr, counted | The app's trace log file |
@@ -648,19 +662,19 @@ reports, per plugin: status and reasons, capabilities, events seen/dropped, UI r
 writes and removes, log lines, errors.
 
 **Plugin code runs in-process with full trust against the journal you point it at, including the
-commander name and balance. Only run plugins you trust.**
+commander name and balance. Only approve, or `--trust-plugins`, plugins you trust.**
 
 ### The plugins folder
 
-The default root is `<.NET LocalApplicationData>/EDNexus/plugins` (`PluginPaths.DefaultRoot`; falling
-back to `~/.local/share` if the OS reports no such folder, and to no plugins at all if there is no home
-folder either):
+The default root is `EDNexus/plugins` beside `settings.json`, under the per-user data folder
+(`PluginPaths.DefaultRoot`, via `AppDataPaths.AppDataDirectory`; falling back to `~/.local/share` if the
+OS reports no such folder, and to no plugins at all if there is no home folder either):
 
 | OS | Plugins root |
 |---|---|
 | Windows | `%LOCALAPPDATA%\EDNexus\plugins\` |
-| Linux | `$XDG_DATA_HOME/EDNexus/plugins/`, i.e. `~/.local/share/EDNexus/plugins/` by default (Flatpak: `~/.var/app/<app-id>/data/EDNexus/plugins/`) |
-| macOS | **Unverified.** The code uses whatever .NET reports as `LocalApplicationData` and does not special-case macOS. `~/Library/Application Support/EDNexus/plugins/` is what the code comments say is intended, but this has not been checked on a Mac (tracked in #295). Set `EDNEXUS_PLUGINS_DIR` rather than guessing |
+| Linux | `$XDG_DATA_HOME/EDNexus/plugins/` when `XDG_DATA_HOME` is set (to an absolute path), otherwise `~/.local/share/EDNexus/plugins/` (Flatpak: `~/.var/app/<app-id>/data/EDNexus/plugins/`) |
+| macOS | `~/Library/Application Support/EDNexus/plugins/`, chosen explicitly in code (`XDG_DATA_HOME` is not consulted). It is the folder .NET 8+ reports for `LocalApplicationData` on macOS, so nothing moved. Not yet confirmed on a physical Mac (#295) |
 
 Set `EDNEXUS_PLUGINS_DIR` to an **absolute** path to use another folder while developing (relative
 values are ignored). Each plugin is one folder named by its id. Hidden folders (names starting with `.`)
@@ -683,7 +697,7 @@ The harness prints a `reason :` line for any plugin that is not `Loaded`.
 |---|---|
 | `Rejected` | `plugin.json` missing or invalid (the reasons are listed); folder name is not exactly the `id`; duplicate `id`; `entryAssembly` missing; the plugin folder contains a symbolic link / junction or is over the size limits (so it cannot be hashed for consent); `entryType` not found, not concrete / not generic-free, no public parameterless constructor, or does not implement the host's `IEDNexusPlugin` |
 | `Incompatible` | `sdkVersion` major differs from the host's, or its minor is higher; or your assembly *references* a newer minor (or a different major) of `EDNexus.Plugins.Abstractions` than this host provides (the host compares the version recorded in your DLL's metadata with its own SDK version, not with your manifest); or `minAppVersion` is above the running app |
-| `Denied` | The consent callback refused it. **In the desktop app every plugin without a matching grant is `Denied`**: one never allowed in Settings → Plugins, or one whose files changed since (the manager shows it as needing approval; the app logs `Plugins: <id>: Denied` to its trace log). Not an issue in the CLI harness, which grants what you declare |
+| `Denied` | The consent callback refused it. **Every plugin without a matching grant is `Denied`**, in the desktop app and in the CLI harness alike: one never allowed in Settings → Plugins, or one whose files changed since (the manager shows it as needing approval; the app logs `Plugins: <id>: Denied` to its trace log; the harness prints a `hint :` line). In the harness, pass `--trust-plugins` to run it with what it declares |
 | `Failed` | Your constructor or `Initialize` threw, or a dependency failed to load (a `FileLoadException` naming an `EDNexus.*` assembly means you referenced a host assembly) |
 | `Disabled` | The user disabled it |
 
@@ -730,8 +744,8 @@ into the plugins root as a folder named after the id, so that `plugin.json` sits
 (`unzip com.acme.jumpcounter-1.0.0.ednplugin -d ~/.local/share/EDNexus/plugins/com.acme.jumpcounter`).
 **A plugin installed this way does not run in the desktop app until the user allows it** in
 **Settings → Plugins** (press **Rescan** if the window was already open); until then it is `Denied`.
-The CLI harness (`--once --plugins`, or `--plugin <folder>`) loads it with the capabilities it
-declares.
+The CLI harness (`--once --plugins`, or `--plugin <folder>`) applies the same approval; with
+`--trust-plugins` it loads it with the capabilities it declares.
 
 Distributing: nothing signs or verifies a package beyond its structure. Publish a checksum with your
 download, and expect users to trust you personally.
@@ -845,7 +859,5 @@ Collected from the sections above so nothing is a surprise:
 - A library you reference but do not ship resolves from the host process if it can; that is not a
   contract (section 2).
 - Not a security sandbox; no code signing (#294); `network` is a declaration, not enforcement.
-- The CLI harness (`--plugins`) ignores the app's grants, grants everything declared, and uses the real
-  plugin data folder, so it can read or overwrite what the app's copy stored (#295).
 - No NuGet package for the SDK; no `dotnet new` template; no packaging command.
 - The SDK compatibility policy beyond "same major, equal-or-lower minor" is undecided (section 14).

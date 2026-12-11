@@ -40,23 +40,34 @@ dotnet run --project src/EDNexus.Cli -- --once --raven "https://ravencolonial.co
 dotnet run --project src/EDNexus.Cli -- --twitch-card
 
 # Load plugins (EDNEXUS_PLUGINS_DIR or the default folder) before the replay and print a
-# per-plugin summary. Plugin code runs in-process against your REAL journal with every declared
-# capability granted and no consent prompt (a stderr warning marks network+events/state plugins);
-# only run plugins you trust. UI registrations are counted, not rendered; storage is the real
-# sandboxed backend (writes land in <plugins folder>/<id>/data). The harness uses the same
-# PluginRuntime as the app. Like the app, loading runs install recovery on the plugins folder, so it
-# is not read-only.
-# With no per-user plugins folder nothing is loaded (no temp-folder fallback).
+# per-plugin summary. Consent is the app's own, read-only from its settings.json (never written):
+# only plugins approved in Settings -> Plugins run, with the granted capabilities, and plugins disabled
+# there are skipped. Approved plugin code runs in-process against your REAL journal; a stderr warning,
+# written before any plugin code runs, names each plugin running with network+events/state.
+# UI registrations are counted, not rendered; storage is the real sandboxed backend, but under a
+# scratch data root removed on exit, so it cannot touch the app's copy's data. The harness uses the
+# same PluginRuntime as the app. Like the app, loading runs install recovery on the plugins folder, so
+# it is not read-only. With no per-user plugins folder nothing is loaded (no temp-folder fallback).
 dotnet run --project src/EDNexus.Cli -- --once --plugins
 
-# Load just one plugin folder (it is copied to a temp folder first, bounded in size, links skipped,
-# and removed on exit; sibling plugins are never scanned). Not combinable with --plugins.
-dotnet run --project src/EDNexus.Cli -- --once --plugin path/to/com.example.myplugin
+# Opt-ins: --trust-plugins grants every declared capability and ignores the app's grants and disabled
+# flags (plugin development, CI; warned about up front; only for plugins you trust). It also works with
+# --plugin and --plugins-strict. --plugins-real-data gives --plugins storage in the real
+# <plugins folder>/<id>/data instead of the scratch root.
+dotnet run --project src/EDNexus.Cli -- --once --plugins --trust-plugins
+dotnet run --project src/EDNexus.Cli -- --once --plugins --plugins-real-data
 
-# CI mode: as --plugins, but exit 1 on any non-Loaded plugin, handler/log error, drain timeout or
-# unload problem. Exit status otherwise: 0 ok, 1 no journal, 2 usage error / harness cannot start.
-# Plugins are gated against the CLI's AssemblyInformationalVersion; override with EDNEXUS_APP_VERSION.
-dotnet run --project src/EDNexus.Cli -- --once --plugins-strict
+# Load just one plugin folder (it is copied to a temp folder first, bounded in size, links skipped,
+# and removed on exit; sibling plugins are never scanned; its storage is that copy). Not combinable
+# with --plugins. A plugin you are developing has no grant in the app, so add --trust-plugins.
+dotnet run --project src/EDNexus.Cli -- --once --plugin path/to/com.example.myplugin --trust-plugins
+
+# CI mode: as --plugins, but exit 1 on any plugin that is not Loaded (Denied included; Disabled in the
+# app is not a problem), handler/log error, drain timeout or unload problem. Exit status otherwise:
+# 0 ok, 1 no journal, 2 usage error / harness cannot start. CI has no app grants, so pair it with
+# --trust-plugins. Plugins are gated against the CLI's AssemblyInformationalVersion; override with
+# EDNEXUS_APP_VERSION.
+dotnet run --project src/EDNexus.Cli -- --once --plugins-strict --trust-plugins
 
 # Unit tests (xUnit).
 dotnet test EDNexus.slnx
@@ -65,7 +76,7 @@ dotnet test EDNexus.slnx
 # (the build assembles samples/HelloCommander/out/com.ednexus.samples.hellocommander/).
 dotnet build samples/HelloCommander/HelloCommander.csproj
 dotnet run --project src/EDNexus.Cli -- --once --dir samples/HelloCommander/sample-journal \
-  --plugin samples/HelloCommander/out/com.ednexus.samples.hellocommander
+  --plugin samples/HelloCommander/out/com.ednexus.samples.hellocommander --trust-plugins
 ```
 
 The CLI `--once` harness is the primary way to validate against real journal data; `EDNexus.Tests`

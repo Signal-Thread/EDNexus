@@ -219,10 +219,18 @@ public class PluginPathsTests
         Assert.True(Path.IsPathFullyQualified(root));
         Assert.Equal("plugins", Path.GetFileName(root));
         Assert.Equal("EDNexus", Path.GetFileName(Path.GetDirectoryName(root)));
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (!string.IsNullOrEmpty(appData))
-            Assert.StartsWith(Path.GetFullPath(appData), root, StringComparison.OrdinalIgnoreCase);
+        var appData = EDNexus.Core.Settings.AppDataPaths.AppDataDirectory();
+        Assert.NotNull(appData);
+        Assert.Equal(Path.GetFullPath(Path.Combine(appData, "EDNexus", "plugins")), root);
         Assert.False(root.StartsWith(Path.GetFullPath(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void DefaultRoot_SitsBesideTheSettingsFile()
+    {
+        var settingsDir = Path.GetDirectoryName(EDNexus.Core.Settings.SettingsStore.DefaultPath())!;
+
+        Assert.Equal(Path.GetFullPath(Path.Combine(settingsDir, "plugins")), PluginPaths.DefaultRoot());
     }
 
     [Fact]

@@ -49,19 +49,26 @@ public sealed class Bootstrap
     /// </summary>
     public PluginService Plugins { get; }
 
+    // Set when the UI dispatcher starts shutting down (it then may not run posted work).
+    private volatile bool _uiShuttingDown;
+
     public Bootstrap(SettingsStore store, AppSettings settings, CrashReporting crash)
     {
         Store = store;
         Settings = settings;
         Crash = crash;
         Usage = new UsageStats(() => crash.IsUsageActive && !Dev.Enabled);
-        // Settings are saved on the UI thread, where the rest of the app edits them.
+        // Settings are saved on the UI thread, where the rest of the app edits them, until the UI loop
+        // starts shutting down: a save posted after that may never run, so it is made on the spot.
+        var dispatcher = Avalonia.Threading.Dispatcher.UIThread;
+        dispatcher.ShutdownStarted += (_, _) => _uiShuttingDown = true;
         Plugins = new PluginService(
             settings,
             save => store.TrySave(save),
-            post => Avalonia.Threading.Dispatcher.UIThread.Post(post),
+            post => dispatcher.Post(post),
             isSimulated: () => Dev.Enabled,
-            onError: ex => crash.Capture(ex, "plugins"));
+            onError: ex => crash.Capture(ex, "plugins"),
+            canPostToUi: () => !_uiShuttingDown);
         TwitchCleanup = new EbsCleanupQueue(settings, store);
         TwitchCleanup.Start();
         Twitch = BuildTwitchAuth();

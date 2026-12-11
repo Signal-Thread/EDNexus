@@ -12,9 +12,17 @@ public sealed class PluginRuntimeOptions
     /// <summary>
     /// The plugins root. When null, <see cref="PluginPaths.Resolve()"/> (the per-user folder, or
     /// <c>EDNEXUS_PLUGINS_DIR</c>). The runtime is the only place this value is used: the host's
-    /// scan root and the bridge's storage root come from the same string.
+    /// scan root and the bridge's storage root come from the same string, unless
+    /// <see cref="StorageRoot"/> says otherwise.
     /// </summary>
     public string? PluginsRoot { get; init; }
+
+    /// <summary>
+    /// Where plugins' sandboxed <c>&lt;root&gt;/&lt;id&gt;/data</c> folders live, when not under the plugins
+    /// root. Null (the default, and what the app uses): the plugins root. The CLI harness points this at
+    /// a scratch folder so a copy it runs cannot read or overwrite the data of the app's copy.
+    /// </summary>
+    public string? StorageRoot { get; init; }
 
     /// <summary>The running EDNexus version, for each manifest's <c>minAppVersion</c>.</summary>
     public required SemanticVersion AppVersion { get; init; }
@@ -76,7 +84,8 @@ public sealed class PluginRuntimeOptions
 /// over both. <see cref="Create"/> is the only code that decides what ties them together:
 /// <list type="bullet">
 /// <item><description>the plugins root is resolved once and handed both to <see cref="PluginHost"/> (where to scan) and
-/// to <see cref="PluginBridgeOptions.PluginsRoot"/> (where each plugin's sandboxed <c>data</c> folder lives, so storage works);</description></item>
+/// to <see cref="PluginBridgeOptions.PluginsRoot"/> (where each plugin's sandboxed <c>data</c> folder lives, so storage works),
+/// unless <see cref="PluginRuntimeOptions.StorageRoot"/> names a separate storage root;</description></item>
 /// <item><description><see cref="PluginBridgeOptions.HandlerError"/> reaches <see cref="PluginSupervisor.ReportHandlerError"/>, bound late
 /// because the supervisor needs the host and the host's context factory needs the bridge;</description></item>
 /// <item><description>the host's context factory attaches a bridge session, tells the supervisor its generation
@@ -104,7 +113,7 @@ public sealed class PluginRuntime : IDisposable
         Bridge = new PluginBridge(bus, state, new PluginBridgeOptions
         {
             IsSimulated = options.IsSimulated,
-            PluginsRoot = root,
+            PluginsRoot = options.StorageRoot is { } storage ? Path.GetFullPath(storage) : root,
             // Late-bound: the supervisor does not exist yet, and a handler cannot fault before a
             // plugin has been loaded, which happens only after construction finishes.
             HandlerError = OnHandlerError,

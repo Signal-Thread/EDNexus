@@ -73,8 +73,12 @@ repository ships a small, hand-written (synthetic, not a real journal) sample in
 ```sh
 dotnet run --project src/EDNexus.Cli -- --once \
   --dir samples/HelloCommander/sample-journal \
-  --plugin samples/HelloCommander/out/com.ednexus.samples.hellocommander
+  --plugin samples/HelloCommander/out/com.ednexus.samples.hellocommander --trust-plugins
 ```
+
+`--trust-plugins` is needed because the harness otherwise applies the desktop app's consent, and a
+freshly built sample has no grant there (it would be `Denied`). It also prints a warning, before any
+plugin code runs, that every declared capability is granted.
 
 Expected (the `[plugin info]` lines go to stderr, so they can appear before or after the
 summary):
@@ -93,9 +97,10 @@ summary):
 ```
 
 The lifetime stays 0 because a journal replay is *historical* and the plugin deliberately does not
-save replayed jumps. Omit `--dir` to replay your own latest journal instead (the harness grants every
-capability the plugin declares, with no consent prompt, and runs the plugin against your real data).
-Add `--plugins-strict` to make the run exit `1` on any load failure or handler error.
+save replayed jumps. Omit `--dir` to replay your own latest journal instead (with `--trust-plugins` the
+harness grants every capability the plugin declares, with no consent prompt, and runs the plugin
+against your real data). Add `--plugins-strict` to make the run exit `1` on any load failure or
+handler error.
 
 ### Dropping it into a plugins folder
 
@@ -105,22 +110,24 @@ folder there:
 | OS | Plugins root |
 |---|---|
 | Windows | `%LOCALAPPDATA%\EDNexus\plugins\` |
-| Linux | `~/.local/share/EDNexus/plugins/` |
-| macOS | Unverified: the code uses .NET's `LocalApplicationData` and has not been checked on a Mac (tracked in #295); set `EDNEXUS_PLUGINS_DIR` instead |
+| Linux | `$XDG_DATA_HOME/EDNexus/plugins/`, i.e. `~/.local/share/EDNexus/plugins/` when `XDG_DATA_HOME` is unset |
+| macOS | `~/Library/Application Support/EDNexus/plugins/` (not yet confirmed on a physical Mac, #295) |
 
 ```sh
 mkdir -p ~/.local/share/EDNexus/plugins
 cp -r samples/HelloCommander/out/com.ednexus.samples.hellocommander ~/.local/share/EDNexus/plugins/
 dotnet run --project src/EDNexus.Cli -- --once \
-  --dir samples/HelloCommander/sample-journal --plugins
+  --dir samples/HelloCommander/sample-journal --plugins --trust-plugins
 ```
 
 (`--dir` points the harness at the synthetic sample journal; without it, and with no real Elite
 Dangerous journal on the machine, the run exits `1` with "Could not locate the Elite Dangerous journal
-folder".) With `--plugins`, whatever the plugin saves lands in
-`<plugins folder>/com.ednexus.samples.hellocommander/data` and persists between runs (this sample saves
-only live jumps, so a journal replay writes nothing); with `--plugin <folder>` (above) it lands in a
-scratch copy that is deleted on exit, so nothing persists.
+folder".) Without `--trust-plugins`, `--plugins` runs only the plugins you have allowed in the app's
+**Settings → Plugins**. With `--plugins`, whatever the plugin saves lands in a scratch data root that is
+deleted on exit; add `--plugins-real-data` to use `<plugins folder>/com.ednexus.samples.hellocommander/data`,
+the app's copy's data, which persists between runs (this sample saves only live jumps, so a journal
+replay writes nothing). With `--plugin <folder>` (above) it lands in a scratch copy that is deleted on
+exit, so nothing persists.
 
 Set `EDNEXUS_PLUGINS_DIR` to an absolute path to use a different root while developing.
 
@@ -128,7 +135,8 @@ Set `EDNEXUS_PLUGINS_DIR` to an absolute path to use a different root while deve
 with no consent grant for `com.ednexus.samples.hellocommander` in `settings.json` the plugin is
 reported `Denied` (in the app's trace log) and none of its code is loaded until you allow it in
 **Settings → Plugins**. Any edit to its `plugin.json`, DLL or other files revokes that approval, and the
-manager asks again. The CLI harness grants every declared capability without asking.
+manager asks again. The CLI harness applies the same approval, read-only; `--trust-plugins` makes it
+grant every declared capability without asking.
 
 ### Tests
 

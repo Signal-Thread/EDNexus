@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
 using EDNexus.Core.Journal;
+using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using EDNexus.Plugins.Abstractions;
 using EDNexus.Plugins.Hosting;
@@ -15,18 +16,29 @@ namespace EDNexus.Cli;
 /// <see cref="PluginBridge"/> and <see cref="PluginSupervisor"/>) against the CLI's engine, then
 /// reports per-plugin results.
 /// <para>
-/// Security: plugin code runs in-process with full trust, against the <em>real</em> journal being
-/// replayed (the CMDR name and balance are visible to a plugin granted <c>state</c>). The user is
-/// not asked for consent (there is no UI): every capability a plugin declares is granted, and a
-/// warning is written to stderr for any plugin that declares <c>network</c> with <c>events</c> or
-/// <c>state</c>. Only run plugins you trust.
+/// Consent: by default the harness applies the desktop app's own decisions, read-only, from
+/// <see cref="PluginHarnessOptions.AppSettings"/> (the CLI passes a side-effect-free read of the
+/// app's <c>settings.json</c>): a plugin runs only with a grant the commander made in the app for
+/// exactly these files, with exactly the granted capabilities, and a plugin disabled in the app is
+/// not loaded. Nothing is ever written back. <see cref="PluginHarnessOptions.TrustAllDeclared"/>
+/// (<c>--trust-plugins</c>) instead grants every declared capability and ignores the app's disabled
+/// flags, for plugin development and CI.
+/// </para>
+/// <para>
+/// Security: an approved plugin's code runs in-process with full trust, against the <em>real</em>
+/// journal being replayed (the CMDR name and balance are visible to a plugin granted <c>state</c>).
+/// Warnings go to stderr before any plugin code runs: one for <c>--trust-plugins</c> as a whole, and
+/// one, from the consent decision (which the host takes before it instantiates the plugin), for each
+/// plugin about to run with <c>network</c> together with <c>events</c> or <c>state</c>.
 /// </para>
 /// <para>
 /// Storage is the real sandboxed backend (key validation, quotas, <c>&lt;root&gt;/&lt;id&gt;/data</c>),
-/// so a plugin that is granted <c>storage</c> really writes to disk: under the real plugins folder
-/// for <c>--plugins</c>, under the scratch copy (removed on exit) for <c>--plugin</c>. The only
-/// stand-in left is UI: registrations are counted, not rendered, until the dashboard and overlay
-/// registries exist (#58, #59).
+/// so a plugin that is granted <c>storage</c> really writes to disk, but by default not in the app's
+/// data: under a scratch data root for <c>--plugins</c> and under the scratch copy for <c>--plugin</c>,
+/// both removed on exit. Only <see cref="PluginHarnessOptions.UseRealPluginData"/>
+/// (<c>--plugins-real-data</c>) gives <c>--plugins</c> the real <c>&lt;plugins root&gt;/&lt;id&gt;/data</c>
+/// the app's copy uses. The only stand-in left is UI: registrations are counted, not rendered, until
+/// the dashboard and overlay registries exist (#58, #59).
 /// </para>
 /// </summary>
 internal sealed class PluginHarness : IDisposable
@@ -50,9 +62,12 @@ internal sealed class PluginHarness : IDisposable
     private const int MaxTextLength = 500;
 
     private readonly PluginRuntime? _runtime;
+    private readonly PluginHarnessOptions _options;
+    private readonly TextWriter _warnings;
     private readonly List<string> _problems = [];
     private readonly ConcurrentDictionary<string, PluginStats> _stats = new(StringComparer.Ordinal);
     private string? _tempRoot;
+    private string? _dataRoot;   // scratch storage root for --plugins (null: storage uses the plugins root)
     private bool _disposed;
     private PluginDiscoveryReport? _report;
 
@@ -62,8 +77,12 @@ internal sealed class PluginHarness : IDisposable
     /// When both are null the default plugins folder is used; if there is none, nothing is loaded.</param>
     /// <param name="singlePluginFolder">Load only this plugin folder (copied to a scratch root first).</param>
     /// <param name="appVersion">App version plugins are gated against; defaults to <see cref="ResolveAppVersion"/>.</param>
-    public PluginHarness(JournalEventBus bus, CommanderState state, string? pluginsRoot, string? singlePluginFolder, SemanticVersion? appVersion = null)
+    /// <param name="options">Consent, storage and warning output; default: honour no grants (nothing runs), scratch storage, stderr.</param>
+    public PluginHarness(JournalEventBus bus, CommanderState state, string? pluginsRoot, string? singlePluginFolder,
+        SemanticVersion? appVersion = null, PluginHarnessOptions? options = null)
     {
+        _options = options ?? new PluginHarnessOptions();
+        _warnings = _options.Warnings ?? Console.Error;
         try
         {
             string? root;
@@ -93,13 +112,33 @@ internal sealed class PluginHarness : IDisposable
 
             if (root is not null)
             {
+                if (_options.TrustAllDeclared)
+                    _warnings.WriteLine("  [plugins] WARNING: --trust-plugins: every plugin found runs with every capability it declares, "
+                        + "without the app's consent and ignoring plugins disabled in the app. Only use plugins you trust.");
+
+                // Scratch storage unless asked otherwise; --plugin's copy is already scratch.
+                if (_tempRoot is null && !_options.UseRealPluginData)
+                {
+                    _dataRoot = Path.Combine(Path.GetTempPath(), "ednexus-cli-plugin-data-" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(_dataRoot);
+                }
+
+                // Read-only views of the app's choices: the save callbacks are no-ops, and the settings
+                // object is the caller's own copy, so nothing reaches settings.json.
+                var appSettings = _options.AppSettings ?? new AppSettings();
+                var appGrants = PluginConsent.FromGrants(new AppSettingsPluginGrantStore(appSettings, static _ => { }));
+                Func<PluginConsentRequest, IReadOnlyCollection<string>?> decide = _options.TrustAllDeclared
+                    ? request => request.Manifest.Capabilities.ToList()
+                    : appGrants;
                 _runtime = PluginRuntime.Create(bus, state, new PluginRuntimeOptions
                 {
                     PluginsRoot = root,
+                    StorageRoot = _dataRoot,
                     AppVersion = appVersion ?? ResolveAppVersion(),
-                    // No UI to ask: every declared capability is granted (see the class remarks).
-                    Consent = request => request.Manifest.Capabilities.ToList(),
-                    EnablementStore = new InMemoryPluginEnablementStore(),
+                    Consent = request => Consent(request, decide),
+                    EnablementStore = _options.TrustAllDeclared
+                        ? new InMemoryPluginEnablementStore()
+                        : new AppSettingsPluginEnablementStore(appSettings, static _ => { }),
                     HandlerErrorObserver = err => _stats.GetOrAdd(err.PluginId, _ => new PluginStats())
                         .AddError($"{err.EventName}: {err.ExceptionType}: {err.Message}"),
                     ContextFactory = BuildContext,
@@ -111,6 +150,26 @@ internal sealed class PluginHarness : IDisposable
             DeleteTempRoot();
             throw;
         }
+    }
+
+    /// <summary>
+    /// The consent callback: <paramref name="decide"/>'s answer, plus the per-plugin network
+    /// warning. The host calls this before it instantiates the plugin, so the warning always precedes
+    /// the plugin's constructor.
+    /// </summary>
+    private IReadOnlyCollection<string>? Consent(PluginConsentRequest request, Func<PluginConsentRequest, IReadOnlyCollection<string>?> decide)
+    {
+        var granted = decide(request);
+        var id = request.Manifest.Id;
+        if (granted is null) return null;
+        if (granted.Contains(PluginCapabilities.Network)
+            && (granted.Contains(PluginCapabilities.Events) || granted.Contains(PluginCapabilities.State)))
+        {
+            _warnings.WriteLine(
+                $"  [plugins] WARNING: '{SanitizeText(id)}' runs with network and events/state; it can send the replayed real journal/CMDR data off this machine"
+                + (_options.TrustAllDeclared ? " (--trust-plugins: no consent was asked)." : " (approved in the app)."));
+        }
+        return granted;
     }
 
     /// <summary>
@@ -136,6 +195,9 @@ internal sealed class PluginHarness : IDisposable
     /// <summary>The scratch root a <c>--plugin</c> copy was staged in, or null.</summary>
     public string? ScratchRoot => _tempRoot;
 
+    /// <summary>The scratch storage root used for <c>--plugins</c> (removed on exit), or null when storage goes to the plugins root (or the <c>--plugin</c> copy).</summary>
+    public string? ScratchDataRoot => _dataRoot;
+
     /// <summary>Whether a plugins folder could be determined (false: nothing is loaded).</summary>
     public bool HasPluginsFolder => _runtime is not null;
 
@@ -151,8 +213,10 @@ internal sealed class PluginHarness : IDisposable
             lock (_problems) all = [.. _problems];
             if (_report is { } r)
             {
-                foreach (var p in r.Plugins.Where(p => p.Status != PluginLoadStatus.Loaded))
-                    all.Add($"{SanitizeText(p.Manifest?.Id ?? p.FolderName)}: {p.Status}");
+                // Disabled in the app is the commander's choice, not a fault; everything else that did not load is.
+                foreach (var p in r.Plugins.Where(p => p.Status is not (PluginLoadStatus.Loaded or PluginLoadStatus.Disabled)))
+                    all.Add($"{SanitizeText(p.Manifest?.Id ?? p.FolderName)}: {p.Status}"
+                        + (p.Status == PluginLoadStatus.Denied ? " (no matching grant in the app; approve it there or pass --trust-plugins)" : ""));
                 foreach (var p in r.Plugins.Where(p => p.Manifest is not null && p.Plugin is not null))
                 {
                     var n = _stats.TryGetValue(p.Manifest!.Id, out var s) ? s.ErrorTotal : 0;
@@ -174,18 +238,18 @@ internal sealed class PluginHarness : IDisposable
         var stats = _stats.GetOrAdd(manifest.Id, _ => new PluginStats());
         stats.Session = session;
         stats.UiSurfaces = string.Join("+", new[] { PluginCapabilities.UiDashboard, PluginCapabilities.UiOverlay }.Where(granted.Contains));
-        if (granted.Contains(PluginCapabilities.Network)
-            && (granted.Contains(PluginCapabilities.Events) || granted.Contains(PluginCapabilities.State)))
-        {
-            Console.Error.WriteLine(
-                $"  [plugins] WARNING: '{SanitizeText(manifest.Id)}' declares network with events/state; it can send the replayed real journal/CMDR data off this machine (no consent prompt here).");
-        }
+        // The network warning was written by Consent, before the plugin was instantiated.
+        // Sandboxed storage only writes while the plugin's own folder exists (it treats a missing one
+        // as uninstalled); under the scratch data root that folder is ours to create.
+        if (_dataRoot is not null && granted.Contains(PluginCapabilities.Storage))
+            Directory.CreateDirectory(PluginPaths.PluginDirectory(_dataRoot, manifest.Id));
         return new HarnessContext(
             manifest,
             new CountingEvents(session.Events, stats),
             session.State,
             new HarnessLog(stats),
-            // The real, sandboxed storage (denied unless granted); only the calls are counted.
+            // The real, sandboxed storage (denied unless granted), under the scratch data root unless
+            // --plugins-real-data (see StorageRoot above); only the calls are counted.
             new CountingStorage(session.Storage, stats),
             // IUiRegistry.Register cannot tell a dashboard registration from an overlay one, so the
             // stub is offered when either surface was granted and the summary names which were.
@@ -231,6 +295,8 @@ internal sealed class PluginHarness : IDisposable
     {
         w.WriteLine("\n======== Plugins ========");
         w.WriteLine($"  Source    : {Root}");
+        w.WriteLine($"  Consent   : {(_options.TrustAllDeclared ? "--trust-plugins (every declared capability; app consent and disabled flags ignored)" : "the app's grants and disabled flags (read-only)")}");
+        w.WriteLine($"  Data      : {(_tempRoot is not null ? "scratch copy, removed on exit" : _dataRoot is not null ? "scratch data root, removed on exit" : "the real plugins folder (--plugins-real-data)")}");
         if (_runtime is null) { w.WriteLine("  No plugins folder could be determined; nothing was loaded."); return; }
         if (_report is null) { w.WriteLine("  (not loaded)"); return; }
         foreach (var e in _report.Errors) w.WriteLine($"  ! {SanitizeText(e)}");
@@ -241,6 +307,8 @@ internal sealed class PluginHarness : IDisposable
             var name = r.Manifest is { } m ? $"{m.Id} {m.Version}" : r.FolderName;
             w.WriteLine($"  {SanitizeText(name)}  [{r.Status}]");
             foreach (var reason in r.Reasons) w.WriteLine($"      reason  : {SanitizeText(reason)}");
+            if (r.Status == PluginLoadStatus.Denied && !_options.TrustAllDeclared)
+                w.WriteLine("      hint    : not approved in the app for these exact files; approve it in Settings > Plugins, or pass --trust-plugins");
             if (r.Manifest is null || r.Plugin is null) continue;
 
             var s = _stats.GetOrAdd(r.Manifest.Id, _ => new PluginStats());
@@ -250,7 +318,10 @@ internal sealed class PluginHarness : IDisposable
             // TODO(#58, #59): replace with the real dashboard/overlay registries.
             w.WriteLine($"      ui      : {s.UiRegistrations} registration(s) (stub: counted, not rendered; surfaces granted: {(s.UiSurfaces.Length == 0 ? "none" : s.UiSurfaces)}, not attributable per surface)");
             var dataDir = Path.Combine(_runtime.PluginsRoot, r.Manifest.Id, "data");
-            w.WriteLine($"      storage : {s.StorageWrites} write(s), {s.StorageRemoves} remove(s) (real sandboxed storage: {SanitizeText(_tempRoot is null ? dataDir : "scratch copy, removed on exit")})");
+            var where = _tempRoot is not null ? "scratch copy, removed on exit"
+                : _dataRoot is not null ? "scratch data root, removed on exit"
+                : dataDir;
+            w.WriteLine($"      storage : {s.StorageWrites} write(s), {s.StorageRemoves} remove(s) (real sandboxed storage: {SanitizeText(where)})");
             w.WriteLine($"      log     : {s.LogLines} line(s)");
             w.WriteLine($"      errors  : {s.ErrorTotal}");
             foreach (var err in errors.Take(MaxPrintedErrors)) w.WriteLine($"          {err}");
@@ -294,11 +365,19 @@ internal sealed class PluginHarness : IDisposable
 
     private void DeleteTempRoot()
     {
-        if (_tempRoot is null) return;
+        DeleteScratch(_tempRoot);
+        _tempRoot = null;
+        DeleteScratch(_dataRoot);
+        _dataRoot = null;
+    }
+
+    private void DeleteScratch(string? folder)
+    {
+        if (folder is null) return;
         // The unloaded plugin assembly can stay locked briefly (Windows) until the load context is collected.
-        for (var attempt = 0; attempt < 10 && Directory.Exists(_tempRoot); attempt++)
+        for (var attempt = 0; attempt < 10 && Directory.Exists(folder); attempt++)
         {
-            try { Directory.Delete(_tempRoot, recursive: true); }
+            try { Directory.Delete(folder, recursive: true); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 GC.Collect();
@@ -306,9 +385,8 @@ internal sealed class PluginHarness : IDisposable
                 Thread.Sleep(100);
             }
         }
-        if (Directory.Exists(_tempRoot))
-            Console.Error.WriteLine($"  [plugins] could not remove scratch folder '{_tempRoot}'.");
-        _tempRoot = null;
+        if (Directory.Exists(folder))
+            _warnings.WriteLine($"  [plugins] could not remove scratch folder '{folder}'.");
     }
 
     /// <summary>Replaces control characters (terminal escapes) and caps length; for plugin-supplied text.</summary>
@@ -427,6 +505,25 @@ internal sealed class PluginHarness : IDisposable
         public void SetString(string key, string value) { inner.SetString(key, value); stats.Storage(); }
         public void Remove(string key) { inner.Remove(key); stats.StorageRemove(); }
     }
+}
+
+/// <summary>How <see cref="PluginHarness"/> decides consent and where plugin storage goes.</summary>
+internal sealed record PluginHarnessOptions
+{
+    /// <summary>
+    /// The app's settings, whose plugin grants and disabled flags are honoured read-only (the CLI passes
+    /// <c>SettingsStore.Peek()</c>). Null: no grants, so without <see cref="TrustAllDeclared"/> nothing runs.
+    /// </summary>
+    public AppSettings? AppSettings { get; init; }
+
+    /// <summary><c>--trust-plugins</c>: grant every capability each plugin declares and ignore the app's disabled flags.</summary>
+    public bool TrustAllDeclared { get; init; }
+
+    /// <summary><c>--plugins-real-data</c>: storage under the real <c>&lt;plugins root&gt;/&lt;id&gt;/data</c> instead of a scratch root (no effect with a single plugin folder).</summary>
+    public bool UseRealPluginData { get; init; }
+
+    /// <summary>Where warnings go; default stderr.</summary>
+    public TextWriter? Warnings { get; init; }
 }
 
 /// <summary>Runs an action once on dispose (a <c>using</c> guard for a variable assigned later).</summary>

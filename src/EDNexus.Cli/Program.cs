@@ -42,13 +42,22 @@ using EDNexus.Core.Voice;
 //               it goes on the wire. Credits are withheld unless --show-credits is passed, matching
 //               the app's own default. Implies --once.
 //   --plugins   load installed plugins (EDNEXUS_PLUGINS_DIR or the default plugins folder) before the
-//               replay, then print a per-plugin summary. Every declared capability is granted (no
-//               consent UI); UI registrations are counted, not rendered; storage is the real
-//               sandboxed backend (writes land in <plugins folder>/<id>/data). Runs plugin code in-process
-//               against the real journal; only use plugins you trust.
+//               replay, then print a per-plugin summary. Honours the app's consent read-only: a plugin
+//               runs only with a grant made in the app for exactly these files, with the granted
+//               capabilities, and plugins disabled in the app are skipped (settings.json is never
+//               written). UI registrations are counted, not rendered; storage is the real sandboxed
+//               backend, but under a scratch data root removed on exit, not the app's
+//               <plugins folder>/<id>/data. Runs approved plugin code in-process against the real journal.
 //   --plugin <folder>
 //               as --plugins, but load only that one plugin folder (copied to a temp folder first,
-//               so siblings are never scanned). Not combinable with --plugins.
+//               so siblings are never scanned; storage goes to that copy). Not combinable with --plugins.
+//   --trust-plugins
+//               with --plugins/--plugin/--plugins-strict: grant every capability each plugin declares
+//               and ignore the app's grants and disabled flags (plugin development, CI). A warning is
+//               written before any plugin code runs. Only use plugins you trust.
+//   --plugins-real-data
+//               with --plugins/--plugins-strict: give storage the real <plugins folder>/<id>/data the
+//               app's copy uses, instead of a scratch root. Not with --plugin <folder>.
 //   --powerplay-at <utc time>
 //               evaluate the Powerplay cycle as of that time instead of now (e.g. 2026-10-20T00:00Z), so a
 //               past cycle's merits-by-activity can be checked against old journals.
@@ -63,6 +72,8 @@ string? dir = null;
 string? planId = null;
 var loadPlugins = false;
 var pluginsStrict = false;
+var trustPlugins = false;
+var pluginsRealData = false;
 string? pluginPath = null;
 var usageErrors = new List<string>();
 var planGrade = 5;
@@ -74,6 +85,8 @@ for (var i = 0; i < args.Length; i++)
     if (args[i] == "--dir" && i + 1 < args.Length) dir = args[++i];
     else if (args[i] == "--plugins") loadPlugins = true;
     else if (args[i] == "--plugins-strict") { loadPlugins = true; pluginsStrict = true; }
+    else if (args[i] == "--trust-plugins") trustPlugins = true;
+    else if (args[i] == "--plugins-real-data") pluginsRealData = true;
     else if (args[i] == "--plugin")
     {
         if (i + 1 >= args.Length || args[i + 1].StartsWith("--")) usageErrors.Add("--plugin needs a plugin folder path.");
@@ -106,6 +119,9 @@ var status = twitchCardOnly ? Console.Error : Console.Out;
 var pluginsRequested = loadPlugins || pluginPath is not null;
 if (pluginPath is not null && args.Contains("--plugins")) usageErrors.Add("--plugin <folder> and --plugins are mutually exclusive.");
 if (twitchCardOnly && pluginsRequested) usageErrors.Add("--twitch-card does not load plugins; drop the --plugin* flag.");
+if (trustPlugins && !pluginsRequested) usageErrors.Add("--trust-plugins needs --plugins, --plugins-strict or --plugin <folder>.");
+if (pluginsRealData && !loadPlugins) usageErrors.Add("--plugins-real-data needs --plugins or --plugins-strict.");
+if (pluginsRealData && pluginPath is not null) usageErrors.Add("--plugins-real-data does not apply to --plugin <folder> (its storage is the scratch copy).");
 if (usageErrors.Count > 0)
 {
     foreach (var e in usageErrors) Console.Error.WriteLine("Usage error: " + e);
@@ -186,7 +202,13 @@ if (pluginsRequested)
 {
     try
     {
-        plugins = new PluginHarness(bus, state, pluginsRoot: null, singlePluginFolder: pluginPath);
+        plugins = new PluginHarness(bus, state, pluginsRoot: null, singlePluginFolder: pluginPath, options: new PluginHarnessOptions
+        {
+            // Read without side effects (no migration, no InstallId, no save): the harness never writes settings.json.
+            AppSettings = trustPlugins ? null : new SettingsStore().Peek(),
+            TrustAllDeclared = trustPlugins,
+            UseRealPluginData = pluginsRealData,
+        });
         plugins.Load();
     }
     catch (Exception ex)
