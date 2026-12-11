@@ -18,6 +18,8 @@ namespace EDNexus.Core.Colonisation;
 /// <param name="Architect">Commander who started the build, when named.</param>
 /// <param name="Contributors">Commanders known to be working the project.</param>
 /// <param name="SourceName">Where this came from, for the card footer.</param>
+/// <param name="BuildId">The tracker's own id for the project; empty when the source has none.</param>
+/// <param name="MarketId">The construction depot's market id, when the tracker knows it.</param>
 public sealed record SharedProject(
     string BuildName,
     string SystemName,
@@ -27,7 +29,52 @@ public sealed record SharedProject(
     bool Complete,
     string? Architect,
     IReadOnlyList<string> Contributors,
-    string SourceName);
+    string SourceName,
+    string BuildId = "",
+    long? MarketId = null)
+{
+    /// <summary>
+    /// What the squadron still owes, as a depot-shaped snapshot so the usual shopping-list logic (hold
+    /// and carrier cross-reference) applies. The tracker gives only what is still needed per commodity,
+    /// so each line is "required = remaining, nothing provided yet".
+    /// </summary>
+    /// <param name="known">
+    /// Local depots to borrow display names from: theirs are the game's localised names. A commodity no
+    /// local depot lists is shown under the tracker's key, capitalised.
+    /// </param>
+    public ColonisationSite ToOwedSite(IEnumerable<ColonisationSite>? known = null)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var site in known ?? [])
+            foreach (var r in site.Resources)
+                if (r.Symbol.Length > 0) names.TryAdd(r.Symbol, r.Name);
+
+        var resources = new List<ColonisationResource>();
+        foreach (var (symbol, units) in Remaining)
+        {
+            if (units <= 0 || symbol.Length == 0) continue;
+            var name = names.TryGetValue(symbol, out var localised) ? localised
+                : char.ToUpperInvariant(symbol[0]) + symbol[1..];
+            resources.Add(new ColonisationResource(name, symbol, units, 0, 0));
+        }
+
+        return new ColonisationSite
+        {
+            MarketId = MarketId ?? 0,
+            StationName = BuildName,
+            StarSystem = SystemName,
+            Complete = Complete,
+            Resources = resources,
+        };
+    }
+}
+
+/// <summary>
+/// The outcome of looking a shared project up by its id. A null <see cref="Project"/> with a null
+/// <see cref="Error"/> is a definite "no such project"; a non-null <see cref="Error"/> means the
+/// tracker could not be asked (offline, refused, unparseable) and the question may be asked again.
+/// </summary>
+public sealed record SharedProjectResult(SharedProject? Project, string? Error = null);
 
 /// <summary>
 /// Looks up the shared, multi-commander view of a construction project. Backed by Raven Colonial in
@@ -47,6 +94,14 @@ public interface ISharedProjectLookup
     /// carries; the market id is what actually identifies the site within the system.
     /// </remarks>
     Task<SharedProject?> GetForDepotAsync(string systemName, long marketId, CancellationToken ct = default);
+
+    /// <summary>
+    /// The shared project with a given id, which is how a commander adopts a project they were sent a
+    /// link to rather than waiting to dock at its depot. Never throws for network problems: those come
+    /// back as <see cref="SharedProjectResult.Error"/>.
+    /// </summary>
+    /// <param name="buildId">The tracker's project id (for Raven Colonial, already parsed by <see cref="RavenBuildId"/>).</param>
+    Task<SharedProjectResult> GetByIdAsync(string buildId, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -75,8 +130,20 @@ public sealed class RavenColonialProjectLookup : ISharedProjectLookup
         if (string.IsNullOrWhiteSpace(systemName) || marketId <= 0) return null;
 
         var found = await RavenProjectMatcher.FindAsync(_client, systemName, marketId, ct).ConfigureAwait(false);
-        if (found.Project is not { } project) return null;
+        return found.Project is { } project ? Map(project) : null;
+    }
 
+    public async Task<SharedProjectResult> GetByIdAsync(string buildId, CancellationToken ct = default)
+    {
+        if (!RavenBuildId.TryParse(buildId, out var id)) return new SharedProjectResult(null);
+
+        var result = await _client.GetProjectAsync(id, ct).ConfigureAwait(false);
+        if (!result.IsOk) return new SharedProjectResult(null, result.Error ?? "lookup failed");
+        return new SharedProjectResult(result.Value is { } project ? Map(project) : null);
+    }
+
+    private SharedProject Map(RavenProject project)
+    {
         var remaining = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var (commodity, units) in project.Remaining)
         {
@@ -96,6 +163,8 @@ public sealed class RavenColonialProjectLookup : ISharedProjectLookup
             Complete: project.Complete,
             Architect: project.Architect,
             Contributors: project.Contributors,
-            SourceName: SourceName);
+            SourceName: SourceName,
+            BuildId: project.BuildId,
+            MarketId: project.MarketId);
     }
 }

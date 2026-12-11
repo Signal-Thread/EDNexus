@@ -36,6 +36,10 @@ dotnet run --project src/EDNexus.Cli -- --once --services
 # Needs a journal that ends docked. Network, uncached.
 dotnet run --project src/EDNexus.Cli -- --once --trade-route 4 30
 
+# Look up one Raven Colonial project by its share link or build id, as adopting it in the
+# Colonisation card would (one read-only GET, uncached), with its shopping list against the live hold.
+dotnet run --project src/EDNexus.Cli -- --once --raven "https://ravencolonial.com/#build=<build id>"
+
 # Print the exact payload the Twitch extension would show viewers, from the live journal.
 # Add --show-credits to include the balance (withheld by default, as in the app).
 dotnet run --project src/EDNexus.Cli -- --twitch-card

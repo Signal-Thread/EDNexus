@@ -195,6 +195,10 @@ public sealed class EngineHost : IDisposable
     /// Where a stream-card clear the EBS did not acknowledge (the game exited, the app is closing) is
     /// queued for retry. Null on hosts that have no such queue.
     /// </param>
+    /// <param name="sharedProjects">
+    /// Replaces the Raven Colonial-backed <see cref="SharedProjects"/> (tests use this to stay offline).
+    /// Null for the real service, which developer mode swaps for an offline sample.
+    /// </param>
     /// <remarks>
     /// The radio player (<see cref="EDNexus.Core.Radio.RadioPlayerService"/>) is deliberately not part of the
     /// host: it isn't journal-driven, and the host is rebuilt on "reset to live" / leaving developer
@@ -204,7 +208,8 @@ public sealed class EngineHost : IDisposable
         string? journalDir = null,
         AppSettings? settings = null,
         Func<bool>? reportingSuppressed = null,
-        EbsCleanupQueue? twitchCleanup = null)
+        EbsCleanupQueue? twitchCleanup = null,
+        ISharedProjectLookup? sharedProjects = null)
     {
         JournalDirectory = journalDir ?? JournalPaths.Resolve();
         _tracker = new StateTracker(Bus, State);
@@ -334,7 +339,10 @@ public sealed class EngineHost : IDisposable
         // Read-only: squadmates deliver while you fly, so this one is never cached.
         var raven = new RavenColonialClient(
             new RavenColonialClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _http);
-        SharedProjects = new RavenColonialProjectLookup(raven);
+        // Developer mode answers from an offline sample, so fabricated depots and pasted test ids never
+        // reach the real tracker.
+        SharedProjects = sharedProjects ?? new Dev.DevSwitchingSharedProjectLookup(
+            new RavenColonialProjectLookup(raven), new Dev.SampleSharedProjectLookup(), DevMode);
 
         // The only write to Raven Colonial: the commander's own deliveries, and only when they opt in.
         // Like the reporters it is wired only when settings exist (so the CLI's replay never transmits),

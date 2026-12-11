@@ -1319,9 +1319,14 @@
                     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
                       <ComboBox Grid.Column="0" ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}"
                                 HorizontalAlignment="Stretch" />
-                      <Button Grid.Column="1" Classes="mini" Content="Forget" Margin="8,0,0,0"
-                              IsVisible="{Binding CanForget}" Command="{Binding ForgetSelectedCommand}"
-                              ToolTip.Tip="Stop tracking this project (it returns if you dock at its depot again)" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Classes="mini" Content="Forget" Margin="8,0,0,0"
+                                IsVisible="{Binding CanForget}" Command="{Binding ForgetSelectedCommand}"
+                                ToolTip.Tip="Stop tracking this project (it returns if you dock at its depot again)" />
+                        <Button Classes="mini" Content="{x:Static res:ColonisationCardStrings.Unadopt}" Margin="8,0,0,0"
+                                IsVisible="{Binding CanUnadopt}" Command="{Binding UnadoptCommand}"
+                                ToolTip.Tip="{x:Static res:ColonisationCardStrings.UnadoptTip}" />
+                      </StackPanel>
                     </Grid>
                     <CheckBox IsChecked="{Binding ShowCompleted}" Foreground="{StaticResource Ink}"
                               Content="Show completed projects" />
@@ -1369,7 +1374,9 @@
                                  Text="{Binding ColonisationStatus}" Foreground="{StaticResource AmberBrush}"
                                  VerticalAlignment="Center" />
                     </Grid>
-                    <TextBlock Classes="label" Text="{Binding ColonisationSummary}" Margin="0,0,0,12" />
+                    <TextBlock Classes="label" Text="{Binding ColonisationSummary}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                    <TextBlock Classes="label" IsVisible="{Binding IsAdoptedOnly}" TextWrapping="Wrap" Margin="0,-6,0,12"
+                               Text="{x:Static res:ColonisationCardStrings.AdoptedNote}" />
 
                     <!-- Shared totals, when the build is registered on a tracker other commanders
                          also deliver to. Hidden entirely for a solo build, which is most of them. -->
@@ -1422,6 +1429,26 @@
                       </ItemsControl>
                     </ScrollViewer>
                   </StackPanel>
+                  </StackPanel>
+
+                  <!-- Adopt a shared project by its Raven Colonial link or build id, without docking first. -->
+                  <StackPanel Margin="0,12,0,0" Spacing="4">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                      <TextBox Grid.Column="0" Text="{Binding AdoptInput}"
+                               PlaceholderText="{x:Static res:ColonisationCardStrings.AdoptPlaceholder}" />
+                      <Button Grid.Column="1" Classes="mini" Margin="8,0,0,0" VerticalAlignment="Center"
+                              Content="{x:Static res:ColonisationCardStrings.AdoptSampleButton}"
+                              IsVisible="{Binding DevTools}" Command="{Binding UseSampleLinkCommand}"
+                              ToolTip.Tip="{x:Static res:ColonisationCardStrings.AdoptSampleTip}" />
+                      <Button Grid.Column="2" Classes="mini" Margin="8,0,0,0" VerticalAlignment="Center"
+                              Content="{x:Static res:ColonisationCardStrings.AdoptButton}"
+                              Command="{Binding AdoptCommand}" IsEnabled="{Binding !AdoptBusy}"
+                              ToolTip.Tip="{x:Static res:ColonisationCardStrings.AdoptTip}" />
+                    </Grid>
+                    <TextBlock Classes="label" Foreground="{StaticResource Bad}" TextWrapping="Wrap" Text="{Binding AdoptError}"
+                               IsVisible="{Binding AdoptError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="label" Foreground="{StaticResource Good}" TextWrapping="Wrap" Text="{Binding AdoptInfo}"
+                               IsVisible="{Binding AdoptInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
