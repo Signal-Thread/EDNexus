@@ -54,6 +54,9 @@ public sealed class EngineHost : IDisposable
     public JournalEventBus Bus { get; } = new();
     public CommanderState State { get; } = new();
     public ColonisationTracker Colonisation { get; }
+
+    /// <summary>Which activity modes the commander is in, for automatic page switching. Live play only.</summary>
+    public Modes.ModeDetector Modes { get; }
     public CarrierCargoTracker CarrierCargo { get; }
 
     /// <summary>Commodities listed for sale on the commander's own carrier.</summary>
@@ -265,6 +268,9 @@ public sealed class EngineHost : IDisposable
         // into their own state by the time this one's handler for it runs (see VoiceCalloutTracker's
         // remarks on ScanOrganic subscription order).
         VoiceCallouts = new VoiceCalloutTracker(Bus, State, Exobiology, Colonisation);
+        // After StateTracker and Colonisation, so state and the shopping list are current when it reads them.
+        Modes = new Modes.ModeDetector(Bus, State, IsColonisationNeed);
+        if (settings is not null) Modes.ReturnDelay = TimeSpan.FromSeconds(Math.Max(5, settings.Modes.ReturnDelaySeconds));
         VoiceCallouts.AttachCarrierFinance(CarrierFinance,
             () => settings?.Carrier.LowBalanceWeeks ?? CarrierSettings.DefaultLowBalanceWeeks);
         if (settings is not null)
@@ -534,7 +540,15 @@ public sealed class EngineHost : IDisposable
             // The replay has just shown where the journal stands: send EDDN what was logged while closed.
             if (JournalDirectory is not null) _reporters?.StartEddnBackfill(JournalDirectory);
             StartWatching(watcher, _cts.Token);
+            Modes.Start();
         }
+    }
+
+    /// <summary>Whether a commodity (journal symbol) is still needed by an open colonisation project.</summary>
+    private bool IsColonisationNeed(string symbol)
+    {
+        var key = CommodityName.Canonicalize(symbol);
+        return key.Length > 0 && Colonisation.Combined.Any(c => c.Remaining > 0 && c.Symbol == key);
     }
 
     private void StartWatching(JournalWatcher watcher, CancellationToken ct)
@@ -598,6 +612,7 @@ public sealed class EngineHost : IDisposable
         try { _reporters?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); }
         catch (AggregateException) { /* best effort */ }
         _colonisationProjects?.Dispose();
+        Modes.Dispose();
         Fleet.Dispose();
         _ravenContributions?.Dispose();   // before _http goes: cancels any delivery still in flight
         _ravenCarrierCargo?.Dispose();   // before its client goes, like the deliveries above
