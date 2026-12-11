@@ -13,6 +13,19 @@ activity starts and switch back when it ends.
 Success: a commander who turns modes on sees a short, relevant set of cards for what they are
 doing, and almost never has to click a tab mid-activity.
 
+## Related issues and scope change (2026-12-11)
+
+While planning we found that workspaces exist only in the saved settings: the app has **no tab
+strip**. The commander chose to build the whole thing. This work therefore also delivers:
+
+- **#196 Workspace UI:** a tab strip under the header; create / rename / delete / reorder (left and
+  right) through the tab's context menu; Ctrl+1..9 switches tabs; a "Cards on this tab" picker
+  (membership checkboxes for every card); an accessible name on each tab.
+- **#199:** the opt-in auto-switch half (modes replace "auto-switch on a chosen event"). Badges on
+  tabs are **not** part of this work and stay open in #199.
+- **#201:** the per-tab reset (mode tabs reset to their curated cards). The first-run default set
+  for fresh installs and the one-time "what moved" note stay open in #201.
+
 ## Goals
 
 - Named modes: **Combat, Trading, Colonisation/Hauling, Exploration**, plus **Mining, Exobiology,
@@ -60,16 +73,16 @@ A static catalog in `EDNexus.Core` (e.g. `Modes/ModeCatalog.cs`). Each entry has
 
 **Curated sets** are a proposal. The builder maps the names to the real card ids and may adjust:
 
-| Mode | Cards |
+| Mode | Cards (card ids) |
 |---|---|
-| Combat | Ship, Bounties, Missions, Session |
-| Trading | Market, Trade, Cargo, Route |
-| Colonisation/Hauling | Colonisation, Shopping list, Cargo, Carrier, Route |
-| Exploration | Exploration session, Exploration (exobio/system), Route, Ship |
-| Mining | Mining, Cargo, Market, Session |
-| Exobiology | Exploration (exobio/system), Exploration session, Route |
-| On foot | Materials (on-foot holdings), Engineers, Missions |
-| Carrier ops | Carrier, Cargo, Market, Colonisation |
+| Combat | `ship`, `bounties`, `missions`, `session` |
+| Trading | `market`, `trade`, `cargo`, `route` |
+| Colonisation/Hauling | `colonisation`, `shopping`, `cargo`, `carrier`, `route` |
+| Exploration | `exploration-session`, `exobio`, `route`, `ship` |
+| Mining | `mining`, `cargo`, `market`, `session` |
+| Exobiology | `exobio`, `exploration-session`, `route` |
+| On foot | `materials`, `engineers`, `missions` |
+| Carrier ops | `carrier`, `cargo`, `market`, `colonisation` |
 
 ### 2. Mode tabs (persistence)
 
