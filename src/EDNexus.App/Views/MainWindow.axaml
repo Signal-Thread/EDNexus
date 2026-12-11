@@ -1045,61 +1045,150 @@
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
-                  <TextBlock Classes="label" Text="Best nearby stations to sell a commodity from your hold — or to source one."
-                             TextWrapping="Wrap" Margin="0,0,0,10" />
+                  <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
+                    <RadioButton GroupName="TradeMode" Content="{x:Static res:TradeRouteStrings.ModeCommodity}" IsChecked="{Binding ModeCommodity}" />
+                    <RadioButton GroupName="TradeMode" Content="{x:Static res:TradeRouteStrings.ModeRoute}" IsChecked="{Binding ModeRoute}" />
+                  </StackPanel>
 
-                  <TextBlock Classes="label" Text="COMMODITY" />
-                  <TextBox Classes="field" Text="{Binding TradeCommodity}" PlaceholderText="e.g. Low Temperature Diamonds"
-                           Margin="0,2,0,8" />
-                  <TextBlock Classes="label" Text="NEAR SYSTEM" />
-                  <TextBox Classes="field" Text="{Binding TradeReferenceSystem}" PlaceholderText="Current system" Margin="0,2,0,8" />
+                  <StackPanel IsVisible="{Binding ModeCommodity}">
+                    <TextBlock Classes="label" Text="Best nearby stations to sell a commodity from your hold — or to source one."
+                               TextWrapping="Wrap" Margin="0,0,0,10" />
 
-                  <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
-                    <CheckBox Grid.Column="0" IsChecked="{Binding TradeSelling}" Foreground="{StaticResource Ink}"
-                              Content="Selling (offload hold)" VerticalAlignment="Bottom" />
-                    <Button Grid.Column="1" Classes="action" Content="Search" VerticalAlignment="Bottom"
-                            Command="{Binding SearchTradeCommand}" IsEnabled="{Binding !TradeBusy}" />
-                  </Grid>
+                    <TextBlock Classes="label" Text="COMMODITY" />
+                    <TextBox Classes="field" Text="{Binding TradeCommodity}" PlaceholderText="e.g. Low Temperature Diamonds"
+                             Margin="0,2,0,8" />
+                    <TextBlock Classes="label" Text="NEAR SYSTEM" />
+                    <TextBox Classes="field" Text="{Binding TradeReferenceSystem}" PlaceholderText="Current system" Margin="0,2,0,8" />
 
-                  <TextBlock Classes="label" Text="{Binding TradeStatus}" TextWrapping="Wrap"
-                             IsVisible="{Binding TradeStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-                  <StackPanel IsVisible="{Binding TradeHasResults}" Margin="0,8,0,0">
-                    <Grid ColumnDefinitions="*,90,70,Auto" Margin="0,0,0,2">
-                      <TextBlock Grid.Column="0" Classes="label" Text="STATION" />
-                      <TextBlock Grid.Column="1" Classes="label" Text="PRICE" HorizontalAlignment="Right" />
-                      <TextBlock Grid.Column="2" Classes="label" Text="DIST" HorizontalAlignment="Right" />
-                      <TextBlock Grid.Column="3" Classes="label" Text="" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                      <CheckBox Grid.Column="0" IsChecked="{Binding TradeSelling}" Foreground="{StaticResource Ink}"
+                                Content="Selling (offload hold)" VerticalAlignment="Bottom" />
+                      <Button Grid.Column="1" Classes="action" Content="Search" VerticalAlignment="Bottom"
+                              Command="{Binding SearchTradeCommand}" IsEnabled="{Binding !TradeBusy}" />
                     </Grid>
-                    <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
-                      <ItemsControl ItemsSource="{Binding TradeResults}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="vm:TradeResultLine">
-                            <Grid ColumnDefinitions="*,90,70,Auto" Margin="0,5">
-                              <StackPanel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Station}" Classes="value" FontSize="13" TextWrapping="Wrap" />
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                  <TextBlock Text="{Binding System}" Classes="label" FontSize="11" />
-                                  <TextBlock Text="{Binding Age}" Classes="label" FontSize="11"
-                                             Foreground="{StaticResource InkDim}" />
+
+                    <TextBlock Classes="label" Text="{Binding TradeStatus}" TextWrapping="Wrap"
+                               IsVisible="{Binding TradeStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <StackPanel IsVisible="{Binding TradeHasResults}" Margin="0,8,0,0">
+                      <Grid ColumnDefinitions="*,90,70,Auto" Margin="0,0,0,2">
+                        <TextBlock Grid.Column="0" Classes="label" Text="STATION" />
+                        <TextBlock Grid.Column="1" Classes="label" Text="PRICE" HorizontalAlignment="Right" />
+                        <TextBlock Grid.Column="2" Classes="label" Text="DIST" HorizontalAlignment="Right" />
+                        <TextBlock Grid.Column="3" Classes="label" Text="" />
+                      </Grid>
+                      <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"
+                                    HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding TradeResults}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TradeResultLine">
+                              <Grid ColumnDefinitions="*,90,70,Auto" Margin="0,5">
+                                <StackPanel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding Station}" Classes="value" FontSize="13" TextWrapping="Wrap" />
+                                  <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding System}" Classes="label" FontSize="11" />
+                                    <TextBlock Text="{Binding Age}" Classes="label" FontSize="11"
+                                               Foreground="{StaticResource InkDim}" />
+                                  </StackPanel>
                                 </StackPanel>
-                              </StackPanel>
-                              <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                <TextBlock Text="{Binding Price}" Foreground="{StaticResource AmberBrush}" FontSize="13"
-                                           FontWeight="Medium" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding Quantity}" Classes="label" FontSize="11" HorizontalAlignment="Right" />
-                              </StackPanel>
-                              <TextBlock Grid.Column="2" Text="{Binding Distance}" Classes="value" FontSize="12"
-                                         HorizontalAlignment="Right" VerticalAlignment="Center" />
-                              <Button Grid.Column="3" Classes="mini" Content="Copy" Margin="8,0,0,0"
-                                      VerticalAlignment="Center" Command="{Binding $parent[ItemsControl].((vm:TradeCardViewModel)DataContext).CopySystemCommand}"
-                                      CommandParameter="{Binding System}" ToolTip.Tip="Copy this system" />
-                            </Grid>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </ScrollViewer>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                  <TextBlock Text="{Binding Price}" Foreground="{StaticResource AmberBrush}" FontSize="13"
+                                             FontWeight="Medium" HorizontalAlignment="Right" />
+                                  <TextBlock Text="{Binding Quantity}" Classes="label" FontSize="11" HorizontalAlignment="Right" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding Distance}" Classes="value" FontSize="12"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <Button Grid.Column="3" Classes="mini" Content="Copy" Margin="8,0,0,0"
+                                        VerticalAlignment="Center" Command="{Binding $parent[ItemsControl].((vm:TradeCardViewModel)DataContext).CopySystemCommand}"
+                                        CommandParameter="{Binding System}" ToolTip.Tip="Copy this system" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </ScrollViewer>
+                    </StackPanel>
+                  </StackPanel>
+
+                  <!-- Route mode: Spansh's trade router from a station, for the ship's cargo space and credits. -->
+                  <StackPanel IsVisible="{Binding ModeRoute}">
+                    <TextBlock Classes="label" Text="{x:Static res:TradeRouteStrings.Intro}" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+                    <TextBlock Classes="label" Text="{x:Static res:TradeRouteStrings.StartSystem}" />
+                    <TextBox Classes="field" Text="{Binding RouteSystem}" PlaceholderText="{x:Static res:TradeRouteStrings.SystemPlaceholder}" Margin="0,2,0,8" />
+                    <TextBlock Classes="label" Text="{x:Static res:TradeRouteStrings.StartStation}" />
+                    <TextBox Classes="field" Text="{Binding RouteStation}" PlaceholderText="{x:Static res:TradeRouteStrings.StationPlaceholder}" Margin="0,2,0,8" />
+
+                    <Grid ColumnDefinitions="*,8,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                      <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="{x:Static res:TradeRouteStrings.Cargo}" />
+                      <TextBox Grid.Row="1" Grid.Column="0" Classes="field" Text="{Binding RouteCargo}" Margin="0,2,0,8" />
+                      <TextBlock Grid.Row="0" Grid.Column="2" Classes="label" Text="{x:Static res:TradeRouteStrings.Capital}" />
+                      <TextBox Grid.Row="1" Grid.Column="2" Classes="field" Text="{Binding RouteCapital}" Margin="0,2,0,8" />
+                      <TextBlock Grid.Row="2" Grid.Column="0" Classes="label" Text="{x:Static res:TradeRouteStrings.Hops}" />
+                      <TextBox Grid.Row="3" Grid.Column="0" Classes="field" Text="{Binding RouteHops}" Margin="0,2,0,8" />
+                      <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="{x:Static res:TradeRouteStrings.HopDistance}" />
+                      <TextBox Grid.Row="3" Grid.Column="2" Classes="field" Text="{Binding RouteHopDistance}" Margin="0,2,0,8" />
+                    </Grid>
+
+                    <WrapPanel Margin="0,0,0,6">
+                      <CheckBox IsChecked="{Binding RouteLargePad}" Foreground="{StaticResource Ink}" Margin="0,0,12,0"
+                                Content="{x:Static res:TradeRouteStrings.LargePad}" />
+                      <CheckBox IsChecked="{Binding RoutePlanetary}" Foreground="{StaticResource Ink}" Margin="0,0,12,0"
+                                Content="{x:Static res:TradeRouteStrings.Planetary}" />
+                      <CheckBox IsChecked="{Binding RouteFleetCarriers}" Foreground="{StaticResource Ink}" Margin="0,0,12,0"
+                                Content="{x:Static res:TradeRouteStrings.FleetCarriers}" />
+                      <CheckBox IsChecked="{Binding RouteUnique}" Foreground="{StaticResource Ink}" Margin="0,0,12,0"
+                                Content="{x:Static res:TradeRouteStrings.Unique}" />
+                    </WrapPanel>
+
+                    <Button Classes="action" Content="{x:Static res:TradeRouteStrings.Plot}" HorizontalAlignment="Right" Margin="0,0,0,10"
+                            Command="{Binding PlotTradeRouteCommand}" IsEnabled="{Binding !RouteBusy}" />
+
+                    <TextBlock Classes="label" Text="{Binding RouteStatus}" TextWrapping="Wrap"
+                               IsVisible="{Binding RouteStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <StackPanel IsVisible="{Binding RouteHasResults}" Margin="0,4,0,0">
+                      <TextBlock Text="{Binding RouteSummary}" Foreground="{StaticResource AmberBrush}" FontSize="13"
+                                 FontWeight="Medium" TextWrapping="Wrap" Margin="0,0,0,6" />
+                      <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding RouteLegs}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TradeRouteLegLine">
+                              <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,6">
+                                <TextBlock Grid.Column="0" Text="{Binding Number}" Classes="label" FontSize="13"
+                                           Margin="0,0,6,0" VerticalAlignment="Top" />
+                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                  <TextBlock Text="{Binding Stations}" Classes="value" FontSize="13" TextWrapping="Wrap" />
+                                  <TextBlock Text="{Binding Systems}" Classes="label" FontSize="11" TextWrapping="Wrap" />
+                                  <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding Detail}" Classes="label" FontSize="11" />
+                                    <TextBlock Text="{Binding Age}" Classes="label" FontSize="11" Foreground="{StaticResource InkDim}" />
+                                  </StackPanel>
+                                  <ItemsControl ItemsSource="{Binding Cargo}" Margin="0,4,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate x:DataType="vm:TradeRouteCargoLine">
+                                        <Grid ColumnDefinitions="56,*,Auto" Margin="0,1">
+                                          <TextBlock Grid.Column="0" Text="{Binding Tons}" Classes="value" FontSize="12" />
+                                          <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                            <TextBlock Text="{Binding Commodity}" Classes="value" FontSize="12" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Prices}" Classes="label" FontSize="11" />
+                                          </StackPanel>
+                                          <TextBlock Grid.Column="2" Text="{Binding Profit}" Foreground="{StaticResource AmberBrush}"
+                                                     FontSize="12" VerticalAlignment="Top" />
+                                        </Grid>
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                  <TextBlock Text="{Binding Profit}" Classes="label" FontSize="11" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="mini" Content="{x:Static res:TradeRouteStrings.Copy}" VerticalAlignment="Top"
+                                        Command="{Binding $parent[ItemsControl].((vm:TradeCardViewModel)DataContext).CopyRouteSystemCommand}"
+                                        CommandParameter="{Binding ToSystem}" ToolTip.Tip="{x:Static res:TradeRouteStrings.CopyTip}" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </ScrollViewer>
+                    </StackPanel>
                   </StackPanel>
                 </StackPanel>
               </StackPanel>

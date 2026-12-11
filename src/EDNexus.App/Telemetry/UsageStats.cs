@@ -36,6 +36,9 @@ public static class UsageMetrics
     /// <summary>Counter, a Trade card commodity search was run. Attribute: <c>mode</c> (Buy or Sell).</summary>
     public const string TradeSearch = "trade.search";
 
+    /// <summary>Counter, a Trade card route was plotted. No attributes.</summary>
+    public const string TradeRoute = "trade.route";
+
     /// <summary>Counter, the Settings window was opened.</summary>
     public const string SettingsOpened = "settings.opened";
 }

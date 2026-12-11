@@ -141,6 +141,12 @@ public sealed class EngineHost : IDisposable
     public ITradeSearch Trade { get; }
 
     /// <summary>
+    /// Multi-leg trade route planning: the most profitable chain of buy-here-sell-there legs from a station.
+    /// Backed by Spansh's trade router; swappable via <see cref="ITradeRouter"/>.
+    /// </summary>
+    public ITradeRouter TradeRoutes { get; }
+
+    /// <summary>
     /// Galactic-mean-price estimates for commodities the game itself won't quote one for (fleet carrier
     /// buy/sell orders report <c>MeanPrice: 0</c>). Backed by Spansh station listings, averaged; see
     /// <see cref="Market.CommodityMeanPriceEstimator"/>.
@@ -265,6 +271,9 @@ public sealed class EngineHost : IDisposable
         // Market prices go stale quickly (6 h); plotted routes and system positions are effectively
         // static, so they can be cached far longer.
         Trade = new SpanshTradeSearch(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "trade"), TimeSpan.FromHours(6)));
+        // A trade route chains several markets' prices, so it goes stale faster than any one quote: keep it
+        // only long enough that replotting the same request (or reopening the app) is instant.
+        TradeRoutes = new SpanshTradeRouter(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "trade-routes"), TimeSpan.FromMinutes(30)));
 
         // A commodity's galactic mean is a fixed constant Frontier never redefines outside a balance
         // patch, so this cache is deliberately long-lived — it exists to average in a few more real

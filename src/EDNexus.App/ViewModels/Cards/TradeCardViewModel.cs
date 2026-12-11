@@ -12,8 +12,9 @@ using EDNexus.Core.Trade;
 namespace EDNexus.App.ViewModels;
 
 /// <summary>
-/// Trade finder: the best nearby stations to sell a commodity from the hold, or to source one.
-/// Backed by the live Spansh search, or an offline sample generator while developer mode is on.
+/// Trade finder. Commodity mode: the best nearby stations to sell a commodity from the hold, or to source
+/// one. Route mode (<c>TradeCardViewModel.Route.cs</c>): the most profitable chain of trades from a station.
+/// Backed by the live Spansh search and trade router, or offline sample generators while developer mode is on.
 /// </summary>
 public sealed partial class TradeCardViewModel : CardViewModel
 {
@@ -42,6 +43,7 @@ public sealed partial class TradeCardViewModel : CardViewModel
     /// </summary>
     public override void Update(CommanderState s)
     {
+        UpdateRoute(s);
         if (s.StarSystem is { Length: > 0 } known) _lastSystem = known;
         if (TradeReferenceSystem.Length == 0 && s.StarSystem is { Length: > 0 } sys) SetAutoReference(sys);
         if (TradeCommodity.Length == 0 && !s.Cargo.IsEmpty)

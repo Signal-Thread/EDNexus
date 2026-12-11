@@ -142,7 +142,7 @@ public sealed partial class SpanshClient : IDisposable
         {
             using var response = await SendWithRetryAsync(submit, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                return fail($"HTTP {(int)response.StatusCode}");
+                return fail(await DescribeSubmitFailureAsync(response, ct).ConfigureAwait(false));
 
             var submitBody = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             using var submitDoc = JsonDocument.Parse(submitBody);
@@ -201,6 +201,28 @@ public sealed partial class SpanshClient : IDisposable
         }
 
         return fail("job timed out");
+    }
+
+    /// <summary>Upper bound on a Spansh <c>error</c> message carried into a failure, so a hostile body can't flood the UI.</summary>
+    private const int MaxErrorLength = 200;
+
+    /// <summary>
+    /// "HTTP 400", plus Spansh's own <c>error</c> text when the body carries one (e.g. "Could not find
+    /// station"), so the caller can tell the user what to fix. Never throws for a malformed body.
+    /// </summary>
+    private static async Task<string> DescribeSubmitFailureAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        var status = $"HTTP {(int)response.StatusCode}";
+        try
+        {
+            var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object && ReadString(doc.RootElement, "error") is { Length: > 0 } error)
+                return $"{status}: {(error.Length > MaxErrorLength ? error[..MaxErrorLength] : error)}";
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception) { /* not JSON, or unreadable: the status alone */ }
+        return status;
     }
 
     private Task<SpanshRouteResult> RunRouteJobAsync(

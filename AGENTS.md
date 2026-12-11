@@ -31,6 +31,11 @@ dotnet run --project src/EDNexus.Cli -- --once --plan fsd_increased_range 5 3
 # (per flavour for material traders / tech brokers), measured from the current system. Network, uncached.
 dotnet run --project src/EDNexus.Cli -- --once --services
 
+# Ask Spansh's trade router for the most profitable route from the docked station, using the ship's cargo
+# rack, the credit balance and the ship's pad size. Optional: hop count and longest hop in ly (default 4 30).
+# Needs a journal that ends docked. Network, uncached.
+dotnet run --project src/EDNexus.Cli -- --once --trade-route 4 30
+
 # Print the exact payload the Twitch extension would show viewers, from the live journal.
 # Add --show-credits to include the balance (withheld by default, as in the app).
 dotnet run --project src/EDNexus.Cli -- --twitch-card

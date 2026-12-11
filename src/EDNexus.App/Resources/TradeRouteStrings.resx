@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Player-facing text for the Trade card's route planner. Translations go in sibling files
+  (TradeRouteStrings.de.resx, ...). Placeholders are named ({station}, {profit}...) and filled by
+  TradeRouteStrings.Format, so a translation can reorder them.
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="ModeCommodity" xml:space="preserve">
+    <value>Commodity</value>
+    <comment>Trade card mode: look up one commodity.</comment>
+  </data>
+  <data name="ModeRoute" xml:space="preserve">
+    <value>Route</value>
+    <comment>Trade card mode: plan a multi-stop trade route.</comment>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>The most profitable chain of trades from a station, for your cargo space and credits.</value>
+  </data>
+  <data name="StartSystem" xml:space="preserve">
+    <value>START SYSTEM</value>
+  </data>
+  <data name="StartStation" xml:space="preserve">
+    <value>START STATION</value>
+  </data>
+  <data name="SystemPlaceholder" xml:space="preserve">
+    <value>Current system</value>
+  </data>
+  <data name="StationPlaceholder" xml:space="preserve">
+    <value>Docked station</value>
+  </data>
+  <data name="Cargo" xml:space="preserve">
+    <value>CARGO (t)</value>
+  </data>
+  <data name="Capital" xml:space="preserve">
+    <value>CREDITS</value>
+  </data>
+  <data name="Hops" xml:space="preserve">
+    <value>HOPS</value>
+  </data>
+  <data name="HopDistance" xml:space="preserve">
+    <value>MAX HOP (ly)</value>
+  </data>
+  <data name="LargePad" xml:space="preserve">
+    <value>Large pad only</value>
+  </data>
+  <data name="Planetary" xml:space="preserve">
+    <value>Surface stations</value>
+  </data>
+  <data name="FleetCarriers" xml:space="preserve">
+    <value>Fleet carriers</value>
+    <comment>Allow fleet carriers and other player-owned markets.</comment>
+  </data>
+  <data name="Unique" xml:space="preserve">
+    <value>No repeat stations</value>
+  </data>
+  <data name="Plot" xml:space="preserve">
+    <value>Plot route</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CopyTip" xml:space="preserve">
+    <value>Copy this leg's destination system, to paste into the galaxy map</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied “{system}”.</value>
+  </data>
+  <data name="NeedStart" xml:space="preserve">
+    <value>Enter the system and station to start from, or dock and they fill in.</value>
+  </data>
+  <data name="NeedCargo" xml:space="preserve">
+    <value>Enter your cargo space in tons.</value>
+  </data>
+  <data name="NeedCapital" xml:space="preserve">
+    <value>Enter the credits you can spend on the first load.</value>
+  </data>
+  <data name="NeedHops" xml:space="preserve">
+    <value>Hops must be a whole number from 1 to {max}.</value>
+  </data>
+  <data name="NeedHopDistance" xml:space="preserve">
+    <value>Enter the longest hop in light years.</value>
+  </data>
+  <data name="Plotting" xml:space="preserve">
+    <value>Plotting up to {hops} hops from {station} …</value>
+  </data>
+  <data name="NoRoute" xml:space="preserve">
+    <value>No profitable route within these limits. Try longer hops, or allow more kinds of station.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Couldn't plot a route: {error}</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>{legs} legs · {profit} cr profit · {distance} ly · via {source}</value>
+  </data>
+  <data name="LegRoute" xml:space="preserve">
+    <value>{from} → {to}</value>
+    <comment>Station names of one leg.</comment>
+  </data>
+  <data name="LegSystems" xml:space="preserve">
+    <value>{from} → {to}</value>
+    <comment>System names of one leg.</comment>
+  </data>
+  <data name="LegDetail" xml:space="preserve">
+    <value>{distance} ly · {arrival} Ls from star</value>
+  </data>
+  <data name="CargoTons" xml:space="preserve">
+    <value>{tons} t</value>
+  </data>
+  <data name="CargoPrices" xml:space="preserve">
+    <value>buy {buy} · sell {sell}</value>
+  </data>
+  <data name="CargoProfit" xml:space="preserve">
+    <value>+{profit} cr</value>
+  </data>
+  <data name="LegProfit" xml:space="preserve">
+    <value>+{profit} cr · total {running} cr</value>
+  </data>
+  <data name="AgeMinutes" xml:space="preserve">
+    <value>prices {n}m old</value>
+  </data>
+  <data name="AgeHours" xml:space="preserve">
+    <value>prices {n}h old</value>
+  </data>
+  <data name="AgeDays" xml:space="preserve">
+    <value>prices {n}d old</value>
+  </data>
+</root>
