@@ -205,4 +205,27 @@ public class ModeDetectorTests
         rig.Tick(60);
         Assert.Equal(2, rig.Changes);
     }
+
+    [Fact]
+    public void Exploration_lasts_across_jumps_between_scans()
+    {
+        var rig = new Rig();
+        rig.Publish(Ev("FSSDiscoveryScan", "\"BodyCount\":5"));
+        rig.Tick(150);   // a jump or two later, no new honk yet
+        Assert.Contains(ModeIds.Exploration, rig.Detector.ActiveModes);
+        rig.Tick(200);   // over five minutes quiet
+        Assert.DoesNotContain(ModeIds.Exploration, rig.Detector.ActiveModes);
+    }
+
+    [Fact]
+    public void Stale_timestamp_does_not_revive_lapsed_modes_when_following_history()
+    {
+        var rig = new Rig(followHistory: true);
+        rig.Publish(Ev("UnderAttack", "\"Target\":\"You\"", ts: "2026-12-10T02:00:00Z"), historical: true);
+        rig.Publish(Ev("Music", "\"MusicTrack\":\"Exploration\"", ts: "2026-12-10T02:10:00Z"), historical: true);
+        Assert.Empty(rig.Detector.ActiveModes);
+
+        rig.Publish(Ev("Cargo", "\"Vessel\":\"Ship\"", ts: "2026-12-10T00:12:00Z"), historical: true);   // companion file, older stamp
+        Assert.Empty(rig.Detector.ActiveModes);
+    }
 }

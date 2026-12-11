@@ -40,6 +40,10 @@ dotnet run --project src/EDNexus.Cli -- --once --trade-route 4 30
 # Colonisation card would (one read-only GET, uncached), with its shopping list against the live hold.
 dotnet run --project src/EDNexus.Cli -- --once --raven "https://ravencolonial.com/#build=<build id>"
 
+# Replay the latest journal through the activity-mode detector and print each change of active
+# modes (journal timestamps are its clock; Status.json-held modes are not replayed). Offline.
+dotnet run --project src/EDNexus.Cli -- --once --modes
+
 # Print the exact payload the Twitch extension would show viewers, from the live journal.
 # Add --show-credits to include the balance (withheld by default, as in the app).
 dotnet run --project src/EDNexus.Cli -- --twitch-card

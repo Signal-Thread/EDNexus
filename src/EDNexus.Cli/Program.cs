@@ -186,6 +186,24 @@ var voiceCallouts = new VoiceCalloutTracker(bus, state, exobio, colonisation);
 // In memory only: the harness never writes the app's fleet file.
 var fleet = new EDNexus.Core.Ship.FleetLoadoutCache(bus);
 
+// --modes: a detector that follows the replay (journal timestamps are its clock) and logs each change.
+var modesTimeline = new List<string>();
+EDNexus.Core.Modes.ModeDetector? modes = null;
+if (args.Contains("--modes"))
+{
+    modes = new EDNexus.Core.Modes.ModeDetector(bus, state,
+        symbol => colonisation.Combined.Any(c => c.Remaining > 0 && c.Symbol == EDNexus.Core.Colonisation.CommodityName.Canonicalize(symbol)),
+        followHistory: true);
+    var lastModes = "";
+    bus.SubscribeAny(e =>
+    {
+        var now = string.Join(", ", modes.ActiveModes);
+        if (now == lastModes) return;
+        lastModes = now;
+        modesTimeline.Add($"  {e.Timestamp:yyyy-MM-dd HH:mm:ss}  {(now.Length == 0 ? "(none)" : now)}  ← {e.Event}");
+    });
+}
+
 var liveCounts = new SortedDictionary<string, int>();
 var voiceLog = new List<string>();
 bus.SubscribeAny(e =>
@@ -293,6 +311,13 @@ PrintDiscordPresence(state);
 PrintSession(ledger, state, exobio);
 if (planId is not null) PrintEngineeringPlan(planId, planGrade, planRolls, state);
 if (args.Contains("--services")) await PrintNearestServices(state);
+if (modes is not null)
+{
+    Console.WriteLine();
+    Console.WriteLine($"Activity modes over the replay ({modesTimeline.Count} changes):");
+    foreach (var line in modesTimeline.TakeLast(60)) Console.WriteLine(line);
+    if (modesTimeline.Count > 60) Console.WriteLine($"  … {modesTimeline.Count - 60} earlier changes not shown");
+}
 if (Array.IndexOf(args, "--trade-route") is var tr and >= 0) await PrintTradeRoute(state, args, tr);
 if (ravenProject is not null) await PrintRavenProject(ravenProject, colonisation, carrierCargo, state);
 

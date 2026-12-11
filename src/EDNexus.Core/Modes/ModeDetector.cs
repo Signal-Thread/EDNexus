@@ -74,7 +74,7 @@ public sealed class ModeDetector : IDisposable
             var held = Held();
             var next = ModeCatalog.All
                 .Where(m => held.Contains(m.Id)
-                            || (_lastPulse.TryGetValue(m.Id, out var at) && now - at < ReturnDelay))
+                            || (_lastPulse.TryGetValue(m.Id, out var at) && now - at < Linger(m.Id)))
                 .Select(m => m.Id)
                 .ToArray();
             changed = !next.SequenceEqual(_active, StringComparer.OrdinalIgnoreCase);
@@ -83,10 +83,29 @@ public sealed class ModeDetector : IDisposable
         if (changed) ActiveModesChanged?.Invoke();
     }
 
+    /// <summary>
+    /// How long a pulse keeps its mode active. Exploration and exobiology signals come once per system or
+    /// per sample, minutes apart, so they hold for at least five minutes: the tab would otherwise flip
+    /// away and back on every jump.
+    /// </summary>
+    private TimeSpan Linger(string modeId)
+        => modeId is ModeIds.Exploration or ModeIds.Exobio && ReturnDelay < SlowActivityHold ? SlowActivityHold : ReturnDelay;
+
+    private static readonly TimeSpan SlowActivityHold = TimeSpan.FromMinutes(5);
+
+    private DateTimeOffset _historyClock = DateTimeOffset.MinValue;
+
     private void OnEntry(JournalEntry e)
     {
         if (e.IsHistorical && !_followHistory) return;
-        var now = _followHistory ? e.Timestamp : _time.GetUtcNow();
+        // Following history, journal time is the clock, but it never runs backwards: companion files
+        // (Cargo.json, ShipLocker.json) carry older stamps and must not revive lapsed modes.
+        DateTimeOffset now;
+        if (_followHistory)
+        {
+            lock (_gate) { if (e.Timestamp > _historyClock) _historyClock = e.Timestamp; now = _historyClock; }
+        }
+        else now = _time.GetUtcNow();
 
         if (_followHistory) Evaluate(now);   // let modes lapse across gaps in journal time first
 

@@ -38,6 +38,8 @@ public sealed class DeveloperMode
         // After the Session sample: the exploration totals reset when a session starts, and the Session
         // sample opens one. This source sends no LoadGame, so it leaves the Session card's session alone.
         new ExplorationSessionSampleSource(),
+        // Last: a burst of one activity's events, so the mode detector has something fresh to react to.
+        new ModesSampleSource(),
     };
 
     /// <summary>
