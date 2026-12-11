@@ -2364,6 +2364,118 @@
             </Border>
           </DataTemplate>
 
+          <!-- Exploration Session — this session's estimated scan and mapping value with jumps, distance and
+               systems; the current system's share; and the facts about the body last scanned or approached.
+               All text comes from ExplorationSessionCardStrings.resx. -->
+          <DataTemplate DataType="vm:ExplorationSessionCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <TextBlock Classes="label" Text="{Binding EmptyText}" TextWrapping="Wrap"
+                             IsVisible="{Binding !HasData}" />
+
+                  <StackPanel IsVisible="{Binding HasData}">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                      <TextBlock Grid.Column="0" Classes="label" Text="{Binding SessionHeader}" />
+                      <TextBlock Grid.Column="1" Text="{Binding SinceText}" FontSize="11"
+                                 Foreground="{StaticResource InkDim}" />
+                    </Grid>
+                    <TextBlock Classes="label" Text="{Binding EstimatedValueLabel}" Margin="0,6,0,0" />
+                    <TextBlock Classes="value" FontSize="20" Text="{Binding SessionValue}"
+                               Foreground="{StaticResource AmberBrush}" />
+                    <TextBlock Text="{Binding SessionSplit}" FontSize="12" Foreground="{StaticResource InkDim}" />
+
+                    <Grid ColumnDefinitions="*,*,*" Margin="0,10,0,6">
+                      <StackPanel Grid.Column="0">
+                        <TextBlock Classes="label" Text="{Binding JumpsLabel}" />
+                        <TextBlock Classes="value" FontSize="16" Text="{Binding Jumps}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="{Binding DistanceLabel}" />
+                        <TextBlock Classes="value" FontSize="16" Text="{Binding Distance}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Classes="label" Text="{Binding SystemsLabel}" />
+                        <TextBlock Classes="value" FontSize="16" Text="{Binding Systems}" />
+                      </StackPanel>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding SessionRows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ExplorationDetailRow">
+                          <Grid ColumnDefinitions="Auto,*" Margin="0,1">
+                            <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Margin="0,0,12,0"
+                                       Foreground="{StaticResource InkDim}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Value}" Classes="value" FontSize="12"
+                                       TextAlignment="Right" TextWrapping="Wrap" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding EstimateNote}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{StaticResource InkDim}" />
+
+                    <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="0,10,0,0"
+                            IsVisible="{Binding HasSystem}">
+                      <StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Grid.Column="0" Classes="label" FontSize="11" Text="{Binding SystemHeader}" />
+                          <TextBlock Grid.Column="1" FontSize="11" Text="{Binding AllBodiesFoundText}"
+                                     Foreground="{StaticResource AmberBrush}" IsVisible="{Binding AllBodiesFound}" />
+                        </Grid>
+                        <TextBlock Classes="value" FontSize="13" Text="{Binding SystemName}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,4">
+                          <TextBlock Grid.Column="0" Text="{Binding SystemSplit}" FontSize="12"
+                                     Foreground="{StaticResource InkDim}" TextWrapping="Wrap" />
+                          <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding SystemValue}"
+                                     Foreground="{StaticResource AmberBrush}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding SystemRows}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ExplorationDetailRow">
+                              <Grid ColumnDefinitions="Auto,*" Margin="0,1">
+                                <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Margin="0,0,12,0"
+                                           Foreground="{StaticResource InkDim}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Value}" Classes="value" FontSize="12"
+                                           TextAlignment="Right" TextWrapping="Wrap" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="0,6,0,0"
+                            IsVisible="{Binding HasBody}">
+                      <StackPanel>
+                        <TextBlock Classes="label" FontSize="11" Text="{Binding BodyHeader}" />
+                        <TextBlock Classes="value" FontSize="13" Text="{Binding BodyName}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding BodyClass}" FontSize="12" Foreground="{StaticResource InkDim}"
+                                   TextWrapping="Wrap" Margin="0,0,0,4" />
+                        <ItemsControl ItemsSource="{Binding BodyRows}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ExplorationDetailRow">
+                              <Grid ColumnDefinitions="Auto,*" Margin="0,1">
+                                <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Margin="0,0,12,0"
+                                           Foreground="{StaticResource InkDim}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Value}" Classes="value" FontSize="12"
+                                           TextAlignment="Right" TextWrapping="Wrap" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
           <!-- Powerplay — pledge, rank progress, merits this session/cycle by activity with the tick
                countdown, and the current system's Powerplay state. Only shown while pledged; rows the
                journal leaves out are hidden rather than shown as zero. -->

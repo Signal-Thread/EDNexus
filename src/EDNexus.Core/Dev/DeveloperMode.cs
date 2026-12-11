@@ -32,8 +32,11 @@ public sealed class DeveloperMode
         new MiningSampleSource(),
         new OverlayVoiceSampleSource(),
         new RadioSampleSource(),
-        // Last: it ends with a Shutdown, so the session it plays is the one left on the card.
+        // Last but one: it ends with a Shutdown, so the session it plays is the one left on the card.
         new SessionSampleSource(),
+        // After the Session sample: the exploration totals reset when a session starts, and the Session
+        // sample opens one. This source sends no LoadGame, so it leaves the Session card's session alone.
+        new ExplorationSessionSampleSource(),
     };
 
     /// <summary>

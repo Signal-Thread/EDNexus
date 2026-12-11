@@ -91,6 +91,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             // First by default: it took over the Location card, which used to lead the dashboard.
             new ExplorationCardViewModel(_context),
+            new ExplorationSessionCardViewModel(_context),
             new ShipCardViewModel(_context),
             new MaterialsCardViewModel(_context),
             new EngineeringCardViewModel(_context),

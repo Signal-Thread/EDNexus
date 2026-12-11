@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Player-facing text for the Exploration Session card. Translations go in sibling files
+  (ExplorationSessionCardStrings.de.resx, ...), which the build turns into satellite assemblies.
+  Placeholders are named ({credits}, {ly}...) and filled by ExplorationSessionCardStrings, so a
+  translation can reorder them.
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Title" xml:space="preserve">
+    <value>EXPLORATION SESSION</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Nothing explored this session yet. Jump, scan and map to start the tally.</value>
+  </data>
+  <data name="SessionHeader" xml:space="preserve">
+    <value>THIS SESSION</value>
+  </data>
+  <data name="SinceFormat" xml:space="preserve">
+    <value>Since {time}</value>
+    <comment>{time} = when the play session started, as a short date and time.</comment>
+  </data>
+  <data name="EstimatedValue" xml:space="preserve">
+    <value>Estimated value</value>
+  </data>
+  <data name="ScanMapSplitFormat" xml:space="preserve">
+    <value>Scans {scans} · mapping {mapping}</value>
+    <comment>{scans} and {mapping} = credit amounts, already formatted with their unit.</comment>
+  </data>
+  <data name="EstimateNote" xml:space="preserve">
+    <value>An estimate from the community payout formula, before any sale.</value>
+  </data>
+  <data name="Jumps" xml:space="preserve">
+    <value>Jumps</value>
+  </data>
+  <data name="Distance" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="Systems" xml:space="preserve">
+    <value>Systems</value>
+  </data>
+  <data name="BodiesScanned" xml:space="preserve">
+    <value>Bodies scanned</value>
+  </data>
+  <data name="BodiesMapped" xml:space="preserve">
+    <value>Bodies mapped</value>
+  </data>
+  <data name="EfficientMaps" xml:space="preserve">
+    <value>Efficient maps</value>
+  </data>
+  <data name="FirstDiscoveries" xml:space="preserve">
+    <value>First discoveries</value>
+  </data>
+  <data name="FirstMapped" xml:space="preserve">
+    <value>First mapped</value>
+  </data>
+  <data name="SystemsFullyScanned" xml:space="preserve">
+    <value>Systems fully scanned</value>
+  </data>
+  <data name="LongestJump" xml:space="preserve">
+    <value>Longest jump</value>
+  </data>
+  <data name="SystemHeader" xml:space="preserve">
+    <value>THIS SYSTEM</value>
+  </data>
+  <data name="AllBodiesFound" xml:space="preserve">
+    <value>All bodies found</value>
+  </data>
+  <data name="ScannedOfTotalFormat" xml:space="preserve">
+    <value>{scanned} / {total}</value>
+    <comment>{scanned} = bodies scanned here, {total} = bodies the FSS reported in the system.</comment>
+  </data>
+  <data name="BodyHeader" xml:space="preserve">
+    <value>BODY</value>
+  </data>
+  <data name="Class" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="StarClassFormat" xml:space="preserve">
+    <value>{type}{subclass} {luminosity} star</value>
+    <comment>A star's class, e.g. 'K4 Va star'. {type} = spectral class, {subclass} = digit 0-9 (may be empty), {luminosity} = luminosity class (may be empty).</comment>
+  </data>
+  <data name="ArrivalDistance" xml:space="preserve">
+    <value>From arrival</value>
+  </data>
+  <data name="Mass" xml:space="preserve">
+    <value>Mass</value>
+  </data>
+  <data name="Radius" xml:space="preserve">
+    <value>Radius</value>
+  </data>
+  <data name="Gravity" xml:space="preserve">
+    <value>Gravity</value>
+  </data>
+  <data name="Temperature" xml:space="preserve">
+    <value>Temperature</value>
+  </data>
+  <data name="Pressure" xml:space="preserve">
+    <value>Pressure</value>
+  </data>
+  <data name="Atmosphere" xml:space="preserve">
+    <value>Atmosphere</value>
+  </data>
+  <data name="Volcanism" xml:space="preserve">
+    <value>Volcanism</value>
+  </data>
+  <data name="Landable" xml:space="preserve">
+    <value>Landable</value>
+  </data>
+  <data name="Terraformable" xml:space="preserve">
+    <value>Terraformable</value>
+  </data>
+  <data name="Signals" xml:space="preserve">
+    <value>Signals</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>None</value>
+    <comment>Shown for an atmosphere or volcanism the journal reports as empty.</comment>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="LightSecondsFormat" xml:space="preserve">
+    <value>{ls} ls</value>
+    <comment>{ls} = distance in light seconds, already formatted.</comment>
+  </data>
+  <data name="LightYearsFormat" xml:space="preserve">
+    <value>{ly} ly</value>
+    <comment>{ly} = distance in light years, already formatted.</comment>
+  </data>
+  <data name="EarthMassesFormat" xml:space="preserve">
+    <value>{mass} Earth masses</value>
+    <comment>{mass} = mass in Earth masses, already formatted.</comment>
+  </data>
+  <data name="SolarMassesFormat" xml:space="preserve">
+    <value>{mass} solar masses</value>
+    <comment>{mass} = mass in solar masses, already formatted.</comment>
+  </data>
+  <data name="KilometresFormat" xml:space="preserve">
+    <value>{km} km</value>
+    <comment>{km} = radius in kilometres, already formatted.</comment>
+  </data>
+  <data name="GravityFormat" xml:space="preserve">
+    <value>{g} g</value>
+    <comment>{g} = surface gravity in multiples of Earth's, already formatted.</comment>
+  </data>
+  <data name="KelvinFormat" xml:space="preserve">
+    <value>{k} K</value>
+    <comment>{k} = temperature in kelvin, already formatted.</comment>
+  </data>
+  <data name="AtmospheresFormat" xml:space="preserve">
+    <value>{atm} atm</value>
+    <comment>{atm} = surface pressure in Earth atmospheres, already formatted.</comment>
+  </data>
+  <data name="SignalFormat" xml:space="preserve">
+    <value>{type} ×{count}</value>
+    <comment>One signal type on a body. {type} = the game's localised signal name, {count} = how many.</comment>
+  </data>
+  <data name="FirstDiscovery" xml:space="preserve">
+    <value>First discovery</value>
+  </data>
+  <data name="NotMappedByAnyone" xml:space="preserve">
+    <value>Nobody has mapped it</value>
+  </data>
+  <data name="NoFootfall" xml:space="preserve">
+    <value>No footfall yet</value>
+  </data>
+  <data name="MappedByYou" xml:space="preserve">
+    <value>Mapped by you</value>
+  </data>
+  <data name="StarValueFormat" xml:space="preserve">
+    <value>Scan {scan}</value>
+    <comment>{scan} = estimated scan value with its unit.</comment>
+  </data>
+  <data name="PlanetValueFormat" xml:space="preserve">
+    <value>Scan {scan} · mapped {mapped}</value>
+    <comment>{scan} = estimated scan value, {mapped} = estimated value once mapped (scan included), both with units.</comment>
+  </data>
+  <data name="CreditsFormat" xml:space="preserve">
+    <value>{credits} cr</value>
+    <comment>{credits} = a credit amount, already formatted (e.g. 12.4M).</comment>
+  </data>
+</root>

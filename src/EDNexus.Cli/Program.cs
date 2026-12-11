@@ -145,6 +145,7 @@ var lookahead = new RouteDiscoveryLookahead(
         new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery"), TimeSpan.FromDays(1)),
         new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery-unknown"), TimeSpan.FromHours(1))));
 var explorationSession = new ExplorationSessionTally(bus);
+var explorationProgress = new ExplorationTracker(bus, playSession);
 var engineering = new EngineeringTracker(bus);
 var ranks = new RankTracker(bus);
 var powerplay = new PowerplayTracker(bus, powerplayAt is { } ppAt ? new FixedTimeProvider(ppAt) : null);
@@ -242,6 +243,7 @@ PrintMaterials(state);
 PrintExploration(exploration);
 PrintLookahead(lookahead, lookaheadOnline);
 PrintExplorationSession(explorationSession);
+PrintExplorationProgress(explorationProgress);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
@@ -279,6 +281,7 @@ PrintMaterials(state);
 PrintExploration(exploration);
 PrintLookahead(lookahead, lookaheadOnline);
 PrintExplorationSession(explorationSession);
+PrintExplorationProgress(explorationProgress);
 PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
@@ -579,6 +582,42 @@ static void PrintExplorationSession(ExplorationSessionTally tally)
     Console.WriteLine($"  First mapped   : {t.FirstMapped,4}  +{t.FirstMappedBonus:N0} cr");
     Console.WriteLine($"  First footfall : {t.FirstFootfalls,4}  +{t.FirstFootfallBonus:N0} cr (first-logged bio)");
     Console.WriteLine($"  Total bonus    : {t.TotalBonus:N0} cr");
+}
+
+/// <summary>
+/// The Exploration Session card's figures: this session's estimated scan and mapping value, jumps,
+/// distance and systems, the current system's share, and the focused body's facts.
+/// </summary>
+static void PrintExplorationProgress(ExplorationTracker tracker)
+{
+    var x = tracker.Snapshot;
+    if (x.IsEmpty) return;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    Console.WriteLine("\n======== Exploration progress ========");
+    Console.WriteLine($"  Session        : {(x.SessionStartedAt is { } at ? $"since {at.LocalDateTime:g}" : "start unknown")}");
+    Console.WriteLine($"  Estimated value: {x.Session.Total:N0} cr (scans {x.Session.ScanValue:N0} + mapping {x.Session.MappingValue:N0})");
+    Console.WriteLine($"  Bodies         : {x.Session.BodiesScanned} scanned, {x.Session.BodiesMapped} mapped ({x.Session.EfficientMaps} efficient), " +
+                      $"{x.Session.FirstDiscoveries} first discoveries, {x.Session.FirstMapped} first mapped");
+    Console.WriteLine($"  Travel         : {x.Travel.Jumps} jumps, {x.Travel.DistanceLy.ToString("N1", inv)} ly, {x.Travel.SystemsVisited} systems, " +
+                      $"longest {x.Travel.LongestJumpLy.ToString("N2", inv)} ly; {x.SystemsFullyScanned} fully scanned");
+    if (x.System is { } sys)
+        Console.WriteLine($"  This system    : {sys.Cartography.BodiesScanned}{(sys.BodyCount is int n ? $"/{n}" : "")} scanned, " +
+                          $"{sys.Cartography.BodiesMapped} mapped, {sys.Cartography.Total:N0} cr{(sys.AllBodiesFound ? " (all bodies found)" : "")}");
+    if (x.FocusBody is { } b)
+    {
+        var facts = new List<string> { b.IsStar ? $"{b.Class}{b.StarSubclass} {b.Luminosity} star".Replace("  ", " ") : b.Class };
+        if (b.Terraformable) facts.Add("terraformable");
+        if (b.Mass is double m) facts.Add($"{m.ToString(m < 0.01 ? "0.####" : "N2", inv)} {(b.IsStar ? "M☉" : "M⊕")}");
+        if (b.GravityG is double g) facts.Add($"{g.ToString("N2", inv)} g");
+        if (b.TemperatureK is double k) facts.Add($"{k.ToString("N0", inv)} K");
+        if (b.Atmosphere is { } atmo) facts.Add(atmo.Length > 0 ? atmo : "no atmosphere");
+        if (b.Volcanism is { } volc) facts.Add(volc.Length > 0 ? volc : "no volcanism");
+        if (b.Landable == true) facts.Add("landable");
+        if (b.Signals.Count > 0) facts.Add("signals: " + string.Join(", ", b.Signals.Select(s => $"{s.Type} x{s.Count}")));
+        Console.WriteLine($"  Focus body     : {string.Join(" | ", facts)}");
+        Console.WriteLine($"                   scan {b.ScanValue:N0} cr{(b.IsStar ? "" : $", mapped {b.MappedValue:N0} cr")}" +
+                          $"{(b.WasDiscovered == false ? ", first discovery" : "")}{(b.MappedByMe ? ", mapped by you" : "")}");
+    }
 }
 
 static void PrintExobiology(ExobiologyTracker tracker)

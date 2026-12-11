@@ -96,6 +96,12 @@ public sealed class EngineHost : IDisposable
     /// <summary>This session's first discoveries, first mapped bodies and first footfalls.</summary>
     public ExplorationSessionTally ExplorationSession { get; }
 
+    /// <summary>
+    /// This session's estimated scan and mapping value (overall and in the current system), jumps,
+    /// distance and systems visited, and the facts about the body last scanned or approached.
+    /// </summary>
+    public ExplorationTracker ExplorationProgress { get; }
+
     /// <summary>Missions held, the stacks they form against a common target, and pending hand-ins.</summary>
     public MissionTracker Missions { get; }
 
@@ -306,6 +312,7 @@ public sealed class EngineHost : IDisposable
             OnlineLookups,
             ct: _cts.Token);
         ExplorationSession = new ExplorationSessionTally(Bus);
+        ExplorationProgress = new ExplorationTracker(Bus, PlaySession);
 
         Navigation = new EdsmSystemLookup(
             new EdsmClient(new EdsmClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _http),
