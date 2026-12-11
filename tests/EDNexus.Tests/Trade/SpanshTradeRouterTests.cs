@@ -48,7 +48,7 @@ public class SpanshTradeRouterTests
     {
         var (router, _) = Rig(n => n == 1 ? Submit : OneLeg);
 
-        var result = await router.PlotAsync(Request);
+        var result = await router.PlotAsync(Request, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         var leg = Assert.Single(result.Plan!.Legs);
@@ -66,8 +66,8 @@ public class SpanshTradeRouterTests
         var cache = new InMemoryCache();
         var (router, handler) = Rig(n => n == 1 ? Submit : OneLeg, cache);
 
-        await router.PlotAsync(Request);
-        var again = await router.PlotAsync(Request);
+        await router.PlotAsync(Request, TestContext.Current.CancellationToken);
+        var again = await router.PlotAsync(Request, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, handler.CallCount);   // one submit + one poll, nothing for the second plot
         Assert.Equal("Jesogen Port", again.Plan!.Legs[0].To.Station);
@@ -81,8 +81,8 @@ public class SpanshTradeRouterTests
         var (failing, _) = Rig(_ => """{"error":"Could not find station"}""", cache);
         var (empty, _) = Rig(n => n == 1 ? Submit : """{ "status": "ok", "result": [] }""", cache);
 
-        var failed = await failing.PlotAsync(Request);
-        var none = await empty.PlotAsync(Request);
+        var failed = await failing.PlotAsync(Request, TestContext.Current.CancellationToken);
+        var none = await empty.PlotAsync(Request, TestContext.Current.CancellationToken);
 
         Assert.False(failed.IsOk);
         Assert.True(none.IsOk);
@@ -96,10 +96,10 @@ public class SpanshTradeRouterTests
         var cache = new InMemoryCache();
         var (router, _) = Rig(n => n % 2 == 1 ? Submit : OneLeg, cache);
 
-        await router.PlotAsync(Request);
-        await router.PlotAsync(Request with { Capital = 20_000_000 });
-        await router.PlotAsync(Request with { RequiresLargePad = true });
-        await router.PlotAsync(Request with { MarketId = null });   // by name instead of by id
+        await router.PlotAsync(Request, TestContext.Current.CancellationToken);
+        await router.PlotAsync(Request with { Capital = 20_000_000 }, TestContext.Current.CancellationToken);
+        await router.PlotAsync(Request with { RequiresLargePad = true }, TestContext.Current.CancellationToken);
+        await router.PlotAsync(Request with { MarketId = null }, TestContext.Current.CancellationToken);   // by name instead of by id
 
         Assert.Equal(4, cache.Keys.Count);
     }

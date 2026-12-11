@@ -60,7 +60,7 @@ public class SpanshTradeRouteClientTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n switch { 1 => Submit, 2 => Queued, _ => Ready }));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotTradeRouteAsync(ByMarket);
+        var result = await client.PlotTradeRouteAsync(ByMarket, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk, result.Error);
         Assert.Equal(2, result.Legs.Count);
@@ -102,7 +102,7 @@ public class SpanshTradeRouteClientTests
             StartingCapital = 2_500_000, MaxCargo = 64, MaxHops = 4, MaxHopDistanceLy = 22.5,
             MaxStationDistanceLs = 3000, MaxPriceAge = TimeSpan.FromHours(12),
             RequiresLargePad = true, AllowPlanetary = true, Unique = true,
-        });
+        }, TestContext.Current.CancellationToken);
 
         var form = handler.Bodies[0];
         Assert.Contains("starting_market_id=128016896", form);
@@ -128,7 +128,7 @@ public class SpanshTradeRouteClientTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : Ready));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        await client.PlotTradeRouteAsync(new SpanshTradeRouteQuery { System = " Sol ", Station = "Abraham Lincoln", StartingCapital = 1, MaxCargo = 1 });
+        await client.PlotTradeRouteAsync(new SpanshTradeRouteQuery { System = " Sol ", Station = "Abraham Lincoln", StartingCapital = 1, MaxCargo = 1 }, TestContext.Current.CancellationToken);
 
         Assert.Contains("system=Sol&", handler.Bodies[0]);
         Assert.Contains("station=Abraham+Lincoln", handler.Bodies[0]);
@@ -151,7 +151,7 @@ public class SpanshTradeRouteClientTests
         {
             StartingMarketId = market, System = system, Station = station,
             MaxCargo = cargo, StartingCapital = capital, MaxHops = hops, MaxHopDistanceLy = hopLy,
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal(0, handler.CallCount);
@@ -164,7 +164,7 @@ public class SpanshTradeRouteClientTests
         var handler = new RecordingHandler(HttpStatusCode.BadRequest, """{"error":"Could not find station"}""");
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotTradeRouteAsync(new SpanshTradeRouteQuery { System = "Sol", Station = "Nowhere", StartingCapital = 1, MaxCargo = 1 });
+        var result = await client.PlotTradeRouteAsync(new SpanshTradeRouteQuery { System = "Sol", Station = "Nowhere", StartingCapital = 1, MaxCargo = 1 }, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal("HTTP 400: Could not find station", result.Error);
@@ -177,7 +177,7 @@ public class SpanshTradeRouteClientTests
         var handler = new RecordingHandler(HttpStatusCode.BadRequest, "<html>bad</html>");
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotTradeRouteAsync(ByMarket);
+        var result = await client.PlotTradeRouteAsync(ByMarket, TestContext.Current.CancellationToken);
 
         Assert.Equal("HTTP 400", result.Error);
     }
@@ -188,7 +188,7 @@ public class SpanshTradeRouteClientTests
         var handler = new RecordingHandler(HttpStatusCode.BadRequest, $$"""{"error":"{{new string('x', 5000)}}"}""");
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotTradeRouteAsync(ByMarket);
+        var result = await client.PlotTradeRouteAsync(ByMarket, TestContext.Current.CancellationToken);
 
         Assert.True(result.Error!.Length < 300);
     }
@@ -199,7 +199,7 @@ public class SpanshTradeRouteClientTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : """{ "status": "ok", "result": [] }"""));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotTradeRouteAsync(ByMarket);
+        var result = await client.PlotTradeRouteAsync(ByMarket, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         Assert.Empty(result.Legs);
@@ -211,7 +211,7 @@ public class SpanshTradeRouteClientTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : """{ "status": "ok", "result": { "legs": [] } }"""));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotTradeRouteAsync(ByMarket);
+        var result = await client.PlotTradeRouteAsync(ByMarket, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal("unrecognised result shape", result.Error);
@@ -232,7 +232,7 @@ public class SpanshTradeRouteClientTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : body));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotTradeRouteAsync(ByMarket);
+        var result = await client.PlotTradeRouteAsync(ByMarket, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsOk);
         var leg = Assert.Single(result.Legs);              // the station-less leg and the string are dropped
@@ -249,7 +249,7 @@ public class SpanshTradeRouteClientTests
         var handler = new RecordingHandler(n => (HttpStatusCode.OK, n == 1 ? Submit : """{ "status": "error", "error": "No route found" }"""));
         using var client = new SpanshClient(Options(), new HttpClient(handler));
 
-        var result = await client.PlotTradeRouteAsync(ByMarket);
+        var result = await client.PlotTradeRouteAsync(ByMarket, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsOk);
         Assert.Equal("No route found", result.Error);
