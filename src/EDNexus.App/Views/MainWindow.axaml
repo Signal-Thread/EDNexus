@@ -2286,6 +2286,84 @@
             </Border>
           </DataTemplate>
 
+          <!-- Stats — lifetime figures from the login Statistics snapshot: wealth and time played up top,
+               credits earned per activity (bars scaled to the top earner), then highlight groups. -->
+          <DataTemplate DataType="vm:StatsCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <TextBlock Classes="label" Text="{Binding NoSnapshotText}" TextWrapping="Wrap"
+                             IsVisible="{Binding !HasData}" />
+
+                  <StackPanel IsVisible="{Binding HasData}">
+                    <Grid ColumnDefinitions="*,*" Margin="0,4,0,0">
+                      <StackPanel Grid.Column="0" IsVisible="{Binding HasWealth}">
+                        <TextBlock Classes="label" Text="{Binding WealthLabel}" />
+                        <TextBlock Classes="value" FontSize="16" Text="{Binding Wealth}"
+                                   Foreground="{StaticResource AmberBrush}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" IsVisible="{Binding HasTimePlayed}">
+                        <TextBlock Classes="label" Text="{Binding TimePlayedLabel}" />
+                        <TextBlock Classes="value" FontSize="16" Text="{Binding TimePlayed}" />
+                      </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding SnapshotNote}" FontSize="11" Margin="0,4,0,0"
+                               Foreground="{StaticResource InkDim}" />
+
+                    <TextBlock Classes="label" Text="{Binding EarningsHeader}" Margin="0,12,0,4" />
+                    <TextBlock Classes="label" Text="{Binding NoEarningsText}" IsVisible="{Binding !HasEarnings}" />
+                    <ItemsControl ItemsSource="{Binding Earnings}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StatsEarningRow">
+                          <StackPanel Margin="0,0,0,6">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <TextBlock Grid.Column="0" Text="{Binding Activity}" Classes="value" FontSize="12"
+                                         TextWrapping="Wrap" />
+                              <TextBlock Grid.Column="1" Text="{Binding Credits}" FontSize="12"
+                                         Foreground="{StaticResource InkDim}" />
+                            </Grid>
+                            <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="4"
+                                         Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}"
+                                         Margin="0,3,0,0" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Classes="label" Text="{Binding HighlightsHeader}" Margin="0,8,0,4" />
+                    <ItemsControl ItemsSource="{Binding Highlights}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StatsGroup">
+                          <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="0,0,0,6">
+                            <StackPanel>
+                              <TextBlock Text="{Binding Header}" Classes="label" FontSize="11" Margin="0,0,0,4" />
+                              <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate x:DataType="vm:StatsRow">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                                      <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12"
+                                                 TextWrapping="Wrap" Foreground="{StaticResource InkDim}" />
+                                      <TextBlock Grid.Column="1" Text="{Binding Value}" Classes="value" FontSize="12" />
+                                    </Grid>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
           <!-- Bounties — running tally of the bounties and fines on the commander: totals, this session's
                crimes, and the five factions holding the most. Unconfirmed amounts (waiting for an
                authority scan, update 4.5) are flagged in the warning colour. -->

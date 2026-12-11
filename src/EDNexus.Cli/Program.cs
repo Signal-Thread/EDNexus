@@ -151,6 +151,7 @@ var ranks = new RankTracker(bus);
 var crime = new CrimeTracker(bus);
 var powerplay = new PowerplayTracker(bus, powerplayAt is { } ppAt ? new FixedTimeProvider(ppAt) : null);
 var mining = new MiningTracker(bus);
+var statistics = new EDNexus.Core.Statistics.StatisticsTracker(bus);
 var missions = new MissionTracker(bus);
 var voiceCallouts = new VoiceCalloutTracker(bus, state, exobio, colonisation);
 // In memory only: the harness never writes the app's fleet file.
@@ -248,6 +249,7 @@ PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
 PrintBounties(crime);
+PrintStatistics(statistics);
 PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
 PrintCarrier();
@@ -285,6 +287,7 @@ PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
 PrintBounties(crime);
+PrintStatistics(statistics);
 PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
 PrintCarrier();
@@ -840,6 +843,35 @@ static void PrintRanks(RankTracker tracker)
         var progress = rank.IsMaxed ? "max" : $"{rank.Percent,3}%";
         Console.WriteLine($"  {rank.Label,-13}: {rank.Name,-18} {progress}{(rank.IsElite ? "  *" : "")}");
     }
+}
+
+/// <summary>
+/// Lifetime statistics from the latest Statistics snapshot (written at login): wealth, time played,
+/// earnings per activity, and the headline exploration/trade figures the Stats card shows.
+/// </summary>
+static void PrintStatistics(EDNexus.Core.Statistics.StatisticsTracker tracker)
+{
+    Console.WriteLine();
+    Console.WriteLine("======== Statistics ========");
+    if (tracker.Latest is not { } s)
+    {
+        Console.WriteLine("  No Statistics event in this journal.");
+        return;
+    }
+
+    Console.WriteLine($"  Snapshot     : {s.Timestamp.LocalDateTime:g}");
+    if (s.Bank?.CurrentWealth is { } wealth) Console.WriteLine($"  Total wealth : {wealth:N0} cr");
+    if (s.Exploration?.TimePlayed is { } played) Console.WriteLine($"  Time played  : {Math.Floor(played.TotalHours):N0} h");
+    if (s.Bank?.OwnedShipCount is { } ships) Console.WriteLine($"  Ships owned  : {ships:N0}");
+    Console.WriteLine("  Earnings by activity:");
+    foreach (var e in s.Earnings)
+        Console.WriteLine($"    {e.Activity,-16} {e.Credits,18:N0} cr");
+    if (s.Exploration is { } x)
+        Console.WriteLine($"  Exploration  : {x.SystemsVisited:N0} systems, {x.TotalHyperspaceJumps:N0} jumps, {x.TotalHyperspaceDistance:N0} ly");
+    if (s.Combat is { } c)
+        Console.WriteLine($"  Combat       : {c.BountiesClaimed:N0} bounties, {c.CombatBonds:N0} bonds");
+    if (s.Trading is { } t)
+        Console.WriteLine($"  Trade        : {t.MarketsTradedWith:N0} markets, best trade {t.HighestSingleTransaction:N0} cr");
 }
 
 /// <summary>

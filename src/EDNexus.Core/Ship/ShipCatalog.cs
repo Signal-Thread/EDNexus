@@ -7,7 +7,8 @@ namespace EDNexus.Core.Ship;
 /// names the ship by symbol: <c>Loadout</c> and the shipyard events carry no <c>Ship_Localised</c>, so
 /// without this table a commander sees "explorer_nx" where the game says "Caspian Explorer". Symbols
 /// and names come from the community EDCD FDevIDs <c>shipyard.csv</c> (Dec 2026), with "MkII" written
-/// "Mk II" to match the game's own localised names.
+/// "Mk II" to match the game's own localised names. The Copperhead (update 4.5) is not in FDevIDs yet;
+/// its symbol is the one SrvSurvey and EDDI read from 4.5 journals.
 /// </summary>
 public static class ShipCatalog
 {
@@ -63,6 +64,7 @@ public static class ShipCatalog
         ["smallcombat01_nx"] = "Kestrel Mk II",
         ["mediumtransport01"] = "Lynx Highliner",
         ["anacondamkii"] = "Anaconda Mk II",
+        ["mediumsmuggler01"] = "Copperhead",
     };
 
     /// <summary>

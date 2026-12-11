@@ -29,6 +29,7 @@ public sealed class DeveloperMode
         new CommunityGoalSampleSource(),
         new RanksSampleSource(),
         new BountiesSampleSource(),
+        new StatisticsSampleSource(),
         new MiningSampleSource(),
         new OverlayVoiceSampleSource(),
         new RadioSampleSource(),
