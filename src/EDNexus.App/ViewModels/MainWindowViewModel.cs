@@ -110,6 +110,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new GoalsCardViewModel(_context),
             new CommunityGoalsCardViewModel(_context),
             new RanksCardViewModel(_context),
+            new BountiesCardViewModel(_context),
             new StatsCardViewModel(_context),
             new PowerplayCardViewModel(_context),
             new GalnetCardViewModel(_context),

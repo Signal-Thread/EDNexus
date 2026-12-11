@@ -260,6 +260,7 @@
               <CheckBox x:Name="CarrierJumpLockedToggle" Content="Carrier jump locked in" Foreground="{StaticResource Ink}" />
               <CheckBox x:Name="CarrierCooldownToggle" Content="Carrier ready to jump (cooldown over)" Foreground="{StaticResource Ink}" />
               <CheckBox x:Name="CarrierLowBalanceToggle" Content="Carrier balance low (threshold set on the Fleet carrier card)" Foreground="{StaticResource Ink}" />
+              <CheckBox x:Name="ScannedWithStolenCargoToggle" Content="Scanned with stolen cargo aboard" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="One more callout fires when you arrive in a system: known planetary mining spots. It is set under Mining (&quot;Call out known planetary mining spots on arrival&quot;) and also needs Speak callouts on." />
 
