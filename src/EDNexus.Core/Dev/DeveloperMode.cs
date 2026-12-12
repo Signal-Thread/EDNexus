@@ -15,6 +15,8 @@ public sealed class DeveloperMode
         // Straight after Location: its FSDJump moves the commander, so it must run before the
         // sources that dock them somewhere (colonisation, market).
         new PowerplaySampleSource(),
+        // Also before the docking sources: its jumps move the commander into the sample survey region.
+        new RegionSurveySampleSource(),
         new SurfacePositionSampleSource(),
         new ShipSampleSource(),
         new MaterialsSampleSource(),

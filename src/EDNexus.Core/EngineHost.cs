@@ -102,6 +102,13 @@ public sealed class EngineHost : IDisposable
     /// </summary>
     public ExplorationTracker ExplorationProgress { get; }
 
+    /// <summary>
+    /// Region surveys (a sphere around a system, or one boxel): which systems are visited or fully scanned,
+    /// what remains and the nearest one still to do. Saved beside the settings only when settings are
+    /// supplied (never by the CLI); systems are listed by Spansh, offline samples in developer mode.
+    /// </summary>
+    public Survey.RegionSurveyService Surveys { get; }
+
     /// <summary>Missions held, the stacks they form against a common target, and pending hand-ins.</summary>
     public MissionTracker Missions { get; }
 
@@ -331,6 +338,18 @@ public sealed class EngineHost : IDisposable
             ct: _cts.Token);
         ExplorationSession = new ExplorationSessionTally(Bus);
         ExplorationProgress = new ExplorationTracker(Bus, PlaySession);
+
+        // A region listing changes only as new systems are discovered, so a week-long cache is plenty;
+        // it only saves re-asking when the same survey is created again. Nothing is listed without
+        // settings (the CLI wires its own), and developer mode answers from an offline sample.
+        Surveys = new Survey.RegionSurveyService(
+            Bus,
+            settings is null ? null : new Dev.DevSwitchingRegionSource(
+                new Survey.SpanshRegionSystemSource(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "survey-regions"), TimeSpan.FromDays(7))),
+                new Dev.SampleRegionSystemSource(), DevMode),
+            settings is null ? null : new Survey.RegionSurveyStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
+            suppressed: DevMode,
+            journalDirectory: JournalDirectory);
 
         Navigation = new EdsmSystemLookup(
             new EdsmClient(new EdsmClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _http),
@@ -599,6 +618,7 @@ public sealed class EngineHost : IDisposable
         catch (AggregateException) { /* best effort */ }
         _colonisationProjects?.Dispose();
         Fleet.Dispose();
+        Surveys.Dispose();   // writes any pending progress
         _ravenContributions?.Dispose();   // before _http goes: cancels any delivery still in flight
         _ravenCarrierCargo?.Dispose();   // before its client goes, like the deliveries above
         _discordPresence?.Dispose();
