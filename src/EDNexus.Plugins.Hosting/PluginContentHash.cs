@@ -24,6 +24,13 @@ namespace EDNexus.Plugins.Hosting;
 public sealed record PluginConsentRequest(PluginManifest Manifest, string EntryAssemblyHash, string FilesHash)
 {
     /// <summary>
+    /// What <see cref="PluginSignature.Verify"/> found for the folder these hashes were read from
+    /// (unsigned when not set). Informational: neither the host nor <see cref="PluginConsent.FromGrants"/>
+    /// refuses a plugin because of it, and a grant is not bound to it.
+    /// </summary>
+    public PluginSignatureInfo Signature { get; init; } = PluginSignatureInfo.Unsigned;
+
+    /// <summary>
     /// Reads an installed plugin folder the way the host will, for a consent UI to show and then
     /// record: parses <c>plugin.json</c>, reads the entry assembly and hashes it and the other
     /// files. Pass the result to <see cref="PluginGrantStoreExtensions.Grant(IPluginGrantStore, PluginConsentRequest, IEnumerable{string})"/>
@@ -64,6 +71,7 @@ public sealed record PluginConsentRequest(PluginManifest Manifest, string EntryA
                 return false;
             }
             request = new PluginConsentRequest(manifest, entryHash, files.Hash);
+            request = request with { Signature = PluginSignature.Verify(dir, request) };
             problem = null;
             return true;
         }
@@ -113,8 +121,9 @@ public static class PluginContentHash
 
     /// <summary>
     /// Hashes every file under <paramref name="directory"/> except the entry assembly, the manifest
-    /// (<c>plugin.json</c>, bound by <see cref="PluginManifestFingerprint"/>) and the top-level
-    /// <see cref="DataFolderName"/> folder.
+    /// (<c>plugin.json</c>, bound by <see cref="PluginManifestFingerprint"/>), the top-level
+    /// signature file (<c>plugin.sig</c>, see <see cref="PluginSignature"/>, which signs this hash and
+    /// so cannot be part of it) and the top-level <see cref="DataFolderName"/> folder.
     /// <para>
     /// <b>Format.</b> SHA-256 over: the ASCII tag <c>EDNexus.PluginFiles.v1</c> (int32 length prefix),
     /// the file count (int32), then for each file in ordinal order of its relative path
@@ -203,6 +212,8 @@ public static class PluginContentHash
 
                     if (depth == 0 && string.Equals(info.Name, PluginManifestParser.FileName, comparison))
                         continue;   // bound by the manifest fingerprint
+                    if (depth == 0 && string.Equals(info.Name, PluginSignature.FileName, comparison))
+                        continue;   // the signature over this hash; informational, not part of what a grant binds
                     if (entry is not null && string.Equals(Path.GetFullPath(info.FullName), entry, comparison))
                         continue;   // bound by the entry-assembly hash
                     files.Add((relative, info.FullName));

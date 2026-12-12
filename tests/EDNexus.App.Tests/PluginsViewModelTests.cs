@@ -143,6 +143,40 @@ public sealed class PluginsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Refresh_ShowsEachPluginsSignature_SignedUnsignedOrInvalid_AndStillOffersApproval()
+    {
+        var signed = Install("com.test.vm.signed", "VmSigned");
+        Install("com.test.vm.unsigned", "VmUnsigned");
+        var tampered = Install("com.test.vm.tampered", "VmTampered");
+        using var key = PluginSignature.CreateKey();
+        PluginSignature.Sign(signed, key, "Jane Author");
+        PluginSignature.Sign(tampered, key);
+        File.WriteAllText(Path.Combine(tampered, "extra.txt"), "added after signing");
+        var service = await Launch();
+
+        var vm = await Manager(service);
+        var rows = vm.Plugins.ToDictionary(p => p.Id);
+
+        var ok = rows["com.test.vm.signed"];
+        Assert.True(ok.IsSigned);
+        Assert.False(ok.IsUnsigned || ok.IsSignatureInvalid);
+        Assert.Contains("Jane Author", ok.SignatureText);
+        Assert.Contains(PluginSignature.KeyFingerprint(key)[..16], ok.SignatureText);
+        Assert.Contains(PluginSignature.KeyFingerprint(key), ok.SignatureDetail);
+
+        var none = rows["com.test.vm.unsigned"];
+        Assert.True(none.IsUnsigned);
+        Assert.StartsWith("Unsigned", none.SignatureText);
+
+        var bad = rows["com.test.vm.tampered"];
+        Assert.True(bad.IsSignatureInvalid);
+        Assert.StartsWith("Signature invalid", bad.SignatureText);
+
+        // Verify-only: every one of them can still be approved.
+        Assert.All(vm.Plugins, row => Assert.True(row.CanApprove));
+    }
+
+    [Fact]
     public async Task Refresh_ShowsAFolderThatCannotBeLoaded_WithItsProblem_AndOffersNoApproval()
     {
         var bad = Path.Combine(_root, "com.test.vm.broken");

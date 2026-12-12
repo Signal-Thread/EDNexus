@@ -478,6 +478,7 @@ public sealed class PluginHost : IDisposable
     /// </summary>
     private PluginLoadResult Load(string dir, PluginManifest manifest)
     {
+        PluginSignatureInfo? signature = null;   // set once the files are hashed
         if (PluginCompatibility.Check(manifest, AppVersion, HostSdkVersion) is { } incompatible)
             return Result(PluginLoadStatus.Incompatible, incompatible);
 
@@ -514,11 +515,17 @@ public sealed class PluginHost : IDisposable
         if (files.Hash is null)
             return Result(files.Unreadable ? PluginLoadStatus.Failed : PluginLoadStatus.Rejected, files.Problem ?? "the plugin folder could not be hashed");
 
+        // Verify-only (#294): the author's signature over these same hashes is recorded on the result
+        // and handed to the consent callback, but an unsigned or invalid plugin is not refused for it.
+        var request = new PluginConsentRequest(manifest, entryHash, files.Hash);
+        signature = PluginSignature.Verify(dir, request);
+        request = request with { Signature = signature };
+
         // Last gate before any plugin code is loaded.
         IReadOnlySet<string> granted;
         try
         {
-            var decision = _consent(new PluginConsentRequest(manifest, entryHash, files.Hash));
+            var decision = _consent(request);
             if (decision is null)
                 return Result(PluginLoadStatus.Denied, "the user has not allowed this plugin to run");
             granted = new HashSet<string>(manifest.Capabilities.Where(c => decision.Contains(c, StringComparer.Ordinal)), StringComparer.Ordinal);
@@ -573,7 +580,7 @@ public sealed class PluginHost : IDisposable
             initializing = null;
 
             var plugin = new LoadedPlugin(manifest, dir, entryPath!, loadContext, instance, context);
-            return new PluginLoadResult(dir, manifest, PluginLoadStatus.Loaded, [], plugin);
+            return new PluginLoadResult(dir, manifest, PluginLoadStatus.Loaded, [], plugin, signature);
         }
         catch (Exception ex)
         {
@@ -601,11 +608,11 @@ public sealed class PluginHost : IDisposable
                     TryUnloadContext(loadContext, reasons);
                 }
             }
-            return new PluginLoadResult(dir, manifest, status, reasons, null);
+            return new PluginLoadResult(dir, manifest, status, reasons, null, signature);
         }
 
         PluginLoadResult Result(PluginLoadStatus status, string reason)
-            => new(dir, manifest, status, [reason], null);
+            => new(dir, manifest, status, [reason], null, signature);
     }
 
     /// <summary>

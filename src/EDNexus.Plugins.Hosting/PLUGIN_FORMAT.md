@@ -187,7 +187,7 @@ If the host is disposed during a load pass (app shutdown), the pass stops: plugi
 constructed are not constructed, and the report says so in `Errors`.
 
 **Limits.** A load context isolates dependency *versions*; it is **not a security boundary** —
-plugin code runs in-process with the host's full trust (consent is given in the app's Settings → Plugins; plugin signing is #294). "Failed" and
+plugin code runs in-process with the host's full trust (consent is given in the app's Settings → Plugins; a plugin signature is informational, see [Signatures](#signatures)). "Failed" and
 "unloaded" mean the host has released everything it holds; they do not guarantee plugin code has
 stopped. Threads or timers the plugin started, or references held outside the host (for example
 a handler the plugin added to a static event such as `AppDomain.ProcessExit`), keep running and
@@ -346,7 +346,7 @@ the host would; `Grant(folder, capabilities)` does both steps). There is deliber
 that takes only a manifest. Nothing else records a grant. The CLI harness reads these grants and
 `Plugins.DisabledIds` read-only (`SettingsStore.Peek`, with no-op save callbacks) and applies them as the
 app does; only with `--trust-plugins` does it grant everything declared instead, and it says so.
-Plugin signing is #294.
+A grant is not bound to the plugin's signature (see [Signatures](#signatures)).
 
 Consent is applied in one place, `PluginHost`, on every load, **including a reload**: the host
 re-reads `plugin.json`, the entry assembly and the folder from disk, then asks the consent callback
@@ -374,3 +374,63 @@ loads, `Detach` unloads and disposes it) and rebuilds the engine when it leaves 
 to live, so the runtime is torn down and a new one built and started each time. Quarantine lives in the
 runtime's supervisor and is not persisted, so it is effectively cleared by an engine rebuild (and by a
 restart); the commander's disable flags and grants are persisted.
+
+## Signatures
+
+Plugin signatures are **verify-only**: the host checks a plugin's signature at load and records the
+result (signed + signer, unsigned, or invalid), the plugin manager shows it, and **nothing is refused
+for being unsigned or for carrying an invalid signature**. Consent is still what decides whether a
+plugin runs.
+
+**What is signed.** Exactly what a consent grant is bound to: the `PluginManifestFingerprint` of
+`plugin.json`, the SHA-256 of the entry assembly, and the `FilesHash` of every other file (see
+[Consent in the desktop app](#consent-in-the-desktop-app)). So the signature breaks on any change to a
+manifest field, the entry assembly, or any file outside `data/`, and survives reformatting
+`plugin.json` or changes under `data/`, exactly as a grant does.
+
+**`plugin.sig`.** The signature lives in `plugin.sig` at the root of the plugin folder (ship it inside
+the `.ednplugin`). It is excluded from `FilesHash`, so adding, replacing or removing it changes neither
+the files hash nor an existing grant. It is UTF-8 JSON of at most 16 KiB:
+
+```json
+{
+  "format": "EDNexus.PluginSignature.v1",
+  "algorithm": "ECDSA-P256-SHA256",
+  "publicKey": "<base64 DER SubjectPublicKeyInfo of the P-256 public key>",
+  "signer": "<optional name, at most 100 characters, no control or invisible characters>",
+  "signature": "<base64 64-byte r||s (IEEE P1363) ECDSA signature>"
+}
+```
+
+The signature is ECDSA over NIST P-256 with SHA-256 (in the .NET BCL; no extra dependency) over this
+message: each item as an int32 little-endian UTF-8 byte length followed by the bytes (a missing signer
+is length `-1` with no bytes), in order: `EDNexus.PluginSignature.v1`, `ECDSA-P256-SHA256`, the
+manifest fingerprint, the entry assembly hash, the files hash (all three lowercase hex), and the signer
+name. See `PluginSignature.Message`.
+
+**Results** (`PluginSignatureInfo`, on `PluginConsentRequest.Signature` and `PluginLoadResult.Signature`):
+
+| Status | Meaning |
+|---|---|
+| `Signed` | The signature matches. `KeyFingerprint` is the lowercase hex SHA-256 of the key's DER SubjectPublicKeyInfo (the plugin manager shows its first 16 digits); `Signer` is the embedded name |
+| `Unsigned` | No `plugin.sig` |
+| `Invalid` | `plugin.sig` is malformed, too large, a link or a folder, names another format, algorithm or curve, or does not match the manifest and files (changed after signing, or copied from another plugin). `Problem` says which |
+
+`PluginLoadResult.Signature` is `null` when the load stopped before the files were hashed (rejected,
+incompatible, disabled). A malformed `plugin.sig` never throws.
+
+**Trust model.** There is no certificate authority, key registry or key pinning: a valid signature
+proves only that whoever holds the private key with that fingerprint signed exactly these files. The
+**key fingerprint**, not the signer name, identifies the author (the name is covered by the signature
+but is the key holder's own claim). Authors publish their fingerprint; commanders compare it.
+
+**Signing** (from the repo; see `docs/PLUGINS.md` for the walkthrough):
+
+```sh
+dotnet run --project src/EDNexus.Cli -- --generate-signing-key my-plugin-key.pem
+dotnet run --project src/EDNexus.Cli -- --sign-plugin out/com.acme.jumpcounter --key my-plugin-key.pem --signer "Acme"
+dotnet run --project src/EDNexus.Cli -- --verify-plugin out/com.acme.jumpcounter
+```
+
+`PluginSignature.Sign(folder, key, signer)` is the same thing as an API. Sign last: any later change
+to the folder (other than `plugin.sig` and `data/`) makes the signature invalid.

@@ -71,6 +71,14 @@ using EDNexus.Core.Voice;
 //               as --plugins, and exit 1 if any plugin is not Loaded, any handler/log error occurred,
 //               the event drain timed out, or a plugin failed to unload cleanly (for CI). May also be
 //               combined with --plugin <folder>.
+//   --generate-signing-key <file>
+//               plugin authors: write a new ECDSA P-256 private key (PKCS#8 PEM; never overwrites) and print
+//               its fingerprint. Exits without reading a journal.
+//   --sign-plugin <folder> --key <file> [--signer <name>]
+//               plugin authors: sign the finished plugin folder (writes <folder>/plugin.sig over its manifest
+//               and file hashes) and print the result. Exits 0 when it verifies, 1 otherwise; no journal.
+//   --verify-plugin <folder>
+//               check a plugin folder's signature as the host does: exit 0 signed, 1 unsigned or invalid.
 // Exit status: 0 ok; 1 journal not found or (strict) plugin problems; 2 usage error or the plugin
 // harness could not start.
 
@@ -86,9 +94,28 @@ var planGrade = 5;
 var planRolls = 1;
 DateTimeOffset? powerplayAt = null;
 string? ravenProject = null;
+string? generateKeyPath = null;
+string? signFolder = null;
+string? signKeyPath = null;
+string? signerName = null;
+string? verifyFolder = null;
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--dir" && i + 1 < args.Length) dir = args[++i];
+    else if (args[i] is "--generate-signing-key" or "--sign-plugin" or "--key" or "--signer" or "--verify-plugin")
+    {
+        var flag = args[i];
+        if (i + 1 >= args.Length || args[i + 1].StartsWith("--")) { usageErrors.Add($"{flag} needs a value."); continue; }
+        var value = args[++i];
+        switch (flag)
+        {
+            case "--generate-signing-key": generateKeyPath = value; break;
+            case "--sign-plugin": signFolder = value; break;
+            case "--key": signKeyPath = value; break;
+            case "--signer": signerName = value; break;
+            default: verifyFolder = value; break;
+        }
+    }
     else if (args[i] == "--plugins") loadPlugins = true;
     else if (args[i] == "--plugins-strict") { loadPlugins = true; pluginsStrict = true; }
     else if (args[i] == "--trust-plugins") trustPlugins = true;
@@ -128,11 +155,21 @@ if (twitchCardOnly && pluginsRequested) usageErrors.Add("--twitch-card does not 
 if (trustPlugins && !pluginsRequested) usageErrors.Add("--trust-plugins needs --plugins, --plugins-strict or --plugin <folder>.");
 if (pluginsRealData && !loadPlugins) usageErrors.Add("--plugins-real-data needs --plugins or --plugins-strict.");
 if (pluginsRealData && pluginPath is not null) usageErrors.Add("--plugins-real-data does not apply to --plugin <folder> (its storage is the scratch copy).");
+var signingCommands = (generateKeyPath is null ? 0 : 1) + (signFolder is null ? 0 : 1) + (verifyFolder is null ? 0 : 1);
+if (signingCommands > 1) usageErrors.Add("--generate-signing-key, --sign-plugin and --verify-plugin are separate commands; use one at a time.");
+if (signFolder is not null && signKeyPath is null) usageErrors.Add("--sign-plugin needs --key <private key file>.");
+if (signFolder is null && (signKeyPath is not null || signerName is not null)) usageErrors.Add("--key and --signer only apply to --sign-plugin.");
+if (signingCommands > 0 && pluginsRequested) usageErrors.Add("the plugin signing commands do not load plugins; drop the --plugin* flag.");
 if (usageErrors.Count > 0)
 {
     foreach (var e in usageErrors) Console.Error.WriteLine("Usage error: " + e);
     return 2;
 }
+
+// Plugin authors' signing tools (#294): no journal, no plugin code.
+if (generateKeyPath is not null) return PluginSigningCommands.GenerateKey(generateKeyPath, Console.Out, Console.Error);
+if (signFolder is not null) return PluginSigningCommands.Sign(signFolder, signKeyPath!, signerName, Console.Out, Console.Error);
+if (verifyFolder is not null) return PluginSigningCommands.Verify(verifyFolder, Console.Out, Console.Error);
 
 dir ??= JournalPaths.Resolve();
 if (dir is null)

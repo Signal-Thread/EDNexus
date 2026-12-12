@@ -74,6 +74,12 @@ dotnet run --project src/EDNexus.Cli -- --once --plugin path/to/com.example.mypl
 # EDNEXUS_APP_VERSION.
 dotnet run --project src/EDNexus.Cli -- --once --plugins-strict --trust-plugins
 
+# Plugin authors: make a signing key, sign a finished plugin folder (writes plugin.sig), and check it
+# as the host does. Verify-only: signed / unsigned / invalid is shown, nothing is refused. No journal needed.
+dotnet run --project src/EDNexus.Cli -- --generate-signing-key my-key.pem
+dotnet run --project src/EDNexus.Cli -- --sign-plugin path/to/com.example.myplugin --key my-key.pem --signer "Me"
+dotnet run --project src/EDNexus.Cli -- --verify-plugin path/to/com.example.myplugin
+
 # Unit tests (xUnit).
 dotnet test EDNexus.slnx
 
