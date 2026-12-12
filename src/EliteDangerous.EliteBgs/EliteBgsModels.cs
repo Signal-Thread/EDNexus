@@ -14,7 +14,7 @@ public sealed record BgsConflict(
     int? DaysWon);
 
 /// <summary>
-/// A faction's standing in one system: influence (a 0..1 fraction, clamped), happiness and simulation
+/// A faction's standing in one system: influence (a 0..1 fraction, normalised by <see cref="InfluenceScale"/>), happiness and simulation
 /// states. Like every model in this file, the EliteBGS v5 field names behind it are unverified
 /// against the live API (see <see cref="EliteBgsClient"/>).
 /// </summary>
@@ -37,7 +37,10 @@ public sealed record BgsFaction(
     DateTimeOffset? UpdatedAt,
     IReadOnlyList<BgsFactionPresence> Presence);
 
-/// <summary>One faction as listed inside a system, with its standing there.</summary>
+/// <summary>
+/// One faction as listed inside a system, with its standing there. <see cref="Influence"/> is a 0..1
+/// fraction, scaled with its siblings by <see cref="InfluenceScale"/>; null when missing or out of range.
+/// </summary>
 public sealed record BgsSystemFaction(
     string Name,
     string? State,

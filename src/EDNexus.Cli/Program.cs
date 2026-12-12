@@ -7,6 +7,7 @@ using EDNexus.Core.Discord;
 using EDNexus.Core.Engineering;
 using EDNexus.Core.Exobio;
 using EDNexus.Core.Exploration;
+using EDNexus.Core.Factions;
 using EDNexus.Core.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Materials;
@@ -36,6 +37,9 @@ using EDNexus.Core.Voice;
 //               request the harness makes, and only when asked) and print them in the Exploration section.
 //   --lookahead also look the next systems on the in-game nav route up on Spansh (one batched request,
 //               cached on disk) and print their discovery marks. Without it the section says it is offline.
+//   --elitebgs  also look the current system's factions up on EliteBGS after the replay (one request,
+//               in-memory cache only) and merge them into the Factions section. Without it the section is
+//               journal-only and the harness sends nothing.
 //   --services  after the replay, ask Spansh for the nearest station offering each catalogued service
 //               (each flavour of material trader / tech broker separately), measured from the current
 //               system. Network requests, uncached, and only when asked.
@@ -173,6 +177,13 @@ var lookahead = new RouteDiscoveryLookahead(
             new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookaheadHttp),
         new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery"), TimeSpan.FromDays(1)),
         new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery-unknown"), TimeSpan.FromHours(1))));
+// Factions: journal-only unless --elitebgs asks for the one EliteBGS request (never during the replay).
+var eliteBgsOnline = args.Contains("--elitebgs");
+using var eliteBgsHttp = eliteBgsOnline ? new HttpClient { Timeout = TimeSpan.FromSeconds(45) } : null;
+using var eliteBgsClient = eliteBgsHttp is null ? null : new EliteDangerous.EliteBgs.EliteBgsClient(
+    new EliteDangerous.EliteBgs.EliteBgsClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, eliteBgsHttp);
+using var factions = new FactionInfluenceTracker(
+    bus, eliteBgsClient is null ? null : new EliteBgsFactionSource(eliteBgsClient), debounce: TimeSpan.Zero);
 var explorationSession = new ExplorationSessionTally(bus);
 var explorationProgress = new ExplorationTracker(bus, playSession);
 var engineering = new EngineeringTracker(bus);
@@ -243,6 +254,8 @@ exploration.RequestLookup();
 await exploration.WhenLookupSettledAsync();
 lookahead.RequestLookups();
 await lookahead.WhenSettledAsync();
+factions.RequestLookup();
+await factions.WhenLookupSettledAsync();
 
 // Projects the app remembered for this commander: read-only here (the harness never writes), merged
 // under whatever the replayed journal just showed, so a project not in the latest journal still lists.
@@ -287,6 +300,7 @@ PrintRanks(ranks);
 PrintBounties(crime);
 PrintStatistics(statistics);
 PrintPowerplay(state, powerplay);
+PrintFactions(factions, eliteBgsOnline);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
 PrintCarrier();
 PrintDiscordPresence(state);
@@ -1139,6 +1153,42 @@ void PrintCarrier()
 /// The Powerplay pledge (power, rank, merits, progress to the next rank), the merits tallied this
 /// session and this cycle by activity, and the current system's Powerplay state.
 /// </summary>
+static void PrintFactions(FactionInfluenceTracker tracker, bool online)
+{
+    Console.WriteLine();
+    Console.WriteLine("======== Factions ========");
+    if (tracker.Current is not { } snap)
+    {
+        Console.WriteLine("  No system in this journal.");
+        return;
+    }
+    Console.WriteLine($"  System        : {snap.SystemName}");
+    if (snap.ControllingFaction is { } c) Console.WriteLine($"  Controlling   : {c}");
+    if (snap.JournalAt is { } at) Console.WriteLine($"  Journal as of : {at:yyyy-MM-dd HH:mm} UTC");
+    if (snap.TrendSince is { } since) Console.WriteLine($"  Trend since   : {since:yyyy-MM-dd HH:mm} UTC");
+    var bgs = snap.EliteBgs switch
+    {
+        EliteBgsLookupStatus.Off => online ? "off" : "off (pass --elitebgs to look the system up)",
+        EliteBgsLookupStatus.Found => snap.EliteBgsUpdatedAt is { } u ? $"found (updated {u:yyyy-MM-dd HH:mm} UTC)" : "found",
+        EliteBgsLookupStatus.Unavailable => $"UNAVAILABLE ({snap.EliteBgsError})",
+        var other => other.ToString(),
+    };
+    Console.WriteLine($"  EliteBGS      : {bgs}");
+    if (snap.Factions.Count == 0) Console.WriteLine("  No factions reported here.");
+    foreach (var f in snap.Factions)
+    {
+        var infl = f.Influence is { } i ? i.ToString("P1", CultureInfo.InvariantCulture) : "?";
+        var change = f.InfluenceChange is { } d ? $" ({d * 100:+0.0;-0.0;0.0})" : "";
+        var states = new List<string>();
+        if (f.Active.Count > 0) states.Add(string.Join(",", f.Active.Select(x => x.Key)));
+        if (f.Pending.Count > 0) states.Add("pending " + string.Join(",", f.Pending.Select(x => x.Key)));
+        if (f.Recovering.Count > 0) states.Add("recovering " + string.Join(",", f.Recovering.Select(x => x.Key)));
+        Console.WriteLine($"  {(f.IsControlling ? "*" : " ")} {f.Name,-40} {infl,7}{change,-8} [{f.Source}] {string.Join("; ", states)}");
+    }
+    foreach (var cf in snap.Conflicts)
+        Console.WriteLine($"  Conflict      : {cf.WarType} {cf.Status}: {cf.Faction1} ({cf.Faction1Days ?? 0}) vs {cf.Faction2} ({cf.Faction2Days ?? 0})");
+}
+
 static void PrintPowerplay(CommanderState s, PowerplayTracker tracker)
 {
     Console.WriteLine();
