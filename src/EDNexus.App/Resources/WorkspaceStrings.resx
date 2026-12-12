@@ -126,6 +126,9 @@
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="CardsTitleFormat" xml:space="preserve">
+    <value>Cards on this tab: {name}</value>
+  </data>
   <data name="CardsHeader" xml:space="preserve">
     <value>Cards on this tab</value>
   </data>

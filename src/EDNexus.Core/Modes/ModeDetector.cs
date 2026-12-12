@@ -29,6 +29,9 @@ public sealed class ModeDetector : IDisposable
     private readonly object _gate = new();
     private IReadOnlyList<string> _active = Array.Empty<string>();
     private bool _disembarkedOffStation;
+    // Held conditions read CommanderState, which the startup replay rebuilds from old sessions (docked on
+    // the carrier, hardpoints out in a stale Status.json). They only count once the game is live.
+    private bool _sawLive;
     private ITimer? _timer;
     private bool _disposed;
 
@@ -112,6 +115,7 @@ public sealed class ModeDetector : IDisposable
         var mode = PulseFor(e);
         lock (_gate)
         {
+            if (!e.IsHistorical) _sawLive = true;
             if (e.Event == "Disembark") _disembarkedOffStation = e.GetBool("OnStation") == false;
             else if (e.Event == "Embark") _disembarkedOffStation = false;
             if (mode is not null) _lastPulse[mode] = now;
@@ -143,8 +147,9 @@ public sealed class ModeDetector : IDisposable
                 return e.GetString("Type") is { Length: > 0 } ? ModeIds.Trading : null;
 
             case "ColonisationContribution":
-            case "CargoTransfer":
                 return ModeIds.Hauling;
+            case "CargoTransfer":
+                return TouchesCarrier(e) ? ModeIds.Hauling : null;   // ship <-> SRV transfers are not hauling
 
             case "FSSDiscoveryScan":
             case "FSSAllBodiesFound":
@@ -180,9 +185,22 @@ public sealed class ModeDetector : IDisposable
         }
     }
 
+    private static bool TouchesCarrier(JournalEntry e)
+    {
+        if (!e.Raw.TryGetProperty("Transfers", out var transfers) || transfers.ValueKind != System.Text.Json.JsonValueKind.Array)
+            return false;
+        foreach (var t in transfers.EnumerateArray())
+            if (t.ValueKind == System.Text.Json.JsonValueKind.Object
+                && t.TryGetProperty("Direction", out var d) && d.ValueKind == System.Text.Json.JsonValueKind.String
+                && d.GetString()!.Contains("carrier", StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+
     private HashSet<string> Held()
     {
         var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!_sawLive && !_followHistory) return held;
         if (_state.HardpointsDeployed && _state.Flight is not (FlightMode.Srv or FlightMode.OnFoot))
             held.Add(ModeIds.Combat);
         if (_state.Flight == FlightMode.OnFoot && _disembarkedOffStation)

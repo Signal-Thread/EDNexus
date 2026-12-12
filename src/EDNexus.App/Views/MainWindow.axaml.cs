@@ -167,7 +167,7 @@ public partial class MainWindow : Window
     private async void OnTabCards(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm || TabWorkspace(sender) is not { } w) return;
-        await Dialogs.CardPickerAsync(this, WorkspaceStrings.CardsHeader + " — " + WorkspaceTabs.DisplayName(w),
+        await Dialogs.CardPickerAsync(this, WorkspaceStrings.CardsTitle(WorkspaceTabs.DisplayName(w)),
             vm.WorkspaceTabs.CardPicker(w.Id));
     }
 

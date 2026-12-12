@@ -244,6 +244,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         var mode = _session.Find(id)?.ModeId;
         if (!WorkspaceTabs.Delete(id)) return false;
+        _modeSwitcher?.OnTabDeleted();
         if (mode is not null && _boot.Settings.Modes.IsModeOn(mode))
         {
             _boot.Settings.Modes.DisabledModes.Add(mode);

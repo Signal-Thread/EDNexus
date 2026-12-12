@@ -48,6 +48,9 @@ public static class WorkspaceStrings
     /// <summary>Card picker heading.</summary>
     public static string CardsHeader => Get(nameof(CardsHeader));
 
+    /// <summary>Card picker window title for a tab.</summary>
+    public static string CardsTitle(string name) => Format(nameof(CardsTitleFormat), ("name", name));
+
     /// <summary>Confirmation before deleting an ordinary tab.</summary>
     public static string ConfirmDelete(string name) => Format(nameof(ConfirmDeleteFormat), ("name", name));
     /// <summary>Confirmation before deleting a mode tab.</summary>
@@ -76,6 +79,7 @@ public static class WorkspaceStrings
     private const string ConfirmDeleteFormat = nameof(ConfirmDeleteFormat);
     private const string ConfirmDeleteModeFormat = nameof(ConfirmDeleteModeFormat);
     private const string ConfirmResetFormat = nameof(ConfirmResetFormat);
+    private const string CardsTitleFormat = nameof(CardsTitleFormat);
 
     private static string Get(string key)
         => Resources.GetString(key, CultureInfo.CurrentUICulture) ?? key;

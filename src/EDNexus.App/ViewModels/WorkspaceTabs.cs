@@ -43,10 +43,11 @@ public sealed partial class WorkspaceTabViewModel : ObservableObject
 /// <summary>One row in the "Cards on this tab" picker. Toggling <see cref="IsMember"/> applies at once.</summary>
 public sealed partial class CardPickerItemViewModel : ObservableObject
 {
-    private readonly Action<bool> _apply;
+    private readonly Func<bool, bool> _apply;
+    private bool _reverting;
 
-    /// <summary>Create a row; <paramref name="apply"/> runs when the commander toggles it.</summary>
-    public CardPickerItemViewModel(string cardId, string title, bool isMember, Action<bool> apply)
+    /// <summary>Create a row; <paramref name="apply"/> runs when the commander toggles it and returns false to refuse.</summary>
+    public CardPickerItemViewModel(string cardId, string title, bool isMember, Func<bool, bool> apply)
     {
         CardId = cardId;
         Title = title;
@@ -63,7 +64,13 @@ public sealed partial class CardPickerItemViewModel : ObservableObject
     /// <summary>Whether the card is on the tab.</summary>
     [ObservableProperty] private bool _isMember;
 
-    partial void OnIsMemberChanged(bool value) => _apply(value);
+    partial void OnIsMemberChanged(bool value)
+    {
+        if (_reverting || _apply(value)) return;
+        _reverting = true;            // refused (the card's last tab): put the tick back
+        IsMember = !value;
+        _reverting = false;
+    }
 }
 
 /// <summary>
@@ -206,13 +213,20 @@ public sealed class WorkspaceTabs
             .ToList();
     }
 
-    private void SetMembership(string workspaceId, WorkspaceCard card, bool member)
+    private bool SetMembership(string workspaceId, WorkspaceCard card, bool member)
     {
-        if (!_session.SetMembership(workspaceId, card.Defaults, member, _onScreen())) return;
+        // A card is never taken off its last tab: it would be on none until a restart put it back.
+        if (!member && !IsElsewhere(card.Id, workspaceId)) return false;
+        if (!_session.SetMembership(workspaceId, card.Defaults, member, _onScreen())) return true;
         if (string.Equals(workspaceId, _session.ActiveId, StringComparison.OrdinalIgnoreCase))
             _show(_session.Active.Cards);
         _save();
+        return true;
     }
+
+    private bool IsElsewhere(string cardId, string workspaceId)
+        => _session.Workspaces.Any(w => !string.Equals(w.Id, workspaceId, StringComparison.OrdinalIgnoreCase)
+                                        && w.Cards.Any(c => string.Equals(c.Id, cardId, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>The cards a mode starts with, limited to cards this build has.</summary>
     public IReadOnlyList<CardDefaults> ModeCards(string modeId)
@@ -263,8 +277,17 @@ public sealed class WorkspaceTabs
     /// <summary>Reset a mode tab's cards to its defaults. False for an ordinary tab.</summary>
     public bool ResetModeCards(string id)
     {
-        if (_session.Find(id) is not { ModeId: { } mode }) return false;
-        if (_session.ResetCards(id, ModeCards(mode), _onScreen()) is { } layout) _show(layout);
+        if (_session.Find(id) is not { ModeId: { } mode } tab) return false;
+        var defaults = ModeCards(mode);
+        var orphans = tab.Cards
+            .Where(c => !defaults.Any(d => string.Equals(d.Id, c.Id, StringComparison.OrdinalIgnoreCase)) && !IsElsewhere(c.Id, id))
+            .Select(c => _cards.FirstOrDefault(k => string.Equals(k.Id, c.Id, StringComparison.OrdinalIgnoreCase)))
+            .Where(c => c is not null).ToList();
+        if (_session.ResetCards(id, defaults, _onScreen()) is { } layout) _show(layout);
+        // A card that was only on this tab moves to the first other tab rather than vanishing.
+        if (_session.Workspaces.FirstOrDefault(w => !ReferenceEquals(w, tab)) is { } home)
+            foreach (var card in orphans) _session.SetMembership(home.Id, card!.Defaults, true, _onScreen());
+        if (orphans.Count > 0 && !ReferenceEquals(_session.Active, tab)) _show(_session.Active.Cards);
         _save();
         return true;
     }

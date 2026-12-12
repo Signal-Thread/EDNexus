@@ -62,9 +62,19 @@ public sealed class ModeSwitcher
     public void OnUserSelected(string workspaceId)
     {
         _returnTab = null;
+        // Leaving an automatic switch for a tab of their own: every mode going on now is set aside, not
+        // just the one shown, so a lower mode that was already active can't pull them off it when the
+        // top one lapses. A mode that starts later still switches.
         if (_shownMode is { } shown
             && !string.Equals(_target.FindModeTab(shown), workspaceId, StringComparison.OrdinalIgnoreCase))
-            _snoozed.Add(shown);
+            _snoozed.UnionWith(_ranked);
+        _shownMode = null;
+    }
+
+    /// <summary>A tab was deleted: forget the pending return so it can't pull the commander off where they landed.</summary>
+    public void OnTabDeleted()
+    {
+        _returnTab = null;
         _shownMode = null;
     }
 

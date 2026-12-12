@@ -97,7 +97,7 @@ public class WorkspaceTabsTests
     public void Card_picker_toggle_changes_membership()
     {
         // Every card is placed somewhere, so the first page gets no strays (Resolve's rule).
-        var rig = new Rig(Page("main", "Main", "ship"), Page("b", "B", "market", "cargo", "bounties", "missions", "session"));
+        var rig = new Rig(Page("main", "Main", "ship"), Page("b", "B", "ship", "market", "cargo", "bounties", "missions", "session"));
 
         var picker = rig.Tabs.CardPicker("main");
         Assert.Equal(Cards.Length, picker.Count);
@@ -174,4 +174,33 @@ public class WorkspaceTabsTests
         Assert.Equal(new[] { "ship", "bounties", "missions", "session" }, rig.Shown.OrderBy(c => c.Order).Select(c => c.Id));
         Assert.False(rig.Tabs.ResetModeCards("main"));   // not a mode tab
     }
+
+    [Fact]
+    public void Card_picker_cannot_take_a_card_off_its_last_tab()
+    {
+        var rig = new Rig(Page("main", "Main", "ship"), Page("b", "B", "market", "cargo", "bounties", "missions", "session"));
+        var ship = rig.Tabs.CardPicker("main").Single(p => p.CardId == "ship");
+
+        ship.IsMember = false;
+
+        Assert.True(ship.IsMember);                                    // snapped back
+        Assert.Contains(rig.Session.Find("main")!.Cards, c => c.Id == "ship");
+    }
+
+    [Fact]
+    public void Resetting_a_mode_tab_keeps_cards_that_were_only_there()
+    {
+        var rig = new Rig(Page("main", "Main", "ship"), Page("b", "B", "market", "bounties", "missions", "session"));
+        var tab = rig.Tabs.EnsureModeTab(ModeIds.Combat);
+        rig.Tabs.CardPicker(tab.Id).Single(p => p.CardId == "cargo").IsMember = true;
+        rig.Tabs.CardPicker("main").Single(p => p.CardId == "cargo").IsMember = false;   // cargo now only on combat
+
+        rig.Tabs.ResetModeCards(tab.Id);
+
+        Assert.Contains(rig.Session.Workspaces, w => w.Cards.Any(c => c.Id == "cargo"));
+    }
+
+    [Fact]
+    public void Card_picker_title_uses_a_format()
+        => Assert.Equal("Cards on this tab: Combat", EDNexus.App.Resources.WorkspaceStrings.CardsTitle("Combat"));
 }

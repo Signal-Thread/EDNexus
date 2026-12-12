@@ -228,4 +228,28 @@ public class ModeDetectorTests
         rig.Publish(Ev("Cargo", "\"Vessel\":\"Ship\"", ts: "2026-12-10T00:12:00Z"), historical: true);   // companion file, older stamp
         Assert.Empty(rig.Detector.ActiveModes);
     }
+
+    [Fact]
+    public void Held_state_rebuilt_by_replay_does_not_count_until_a_live_entry()
+    {
+        var rig = new Rig();
+        rig.State.Flight = FlightMode.InSpace;
+        rig.State.HardpointsDeployed = true;       // as left by the startup replay
+        rig.Publish(Ev("Status", "\"Flags\":64"), historical: true);
+        rig.Tick(1);                               // the lapse timer runs
+        Assert.Empty(rig.Detector.ActiveModes);
+
+        rig.Publish(Ev("Status", "\"Flags\":64"));  // the game is live
+        Assert.Equal(new[] { ModeIds.Combat }, rig.Detector.ActiveModes);
+    }
+
+    [Fact]
+    public void Srv_cargo_transfer_is_not_hauling()
+    {
+        var rig = new Rig();
+        rig.Publish(Ev("CargoTransfer", "\"Transfers\":[{\"Type\":\"gold\",\"Count\":4,\"Direction\":\"toship\"}]"));
+        Assert.Empty(rig.Detector.ActiveModes);
+        rig.Publish(Ev("CargoTransfer", "\"Transfers\":[{\"Type\":\"steel\",\"Count\":400,\"Direction\":\"tocarrier\"}]"));
+        Assert.Equal(new[] { ModeIds.Hauling }, rig.Detector.ActiveModes);
+    }
 }

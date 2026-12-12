@@ -176,4 +176,31 @@ public class ModeSwitcherTests
         s.OnActiveModesChanged(None);
         Assert.Equal("tab-combat", t.ActiveWorkspaceId);   // their choice now: no auto-return
     }
+
+    [Fact]
+    public void Manual_click_snoozes_every_active_mode_not_just_the_shown_one()
+    {
+        var (t, s, _) = Rig();
+        s.OnActiveModesChanged(M(ModeIds.Combat, ModeIds.Trading));
+        t.Click(s, "other");
+
+        s.OnActiveModesChanged(M(ModeIds.Trading));   // combat over; trading was already going when they clicked
+        Assert.Equal("other", t.ActiveWorkspaceId);
+        Assert.Equal(new[] { "tab-combat" }, t.AutoSelected);
+    }
+
+    [Fact]
+    public void Deleting_the_shown_mode_tab_forgets_the_return()
+    {
+        var (t, s, settings) = Rig();
+        s.OnActiveModesChanged(M(ModeIds.Combat));
+        t.ModeTabs.Remove(ModeIds.Combat);
+        t.Tabs.Remove("tab-combat");
+        settings.DisabledModes.Add(ModeIds.Combat);
+        t.ActiveWorkspaceId = "other";          // the app showed another tab after the delete
+        s.OnTabDeleted();
+
+        s.OnActiveModesChanged(None);
+        Assert.Equal("other", t.ActiveWorkspaceId);
+    }
 }
