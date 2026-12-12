@@ -36,6 +36,16 @@ dotnet run --project src/EDNexus.Cli -- --once --services
 # Needs a journal that ends docked. Network, uncached.
 dotnet run --project src/EDNexus.Cli -- --once --trade-route 4 30
 
+# Plot a Road to Riches (riches) or exobiology (exobio) route from the current system at the ship's laden
+# jump range, printing each stop's bodies and values (or Spansh's reason on failure). Optional: radius in ly
+# and minimum body value in cr (default 25 100000). The Route card plots the same way. Network (one Spansh
+# job), uncached. The router form fields are still unverified against the live service (#247).
+dotnet run --project src/EDNexus.Cli -- --once --explore-route riches 25 100000
+
+# Ask Spansh for the nearest bodies of a type (earthlike, water, ammonia, hmc; default earthlike) to the
+# current system, as the Route card's body finder does. Network, uncached.
+dotnet run --project src/EDNexus.Cli -- --once --nearest-body ammonia
+
 # Look up one Raven Colonial project by its share link or build id, as adopting it in the
 # Colonisation card would (one read-only GET, uncached), with its shopping list against the live hold.
 dotnet run --project src/EDNexus.Cli -- --once --raven "https://ravencolonial.com/#build=<build id>"

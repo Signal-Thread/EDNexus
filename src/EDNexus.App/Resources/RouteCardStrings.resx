@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Player-facing text added to the Route card for the Road to Riches, exobiology and tourist modes and the
+  nearest-body finder. Translations go in sibling files (RouteCardStrings.de.resx, ...). Placeholders are
+  named ({mode}, {from}...) and filled by RouteCardStrings.Format, so a translation can reorder them.
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="ModeRiches" xml:space="preserve">
+    <value>Road to Riches</value>
+  </data>
+  <data name="ModeExobio" xml:space="preserve">
+    <value>Exobiology</value>
+  </data>
+  <data name="ModeTourist" xml:space="preserve">
+    <value>Tourist</value>
+  </data>
+  <data name="HintRiches" xml:space="preserve">
+    <value>Road to Riches: systems near the way with bodies worth scanning and mapping. The destination is optional.</value>
+  </data>
+  <data name="HintExobio" xml:space="preserve">
+    <value>Exobiology: systems with the best predicted biological payouts. The destination is optional.</value>
+  </data>
+  <data name="HintTourist" xml:space="preserve">
+    <value>Tourist: visit every target system in a sensible order.</value>
+  </data>
+  <data name="ToOptional" xml:space="preserve">
+    <value>TO (OPTIONAL)</value>
+  </data>
+  <data name="Targets" xml:space="preserve">
+    <value>TARGET SYSTEMS (ONE PER LINE)</value>
+  </data>
+  <data name="TargetsPlaceholder" xml:space="preserve">
+    <value>e.g. Jackson's Lighthouse</value>
+  </data>
+  <data name="Radius" xml:space="preserve">
+    <value>RADIUS (LY)</value>
+  </data>
+  <data name="RadiusTip" xml:space="preserve">
+    <value>How far the router may stray from the straight path to reach a valuable system.</value>
+  </data>
+  <data name="MaxSystems" xml:space="preserve">
+    <value>MAX SYSTEMS</value>
+  </data>
+  <data name="MinValue" xml:space="preserve">
+    <value>MIN VALUE (CR)</value>
+  </data>
+  <data name="MinValueTip" xml:space="preserve">
+    <value>Ignore bodies worth less than this.</value>
+  </data>
+  <data name="Loop" xml:space="preserve">
+    <value>Loop back to start</value>
+  </data>
+  <data name="UseMapping" xml:space="preserve">
+    <value>Value by mapping</value>
+  </data>
+  <data name="UseMappingTip" xml:space="preserve">
+    <value>Count what a body pays once mapped, not just scanned.</value>
+  </data>
+  <data name="AvoidThargoids" xml:space="preserve">
+    <value>Avoid Thargoids</value>
+  </data>
+  <data name="JumpRangeTip" xml:space="preserve">
+    <value>Filled in from your ship's range with the current cargo and a full tank. Type a figure to override it.</value>
+  </data>
+  <data name="NeedJumpRange" xml:space="preserve">
+    <value>Enter the ship's jump range in light years (e.g. 48.5).</value>
+  </data>
+  <data name="NeedStart" xml:space="preserve">
+    <value>Enter a start system.</value>
+  </data>
+  <data name="NeedTargets" xml:space="preserve">
+    <value>List at least one target system, one per line.</value>
+  </data>
+  <data name="TargetComma" xml:space="preserve">
+    <value>A system name can't contain a comma: “{name}”.</value>
+  </data>
+  <data name="NeedSurveyNumbers" xml:space="preserve">
+    <value>Radius, max systems and min value must be whole numbers, with radius and max systems above zero.</value>
+  </data>
+  <data name="PlottingSurvey" xml:space="preserve">
+    <value>Plotting {mode} from {from} …</value>
+  </data>
+  <data name="PlottingTourist" xml:space="preserve">
+    <value>Plotting a tour of {count} systems from {from} …</value>
+  </data>
+  <data name="NoSurveyRoute" xml:space="preserve">
+    <value>No route found. Check the start system, or lower the minimum value or widen the radius.</value>
+  </data>
+  <data name="NoTouristRoute" xml:space="preserve">
+    <value>No route found. Check the system names and that the ship's range can bridge the gaps.</value>
+  </data>
+  <data name="SurveySummary" xml:space="preserve">
+    <value>{systems} systems · {bodies} bodies worth {value} · {jumps} jumps</value>
+  </data>
+  <data name="TouristSummary" xml:space="preserve">
+    <value>{stops} stops · {jumps} jumps</value>
+  </data>
+  <data name="JumpsOne" xml:space="preserve">
+    <value>1 jump</value>
+  </data>
+  <data name="JumpsMany" xml:space="preserve">
+    <value>{n} jumps</value>
+  </data>
+  <data name="CreditsCompact" xml:space="preserve">
+    <value>{credits} cr</value>
+  </data>
+  <data name="BodyDetail" xml:space="preserve">
+    <value>{type} · {distance} ls</value>
+  </data>
+  <data name="Terraformable" xml:space="preserve">
+    <value>terraformable</value>
+  </data>
+  <data name="Landmark" xml:space="preserve">
+    <value>{count}× {name} · {value}</value>
+  </data>
+  <data name="FinderHeader" xml:space="preserve">
+    <value>NEAREST BODY</value>
+  </data>
+  <data name="FinderIntro" xml:space="preserve">
+    <value>The closest bodies of a type to the start system, or to where you are.</value>
+  </data>
+  <data name="KindEarthLike" xml:space="preserve">
+    <value>Earth-like world</value>
+  </data>
+  <data name="KindWaterWorld" xml:space="preserve">
+    <value>Water world</value>
+  </data>
+  <data name="KindAmmonia" xml:space="preserve">
+    <value>Ammonia world</value>
+  </data>
+  <data name="KindHighMetalContent" xml:space="preserve">
+    <value>High metal content world</value>
+  </data>
+  <data name="LandableOnly" xml:space="preserve">
+    <value>Landable only</value>
+  </data>
+  <data name="Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="FinderSearching" xml:space="preserve">
+    <value>Looking for the nearest {kind} to {system} …</value>
+  </data>
+  <data name="FinderNone" xml:space="preserve">
+    <value>None found nearby.</value>
+  </data>
+  <data name="FinderFailed" xml:space="preserve">
+    <value>Body search failed: {error}</value>
+  </data>
+  <data name="FinderNeedSystem" xml:space="preserve">
+    <value>Current system unknown. Enter a start system first.</value>
+  </data>
+  <data name="FinderVia" xml:space="preserve">
+    <value>Nearest to {system} via {source}</value>
+  </data>
+  <data name="HitDetail" xml:space="preserve">
+    <value>{distance} ly · {arrival} ls from arrival</value>
+  </data>
+  <data name="Landable" xml:space="preserve">
+    <value>landable</value>
+  </data>
+  <data name="CopySystemTip" xml:space="preserve">
+    <value>Copy the system to the clipboard</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied “{system}”. Paste it into the galaxy map.</value>
+  </data>
+</root>

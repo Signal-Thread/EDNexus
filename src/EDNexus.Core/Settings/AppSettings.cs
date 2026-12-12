@@ -523,6 +523,9 @@ public sealed class RouteSettings
     public int StepIndex { get; set; }
 
     public List<SavedRouteHop> Hops { get; set; } = new();
+
+    /// <summary>A tourist route's target systems, as the commander listed them; null for the other modes.</summary>
+    public List<string>? Targets { get; set; }
 }
 
 /// <summary>
@@ -542,6 +545,30 @@ public sealed class SavedRouteHop
     public bool MustRestock { get; set; }
     public double? RestockAmount { get; set; }
     public bool HasIcyRing { get; set; }
+
+    /// <summary>The bodies a Road to Riches / exobiology stop is for; null for the other modes.</summary>
+    public List<SavedRouteBody>? Bodies { get; set; }
+}
+
+/// <summary>A persisted body on a saved survey-route hop (see <see cref="SavedRouteHop"/> for why it has its own shape).</summary>
+public sealed class SavedRouteBody
+{
+    public string Name { get; set; } = "";
+    public string SubType { get; set; } = "";
+    public double DistanceToArrivalLs { get; set; }
+    public long ScanValue { get; set; }
+    public long MappingValue { get; set; }
+    public bool IsTerraformable { get; set; }
+    public List<SavedRouteLandmark>? Landmarks { get; set; }
+}
+
+/// <summary>A persisted biological landmark on a <see cref="SavedRouteBody"/>.</summary>
+public sealed class SavedRouteLandmark
+{
+    public string Type { get; set; } = "";
+    public string Subtype { get; set; } = "";
+    public int Count { get; set; }
+    public long Value { get; set; }
 }
 
 /// <summary>

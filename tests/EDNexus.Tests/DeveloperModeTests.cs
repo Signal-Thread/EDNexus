@@ -57,6 +57,25 @@ public class DeveloperModeTests
     }
 
     [Fact]
+    public void The_route_sample_moves_the_commander_for_the_route_card()
+    {
+        var bus = new JournalEventBus();
+        var state = new CommanderState();
+        _ = new StateTracker(bus, state);
+        var rng = Seeded();
+        var injected = false;
+
+        for (var i = 0; i < 12; i++)
+        {
+            new DeveloperMode().Randomize(bus, rng, cardKey: "route");
+            Assert.False(string.IsNullOrEmpty(state.StarSystem));
+            Assert.False(state.Docked);
+            injected |= state.FsdInjectionMultiplier > 1;
+        }
+        Assert.True(injected);   // the injector hint gets exercised across reshuffles
+    }
+
+    [Fact]
     public void The_exploration_sample_fills_the_location_and_the_system_survey()
     {
         var bus = new JournalEventBus();
