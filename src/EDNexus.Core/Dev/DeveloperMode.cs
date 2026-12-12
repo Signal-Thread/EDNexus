@@ -26,6 +26,7 @@ public sealed class DeveloperMode
         new CarrierSampleSource(),
         new ExobiologySampleSource(),
         new MissionsSampleSource(),
+        new RamTahSampleSource(),
         new CommunityGoalSampleSource(),
         new RanksSampleSource(),
         new BountiesSampleSource(),

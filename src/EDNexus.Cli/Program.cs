@@ -182,6 +182,7 @@ var powerplay = new PowerplayTracker(bus, powerplayAt is { } ppAt ? new FixedTim
 var mining = new MiningTracker(bus);
 var statistics = new EDNexus.Core.Statistics.StatisticsTracker(bus);
 var missions = new MissionTracker(bus);
+var ramTah = new EDNexus.Core.RamTah.RamTahTracker(bus, state);
 var voiceCallouts = new VoiceCalloutTracker(bus, state, exobio, colonisation);
 // In memory only: the harness never writes the app's fleet file.
 var fleet = new EDNexus.Core.Ship.FleetLoadoutCache(bus);
@@ -237,6 +238,7 @@ var fleetEvents = fleet.SweepHistory(dir);
 fleetSweep.Stop();
 powerplay.LoadCycleHistory(dir);   // earlier journals from this Powerplay cycle, as the app does
 crime.LoadHistory(dir);            // bounties outlive a session: every journal on disk, as the app does
+var ramTahEvents = ramTah.LoadHistory(dir);   // Ram Tah missions and Guardian sites: every journal on disk, as the app does
 watcher.Replay();
 plugins?.Drain(PluginHarness.ReplayDrainTimeout);
 exploration.RequestLookup();
@@ -285,6 +287,7 @@ PrintExobiology(exobio);
 PrintEngineers(engineering);
 PrintRanks(ranks);
 PrintBounties(crime);
+PrintRamTah(ramTah, state, ramTahEvents);
 PrintStatistics(statistics);
 PrintPowerplay(state, powerplay);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
@@ -1072,6 +1075,30 @@ static void PrintBounties(CrimeTracker tracker)
         Console.WriteLine($"    {j.Faction,-36} bounty {j.Bounty,12:N0}  fines {j.Fine,9:N0}  crimes {j.Crimes,3}{unconfirmed}");
     }
     if (all.Count > 5) Console.WriteLine($"    +{all.Count - 5} more");
+}
+
+static void PrintRamTah(EDNexus.Core.RamTah.RamTahTracker tracker, CommanderState s, int historyEvents)
+{
+    var snap = tracker.Snapshot(s);
+    Console.WriteLine();
+    Console.WriteLine("======== Ram Tah ========");
+    Console.WriteLine($"  History   : {historyEvents:N0} candidate events swept from every journal on disk");
+    if (snap.Active.Count == 0 && snap.Ended.Count == 0)
+        Console.WriteLine("  No Ram Tah missions seen.");
+    foreach (var m in snap.Active.Concat(snap.Ended))
+    {
+        var needs = m.Requirements.Count == 0 ? "requirements not reported"
+            : string.Join(", ", m.Requirements.Select(r => $"{r.Required}x {r.DisplayName}"));
+        Console.WriteLine($"    [{m.Status,-9}] {m.Title}  ({needs})");
+    }
+    foreach (var n in snap.Needs)
+        Console.WriteLine($"    need {n.DisplayName,-32} held {n.Held,5} / {n.Required,-5} missing {n.Missing,5}  ({n.Source})");
+    var held = snap.Holdings.Where(h => h.Held > 0).ToList();
+    Console.WriteLine(held.Count == 0 ? "  Guardian items held: none"
+        : "  Guardian items held: " + string.Join(", ", held.Select(h => $"{h.DisplayName} {h.Held}")));
+    Console.WriteLine($"  Guardian sites recorded: {snap.Sites.Count}; obelisk data positions (live only): {snap.Scans.Count}");
+    foreach (var site in snap.Sites.Take(5))
+        Console.WriteLine($"    {site.Name} · {site.Body} · {EDNexus.Core.Surface.SurfaceCoordinates.Format(site.Latitude, site.Longitude, 3)}");
 }
 
 static void PrintSession(SessionLedger ledger, CommanderState s, ExobiologyTracker exobio)

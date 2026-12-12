@@ -2214,6 +2214,115 @@
             </Border>
           </DataTemplate>
 
+          <!-- Ram Tah — what the active Ram Tah missions need against what is held, how recent ones
+               ended, Guardian items on hand, and where sites / obelisk data were found. -->
+          <DataTemplate DataType="vm:RamTahCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <TextBlock Classes="label" IsVisible="{Binding NoActive}" TextWrapping="Wrap"
+                             Text="No Ram Tah missions held. Accept one and this card lists what it needs, how many you hold and what is still missing." />
+
+                  <StackPanel IsVisible="{Binding HasActive}">
+                    <TextBlock Classes="value" FontSize="13" Text="{Binding Summary}" TextWrapping="Wrap" />
+
+                    <TextBlock Classes="label" Text="NEEDED" Margin="0,10,0,4" IsVisible="{Binding HasNeeds}" />
+                    <ItemsControl ItemsSource="{Binding Needs}" IsVisible="{Binding HasNeeds}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RamTahNeedLine">
+                          <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                            <StackPanel Grid.Column="0">
+                              <TextBlock Classes="value" FontSize="13" Text="{Binding Name}" TextWrapping="Wrap" />
+                              <TextBlock Classes="label" Text="{Binding Where}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0" HorizontalAlignment="Right">
+                              <TextBlock Classes="value" FontSize="13" Text="{Binding Counts}" HorizontalAlignment="Right" />
+                              <TextBlock Classes="label" Text="{Binding Note}" HorizontalAlignment="Right"
+                                         Foreground="{StaticResource Good}" IsVisible="{Binding IsMet}" />
+                              <TextBlock Classes="label" Text="{Binding Note}" HorizontalAlignment="Right"
+                                         Foreground="{StaticResource AmberBrush}" IsVisible="{Binding IsShort}" />
+                            </StackPanel>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="label" IsVisible="{Binding HasUnreportedNeeds}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="Some missions did not say what they need in the journal; check the mission board for those." />
+                  </StackPanel>
+
+                  <TextBlock Classes="label" Text="MISSIONS" Margin="0,10,0,4" IsVisible="{Binding HasMissions}" />
+                  <ScrollViewer MaxHeight="220" IsVisible="{Binding HasMissions}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Missions}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RamTahMissionLine">
+                          <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="0,0,0,6">
+                            <StackPanel Spacing="2">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="value" FontSize="13" Text="{Binding Title}" TextWrapping="Wrap" />
+                                <Panel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                  <TextBlock Classes="label" Text="{Binding Status}" Foreground="{StaticResource AmberBrush}"
+                                             IsVisible="{Binding IsActive}" />
+                                  <TextBlock Classes="label" Text="{Binding Status}" Foreground="{StaticResource Good}"
+                                             IsVisible="{Binding IsGood}" />
+                                  <TextBlock Classes="label" Text="{Binding Status}" Foreground="{StaticResource Bad}"
+                                             IsVisible="{Binding IsBad}" />
+                                </Panel>
+                              </Grid>
+                              <TextBlock Classes="label" Text="{Binding Detail}" TextWrapping="Wrap" />
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+
+                  <StackPanel IsVisible="{Binding HasHoldings}">
+                    <TextBlock Classes="label" Text="GUARDIAN ITEMS HELD" Margin="0,10,0,4" />
+                    <ItemsControl ItemsSource="{Binding Holdings}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RamTahHoldingLine">
+                          <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                            <TextBlock Grid.Column="0" Classes="label" Text="{Binding Name}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Count}" Margin="10,0,0,0" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+
+                  <StackPanel IsVisible="{Binding HasLocations}">
+                    <TextBlock Classes="label" Text="WHERE YOU FOUND IT" Margin="0,10,0,4" />
+                    <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                      <ItemsControl ItemsSource="{Binding Locations}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RamTahLocationLine">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                              <StackPanel Grid.Column="0">
+                                <TextBlock Classes="value" FontSize="13" Text="{Binding Title}" TextWrapping="Wrap" />
+                                <TextBlock Classes="label" Text="{Binding Where}" TextWrapping="Wrap" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="1" Classes="value" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center"
+                                         Foreground="{StaticResource AmberBrush}" Text="{Binding Range}" IsVisible="{Binding HasRange}" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
           <!-- Community Goals — every active goal seen nearby: tier reached, contribution vs
                total, current top-tier bonus, and time remaining. -->
           <DataTemplate DataType="vm:CommunityGoalsCardViewModel">
