@@ -105,6 +105,12 @@ public sealed class EngineHost : IDisposable
     /// <summary>Missions held, the stacks they form against a common target, and pending hand-ins.</summary>
     public MissionTracker Missions { get; }
 
+    /// <summary>
+    /// Ram Tah's missions (active and recently ended), what they need against the inventory, and where
+    /// Guardian sites and obelisk data were found on the commander's own visits.
+    /// </summary>
+    public RamTah.RamTahTracker RamTah { get; }
+
     /// <summary>Active Community Goals the commander has seen or joined: tier, contribution and time remaining.</summary>
     public CommunityGoalTracker CommunityGoals { get; }
 
@@ -243,6 +249,9 @@ public sealed class EngineHost : IDisposable
         // Qualified: the property name matches the EDNexus.Core.Missions namespace, which otherwise
         // wins the bare-name lookup from inside EDNexus.Core.
         this.Missions = new MissionTracker(Bus);
+        // After the StateTracker, so the inventory and surface position it reads are already current.
+        // Qualified: the property name matches the EDNexus.Core.RamTah namespace.
+        this.RamTah = new RamTah.RamTahTracker(Bus, State, reportingSuppressed);
         // Qualified for the same reason: CommunityGoals matches the EDNexus.Core.CommunityGoals
         // namespace.
         this.CommunityGoals = new CommunityGoalTracker(Bus);
@@ -499,7 +508,7 @@ public sealed class EngineHost : IDisposable
     }
 
     /// <summary>
-    /// The start-up replay: the fleet cache and the crime tally from every journal on disk, and earlier
+    /// The start-up replay: the fleet cache, the crime tally and the Ram Tah history from every journal on disk, and earlier
     /// journals from this Powerplay cycle, first (the replay itself only covers the newest file), then
     /// the newest journal.
     /// </summary>
@@ -508,6 +517,7 @@ public sealed class EngineHost : IDisposable
         SweepFleetHistory();
         if (JournalDirectory is not null) this.Powerplay.LoadCycleHistory(JournalDirectory);
         if (JournalDirectory is not null) this.Crime.LoadHistory(JournalDirectory);
+        if (JournalDirectory is not null) LoadRamTahHistory(JournalDirectory);
         watcher.Replay();
     }
 
@@ -521,6 +531,17 @@ public sealed class EngineHost : IDisposable
         try { Fleet.SweepHistory(JournalDirectory, _cts.Token); }
         catch (OperationCanceledException) { }
         catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Fleet: journal history sweep failed: {ex.Message}"); }
+    }
+
+    /// <summary>
+    /// Ram Tah missions and Guardian sites from every journal on disk. A failure here must not stop the
+    /// engine starting.
+    /// </summary>
+    private void LoadRamTahHistory(string journalDir)
+    {
+        try { this.RamTah.LoadHistory(journalDir, _cts.Token); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Ram Tah: journal history sweep failed: {ex.Message}"); }
     }
 
     private void BeginWatching(JournalWatcher watcher)
