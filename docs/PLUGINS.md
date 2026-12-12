@@ -9,10 +9,11 @@ is not implemented yet, this guide says so rather than describing the intended d
 > | Works today | Not available yet |
 > |---|---|
 > | The SDK contract (`EDNexus.Plugins.Abstractions` 2.0): events, read-only state, storage, logging | **UI injection**: no dashboard widget or overlay panel contracts exist ([UI injection](#11-ui-injection-planned)) |
-> | Manifest, folder layout, `.ednplugin` packaging and install (`EDNexus.Plugins.Hosting`) | An install-from-package button, a command-line installer, a NuGet package for the SDK, a plugin gallery, plugin signing (#294) |
+> | Manifest, folder layout, `.ednplugin` packaging and install (`EDNexus.Plugins.Hosting`) | An install-from-package button, a command-line installer, a NuGet package for the SDK, a plugin gallery, refusing unsigned plugins or pinning a publisher key (signing is verify-only) |
 > | Loading in an isolated, unloadable `AssemblyLoadContext`; fault isolation; quarantine | A timeout on your constructor, `Initialize` or event handlers (only `Shutdown` is time-bounded), and a stable guarantee about what `ui.*` will look like |
 > | **The desktop app loads plugins** (`PluginService`, one `PluginRuntime` per engine) with **deny-all consent**: a plugin runs only after the user allows it in **Settings → Plugins** (the plugin manager, #61) | |
 > | The CLI harness: `--once --plugin <folder>` / `--plugins` / `--plugins-strict`, honouring the app's grants read-only unless `--trust-plugins` | |
+> | **Plugin signing, verify-only**: sign with `--sign-plugin`; the host records signed / unsigned / invalid and the plugin manager shows it ([Signing](#signing-a-plugin)) | |
 >
 > A runnable, tested example is [`samples/HelloCommander`](../samples/HelloCommander/README.md).
 > The on-disk format is specified in
@@ -349,8 +350,9 @@ declared capability, and records a grant for exactly those files with the capabi
 (`network` cannot be unticked, because it cannot be enforced; it is shown with a warning instead).
 Unticking a capability later, or revoking, reloads or stops the running plugin at once. On a fresh
 install no plugin runs. The CLI harness applies the same grants and disabled flags, read-only (it never
-writes `settings.json`); `--trust-plugins` makes it grant everything you declare instead, and says so
-(plugin signing is #294).
+writes `settings.json`); `--trust-plugins` makes it grant everything you declare instead, and says so.
+Each row in the plugin manager also shows whether the plugin is signed, unsigned or carries an invalid
+signature ([Signing a plugin](#signing-a-plugin)); that is information for the user, not a gate.
 
 What a grant is bound to, so you know when your users will be asked again:
 
@@ -447,7 +449,8 @@ to the threading / dispatch contract tracked in #62.
 - **Isolation is not a security sandbox.** The `AssemblyLoadContext` isolates dependency *versions* and
   makes unloading possible. Your code runs **in-process with the host's full trust**: it can read files,
   use the network, and use reflection on the host. A user who installs a plugin is trusting its author.
-  There is no code signing or package signature either.
+  A signature ([Signing a plugin](#signing-a-plugin)) only tells the user who signed the files; it is not
+  enforced and grants no extra trust.
 - A stack overflow, `Environment.FailFast` or an unhandled exception on a thread **you** create ends
   the whole process. Catch everything on threads you own.
 - "Unloaded" and "failed" mean the host released everything *it* holds. They do not prove your code
@@ -586,7 +589,7 @@ Do not log secrets or the commander's data unnecessarily; logs may be shared in 
 > **Not available yet.** There is no dashboard widget or overlay panel contract, no
 > `EDNexus.Plugins.Abstractions.Ui` assembly, no `IDashboardWidget` / `IOverlayPanel`, and no way to
 > post work to the UI thread. The UI registries are tracked by #58 (dashboard) and #59 (overlay); the
-> threading / dispatch contract (timeouts, `PostToUi`) is #62; plugin signing is #294. All are
+> threading / dispatch contract (timeouts, `PostToUi`) is #62. All are
 > open. Do not build against names you may have seen in
 > planning discussions.
 
@@ -747,8 +750,40 @@ into the plugins root as a folder named after the id, so that `plugin.json` sits
 The CLI harness (`--once --plugins`, or `--plugin <folder>`) applies the same approval; with
 `--trust-plugins` it loads it with the capabilities it declares.
 
-Distributing: nothing signs or verifies a package beyond its structure. Publish a checksum with your
-download, and expect users to trust you personally.
+Distributing: sign the finished folder before you zip it (next section) and publish your key
+fingerprint, so users can tell your build from a modified one. The installer itself does not check
+signatures; the host checks them at load and the plugin manager shows the result.
+
+### Signing a plugin
+
+Signing is **verify-only**: EDNexus checks the signature every time it loads the plugin and shows
+**Signed** (with your key id and signer name), **Unsigned** or **Signature invalid** on the plugin's
+row in **Settings → Plugins**, where the user approves it. Nothing is refused for being unsigned or
+invalid; the user still decides.
+
+```sh
+# Once: make a key. Keep the .pem private and backed up (it is unencrypted PKCS#8 PEM; on Linux and
+# macOS it is created owner-only). The command prints the key fingerprint: publish that.
+dotnet run --project src/EDNexus.Cli -- --generate-signing-key ~/keys/acme-plugins.pem
+
+# Each release: sign the finished folder last, after every file is in place.
+dotnet run --project src/EDNexus.Cli -- --sign-plugin out/com.acme.jumpcounter --key ~/keys/acme-plugins.pem --signer "Acme"
+
+# Check it as the host will (exit 0 signed, 1 unsigned or invalid).
+dotnet run --project src/EDNexus.Cli -- --verify-plugin out/com.acme.jumpcounter
+```
+
+This writes `plugin.sig` into the folder; ship it in the `.ednplugin`. The signature covers exactly
+what a consent grant covers: every field of `plugin.json`, the entry assembly's bytes and every other
+file outside `data/`. Change any of them after signing and the plugin shows **Signature invalid**;
+re-sign it. `plugin.sig` itself is not part of the files hash, so signing an already approved plugin
+does not ask the user for approval again. The CLI harness prints a `signed  :` line per plugin.
+
+What it proves: that the holder of the key with that fingerprint signed these exact files. There is no
+certificate authority or key registry, and the `--signer` name is your own claim (covered by the
+signature, so nobody else can change it, but not checked by anyone). Users recognise you by the key
+fingerprint. The scheme (ECDSA P-256 / SHA-256, `plugin.sig` format) is specified in
+[`PLUGIN_FORMAT.md`](../src/EDNexus.Plugins.Hosting/PLUGIN_FORMAT.md#signatures).
 
 **Updating a running plugin.** Because the entry assembly is read into memory (the file is not held
 open), a rebuilt plugin can be copied over a running one and picked up by a reload. Dependency DLLs are
@@ -834,7 +869,8 @@ Host-side types plugin authors do not reference but may see in reports or logs: 
 harness), `PluginSupervisor`, `PluginLoadStatus` (`Loaded`, `Rejected`, `Incompatible`, `Failed`,
 `Denied`, `Disabled`), `PluginState` (`Enabled`, `Disabled`, `Quarantined`, `Failed`, `Loading`),
 `PluginConsent` / `PluginConsentRequest` / `PluginContentHash` (the consent callback, the request it
-receives, and the entry-assembly and folder hashes a grant is bound to), `PluginInstaller`,
+receives, and the entry-assembly and folder hashes a grant is bound to), `PluginSignature` /
+`PluginSignatureInfo` (the verify-only author signature and its result), `PluginInstaller`,
 `PluginPackage`, and, in the desktop app, `PluginService` (owns the persisted choices and one
 `PluginRuntime` per engine).
 
@@ -858,6 +894,8 @@ Collected from the sections above so nothing is a surprise:
   (which shows it with the last error), the engine is rebuilt, or the app restarts.
 - A library you reference but do not ship resolves from the host process if it can; that is not a
   contract (section 2).
-- Not a security sandbox; no code signing (#294); `network` is a declaration, not enforcement.
+- Not a security sandbox; `network` is a declaration, not enforcement.
+- Signing is verify-only: unsigned and invalid plugins still run once approved, there is no key
+  registry or key pinning, and a grant is not tied to the signer.
 - No NuGet package for the SDK; no `dotnet new` template; no packaging command.
 - The SDK compatibility policy beyond "same major, equal-or-lower minor" is undecided (section 14).

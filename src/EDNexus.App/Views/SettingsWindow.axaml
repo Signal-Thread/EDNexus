@@ -402,7 +402,7 @@
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
             <StackPanel Spacing="10" IsEnabled="{Binding !IsBusy}">
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Plugins run inside EDNexus with the same access to your computer as EDNexus itself: they are not sandboxed. A plugin runs only after you allow it here, and only with the permissions you tick. Changing any of its files (an update included) asks for your approval again. Changes here apply immediately." />
+                         Text="Plugins run inside EDNexus with the same access to your computer as EDNexus itself: they are not sandboxed. A plugin runs only after you allow it here, and only with the permissions you tick. Changing any of its files (an update included) asks for your approval again. Each plugin also shows whether its author signed it; that is for your information and does not stop a plugin. Changes here apply immediately." />
               <TextBlock IsVisible="{Binding !PluginsAvailable}" Foreground="{StaticResource Warning}" FontSize="12" TextWrapping="Wrap"
                          Text="Plugins are off: EDNexus could not find a per-user data folder to load them from." />
               <TextBlock Text="{Binding Summary}" Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap"
@@ -424,6 +424,13 @@
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Byline}" Foreground="{StaticResource InkDim}" FontSize="11" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding Id}" Foreground="{StaticResource InkDim}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                            <!-- Author signature (#294): verify-only, shown on the row that asks for approval. -->
+                            <TextBlock Text="{Binding SignatureText}" Foreground="{StaticResource Good}" FontSize="11" TextWrapping="Wrap"
+                                       IsVisible="{Binding IsSigned}" ToolTip.Tip="{Binding SignatureDetail}" />
+                            <TextBlock Text="{Binding SignatureText}" Foreground="{StaticResource InkDim}" FontSize="11" TextWrapping="Wrap"
+                                       IsVisible="{Binding IsUnsigned}" ToolTip.Tip="{Binding SignatureDetail}" />
+                            <TextBlock Text="{Binding SignatureText}" Foreground="{StaticResource Bad}" FontSize="11" TextWrapping="Wrap"
+                                       IsVisible="{Binding IsSignatureInvalid}" ToolTip.Tip="{Binding SignatureDetail}" />
                           </StackPanel>
                           <!-- One-way: the command applies the change, then the list is re-read from what took effect. -->
                           <CheckBox Grid.Column="1" Content="Enabled" Foreground="{StaticResource Ink}" VerticalAlignment="Top"

@@ -55,9 +55,11 @@ public sealed class PluginLoadResult
         PluginManifest? manifest,
         PluginLoadStatus status,
         IReadOnlyList<string> reasons,
-        LoadedPlugin? plugin)
+        LoadedPlugin? plugin,
+        PluginSignatureInfo? signature = null)
     {
         Directory = directory;
+        Signature = signature;
         Manifest = manifest;
         Status = status;
         Reasons = reasons;
@@ -84,6 +86,13 @@ public sealed class PluginLoadResult
 
     /// <summary>The running plugin when <see cref="Status"/> is <see cref="PluginLoadStatus.Loaded"/>.</summary>
     public LoadedPlugin? Plugin { get; }
+
+    /// <summary>
+    /// The plugin's signature check (<see cref="PluginSignature.Verify"/>), made once its files were
+    /// hashed, just before consent; <see langword="null"/> when the load stopped before that point
+    /// (rejected, incompatible, disabled). Informational only: it never changes <see cref="Status"/>.
+    /// </summary>
+    public PluginSignatureInfo? Signature { get; }
 
     /// <inheritdoc />
     public override string ToString()

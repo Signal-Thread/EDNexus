@@ -309,6 +309,8 @@ internal sealed class PluginHarness : IDisposable
             foreach (var reason in r.Reasons) w.WriteLine($"      reason  : {SanitizeText(reason)}");
             if (r.Status == PluginLoadStatus.Denied && !_options.TrustAllDeclared)
                 w.WriteLine("      hint    : not approved in the app for these exact files; approve it in Settings > Plugins, or pass --trust-plugins");
+            if (r.Signature is { } signature)
+                w.WriteLine($"      signed  : {SanitizeText(signature.ToString())}");
             if (r.Manifest is null || r.Plugin is null) continue;
 
             var s = _stats.GetOrAdd(r.Manifest.Id, _ => new PluginStats());

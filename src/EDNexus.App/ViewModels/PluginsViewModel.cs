@@ -284,6 +284,8 @@ public sealed partial class PluginItemViewModel : ObservableObject
             .Select(c => new PluginCapabilityViewModel(c, entry.Approved is null || entry.Approved.Contains(c, StringComparer.Ordinal)))
             .ToList();
         NetworkWarning = manifest is null ? null : NetworkWarningFor(manifest);
+        Signature = entry.Request?.Signature;
+        (SignatureText, SignatureDetail) = DescribeSignature(Signature);
         ApplyStatus(entry.Status);
     }
 
@@ -313,6 +315,27 @@ public sealed partial class PluginItemViewModel : ObservableObject
 
     /// <summary>Set when the plugin declares <c>network</c>: what it could send off the machine.</summary>
     public string? NetworkWarning { get; }
+
+    /// <summary>
+    /// The author signature check for the files on disk (#294), or null when the folder could not be
+    /// read. Informational: it never stops a plugin from being approved or run.
+    /// </summary>
+    public PluginSignatureInfo? Signature { get; }
+
+    /// <summary>The files match a valid author signature.</summary>
+    public bool IsSigned => Signature?.Status == PluginSignatureStatus.Signed;
+
+    /// <summary>The plugin ships no signature.</summary>
+    public bool IsUnsigned => Signature?.Status == PluginSignatureStatus.Unsigned;
+
+    /// <summary>The plugin ships a signature that is malformed or does not match its files.</summary>
+    public bool IsSignatureInvalid => Signature?.Status == PluginSignatureStatus.Invalid;
+
+    /// <summary>One line for the row: signed (with key and signer), unsigned, or invalid (with why).</summary>
+    public string SignatureText { get; }
+
+    /// <summary>What the signature line means, for its tooltip.</summary>
+    public string SignatureDetail { get; }
 
     /// <summary>The commander's enable / disable choice (persisted).</summary>
     public bool IsEnabled => !_entry.Disabled;
@@ -390,6 +413,29 @@ public sealed partial class PluginItemViewModel : ObservableObject
                 : "Needs your approval: not running");
         if (status?.State == PluginState.Failed) return (PluginRowState.Failed, "Failed to start");
         return (PluginRowState.NotRunning, "Allowed, not running");
+    }
+
+    private static (string Text, string Detail) DescribeSignature(PluginSignatureInfo? signature)
+    {
+        const string Informational = " Signing is informational: EDNexus does not refuse a plugin because of it, so decide as you would for any plugin.";
+        switch (signature?.Status)
+        {
+            case PluginSignatureStatus.Signed:
+                var signer = signature.Signer is null ? "" : $" \"{PluginLogText.Sanitise(signature.Signer, 100)}\"";
+                return ($"Signed{signer} · key {signature.KeyId}",
+                    "These files are exactly what the holder of this signing key signed. The key, not the name, identifies the author: "
+                    + "the name is the author's own claim and EDNexus does not check who holds a key. Compare the key with the one the author publishes. "
+                    + $"Full key fingerprint: {signature.KeyFingerprint}." + Informational);
+            case PluginSignatureStatus.Invalid:
+                return ($"Signature invalid: {PluginLogText.Sanitise(signature.Problem, 300)}",
+                    "This plugin ships a signature that does not match its files: they may have been changed after the author signed them, "
+                    + "or the signature is damaged." + Informational);
+            case PluginSignatureStatus.Unsigned:
+                return ("Unsigned: nothing shows who built these files",
+                    "The author did not sign this plugin, so EDNexus cannot tell who built it or whether its files were changed since." + Informational);
+            default:
+                return ("", "");
+        }
     }
 
     private static string? NetworkWarningFor(PluginManifest manifest)
