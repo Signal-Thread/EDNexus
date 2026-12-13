@@ -19,7 +19,8 @@ dotnet run --project src/EDNexus.App
 
 # Headless engine harness — replays the latest journal and prints commander state
 # (plus the active colonisation depot + shopping list, when one is in range, and the current
-# ship's Coriolis/EDSY links with every ship in the fleet cache, swept from all journals on disk).
+# ship's Coriolis/EDSY links with every ship in the fleet cache, swept from all journals on disk,
+# and the Ram Tah missions, held-vs-required counts and Guardian sites, also swept from every journal).
 # This is the fastest way to validate engine/feature changes against real data.
 dotnet run --project src/EDNexus.Cli -- --once
 
