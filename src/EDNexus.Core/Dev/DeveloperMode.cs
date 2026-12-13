@@ -11,6 +11,9 @@ public sealed class DeveloperMode
 {
     public IReadOnlyList<JournalSampleSource> Sources { get; } = new JournalSampleSource[]
     {
+        // First: its jump gives the Route card a fresh start system, and the Location sample straight after
+        // moves the commander again, so a full reshuffle still ends in Location's docked or in-flight state.
+        new RouteSampleSource(),
         new LocationSampleSource(),
         // Straight after Location: its FSDJump moves the commander, so it must run before the
         // sources that dock them somewhere (colonisation, market).

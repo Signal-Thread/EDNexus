@@ -181,6 +181,12 @@ public sealed class EngineHost : IDisposable
     public IRoutePlotter Routes { get; }
 
     /// <summary>
+    /// "Nearest Earth-like / ammonia world" lookups for the Route card's body finder. Backed by Spansh;
+    /// swappable via <see cref="IBodyFinder"/>.
+    /// </summary>
+    public IBodyFinder BodyFinder { get; }
+
+    /// <summary>
     /// "Where is the nearest station with X" lookups: material traders, shipyards, Vista Genomics.
     /// Backed by Spansh; swappable via <see cref="IStationServiceFinder"/>.
     /// </summary>
@@ -312,6 +318,8 @@ public sealed class EngineHost : IDisposable
         CommodityMeanPrices = new CommodityMeanPriceEstimator(
             new SpanshTradeSearch(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "commodity-mean"), TimeSpan.FromDays(3))));
         Routes = new SpanshRoutePlotter(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "routes"), TimeSpan.FromDays(30)));
+        // Bodies don't move; a new discovery near the commander is the only thing a long TTL could miss.
+        BodyFinder = new SpanshBodyFinder(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "bodies"), TimeSpan.FromDays(7)));
         // Station services change far more slowly than prices (a port keeps its shipyard between
         // sessions), so this cache can be long-lived without going stale in any way that matters.
         StationServices = new SpanshStationServiceFinder(

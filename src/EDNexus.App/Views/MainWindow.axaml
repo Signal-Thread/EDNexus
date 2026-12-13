@@ -929,11 +929,14 @@
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" Text="Plot a route between two systems." TextWrapping="Wrap" Margin="0,0,0,8" />
 
-                  <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,4">
-                    <RadioButton GroupName="RouteMode" Content="Neutron" IsChecked="{Binding ModeNeutron}" />
-                    <RadioButton GroupName="RouteMode" Content="No boost" IsChecked="{Binding ModeNoBoost}" />
-                    <RadioButton GroupName="RouteMode" Content="Fleet carrier" IsChecked="{Binding ModeCarrier}" />
-                  </StackPanel>
+                  <WrapPanel Orientation="Horizontal" Margin="0,0,0,4">
+                    <RadioButton GroupName="RouteMode" Content="Neutron" IsChecked="{Binding ModeNeutron}" Margin="0,0,12,0" />
+                    <RadioButton GroupName="RouteMode" Content="No boost" IsChecked="{Binding ModeNoBoost}" Margin="0,0,12,0" />
+                    <RadioButton GroupName="RouteMode" Content="Fleet carrier" IsChecked="{Binding ModeCarrier}" Margin="0,0,12,0" />
+                    <RadioButton GroupName="RouteMode" Content="{x:Static res:RouteCardStrings.ModeRiches}" IsChecked="{Binding ModeRiches}" Margin="0,0,12,0" />
+                    <RadioButton GroupName="RouteMode" Content="{x:Static res:RouteCardStrings.ModeExobio}" IsChecked="{Binding ModeExobio}" Margin="0,0,12,0" />
+                    <RadioButton GroupName="RouteMode" Content="{x:Static res:RouteCardStrings.ModeTourist}" IsChecked="{Binding ModeTourist}" />
+                  </WrapPanel>
                   <TextBlock Classes="label" Text="{Binding ModeHint}" TextWrapping="Wrap" Margin="0,0,0,10"
                              IsVisible="{Binding ModeHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
@@ -953,13 +956,46 @@
                                 Data="F1 M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 Z M16.2,7.8 L13.4,13.4 L7.8,16.2 L10.6,10.6 Z M12,10.8 A1.2,1.2 0 1 0 12,13.2 A1.2,1.2 0 1 0 12,10.8 Z" />
                     </Button>
                   </Grid>
-                  <TextBlock Classes="label" Text="TO" />
-                  <TextBox Classes="field" Text="{Binding RouteTo}" PlaceholderText="Destination system" Margin="0,2,0,8" />
+                  <StackPanel IsVisible="{Binding ShowTo}">
+                    <TextBlock Classes="label" Text="{Binding ToLabel}" />
+                    <TextBox Classes="field" Text="{Binding RouteTo}" PlaceholderText="Destination system" Margin="0,2,0,8" />
+                  </StackPanel>
+                  <StackPanel IsVisible="{Binding ShowTargets}">
+                    <TextBlock Classes="label" Text="{x:Static res:RouteCardStrings.Targets}" />
+                    <TextBox Classes="field" Text="{Binding RouteTargets}" PlaceholderText="{x:Static res:RouteCardStrings.TargetsPlaceholder}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" Margin="0,2,0,8" />
+                  </StackPanel>
+                  <StackPanel IsVisible="{Binding ShowSurveyOptions}" Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="*,8,*,8,*">
+                      <StackPanel Grid.Column="0" ToolTip.Tip="{x:Static res:RouteCardStrings.RadiusTip}">
+                        <TextBlock Classes="label" Text="{x:Static res:RouteCardStrings.Radius}" />
+                        <TextBox Classes="field" Text="{Binding SurveyRadius}" Margin="0,2,0,0" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Classes="label" Text="{x:Static res:RouteCardStrings.MaxSystems}" />
+                        <TextBox Classes="field" Text="{Binding SurveyMaxSystems}" Margin="0,2,0,0" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="4" ToolTip.Tip="{x:Static res:RouteCardStrings.MinValueTip}">
+                        <TextBlock Classes="label" Text="{x:Static res:RouteCardStrings.MinValue}" />
+                        <TextBox Classes="field" Text="{Binding SurveyMinValue}" Margin="0,2,0,0" />
+                      </StackPanel>
+                    </Grid>
+                    <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
+                      <CheckBox IsChecked="{Binding SurveyLoop}" Content="{x:Static res:RouteCardStrings.Loop}"
+                                Foreground="{StaticResource Ink}" Margin="0,0,12,0" />
+                      <CheckBox IsChecked="{Binding SurveyUseMapping}" Content="{x:Static res:RouteCardStrings.UseMapping}"
+                                ToolTip.Tip="{x:Static res:RouteCardStrings.UseMappingTip}" IsVisible="{Binding ShowMappingOption}"
+                                Foreground="{StaticResource Ink}" Margin="0,0,12,0" />
+                      <CheckBox IsChecked="{Binding SurveyAvoidThargoids}" Content="{x:Static res:RouteCardStrings.AvoidThargoids}"
+                                Foreground="{StaticResource Ink}" />
+                    </WrapPanel>
+                  </StackPanel>
 
                   <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,10">
                     <StackPanel Grid.Column="0" Margin="0,0,10,0" IsVisible="{Binding ShowJumpRange}">
                       <TextBlock Classes="label" Text="JUMP RANGE (LY)" />
-                      <TextBox Classes="field" Text="{Binding RouteJumpRange}" PlaceholderText="e.g. 48.5" Margin="0,2,0,0" />
+                      <TextBox Classes="field" Text="{Binding RouteJumpRange}" PlaceholderText="e.g. 48.5" Margin="0,2,0,0"
+                               ToolTip.Tip="{x:Static res:RouteCardStrings.JumpRangeTip}" />
                     </StackPanel>
                     <Button Grid.Column="1" Classes="mini" Content="Clear" VerticalAlignment="Bottom" Margin="0,0,6,0"
                             Command="{Binding ClearRouteCommand}" ToolTip.Tip="Clear the current route" />
@@ -1012,14 +1048,71 @@
                                 <TextBlock Text="{Binding Fuel}" Classes="label" FontSize="11" TextWrapping="Wrap"
                                            IsVisible="{Binding ShowFuel}"
                                            Foreground="{StaticResource AmberBrush}" />
+                                <ItemsControl ItemsSource="{Binding Bodies}" IsVisible="{Binding HasBodies}" Margin="8,2,0,0">
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RouteBodyLine">
+                                      <StackPanel Margin="0,1">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                          <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Name}" Classes="value" FontSize="12" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Detail}" Classes="label" FontSize="11" TextWrapping="Wrap" />
+                                          </StackPanel>
+                                          <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{StaticResource Good}"
+                                                     FontSize="11" Margin="8,0,0,0" VerticalAlignment="Top" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Landmarks}" IsVisible="{Binding HasLandmarks}" Margin="8,0,0,0">
+                                          <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                              <TextBlock Text="{Binding}" Classes="label" FontSize="11" TextWrapping="Wrap" />
+                                            </DataTemplate>
+                                          </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                      </StackPanel>
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                               </StackPanel>
-                              <TextBlock Grid.Column="2" Text="{Binding Remaining}" Classes="label" FontSize="11"
-                                         VerticalAlignment="Center" />
+                              <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Remaining}" Classes="label" FontSize="11" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding Value}" Foreground="{StaticResource AmberBrush}" FontSize="11"
+                                           HorizontalAlignment="Right" IsVisible="{Binding HasValue}" />
+                              </StackPanel>
                             </Grid>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
                     </ScrollViewer>
+                  </StackPanel>
+
+                  <!-- Nearest-body finder: the closest bodies of a type to the start (or current) system. -->
+                  <StackPanel Margin="0,12,0,0">
+                    <TextBlock Classes="label" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" Text="{x:Static res:RouteCardStrings.FinderHeader}" />
+                    <TextBlock Classes="label" FontSize="11" Text="{x:Static res:RouteCardStrings.FinderIntro}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                      <ComboBox Grid.Column="0" ItemsSource="{Binding BodyKinds}" SelectedItem="{Binding SelectedBodyKind}"
+                                HorizontalAlignment="Stretch" />
+                      <CheckBox Grid.Column="1" IsChecked="{Binding BodyLandableOnly}" Content="{x:Static res:RouteCardStrings.LandableOnly}"
+                                Foreground="{StaticResource Ink}" Margin="8,0" />
+                      <Button Grid.Column="2" Classes="action" Content="{x:Static res:RouteCardStrings.Find}"
+                              Command="{Binding FindBodiesCommand}" IsEnabled="{Binding !BodyBusy}" />
+                    </Grid>
+                    <TextBlock Classes="label" FontSize="11" Text="{Binding BodyStatus}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               IsVisible="{Binding BodyStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ItemsControl ItemsSource="{Binding BodyHits}" IsVisible="{Binding HasBodyHits}" Margin="0,4,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BodyHitLine">
+                          <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                            <StackPanel Grid.Column="0">
+                              <TextBlock Text="{Binding Name}" Classes="value" FontSize="12" TextWrapping="Wrap" />
+                              <TextBlock Text="{Binding Detail}" Classes="label" FontSize="11" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="mini" Content="Copy" VerticalAlignment="Center" Margin="6,0,0,0"
+                                    Command="{Binding $parent[ItemsControl].((vm:RouteCardViewModel)DataContext).CopyBodySystemCommand}"
+                                    CommandParameter="{Binding System}" ToolTip.Tip="{x:Static res:RouteCardStrings.CopySystemTip}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                   </StackPanel>
 
                   <!-- The next systems on the in-game route, and whether anyone has reported them. -->

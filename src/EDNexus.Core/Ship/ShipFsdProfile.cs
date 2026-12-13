@@ -101,6 +101,18 @@ public sealed record ShipFsdProfile(
         return OptimalMass / MassWith(fuelOnBoard, cargo) * Math.Pow(fuel / FuelMultiplier, 1 / FuelPower);
     }
 
+    /// <summary>
+    /// The jump range to plan a route with: the drive model with a full tank and <paramref name="cargoTons"/>
+    /// aboard, plus any Guardian booster; the game's own unladen figure when the hull mass is unknown. Rounded
+    /// down to 0.1 ly so a router never plans a jump the ship can't quite make. Zero when neither is known.
+    /// </summary>
+    public double PlanningRange(double cargoTons)
+    {
+        var modelled = JumpRangeWith(TankSize, Math.Max(0, cargoTons));
+        var range = modelled > 0 ? modelled + RangeBoost : MaxJumpRange;
+        return range > 0 && double.IsFinite(range) ? Math.Floor(range * 10) / 10 : 0;
+    }
+
     /// <summary>How many full-range jumps the given fuel covers (each burns <see cref="MaxFuelPerJump"/>).</summary>
     public double FullRangeJumps(double fuelOnBoard)
         => MaxFuelPerJump > 0 ? Math.Max(fuelOnBoard, 0) / MaxFuelPerJump : 0;
