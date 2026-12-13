@@ -7,6 +7,7 @@ using EDNexus.Core.Discord;
 using EDNexus.Core.Engineering;
 using EDNexus.Core.Exobio;
 using EDNexus.Core.Exploration;
+using EDNexus.Core.Factions;
 using EDNexus.Core.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Materials;
@@ -37,6 +38,9 @@ using EDNexus.Core.Voice;
 //               request the harness makes, and only when asked) and print them in the Exploration section.
 //   --lookahead also look the next systems on the in-game nav route up on Spansh (one batched request,
 //               cached on disk) and print their discovery marks. Without it the section says it is offline.
+//   --elitebgs  also look the current system's factions up on EliteBGS after the replay (one request,
+//               in-memory cache only) and merge them into the Factions section. Without it the section is
+//               journal-only and the harness sends nothing.
 //   --services  after the replay, ask Spansh for the nearest station offering each catalogued service
 //               (each flavour of material trader / tech broker separately), measured from the current
 //               system. Network requests, uncached, and only when asked.
@@ -51,6 +55,11 @@ using EDNexus.Core.Voice;
 //   --nearest-body [earthlike|water|ammonia|hmc]
 //               after the replay, ask Spansh for the nearest bodies of that type (default Earth-like) to the
 //               current system. Network, uncached, only when asked.
+//   --survey <centre system> <radius ly> | --survey-boxel <boxel or system name> [--survey-scan]
+//               after the replay, list the region's systems on Spansh (network, uncached), fill the survey
+//               from every journal on disk, and print its progress, the nearest system still to do and a
+//               short visiting order. --survey-scan counts a system done only once fully scanned. Saved
+//               surveys from the app are always printed (read-only; the harness never writes them).
 //   --twitch-card [--show-credits]
 //               print the StreamCardSnapshot the Twitch extension would show viewers, exactly as
 //               it goes on the wire. Credits are withheld unless --show-credits is passed, matching
@@ -94,6 +103,7 @@ var planGrade = 5;
 var planRolls = 1;
 DateTimeOffset? powerplayAt = null;
 string? ravenProject = null;
+EDNexus.Core.Survey.SurveyRegion? surveyRegion = null;
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--dir" && i + 1 < args.Length) dir = args[++i];
@@ -110,6 +120,17 @@ for (var i = 0; i < args.Length; i++)
     {
         if (i + 1 >= args.Length || args[i + 1].StartsWith("--")) usageErrors.Add("--raven needs a Raven Colonial project link or build id.");
         else ravenProject = args[++i];
+    }
+    else if (args[i] == "--survey")
+    {
+        if (i + 2 < args.Length && double.TryParse(args[i + 2], NumberStyles.Float, CultureInfo.InvariantCulture, out var radius) &&
+            EDNexus.Core.Survey.SurveyRegion.Sphere(args[i + 1], radius) is { } sphere) { surveyRegion = sphere; i += 2; }
+        else usageErrors.Add($"--survey needs a centre system and a radius in ly (up to {EDNexus.Core.Survey.SurveyRegion.MaxRadiusLy:0}), e.g. --survey Sol 20.");
+    }
+    else if (args[i] == "--survey-boxel")
+    {
+        if (i + 1 < args.Length && EDNexus.Core.Survey.BoxelName.TryParseBoxel(args[i + 1], out var boxel)) { surveyRegion = EDNexus.Core.Survey.SurveyRegion.ForBoxel(boxel); i++; }
+        else usageErrors.Add("--survey-boxel needs a boxel or a procedurally named system, e.g. \"Synuefe XR-H d11\".");
     }
     else if (args[i] == "--powerplay-at")
     {
@@ -181,6 +202,13 @@ var lookahead = new RouteDiscoveryLookahead(
             new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookaheadHttp),
         new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery"), TimeSpan.FromDays(1)),
         new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery-unknown"), TimeSpan.FromHours(1))));
+// Factions: journal-only unless --elitebgs asks for the one EliteBGS request (never during the replay).
+var eliteBgsOnline = args.Contains("--elitebgs");
+using var eliteBgsHttp = eliteBgsOnline ? new HttpClient { Timeout = TimeSpan.FromSeconds(45) } : null;
+using var eliteBgsClient = eliteBgsHttp is null ? null : new EliteDangerous.EliteBgs.EliteBgsClient(
+    new EliteDangerous.EliteBgs.EliteBgsClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, eliteBgsHttp);
+using var factions = new FactionInfluenceTracker(
+    bus, eliteBgsClient is null ? null : new EliteBgsFactionSource(eliteBgsClient), debounce: TimeSpan.Zero);
 var explorationSession = new ExplorationSessionTally(bus);
 var explorationProgress = new ExplorationTracker(bus, playSession);
 var engineering = new EngineeringTracker(bus);
@@ -191,6 +219,13 @@ var mining = new MiningTracker(bus);
 var statistics = new EDNexus.Core.Statistics.StatisticsTracker(bus);
 var missions = new MissionTracker(bus);
 var voiceCallouts = new VoiceCalloutTracker(bus, state, exobio, colonisation);
+// Region surveys: in memory only (no store), online only when --survey/--survey-boxel asks.
+using var surveyHttp = surveyRegion is not null ? new HttpClient { Timeout = TimeSpan.FromSeconds(30) } : null;
+var surveys = new EDNexus.Core.Survey.RegionSurveyService(
+    bus,
+    surveyHttp is null ? null : new EDNexus.Core.Survey.SpanshRegionSystemSource(new EliteDangerous.Spansh.SpanshClient(
+        new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, surveyHttp)),
+    journalDirectory: dir);
 // In memory only: the harness never writes the app's fleet file.
 var fleet = new EDNexus.Core.Ship.FleetLoadoutCache(bus);
 
@@ -251,6 +286,8 @@ exploration.RequestLookup();
 await exploration.WhenLookupSettledAsync();
 lookahead.RequestLookups();
 await lookahead.WhenSettledAsync();
+factions.RequestLookup();
+await factions.WhenLookupSettledAsync();
 
 // Projects the app remembered for this commander: read-only here (the harness never writes), merged
 // under whatever the replayed journal just showed, so a project not in the latest journal still lists.
@@ -263,6 +300,10 @@ if (state.Name is { Length: > 0 } cmdr)
     }
     catch (Exception ex) { Console.Error.WriteLine($"  [colonisation] could not read saved projects: {ex.Message}"); }
 }
+
+// The app's saved surveys, read-only, with this replay's progress applied on top.
+try { surveys.Restore(new EDNexus.Core.Survey.RegionSurveyStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!).Load()); }
+catch (Exception ex) { Console.Error.WriteLine($"  [survey] could not read saved surveys: {ex.Message}"); }
 
 // --twitch-card is a payload dump, not a state dump: print just the JSON the extension would
 // receive, so it can be piped straight into a file or a POST body, then stop.
@@ -295,6 +336,7 @@ PrintRanks(ranks);
 PrintBounties(crime);
 PrintStatistics(statistics);
 PrintPowerplay(state, powerplay);
+PrintFactions(factions, eliteBgsOnline);
 PrintOverlay(state, exobio, colonisation, carrierCargo);
 PrintCarrier();
 PrintDiscordPresence(state);
@@ -304,6 +346,7 @@ if (args.Contains("--services")) await PrintNearestServices(state);
 if (Array.IndexOf(args, "--trade-route") is var tr and >= 0) await PrintTradeRoute(state, args, tr);
 if (Array.IndexOf(args, "--explore-route") is var er and >= 0) await PrintExplorationRoute(state, args, er);
 if (Array.IndexOf(args, "--nearest-body") is var nb and >= 0) await PrintNearestBodies(state, args, nb);
+await PrintSurveys(surveys, surveyRegion, args.Contains("--survey-scan"));
 if (ravenProject is not null) await PrintRavenProject(ravenProject, colonisation, carrierCargo, state);
 
 plugins?.PrintSummary(Console.Out);
@@ -943,6 +986,60 @@ static async Task PrintNearestServices(CommanderState s)
 }
 
 /// <summary>
+/// Region surveys: the app's saved ones (read-only), and, with --survey / --survey-boxel, a new one listed
+/// on Spansh and filled from every journal on disk. Never written anywhere.
+/// </summary>
+static async Task PrintSurveys(EDNexus.Core.Survey.RegionSurveyService surveys, EDNexus.Core.Survey.SurveyRegion? region, bool scanGoal)
+{
+    Console.WriteLine();
+    Console.WriteLine("======== Region surveys ========");
+    var pos = surveys.Position;
+    Console.WriteLine(pos is null
+        ? "  Position: unknown (no StarPos in this journal)"
+        : $"  Position: {surveys.CurrentSystem} ({pos.X:0.##}, {pos.Y:0.##}, {pos.Z:0.##})");
+    if (region is not null)
+    {
+        var goal = scanGoal ? EDNexus.Core.Survey.SurveyGoal.Scan : EDNexus.Core.Survey.SurveyGoal.Visit;
+        Console.WriteLine($"  Creating {region.Kind} survey of {region.Centre}{(region.Kind == EDNexus.Core.Survey.SurveyRegionKind.Sphere ? $" r={region.RadiusLy:0.#} ly" : "")}, goal {goal} ...");
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var created = await surveys.CreateAsync(region, goal, "CLI");
+        if (!created.IsOk)
+        {
+            Console.WriteLine($"  Could not create it: {created.Error}{(created.Detail is { } d ? $" ({d})" : "")}");
+        }
+        else
+        {
+            Console.WriteLine($"  Listed {created.Survey!.Total} systems in {watch.Elapsed.TotalSeconds:0.0}s; sweeping journal history ...");
+            watch.Restart();
+            await surveys.WhenHistorySweptAsync();
+            Console.WriteLine($"  History swept in {watch.Elapsed.TotalSeconds:0.0}s.");
+        }
+    }
+
+    var all = surveys.Surveys;
+    if (all.Count == 0)
+    {
+        Console.WriteLine("  No surveys (create one in the app's Region Survey card, or pass --survey <centre> <radius>).");
+        return;
+    }
+    foreach (var s in all)
+    {
+        var shape = s.Region.Kind == EDNexus.Core.Survey.SurveyRegionKind.Sphere
+            ? $"sphere {s.Region.RadiusLy:0.#} ly around {s.Region.Centre}"
+            : $"boxel {s.Region.Centre}{(s.Region.Boxel is { } b ? $" ({b.EdgeLy} ly cube)" : "")}";
+        Console.WriteLine($"  [{s.Id[..8]}] {(s.Label.Length > 0 ? s.Label + ": " : "")}{shape}, via {s.Source}{(s.Truncated ? " (truncated)" : "")}");
+        Console.WriteLine($"    {s.Total} systems, {s.Visited} visited, {s.Scanned} scanned, {s.Remaining} remaining (goal {s.Goal}){(s.IsComplete ? " - complete" : "")}");
+        if (s.Next is { } next)
+            Console.WriteLine($"    Next: {next.Name}  {next.DistanceLy:0.0} ly{(s.DistancesFromCentre ? " from the centre" : "")}{(next.BodyCount is { } bc ? $", {bc} bodies" : "")}");
+        var tour = surveys.Tour(s.Id, 8);
+        if (tour.Count > 0)
+            Console.WriteLine("    Order: " + string.Join(" -> ", tour.Select(t => $"{t.Name} ({t.DistanceLy:0.0})")));
+        var done = surveys.Remaining(s.Id, int.MaxValue).Count;
+        if (done != s.Remaining) Console.WriteLine($"    !! remaining list ({done}) disagrees with the count ({s.Remaining})");
+    }
+}
+
+/// <summary>
 /// The most profitable trade route from the docked station, via Spansh's trade router. The optional two
 /// arguments after --trade-route are the hop count and the longest hop in ly. Network-backed and uncached,
 /// so it only runs when asked.
@@ -1253,6 +1350,42 @@ void PrintCarrier()
 /// The Powerplay pledge (power, rank, merits, progress to the next rank), the merits tallied this
 /// session and this cycle by activity, and the current system's Powerplay state.
 /// </summary>
+static void PrintFactions(FactionInfluenceTracker tracker, bool online)
+{
+    Console.WriteLine();
+    Console.WriteLine("======== Factions ========");
+    if (tracker.Current is not { } snap)
+    {
+        Console.WriteLine("  No system in this journal.");
+        return;
+    }
+    Console.WriteLine($"  System        : {snap.SystemName}");
+    if (snap.ControllingFaction is { } c) Console.WriteLine($"  Controlling   : {c}");
+    if (snap.JournalAt is { } at) Console.WriteLine($"  Journal as of : {at:yyyy-MM-dd HH:mm} UTC");
+    if (snap.TrendSince is { } since) Console.WriteLine($"  Trend since   : {since:yyyy-MM-dd HH:mm} UTC");
+    var bgs = snap.EliteBgs switch
+    {
+        EliteBgsLookupStatus.Off => online ? "off" : "off (pass --elitebgs to look the system up)",
+        EliteBgsLookupStatus.Found => snap.EliteBgsUpdatedAt is { } u ? $"found (updated {u:yyyy-MM-dd HH:mm} UTC)" : "found",
+        EliteBgsLookupStatus.Unavailable => $"UNAVAILABLE ({snap.EliteBgsError})",
+        var other => other.ToString(),
+    };
+    Console.WriteLine($"  EliteBGS      : {bgs}");
+    if (snap.Factions.Count == 0) Console.WriteLine("  No factions reported here.");
+    foreach (var f in snap.Factions)
+    {
+        var infl = f.Influence is { } i ? i.ToString("P1", CultureInfo.InvariantCulture) : "?";
+        var change = f.InfluenceChange is { } d ? $" ({d * 100:+0.0;-0.0;0.0})" : "";
+        var states = new List<string>();
+        if (f.Active.Count > 0) states.Add(string.Join(",", f.Active.Select(x => x.Key)));
+        if (f.Pending.Count > 0) states.Add("pending " + string.Join(",", f.Pending.Select(x => x.Key)));
+        if (f.Recovering.Count > 0) states.Add("recovering " + string.Join(",", f.Recovering.Select(x => x.Key)));
+        Console.WriteLine($"  {(f.IsControlling ? "*" : " ")} {f.Name,-40} {infl,7}{change,-8} [{f.Source}] {string.Join("; ", states)}");
+    }
+    foreach (var cf in snap.Conflicts)
+        Console.WriteLine($"  Conflict      : {cf.WarType} {cf.Status}: {cf.Faction1} ({cf.Faction1Days ?? 0}) vs {cf.Faction2} ({cf.Faction2Days ?? 0})");
+}
+
 static void PrintPowerplay(CommanderState s, PowerplayTracker tracker)
 {
     Console.WriteLine();

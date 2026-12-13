@@ -61,6 +61,16 @@
       <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <!-- Factions card: influence change up/down, and the EliteBGS-unavailable status line. -->
+    <Style Selector="TextBlock.label.up">
+      <Setter Property="Foreground" Value="{StaticResource Good}" />
+    </Style>
+    <Style Selector="TextBlock.label.down">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
+    <Style Selector="TextBlock.label.unavailable">
+      <Setter Property="Foreground" Value="{StaticResource Warning}" />
+    </Style>
     <Style Selector="TextBlock.big">
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
       <Setter Property="FontSize" Value="22" />
@@ -2573,6 +2583,163 @@
             </Border>
           </DataTemplate>
 
+          <!-- Region Survey — a sphere or boxel survey with progress from the journal and the nearest system
+               still to do. All text comes from RegionSurveyStrings.resx; only the 25 nearest unfinished systems
+               are listed, so a large survey never builds thousands of rows. -->
+          <DataTemplate DataType="vm:RegionSurveyCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.Intro}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                  <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,6">
+                    <RadioButton GroupName="SurveyMode" Content="{x:Static res:RegionSurveyStrings.ModeSphere}" IsChecked="{Binding ModeSphere}" />
+                    <RadioButton GroupName="SurveyMode" Content="{x:Static res:RegionSurveyStrings.ModeBoxel}" IsChecked="{Binding ModeBoxel}" />
+                  </StackPanel>
+
+                  <Grid ColumnDefinitions="*,90" IsVisible="{Binding ModeSphere}">
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                      <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.CentreLabel}" />
+                      <TextBox Classes="field" Text="{Binding Centre}" Margin="0,2,0,8" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.RadiusLabel}" />
+                      <TextBox Classes="field" Text="{Binding Radius}" Margin="0,2,0,8" />
+                    </StackPanel>
+                  </Grid>
+
+                  <StackPanel IsVisible="{Binding ModeBoxel}">
+                    <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.BoxelLabel}" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,2">
+                      <TextBox Grid.Column="0" Classes="field" Text="{Binding Boxel}"
+                               PlaceholderText="{x:Static res:RegionSurveyStrings.BoxelPlaceholder}"
+                               ToolTip.Tip="{x:Static res:RegionSurveyStrings.BoxelTip}" />
+                      <Button Grid.Column="1" Classes="mini" Margin="8,0,0,0" VerticalAlignment="Center"
+                              Content="{x:Static res:RegionSurveyStrings.UseCurrent}" Command="{Binding UseCurrentBoxelCommand}" />
+                    </Grid>
+                    <TextBlock Text="{Binding BoxelHint}" FontSize="11" Foreground="{StaticResource InkDim}" Margin="0,0,0,8"
+                               IsVisible="{Binding BoxelHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+
+                  <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.LabelLabel}" />
+                  <TextBox Classes="field" Text="{Binding Label}" PlaceholderText="{x:Static res:RegionSurveyStrings.LabelPlaceholder}" Margin="0,2,0,8" />
+
+                  <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+                    <CheckBox Grid.Column="0" IsChecked="{Binding ScanGoal}" Foreground="{StaticResource Ink}"
+                              Content="{x:Static res:RegionSurveyStrings.ScanGoal}" ToolTip.Tip="{x:Static res:RegionSurveyStrings.ScanGoalTip}" />
+                    <Button Grid.Column="1" Classes="mini" Margin="0,0,8,0" VerticalAlignment="Center"
+                            Content="{x:Static res:RegionSurveyStrings.Cancel}" Command="{Binding CancelCreateCommand}" IsVisible="{Binding Busy}" />
+                    <Button Grid.Column="2" Classes="action" Content="{x:Static res:RegionSurveyStrings.Create}"
+                            Command="{Binding CreateCommand}" IsEnabled="{Binding !Busy}" />
+                  </Grid>
+
+                  <TextBlock Classes="label" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,8"
+                             IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                  <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.Empty}" IsVisible="{Binding !HasSurvey}" />
+
+                  <StackPanel IsVisible="{Binding HasSurvey}">
+                    <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.SurveyLabel}" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,8">
+                      <ComboBox Grid.Column="0" Classes="field" ItemsSource="{Binding Surveys}" SelectedItem="{Binding Selected}"
+                                HorizontalAlignment="Stretch" />
+                      <Button Grid.Column="1" Classes="mini" Margin="8,0,0,0" VerticalAlignment="Center"
+                              Content="{x:Static res:RegionSurveyStrings.Remove}" ToolTip.Tip="{x:Static res:RegionSurveyStrings.RemoveTip}"
+                              Command="{Binding RemoveSurveyCommand}" />
+                    </Grid>
+
+                    <TextBlock Text="{Binding RegionText}" FontSize="12" Foreground="{StaticResource InkDim}" TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                      <ProgressBar Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding ProgressFraction}"
+                                   Height="8" Foreground="{StaticResource AmberBrush}"
+                                   Background="{StaticResource SurfaceRaised}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Classes="value" FontSize="12" Margin="12,0,0,0" Text="{Binding ProgressText}" />
+                    </Grid>
+                    <CheckBox IsChecked="{Binding SurveyScanGoal}" Foreground="{StaticResource Ink}" Margin="0,4,0,0"
+                              Content="{x:Static res:RegionSurveyStrings.ScanGoal}" ToolTip.Tip="{x:Static res:RegionSurveyStrings.ScanGoalTip}" />
+
+                    <Grid ColumnDefinitions="*,*,*,*" Margin="0,8,0,6">
+                      <StackPanel Grid.Column="0">
+                        <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.Total}" />
+                        <TextBlock Classes="value" FontSize="16" Text="{Binding TotalText}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.Visited}" />
+                        <TextBlock Classes="value" FontSize="16" Text="{Binding VisitedText}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.Scanned}" />
+                        <TextBlock Classes="value" FontSize="16" Text="{Binding ScannedText}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="3">
+                        <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.RemainingLabel}" />
+                        <TextBlock Classes="value" FontSize="16" Text="{Binding RemainingText}" Foreground="{StaticResource AmberBrush}" />
+                      </StackPanel>
+                    </Grid>
+
+                    <TextBlock Classes="value" Text="{x:Static res:RegionSurveyStrings.Complete}" Foreground="{StaticResource Good}"
+                               IsVisible="{Binding IsComplete}" />
+
+                    <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="0,4,0,8"
+                            IsVisible="{Binding HasNext}">
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                          <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.NextLabel}" />
+                          <TextBlock Classes="value" FontSize="14" Text="{Binding NextName}" TextWrapping="Wrap"
+                                     Foreground="{StaticResource AmberBrush}" />
+                          <TextBlock FontSize="11" Text="{Binding NextDetail}" Foreground="{StaticResource InkDim}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="mini" Margin="8,0,0,0" VerticalAlignment="Center"
+                                Content="{x:Static res:RegionSurveyStrings.Copy}" ToolTip.Tip="{x:Static res:RegionSurveyStrings.CopyTip}"
+                                Command="{Binding CopyNextCommand}" />
+                        <Button Grid.Column="2" Classes="mini" Margin="6,0,0,0" VerticalAlignment="Center"
+                                Content="{x:Static res:RegionSurveyStrings.Plot}" ToolTip.Tip="{x:Static res:RegionSurveyStrings.PlotTip}"
+                                Command="{Binding PlotNextCommand}" IsVisible="{Binding CanPlot}" />
+                      </Grid>
+                    </Border>
+
+                    <TextBlock Classes="label" Text="{Binding RemainingHeader}" IsVisible="{Binding HasNext}" />
+                    <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                      <ItemsControl ItemsSource="{Binding Remaining}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:SurveySystemLine">
+                            <Grid ColumnDefinitions="*,Auto,70,Auto" Margin="0,3">
+                              <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="value" FontSize="12"
+                                         TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              <Border Grid.Column="1" Background="{StaticResource AmberChipBg}" CornerRadius="3" Padding="5,1"
+                                      Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Visited}"
+                                      ToolTip.Tip="{x:Static res:RegionSurveyStrings.VisitedMarkTip}">
+                                <TextBlock Text="{x:Static res:RegionSurveyStrings.VisitedMark}" FontSize="10" FontWeight="SemiBold"
+                                           Foreground="{StaticResource AmberBrush}" />
+                              </Border>
+                              <TextBlock Grid.Column="2" Text="{Binding Distance}" FontSize="12" HorizontalAlignment="Right"
+                                         VerticalAlignment="Center" Foreground="{StaticResource Ink}" />
+                              <Button Grid.Column="3" Classes="mini" Margin="8,0,0,0" VerticalAlignment="Center"
+                                      Content="{x:Static res:RegionSurveyStrings.Copy}" ToolTip.Tip="{x:Static res:RegionSurveyStrings.CopyTip}"
+                                      Command="{Binding $parent[ItemsControl].((vm:RegionSurveyCardViewModel)DataContext).CopySystemCommand}"
+                                      CommandParameter="{Binding Name}" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock Text="{Binding Footnote}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Foreground="{StaticResource InkDim}" />
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
           <!-- Exploration Session — this session's estimated scan and mapping value with jumps, distance and
                systems; the current system's share; and the facts about the body last scanned or approached.
                All text comes from ExplorationSessionCardStrings.resx. -->
@@ -2863,6 +3030,83 @@
                       </ItemsControl>
                     </StackPanel>
                   </Border>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
+          <!-- Factions — the current system's minor factions: influence (bar + percent), change since the
+               previous snapshot, active/pending/recovering states, the controlling faction and conflicts.
+               Journal data first; a status line says what the optional EliteBGS enrichment did, in the
+               Warning colour with a Retry button when EliteBGS is unavailable. -->
+          <DataTemplate DataType="vm:FactionsCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <TextBlock Classes="value" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}"
+                             Text="{Binding SystemName}" IsVisible="{Binding HasSystem}" />
+                  <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,0" IsVisible="{Binding HasControlling}">
+                    <TextBlock Grid.Column="0" Classes="label" Text="{Binding ControllingLabel}" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="1" Classes="label" Foreground="{StaticResource Ink}" Text="{Binding ControllingFaction}" TextWrapping="Wrap" />
+                  </Grid>
+                  <TextBlock Classes="label" Text="{Binding EmptyNote}" TextWrapping="Wrap" Margin="0,6,0,0"
+                             IsVisible="{Binding EmptyNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                  <ItemsControl ItemsSource="{Binding Factions}" Margin="0,8,0,0" IsVisible="{Binding HasFactions}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FactionRow">
+                        <StackPanel Margin="0,4">
+                          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <TextBlock Grid.Column="0" Text="{Binding ControllingMark}" Foreground="{StaticResource AmberBrush}"
+                                       FontSize="12" Margin="0,0,4,0" VerticalAlignment="Center" IsVisible="{Binding IsControlling}" />
+                            <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Name}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="2" Classes="label" Text="{Binding Change}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       IsVisible="{Binding HasChange}"
+                                       Classes.up="{Binding IsUp}" Classes.down="{Binding IsDown}" />
+                            <TextBlock Grid.Column="3" Classes="value" FontSize="13" Text="{Binding Influence}" Margin="8,0,0,0"
+                                       MinWidth="48" TextAlignment="Right" />
+                          </Grid>
+                          <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="3" Margin="0,2,0,0"
+                                       Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}" />
+                          <TextBlock Classes="label" FontSize="11" Text="{Binding States}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                     Foreground="{StaticResource Warning}" IsVisible="{Binding HasStates}" />
+                          <TextBlock Classes="label" FontSize="11" Text="{Binding Details}" TextWrapping="Wrap"
+                                     IsVisible="{Binding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <TextBlock Classes="label" Text="{Binding ConflictsHeader}" Margin="0,10,0,4" IsVisible="{Binding HasConflicts}" />
+                  <ItemsControl ItemsSource="{Binding Conflicts}" IsVisible="{Binding HasConflicts}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="label" Foreground="{StaticResource Ink}" Text="{Binding}" TextWrapping="Wrap" Margin="0,1" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <StackPanel Margin="0,10,0,0" Spacing="2" IsVisible="{Binding HasSystem}">
+                    <TextBlock Classes="label" FontSize="11" Text="{Binding SourceNote}"
+                               IsVisible="{Binding SourceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="label" FontSize="11" Text="{Binding TrendNote}" IsVisible="{Binding HasTrend}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Classes="label" FontSize="11" Text="{Binding EliteBgsNote}" TextWrapping="Wrap"
+                                 VerticalAlignment="Center" ToolTip.Tip="{Binding EliteBgsDetail}"
+                                 Classes.unavailable="{Binding EliteBgsUnavailable}" />
+                      <Button Grid.Column="1" Content="{Binding RetryLabel}" Command="{Binding RetryCommand}"
+                              IsVisible="{Binding EliteBgsUnavailable}" Padding="8,2" FontSize="11" Margin="8,0,0,0" />
+                    </Grid>
+                  </StackPanel>
                 </StackPanel>
               </StackPanel>
             </Border>
