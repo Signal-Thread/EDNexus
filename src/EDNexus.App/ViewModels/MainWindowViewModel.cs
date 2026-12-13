@@ -114,6 +114,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new BountiesCardViewModel(_context),
             new StatsCardViewModel(_context),
             new PowerplayCardViewModel(_context),
+            new FactionsCardViewModel(_context),
             new GalnetCardViewModel(_context),
             new RadioCardViewModel(_context),
         };

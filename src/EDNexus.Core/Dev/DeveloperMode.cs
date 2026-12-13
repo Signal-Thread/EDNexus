@@ -35,6 +35,9 @@ public sealed class DeveloperMode
         new MiningSampleSource(),
         new OverlayVoiceSampleSource(),
         new RadioSampleSource(),
+        // Before the session samples: the exploration sample ends in an unpopulated system (no factions,
+        // as in the game), so the Factions card's own 🎲 is the way to see a populated one.
+        new FactionsSampleSource(),
         // Last but one: it ends with a Shutdown, so the session it plays is the one left on the card.
         new SessionSampleSource(),
         // After the Session sample: the exploration totals reset when a session starts, and the Session

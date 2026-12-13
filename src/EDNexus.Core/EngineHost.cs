@@ -7,6 +7,7 @@ using EDNexus.Core.Discord;
 using EDNexus.Core.Engineering;
 using EDNexus.Core.Exobio;
 using EDNexus.Core.Exploration;
+using EDNexus.Core.Factions;
 using EDNexus.Core.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Mining;
@@ -24,6 +25,7 @@ using EDNexus.Core.Trade;
 using EDNexus.Core.Twitch;
 using EDNexus.Core.Voice;
 using EliteDangerous.Edsm;
+using EliteDangerous.EliteBgs;
 using EliteDangerous.Galnet;
 using EliteDangerous.RavenColonial;
 using EliteDangerous.Spansh;
@@ -49,6 +51,7 @@ public sealed class EngineHost : IDisposable
     private readonly StreamStateApiClient? _twitchCardClient;
     private readonly HttpClient _http;
     private readonly HttpClient? _carrierHttp;
+    private readonly EliteBgsClient? _eliteBgs;
     private Task? _runTask;
 
     public JournalEventBus Bus { get; } = new();
@@ -128,6 +131,12 @@ public sealed class EngineHost : IDisposable
 
     /// <summary>Prospected-asteroid history for the current mining session.</summary>
     public MiningTracker Mining { get; }
+
+    /// <summary>
+    /// Minor factions in the current system: influence, states and trend from the journal, enriched from
+    /// EliteBGS when the commander opts in (<see cref="AppSettings.EliteBgs"/>).
+    /// </summary>
+    public FactionInfluenceTracker Factions { get; }
 
     /// <summary>
     /// The latest loadout of every ship the commander has flown, and where the stored ones are, for the
@@ -338,6 +347,25 @@ public sealed class EngineHost : IDisposable
             ct: _cts.Token);
         ExplorationSession = new ExplorationSessionTally(Bus);
         ExplorationProgress = new ExplorationTracker(Bus, PlaySession);
+
+        // Faction influence: the journal always; EliteBGS only with settings (so the CLI's replay never
+        // transmits), only while the opt-in is on (read live, and again by the client before each
+        // request), and from an offline sample in developer mode. Its client keeps its own short
+        // in-memory cache and backs off when rate-limited.
+        Factions = new FactionInfluenceTracker(
+            Bus,
+            settings is null ? null : new Dev.DevSwitchingFactionInfluenceSource(
+                new EliteBgsFactionSource(_eliteBgs = new EliteBgsClient(
+                    new EliteBgsClientOptions
+                    {
+                        SoftwareName = "EDNexus",
+                        SoftwareVersion = version,
+                        IsEnabled = () => settings.EliteBgs.Enabled && !DevMode(),
+                    },
+                    _http)),
+                new Dev.SampleFactionInfluenceSource(), DevMode),
+            () => settings is not null && (DevMode() ? Dev.FeatureFlags.DeveloperTools : settings.EliteBgs.Enabled),
+            ct: _cts.Token);
 
         // A region listing changes only as new systems are discovered, so a week-long cache is plenty;
         // it only saves re-asking when the same survey is created again. Nothing is listed without
@@ -567,6 +595,7 @@ public sealed class EngineHost : IDisposable
         // system the commander is sitting in now is worth one.
         Exploration.RequestLookup();
         RouteLookahead.RequestLookups();
+        Factions.RequestLookup();
 
         watcher.Error += OnWatcherError;
         // The watcher catches its own per-tick failures, so this fires only if the loop itself dies.
@@ -617,6 +646,8 @@ public sealed class EngineHost : IDisposable
         try { _reporters?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); }
         catch (AggregateException) { /* best effort */ }
         _colonisationProjects?.Dispose();
+        Factions.Dispose();   // before _http goes: cancels any EliteBGS lookup in flight
+        _eliteBgs?.Dispose();
         Fleet.Dispose();
         Surveys.Dispose();   // writes any pending progress
         _ravenContributions?.Dispose();   // before _http goes: cancels any delivery still in flight

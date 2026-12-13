@@ -61,6 +61,16 @@
       <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <!-- Factions card: influence change up/down, and the EliteBGS-unavailable status line. -->
+    <Style Selector="TextBlock.label.up">
+      <Setter Property="Foreground" Value="{StaticResource Good}" />
+    </Style>
+    <Style Selector="TextBlock.label.down">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
+    <Style Selector="TextBlock.label.unavailable">
+      <Setter Property="Foreground" Value="{StaticResource Warning}" />
+    </Style>
     <Style Selector="TextBlock.big">
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
       <Setter Property="FontSize" Value="22" />
@@ -2927,6 +2937,83 @@
                       </ItemsControl>
                     </StackPanel>
                   </Border>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
+          <!-- Factions — the current system's minor factions: influence (bar + percent), change since the
+               previous snapshot, active/pending/recovering states, the controlling faction and conflicts.
+               Journal data first; a status line says what the optional EliteBGS enrichment did, in the
+               Warning colour with a Retry button when EliteBGS is unavailable. -->
+          <DataTemplate DataType="vm:FactionsCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <TextBlock Classes="value" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}"
+                             Text="{Binding SystemName}" IsVisible="{Binding HasSystem}" />
+                  <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,0" IsVisible="{Binding HasControlling}">
+                    <TextBlock Grid.Column="0" Classes="label" Text="{Binding ControllingLabel}" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="1" Classes="label" Foreground="{StaticResource Ink}" Text="{Binding ControllingFaction}" TextWrapping="Wrap" />
+                  </Grid>
+                  <TextBlock Classes="label" Text="{Binding EmptyNote}" TextWrapping="Wrap" Margin="0,6,0,0"
+                             IsVisible="{Binding EmptyNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                  <ItemsControl ItemsSource="{Binding Factions}" Margin="0,8,0,0" IsVisible="{Binding HasFactions}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FactionRow">
+                        <StackPanel Margin="0,4">
+                          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <TextBlock Grid.Column="0" Text="{Binding ControllingMark}" Foreground="{StaticResource AmberBrush}"
+                                       FontSize="12" Margin="0,0,4,0" VerticalAlignment="Center" IsVisible="{Binding IsControlling}" />
+                            <TextBlock Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Name}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="2" Classes="label" Text="{Binding Change}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       IsVisible="{Binding HasChange}"
+                                       Classes.up="{Binding IsUp}" Classes.down="{Binding IsDown}" />
+                            <TextBlock Grid.Column="3" Classes="value" FontSize="13" Text="{Binding Influence}" Margin="8,0,0,0"
+                                       MinWidth="48" TextAlignment="Right" />
+                          </Grid>
+                          <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="3" Margin="0,2,0,0"
+                                       Foreground="{StaticResource AmberDim}" Background="{StaticResource SurfaceRaised}" />
+                          <TextBlock Classes="label" FontSize="11" Text="{Binding States}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                     Foreground="{StaticResource Warning}" IsVisible="{Binding HasStates}" />
+                          <TextBlock Classes="label" FontSize="11" Text="{Binding Details}" TextWrapping="Wrap"
+                                     IsVisible="{Binding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <TextBlock Classes="label" Text="{Binding ConflictsHeader}" Margin="0,10,0,4" IsVisible="{Binding HasConflicts}" />
+                  <ItemsControl ItemsSource="{Binding Conflicts}" IsVisible="{Binding HasConflicts}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="label" Foreground="{StaticResource Ink}" Text="{Binding}" TextWrapping="Wrap" Margin="0,1" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <StackPanel Margin="0,10,0,0" Spacing="2" IsVisible="{Binding HasSystem}">
+                    <TextBlock Classes="label" FontSize="11" Text="{Binding SourceNote}"
+                               IsVisible="{Binding SourceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="label" FontSize="11" Text="{Binding TrendNote}" IsVisible="{Binding HasTrend}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Classes="label" FontSize="11" Text="{Binding EliteBgsNote}" TextWrapping="Wrap"
+                                 VerticalAlignment="Center" ToolTip.Tip="{Binding EliteBgsDetail}"
+                                 Classes.unavailable="{Binding EliteBgsUnavailable}" />
+                      <Button Grid.Column="1" Content="{Binding RetryLabel}" Command="{Binding RetryCommand}"
+                              IsVisible="{Binding EliteBgsUnavailable}" Padding="8,2" FontSize="11" Margin="8,0,0,0" />
+                    </Grid>
+                  </StackPanel>
                 </StackPanel>
               </StackPanel>
             </Border>

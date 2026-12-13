@@ -27,6 +27,10 @@ dotnet run --project src/EDNexus.Cli -- --once
 # Omit the blueprint id to list every plannable blueprint.
 dotnet run --project src/EDNexus.Cli -- --once --plan fsd_increased_range 5 3
 
+# Also look the current system's factions up on EliteBGS (one request, not cached on disk) and merge them
+# into the Factions section, which is otherwise journal-only. Prints "UNAVAILABLE (...)" when the API fails.
+dotnet run --project src/EDNexus.Cli -- --once --elitebgs
+
 # Ask Spansh for the nearest station offering each service the Nearest Services card knows
 # (per flavour for material traders / tech brokers), measured from the current system. Network, uncached.
 dotnet run --project src/EDNexus.Cli -- --once --services
