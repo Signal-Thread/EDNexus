@@ -33,14 +33,14 @@ public static class ModeCatalog
     /// <summary>Every mode, highest priority first.</summary>
     public static IReadOnlyList<ModeDefinition> All { get; } = new[]
     {
-        new ModeDefinition(ModeIds.Combat, 80, new[] { "ship", "bounties", "missions", "session" }),
-        new ModeDefinition(ModeIds.OnFoot, 70, new[] { "materials", "engineers", "missions" }),
+        new ModeDefinition(ModeIds.Combat, 80, new[] { "ship", "bounties", "missions", "factions", "session" }),
+        new ModeDefinition(ModeIds.OnFoot, 70, new[] { "materials", "engineers", "missions", "ramtah" }),
         new ModeDefinition(ModeIds.Exobio, 60, new[] { "exobio", "exploration-session", "route" }),
         new ModeDefinition(ModeIds.Mining, 50, new[] { "mining", "cargo", "market", "session" }),
         new ModeDefinition(ModeIds.Carrier, 40, new[] { "carrier", "cargo", "market", "colonisation" }),
         new ModeDefinition(ModeIds.Hauling, 30, new[] { "colonisation", "shopping", "cargo", "carrier", "route" }),
         new ModeDefinition(ModeIds.Trading, 20, new[] { "market", "trade", "cargo", "route" }),
-        new ModeDefinition(ModeIds.Exploration, 10, new[] { "exploration-session", "exobio", "route", "ship" }),
+        new ModeDefinition(ModeIds.Exploration, 10, new[] { "exploration-session", "survey", "exobio", "route", "ship" }),
     };
 
     /// <summary>The mode with <paramref name="id"/>, or null.</summary>

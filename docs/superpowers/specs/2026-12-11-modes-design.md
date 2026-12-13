@@ -75,13 +75,13 @@ A static catalog in `EDNexus.Core` (e.g. `Modes/ModeCatalog.cs`). Each entry has
 
 | Mode | Cards (card ids) |
 |---|---|
-| Combat | `ship`, `bounties`, `missions`, `session` |
+| Combat | `ship`, `bounties`, `missions`, `factions`, `session` |
 | Trading | `market`, `trade`, `cargo`, `route` |
 | Colonisation/Hauling | `colonisation`, `shopping`, `cargo`, `carrier`, `route` |
-| Exploration | `exploration-session`, `exobio`, `route`, `ship` |
+| Exploration | `exploration-session`, `survey`, `exobio`, `route`, `ship` |
 | Mining | `mining`, `cargo`, `market`, `session` |
 | Exobiology | `exobio`, `exploration-session`, `route` |
-| On foot | `materials`, `engineers`, `missions` |
+| On foot | `materials`, `engineers`, `missions`, `ramtah` |
 | Carrier ops | `carrier`, `cargo`, `market`, `colonisation` |
 
 ### 2. Mode tabs (persistence)

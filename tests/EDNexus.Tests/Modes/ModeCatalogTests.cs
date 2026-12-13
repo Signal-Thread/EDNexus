@@ -22,13 +22,13 @@ public class ModeCatalogTests
     [Fact]
     public void Default_cards_match_spec()
     {
-        Assert.Equal(new[] { "ship", "bounties", "missions", "session" }, ModeCatalog.Find(ModeIds.Combat)!.DefaultCards);
+        Assert.Equal(new[] { "ship", "bounties", "missions", "factions", "session" }, ModeCatalog.Find(ModeIds.Combat)!.DefaultCards);
         Assert.Equal(new[] { "market", "trade", "cargo", "route" }, ModeCatalog.Find(ModeIds.Trading)!.DefaultCards);
         Assert.Equal(new[] { "colonisation", "shopping", "cargo", "carrier", "route" }, ModeCatalog.Find(ModeIds.Hauling)!.DefaultCards);
-        Assert.Equal(new[] { "exploration-session", "exobio", "route", "ship" }, ModeCatalog.Find(ModeIds.Exploration)!.DefaultCards);
+        Assert.Equal(new[] { "exploration-session", "survey", "exobio", "route", "ship" }, ModeCatalog.Find(ModeIds.Exploration)!.DefaultCards);
         Assert.Equal(new[] { "mining", "cargo", "market", "session" }, ModeCatalog.Find(ModeIds.Mining)!.DefaultCards);
         Assert.Equal(new[] { "exobio", "exploration-session", "route" }, ModeCatalog.Find(ModeIds.Exobio)!.DefaultCards);
-        Assert.Equal(new[] { "materials", "engineers", "missions" }, ModeCatalog.Find(ModeIds.OnFoot)!.DefaultCards);
+        Assert.Equal(new[] { "materials", "engineers", "missions", "ramtah" }, ModeCatalog.Find(ModeIds.OnFoot)!.DefaultCards);
         Assert.Equal(new[] { "carrier", "cargo", "market", "colonisation" }, ModeCatalog.Find(ModeIds.Carrier)!.DefaultCards);
     }
 
