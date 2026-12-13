@@ -125,6 +125,9 @@ public sealed class Bootstrap
         System.Diagnostics.Trace.TraceInformation($"Settings: AutoDownloadUpdates set to {enabled}");
     }
 
+    /// <summary>Persist <see cref="AppSettings.Modes"/> after the caller changed it.</summary>
+    public void SaveModeSettings() => Store.Save(Settings);
+
     /// <summary>Persist whether EDNexus closes when the commander quits the game.</summary>
     public void ApplyCloseWhenGameExits(bool enabled)
     {
