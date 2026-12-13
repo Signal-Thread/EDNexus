@@ -11,10 +11,15 @@ public sealed class DeveloperMode
 {
     public IReadOnlyList<JournalSampleSource> Sources { get; } = new JournalSampleSource[]
     {
+        // First: its jump gives the Route card a fresh start system, and the Location sample straight after
+        // moves the commander again, so a full reshuffle still ends in Location's docked or in-flight state.
+        new RouteSampleSource(),
         new LocationSampleSource(),
         // Straight after Location: its FSDJump moves the commander, so it must run before the
         // sources that dock them somewhere (colonisation, market).
         new PowerplaySampleSource(),
+        // Also before the docking sources: its jumps move the commander into the sample survey region.
+        new RegionSurveySampleSource(),
         new SurfacePositionSampleSource(),
         new ShipSampleSource(),
         new MaterialsSampleSource(),
@@ -34,6 +39,9 @@ public sealed class DeveloperMode
         new MiningSampleSource(),
         new OverlayVoiceSampleSource(),
         new RadioSampleSource(),
+        // Before the session samples: the exploration sample ends in an unpopulated system (no factions,
+        // as in the game), so the Factions card's own 🎲 is the way to see a populated one.
+        new FactionsSampleSource(),
         // Last but one: it ends with a Shutdown, so the session it plays is the one left on the card.
         new SessionSampleSource(),
         // After the Session sample: the exploration totals reset when a session starts, and the Session

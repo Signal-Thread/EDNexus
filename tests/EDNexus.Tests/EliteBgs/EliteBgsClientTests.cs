@@ -351,7 +351,7 @@ public class EliteBgsClientTests
     }
 
     [Fact]
-    public async Task Influence_is_a_clamped_fraction_and_ties_sort_by_name()
+    public async Task Influence_is_scaled_as_a_set_and_ties_sort_by_name()
     {
         var h = new Handler(_ => Json("""
             { "docs": [ { "name": "Sol", "factions": [
@@ -362,8 +362,10 @@ public class EliteBgsClientTests
 
         var s = (await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken)).Value!;
 
-        Assert.Equal(new[] { "Big", "Alpha", "Zed", "None" }, s.Factions.Select(f => f.Name).ToArray());
-        Assert.Equal(1.0, s.Factions[0].Influence);
+        // One value above 1 makes the whole set percent: 0.2 is 0.2%, and 150% is out of range (dropped).
+        Assert.Equal(new[] { "Alpha", "Zed", "Big", "None" }, s.Factions.Select(f => f.Name).ToArray());
+        Assert.Equal(0.002, s.Factions[0].Influence!.Value, 6);
+        Assert.Null(s.Factions[2].Influence);
         Assert.False(s.Factions is List<BgsSystemFaction>);
     }
 
@@ -415,9 +417,9 @@ public class EliteBgsClientTests
         Assert.Equal(2, conflict.DaysWon);
         Assert.NotNull(sol.UpdatedAt);
 
-        // Influence is a 0..1 fraction; out-of-range values clamp. Missing state/lists are empty, not errors.
+        // A lone influence above 1 is read as percent. Missing state/lists are empty, not errors.
         var alpha = f.Presence[1];
-        Assert.Equal(1.0, alpha.Influence);
+        Assert.Equal(0.125, alpha.Influence);
         Assert.Null(alpha.State);
         Assert.Empty(alpha.ActiveStates);
     }

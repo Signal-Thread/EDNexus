@@ -332,7 +332,7 @@ public sealed class EliteBgsClient : IDisposable
                 presence.Add(new BgsFactionPresence(
                     system,
                     ReadString(p, "state"),
-                    ReadInfluence(p),
+                    InfluenceScale.NormaliseSingle(ReadInfluence(p)),
                     ReadString(p, "happiness"),
                     ReadStates(p, "active_states"),
                     ReadStates(p, "pending_states"),
@@ -364,6 +364,10 @@ public sealed class EliteBgsClient : IDisposable
                 ReadStates(standing, "pending_states"),
                 ReadStates(standing, "recovering_states")));
         }
+        // Influences are scaled as one set: a system in percent has some value above 1 (see InfluenceScale).
+        var scaled = InfluenceScale.NormaliseSet(factions.Select(f => f.Influence).ToList());
+        for (var i = 0; i < factions.Count; i++)
+            factions[i] = factions[i] with { Influence = scaled[i] };
         // Stable order: highest influence first (unknown last), then by name.
         var ordered = factions.OrderByDescending(f => f.Influence ?? -1).ThenBy(f => f.Name, StringComparer.Ordinal).ToList();
 
@@ -405,17 +409,11 @@ public sealed class EliteBgsClient : IDisposable
     }
 
     /// <summary>
-    /// Influence as a 0..1 fraction (0.4231 = 42.31%), the single unit this client assumes. Negative
-    /// values are dropped and anything above 1 is clamped to 1; there is deliberately no percentage
-    /// heuristic, since a bare 0.8 or 1 would be ambiguous. UNVERIFIED against the live API: if
-    /// EliteBGS reports percentages this must change.
+    /// Influence exactly as reported (null when missing or not a number). Scaling to a 0..1 fraction is
+    /// done afterwards by <see cref="InfluenceScale"/>, over the whole system where there is one, since a
+    /// lone value cannot tell 0.8 (80%) from 0.8%. UNVERIFIED against the live API (#247).
     /// </summary>
-    private static double? ReadInfluence(JsonElement e)
-    {
-        var v = ReadDouble(e, "influence");
-        if (v is null || v < 0) return null;
-        return Math.Min(v.Value, 1.0);
-    }
+    private static double? ReadInfluence(JsonElement e) => ReadDouble(e, "influence");
 
     private static IEnumerable<JsonElement> ReadArray(JsonElement e, string prop)
         => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.Array

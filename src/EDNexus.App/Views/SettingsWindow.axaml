@@ -92,6 +92,15 @@
 
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
             <StackPanel Spacing="10">
+              <CheckBox x:Name="EliteBgsToggle" Content="Look up faction influence on EliteBGS"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="When you arrive in or dock in a system, its name is sent to elitebgs.app so the Factions card can add what EliteBGS knows (pending states, factions your journal did not list). The card always works from your own journal; turn this off to send nothing." />
+            </StackPanel>
+          </Border>
+
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
               <CheckBox x:Name="RavenLookupToggle" Content="Look up shared colonisation projects on Raven Colonial"
                         Foreground="{StaticResource Ink}" IsCheckedChanged="OnRavenLookupChanged" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"

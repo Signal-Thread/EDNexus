@@ -28,6 +28,10 @@ dotnet run --project src/EDNexus.Cli -- --once
 # Omit the blueprint id to list every plannable blueprint.
 dotnet run --project src/EDNexus.Cli -- --once --plan fsd_increased_range 5 3
 
+# Also look the current system's factions up on EliteBGS (one request, not cached on disk) and merge them
+# into the Factions section, which is otherwise journal-only. Prints "UNAVAILABLE (...)" when the API fails.
+dotnet run --project src/EDNexus.Cli -- --once --elitebgs
+
 # Ask Spansh for the nearest station offering each service the Nearest Services card knows
 # (per flavour for material traders / tech brokers), measured from the current system. Network, uncached.
 dotnet run --project src/EDNexus.Cli -- --once --services
@@ -36,6 +40,23 @@ dotnet run --project src/EDNexus.Cli -- --once --services
 # rack, the credit balance and the ship's pad size. Optional: hop count and longest hop in ly (default 4 30).
 # Needs a journal that ends docked. Network, uncached.
 dotnet run --project src/EDNexus.Cli -- --once --trade-route 4 30
+
+# Plot a Road to Riches (riches) or exobiology (exobio) route from the current system at the ship's laden
+# jump range, printing each stop's bodies and values (or Spansh's reason on failure). Optional: radius in ly
+# and minimum body value in cr (default 25 100000). The Route card plots the same way. Network (one Spansh
+# job), uncached. The router form fields are still unverified against the live service (#247).
+dotnet run --project src/EDNexus.Cli -- --once --explore-route riches 25 100000
+
+# Ask Spansh for the nearest bodies of a type (earthlike, water, ammonia, hmc; default earthlike) to the
+# current system, as the Route card's body finder does. Network, uncached.
+dotnet run --project src/EDNexus.Cli -- --once --nearest-body ammonia
+
+# Create a region survey (sphere: centre + radius in ly, or a boxel / a system in it) by listing its systems
+# on Spansh, fill it from every journal on disk, and print progress, the nearest system still to do and a short
+# visiting order. --survey-scan counts a system done only once fully scanned. The app's saved surveys are always
+# printed read-only. Network, uncached; the harness never writes surveys.json.
+dotnet run --project src/EDNexus.Cli -- --once --survey "Sol" 25
+dotnet run --project src/EDNexus.Cli -- --once --survey-boxel "Synuefe XR-H d11" --survey-scan
 
 # Look up one Raven Colonial project by its share link or build id, as adopting it in the
 # Colonisation card would (one read-only GET, uncached), with its shopping list against the live hold.
