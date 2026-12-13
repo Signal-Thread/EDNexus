@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Player-facing text for the Region Survey card. Translations go in sibling files
+  (RegionSurveyStrings.de.resx, ...), which the build turns into satellite assemblies.
+  Placeholders are named ({system}, {count}...) and filled by RegionSurveyStrings, so a
+  translation can reorder them.
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Title" xml:space="preserve">
+    <value>REGION SURVEY</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Survey a sphere around a system or one boxel. Systems are listed once from Spansh, then marked as you jump in and as the FSS finds every body.</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>No survey yet. Define one above.</value>
+  </data>
+  <data name="ModeSphere" xml:space="preserve">
+    <value>Sphere</value>
+  </data>
+  <data name="ModeBoxel" xml:space="preserve">
+    <value>Boxel</value>
+  </data>
+  <data name="CentreLabel" xml:space="preserve">
+    <value>CENTRE SYSTEM</value>
+  </data>
+  <data name="RadiusLabel" xml:space="preserve">
+    <value>RADIUS (LY)</value>
+  </data>
+  <data name="BoxelLabel" xml:space="preserve">
+    <value>BOXEL</value>
+  </data>
+  <data name="BoxelPlaceholder" xml:space="preserve">
+    <value>e.g. Synuefe XR-H d11</value>
+  </data>
+  <data name="BoxelTip" xml:space="preserve">
+    <value>A boxel identifier (Sector AB-C d11) or any system in it with its number (Sector AB-C d11-102). For a system named without a hyphen, use Current system.</value>
+  </data>
+  <data name="UseCurrent" xml:space="preserve">
+    <value>Current system</value>
+  </data>
+  <data name="LabelLabel" xml:space="preserve">
+    <value>NAME (OPTIONAL)</value>
+  </data>
+  <data name="LabelPlaceholder" xml:space="preserve">
+    <value>Your name for this survey</value>
+  </data>
+  <data name="ScanGoal" xml:space="preserve">
+    <value>Done only when fully scanned</value>
+  </data>
+  <data name="ScanGoalTip" xml:space="preserve">
+    <value>Count a system as done when the FSS has found every body, not just when you arrive.</value>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>Create survey</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SurveyLabel" xml:space="preserve">
+    <value>SURVEY</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="RemoveTip" xml:space="preserve">
+    <value>Delete this survey and its progress</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Systems</value>
+  </data>
+  <data name="Visited" xml:space="preserve">
+    <value>Visited</value>
+  </data>
+  <data name="Scanned" xml:space="preserve">
+    <value>Scanned</value>
+  </data>
+  <data name="RemainingLabel" xml:space="preserve">
+    <value>Remaining</value>
+  </data>
+  <data name="NextLabel" xml:space="preserve">
+    <value>NEXT</value>
+  </data>
+  <data name="Complete" xml:space="preserve">
+    <value>Survey complete.</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CopyTip" xml:space="preserve">
+    <value>Copy the system name, to paste into the galaxy map</value>
+  </data>
+  <data name="Plot" xml:space="preserve">
+    <value>Plot route</value>
+  </data>
+  <data name="PlotTip" xml:space="preserve">
+    <value>Send this system to the Route plotter as its destination</value>
+  </data>
+  <data name="RemainingHeader" xml:space="preserve">
+    <value>REMAINING, NEAREST FIRST</value>
+  </data>
+  <data name="VisitedMark" xml:space="preserve">
+    <value>visited</value>
+  </data>
+  <data name="VisitedMarkTip" xml:space="preserve">
+    <value>Visited, but not fully scanned yet</value>
+  </data>
+  <data name="NeedCentre" xml:space="preserve">
+    <value>Enter the centre system.</value>
+  </data>
+  <data name="NeedBoxel" xml:space="preserve">
+    <value>Enter a boxel such as Synuefe XR-H d11, or a system in it such as Synuefe XR-H d11-102.</value>
+  </data>
+  <data name="NoSource" xml:space="preserve">
+    <value>Surveys can't be listed here (no online source).</value>
+  </data>
+  <data name="NoSystems" xml:space="preserve">
+    <value>No known systems in that region.</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Cancelled.</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>Survey removed.</value>
+  </data>
+  <data name="NeedRadius" xml:space="preserve">
+    <value>Radius must be a number of light years from 1 to {max}.</value>
+    <comment>{max} = the largest radius allowed.</comment>
+  </data>
+  <data name="Listing" xml:space="preserve">
+    <value>Listing systems on {source} …</value>
+    <comment>{source} = the data source, e.g. Spansh.</comment>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Survey created: {count} systems.</value>
+    <comment>{count} = number of systems.</comment>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Couldn't list the region: {error}</value>
+    <comment>{error} = the source's technical message, untranslated.</comment>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied “{system}”.</value>
+    <comment>{system} = a system name.</comment>
+  </data>
+  <data name="SentToRoute" xml:space="preserve">
+    <value>Sent {system} to the Route plotter.</value>
+    <comment>{system} = a system name.</comment>
+  </data>
+  <data name="NotProcedural" xml:space="preserve">
+    <value>{system} is not a procedurally named system, so it has no boxel.</value>
+    <comment>{system} = a system name.</comment>
+  </data>
+  <data name="Sphere" xml:space="preserve">
+    <value>{radius} ly around {centre}</value>
+    <comment>{radius} = light years; {centre} = a system name.</comment>
+  </data>
+  <data name="BoxelSize" xml:space="preserve">
+    <value>Boxel {boxel} ({edge} ly cube)</value>
+    <comment>{boxel} = boxel identifier; {edge} = edge length in light years.</comment>
+  </data>
+  <data name="ProgressVisited" xml:space="preserve">
+    <value>{done} of {total} visited</value>
+    <comment>{done}, {total} = system counts.</comment>
+  </data>
+  <data name="ProgressScanned" xml:space="preserve">
+    <value>{done} of {total} fully scanned</value>
+    <comment>{done}, {total} = system counts.</comment>
+  </data>
+  <data name="NearestOf" xml:space="preserve">
+    <value>NEAREST {shown} OF {remaining} REMAINING</value>
+    <comment>{shown}, {remaining} = system counts.</comment>
+  </data>
+  <data name="LightYears" xml:space="preserve">
+    <value>{ly} ly</value>
+    <comment>{ly} = a distance.</comment>
+  </data>
+  <data name="FromCentre" xml:space="preserve">
+    <value>{ly} ly from the centre</value>
+    <comment>{ly} = a distance; shown while your own position is not known yet.</comment>
+  </data>
+  <data name="Bodies" xml:space="preserve">
+    <value>{count} bodies</value>
+    <comment>{count} = number of bodies.</comment>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Systems from {source}.</value>
+    <comment>{source} = the data source, e.g. Spansh.</comment>
+  </data>
+  <data name="SourceTruncated" xml:space="preserve">
+    <value>Systems from {source}. The region holds more systems than a survey lists; some were left out.</value>
+    <comment>{source} = the data source.</comment>
+  </data>
+</root>

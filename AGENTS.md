@@ -40,6 +40,13 @@ dotnet run --project src/EDNexus.Cli -- --once --services
 # Needs a journal that ends docked. Network, uncached.
 dotnet run --project src/EDNexus.Cli -- --once --trade-route 4 30
 
+# Create a region survey (sphere: centre + radius in ly, or a boxel / a system in it) by listing its systems
+# on Spansh, fill it from every journal on disk, and print progress, the nearest system still to do and a short
+# visiting order. --survey-scan counts a system done only once fully scanned. The app's saved surveys are always
+# printed read-only. Network, uncached; the harness never writes surveys.json.
+dotnet run --project src/EDNexus.Cli -- --once --survey "Sol" 25
+dotnet run --project src/EDNexus.Cli -- --once --survey-boxel "Synuefe XR-H d11" --survey-scan
+
 # Look up one Raven Colonial project by its share link or build id, as adopting it in the
 # Colonisation card would (one read-only GET, uncached), with its shopping list against the live hold.
 dotnet run --project src/EDNexus.Cli -- --once --raven "https://ravencolonial.com/#build=<build id>"
