@@ -110,6 +110,7 @@ public partial class SettingsWindow : Window
             : "";
 
         SystemBodyLookupToggle.IsChecked = boot.Settings.Exploration.LookupSystemBodies;
+        EliteBgsToggle.IsChecked = boot.Settings.EliteBgs.Enabled;
         RavenLookupToggle.IsChecked = boot.Settings.Colonisation.SharedProjectLookup;
         ShareDeliveriesToggle.IsChecked = boot.Settings.Colonisation.ShareDeliveries;
         ShareDeliveriesToggle.IsEnabled = RavenLookupToggle.IsChecked == true;
@@ -325,6 +326,7 @@ public partial class SettingsWindow : Window
             _boot.ApplyAutoDownloadChoice(AutoDownloadToggle.IsChecked == true);
             _boot.ApplyCloseWhenGameExits(CloseWithGameToggle.IsChecked == true);
             _boot.ApplySystemBodyLookup(SystemBodyLookupToggle.IsChecked == true);
+            _boot.ApplyEliteBgsLookup(EliteBgsToggle.IsChecked == true);
             _boot.ApplySharedProjectLookup(RavenLookupToggle.IsChecked == true);
             // An opt-in to send data is never kept alive behind a disabled checkbox.
             _boot.ApplyShareDeliveries(RavenLookupToggle.IsChecked == true && ShareDeliveriesToggle.IsChecked == true);

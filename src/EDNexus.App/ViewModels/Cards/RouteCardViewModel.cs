@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using EDNexus.App.Resources;
 using EDNexus.Core.Dev;
 using EDNexus.Core.Exploration;
 using EDNexus.Core.Routes;
@@ -15,10 +16,11 @@ using EDNexus.Core.State;
 namespace EDNexus.App.ViewModels;
 
 /// <summary>
-/// Route plotter: a plot between two systems with a stepper over the waypoints. Three modes — the
-/// neutron highway (boosting off neutron stars), a plain no-boost route modelled on the ship's FSD, and
-/// a fleet-carrier run (500 ly hops with tritium tracking). Backed by the live Spansh plotter, or an
-/// offline sample generator while developer mode is on.
+/// Route plotter: a plot between two systems with a stepper over the waypoints. Six modes — the
+/// neutron highway (boosting off neutron stars), a plain no-boost route modelled on the ship's FSD, a
+/// fleet-carrier run (500 ly hops with tritium tracking), and the Road to Riches, exobiology and tourist
+/// routers (see <c>RouteCardViewModel.Exploration.cs</c>), plus a nearest-body finder. Backed by the live
+/// Spansh plotter, or offline sample generators while developer mode is on.
 /// </summary>
 public sealed partial class RouteCardViewModel : CardViewModel
 {
@@ -37,12 +39,10 @@ public sealed partial class RouteCardViewModel : CardViewModel
 
     public RouteCardViewModel(DashboardContext context) : base(context, "route", "ROUTE PLOTTER", 452)
     {
+        SelectedBodyKind = BodyKinds[0];
         RefreshMode();
         RestoreSavedRoute();
     }
-
-    /// <summary>No dev-mode sample source feeds this card, so it has no 🎲 reshuffle.</summary>
-    public override bool CanRandomize => false;
 
     private IRoutePlotter Plotter => Context.DevEnabled ? _sampleRoutes ??= new SampleRoutePlotter(Context.Rng) : Context.Host.Routes;
 
@@ -56,12 +56,12 @@ public sealed partial class RouteCardViewModel : CardViewModel
     [ObservableProperty] private string _routeNextSystem = "—";
     [ObservableProperty] private int _routeStepIndex;
 
-    // Mode selection — three radio buttons in one group. Neutron highway is the default.
+    // Mode selection — radio buttons in one group. Neutron highway is the default.
     [ObservableProperty] private bool _modeNeutron = true;
     [ObservableProperty] private bool _modeNoBoost;
     [ObservableProperty] private bool _modeCarrier;
 
-    /// <summary>The jump-range field only matters to the neutron plot; no-boost reads the ship, carrier is fixed 500 ly.</summary>
+    /// <summary>The jump-range field drives the neutron and exploration plots; no-boost reads the ship, carrier is fixed 500 ly.</summary>
     [ObservableProperty] private bool _showJumpRange = true;
 
     /// <summary>Live fleet-carrier tritium reserve, shown while carrier mode is selected.</summary>
@@ -87,7 +87,12 @@ public sealed partial class RouteCardViewModel : CardViewModel
     private RoutePlan? _syncedPlan;
     private string _lookaheadSignature = "";
 
-    private RouteMode CurrentMode => ModeCarrier ? RouteMode.FleetCarrier : ModeNoBoost ? RouteMode.NoBoost : RouteMode.NeutronHighway;
+    internal RouteMode CurrentMode => ModeCarrier ? RouteMode.FleetCarrier
+        : ModeNoBoost ? RouteMode.NoBoost
+        : ModeRiches ? RouteMode.RoadToRiches
+        : ModeExobio ? RouteMode.Exobiology
+        : ModeTourist ? RouteMode.Tourist
+        : RouteMode.NeutronHighway;
 
     partial void OnModeNeutronChanged(bool value) => RefreshMode();
     partial void OnModeNoBoostChanged(bool value) => RefreshMode();
@@ -95,13 +100,19 @@ public sealed partial class RouteCardViewModel : CardViewModel
 
     private void RefreshMode()
     {
-        ShowJumpRange = CurrentMode == RouteMode.NeutronHighway;
-        ShowCarrierFuel = CurrentMode == RouteMode.FleetCarrier;
-        var injector = _injection > 1 && CurrentMode != RouteMode.FleetCarrier
+        var mode = CurrentMode;
+        ShowJumpRange = mode.UsesJumpRange();
+        ShowCarrierFuel = mode == RouteMode.FleetCarrier;
+        RefreshExplorationMode(mode);
+        // The injection boosts one ship jump; only the neutron and no-boost plotters model it.
+        var injector = _injection > 1 && mode is RouteMode.NeutronHighway or RouteMode.NoBoost
             ? $" FSD injector active: next jump ×{_injection:0.##} range."
             : "";
-        ModeHint = injector + CurrentMode switch
+        ModeHint = injector + mode switch
         {
+            RouteMode.RoadToRiches => RouteCardStrings.HintRiches,
+            RouteMode.Exobiology => RouteCardStrings.HintExobio,
+            RouteMode.Tourist => RouteCardStrings.HintTourist,
             RouteMode.FleetCarrier => "Fleet carrier: fixed 500 ly hops, tritium-fuelled — no neutron boosting.",
             RouteMode.NoBoost => _fsd is { } f
                 ? $"No boost: plain jumps at your ship's ~{ShipRange(f):N1} ly range."
@@ -115,10 +126,27 @@ public sealed partial class RouteCardViewModel : CardViewModel
     /// <summary>Pre-fill the origin from live state, and track the ship FSD / carrier fuel the plot needs.</summary>
     public override void Update(CommanderState s)
     {
+        ApplyState(s);
+        UpdateLookahead(Context.Host.RouteLookahead);
+    }
+
+    /// <summary>
+    /// Everything <see cref="Update"/> takes from live state except the discovery lookahead (which needs the
+    /// engine host). The origin and jump range follow the commander until they're typed over (the origin
+    /// also stops following once a route is plotted from it).
+    /// </summary>
+    internal void ApplyState(CommanderState s)
+    {
         _currentSystem = s.StarSystem ?? "";
-        if (RouteFrom.Length == 0 && _currentSystem.Length > 0) RouteFrom = _currentSystem;
+        if (_currentSystem.Length > 0)
+        {
+            var following = RouteFrom.Length == 0 || (RouteFrom == _autoFrom && !RouteHasPlan);
+            _autoFrom = _currentSystem;
+            if (following) RouteFrom = _currentSystem;
+        }
 
         _fsd = s.Fsd;
+        FollowShipRange(s.Fsd, s.CargoTons);
         var injectionChanged = _injection != s.FsdInjectionMultiplier;
         _injection = s.FsdInjectionMultiplier;
         _cargoTons = s.CargoTons;
@@ -145,7 +173,6 @@ public sealed partial class RouteCardViewModel : CardViewModel
         }
 
         if (ModeNoBoost || injectionChanged) RefreshMode();   // keep the hint's ship-range / injector figure current
-        UpdateLookahead(Context.Host.RouteLookahead);
     }
 
     /// <summary>
@@ -211,9 +238,15 @@ public sealed partial class RouteCardViewModel : CardViewModel
     {
         var from = RouteFrom.Trim();
         var to = RouteTo.Trim();
-        if (from.Length == 0 || to.Length == 0)
+        var mode = CurrentMode;
+        if (mode.NeedsDestination() && (from.Length == 0 || to.Length == 0))
         {
             RouteStatus = "Enter a start and destination system.";
+            return;
+        }
+        if (from.Length == 0)
+        {
+            RouteStatus = RouteCardStrings.NeedStart;
             return;
         }
 
@@ -224,7 +257,7 @@ public sealed partial class RouteCardViewModel : CardViewModel
         }
 
         RouteBusy = true;
-        RouteStatus = $"Plotting {from} → {to} …";
+        RouteStatus = PlottingText(request);
         RouteHasPlan = false;
         RouteHops.Clear();
         try
@@ -232,17 +265,23 @@ public sealed partial class RouteCardViewModel : CardViewModel
             var plan = await Plotter.PlotAsync(request, CancellationToken.None);
             if (plan is null || plan.Hops.Count == 0)
             {
-                RouteStatus = "No route found. Check the system names and that the ship's range can bridge the gap.";
+                RouteStatus = mode switch
+                {
+                    RouteMode.RoadToRiches or RouteMode.Exobiology => RouteCardStrings.NoSurveyRoute,
+                    RouteMode.Tourist => RouteCardStrings.NoTouristRoute,
+                    _ => "No route found. Check the system names and that the ship's range can bridge the gap.",
+                };
                 return;
             }
 
             ShowPlan(plan);
             RouteStatus = $"via {Plotter.SourceName}";
-            Context.Usage?.Count(Telemetry.UsageMetrics.RoutePlotted, ("mode", CurrentMode.ToString()));
+            Context.Usage?.Count(Telemetry.UsageMetrics.RoutePlotted, ("mode", mode.ToString()));
             SetRouteStep(Math.Min(1, RouteHops.Count - 1));   // first target after the origin
 
             // Straight-line context is a nice-to-have; a failed EDSM lookup must not spoil the plot.
-            AnnotateDirectDistanceAsync(from, to).Forget("Route: direct distance");
+            if (to.Length > 0 && mode != RouteMode.Tourist)
+                AnnotateDirectDistanceAsync(from, to).Forget("Route: direct distance");
         }
         catch (Exception ex)
         {
@@ -284,6 +323,9 @@ public sealed partial class RouteCardViewModel : CardViewModel
                 request = new RoutePlotRequest(from, to, hasRange ? range : 0, Mode: mode, Ship: _fsd, CargoTons: _cargoTons, FirstJumpMultiplier: _injection);
                 return true;
 
+            case RouteMode.RoadToRiches or RouteMode.Exobiology or RouteMode.Tourist:
+                return TryBuildExplorationRequest(mode, from, to, hasRange, range, out request, out error);
+
             default: // FleetCarrier — no range or ship needed, but used capacity shapes the fuel model.
                 request = new RoutePlotRequest(from, to, 0, Mode: mode, CarrierCargoUsed: _carrierUsedCapacity);
                 return true;
@@ -316,18 +358,23 @@ public sealed partial class RouteCardViewModel : CardViewModel
         _restoring = true;
         try
         {
-            var mode = Enum.TryParse<RouteMode>(saved.Mode, out var m) ? m : RouteMode.NeutronHighway;
+            var mode = Enum.TryParse<RouteMode>(saved.Mode, out var m) && Enum.IsDefined(m) ? m : RouteMode.NeutronHighway;
             ModeNeutron = mode == RouteMode.NeutronHighway;
             ModeNoBoost = mode == RouteMode.NoBoost;
             ModeCarrier = mode == RouteMode.FleetCarrier;
+            ModeRiches = mode == RouteMode.RoadToRiches;
+            ModeExobio = mode == RouteMode.Exobiology;
+            ModeTourist = mode == RouteMode.Tourist;
 
             RouteFrom = saved.From ?? "";
             RouteTo = saved.To ?? "";
             RouteJumpRange = saved.JumpRangeText;
+            if (saved.Targets is { Count: > 0 } targets) RouteTargets = string.Join(Environment.NewLine, targets);
 
             var hops = saved.Hops.Select(h => new RouteHop(
                 h.System, h.Jumps, h.IsNeutron, h.DistanceJumpedLy, h.DistanceRemainingLy,
-                h.FuelUsed, h.FuelInTank, h.IsScoopable, h.MustRestock, h.RestockAmount, h.HasIcyRing)).ToList();
+                h.FuelUsed, h.FuelInTank, h.IsScoopable, h.MustRestock, h.RestockAmount, h.HasIcyRing,
+                RestoreBodies(h.Bodies))).ToList();
             ShowPlan(new RoutePlan(RouteFrom, RouteTo, hops, mode));
             RouteStatus = "Restored from last session.";
             SetRouteStep(Math.Clamp(saved.StepIndex, 0, RouteHops.Count - 1));
@@ -354,6 +401,7 @@ public sealed partial class RouteCardViewModel : CardViewModel
             Mode = CurrentMode.ToString(),
             JumpRangeText = RouteJumpRange,
             StepIndex = RouteStepIndex,
+            Targets = CurrentMode == RouteMode.Tourist ? ParseTargets(RouteTargets) : null,
             Hops = _lastPlan.Hops.Select(h => new SavedRouteHop
             {
                 System = h.System,
@@ -367,6 +415,7 @@ public sealed partial class RouteCardViewModel : CardViewModel
                 MustRestock = h.MustRestock,
                 RestockAmount = h.RestockAmount,
                 HasIcyRing = h.HasIcyRing,
+                Bodies = SaveBodies(h.Bodies),
             }).ToList(),
         });
     }
@@ -410,7 +459,11 @@ public sealed partial class RouteCardViewModel : CardViewModel
     private static RouteHopLine ToLine(int index, RouteHop h, RouteMode mode)
     {
         var fuel = FuelText(h, mode);
-        return new RouteHopLine(index, h.System, JumpText(index, h, mode), h.IsNeutron, $"{h.DistanceRemainingLy:N0} ly left", fuel, h.MustRestock);
+        return new RouteHopLine(index, h.System, JumpText(index, h, mode), h.IsNeutron, $"{h.DistanceRemainingLy:N0} ly left", fuel, h.MustRestock)
+        {
+            Bodies = BodyLines(h, mode),
+            Value = h.Bodies is { Count: > 0 } b ? RouteCardStrings.Credits(b.Sum(x => x.ValueFor(mode))) : "",
+        };
     }
 
     /// <summary>
@@ -422,6 +475,7 @@ public sealed partial class RouteCardViewModel : CardViewModel
     {
         if (index == 0) return "start";
         if (mode == RouteMode.NeutronHighway) return h.Jumps == 1 ? "1 jump" : $"{h.Jumps} jumps";
+        if (mode is RouteMode.RoadToRiches or RouteMode.Exobiology or RouteMode.Tourist) return RouteCardStrings.Jumps(h.Jumps);
         return $"{h.DistanceJumpedLy:N0} ly";
     }
 
@@ -444,6 +498,9 @@ public sealed partial class RouteCardViewModel : CardViewModel
         RouteMode.NoBoost =>
             $"{plan.WaypointCount} jumps"
             + (plan.TotalFuelUsed is { } fuel ? $" · {fuel:N0} t fuel" : ""),
+        RouteMode.RoadToRiches or RouteMode.Exobiology =>
+            RouteCardStrings.SurveySummary(plan.WaypointCount, plan.BodyCount(), plan.TotalBodyValue(), plan.TotalJumps),
+        RouteMode.Tourist => RouteCardStrings.TouristSummary(plan.WaypointCount, plan.TotalJumps),
         _ => $"{plan.WaypointCount} waypoints · {plan.TotalJumps} jumps · {plan.NeutronCount} neutron boosts",
     };
 
@@ -494,7 +551,7 @@ public sealed partial class RouteCardViewModel : CardViewModel
     }
 
     private static bool TryParseRange(string text, out double range) =>
-        double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out range) && range > 0;
+        double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out range) && range > 0 && double.IsFinite(range);
 }
 
 /// <summary>
@@ -522,6 +579,14 @@ public sealed partial class RouteHopLine : CommunityToolkit.Mvvm.ComponentModel.
     [ObservableProperty] private bool _isUndiscovered;
 
     public bool HasDiscovery => Discovery.Length > 0;
+
+    /// <summary>The bodies a Road to Riches / exobiology stop is for; empty for the other modes.</summary>
+    public IReadOnlyList<RouteBodyLine> Bodies { get; init; } = Array.Empty<RouteBodyLine>();
+    public bool HasBodies => Bodies.Count > 0;
+
+    /// <summary>What the stop's bodies pay, e.g. "12.4M cr"; empty when it has none.</summary>
+    public string Value { get; init; } = "";
+    public bool HasValue => Value.Length > 0;
 
     public RouteHopLine(int number, string system, string jumps, bool isNeutron, string remaining, string fuel = "", bool mustRestock = false)
     {

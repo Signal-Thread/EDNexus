@@ -8,8 +8,9 @@ namespace EDNexus.Core.Dev;
 /// <summary>
 /// An offline <see cref="IRoutePlotter"/> for developer mode: it fabricates a plausible route between
 /// the requested systems for whichever <see cref="RouteMode"/> is asked — a neutron highway with a
-/// scatter of boosts, a plain no-boost hop list, or a 500 ly tritium-fuelled fleet-carrier run — so the
-/// route card is fully exercisable without the game running or the Spansh API.
+/// scatter of boosts, a plain no-boost hop list, a 500 ly tritium-fuelled fleet-carrier run, a Road to
+/// Riches or exobiology survey with valued bodies, or a tourist tour of the targets — so the route card
+/// is fully exercisable without the game running or the Spansh API.
 /// </summary>
 public sealed class SampleRoutePlotter : IRoutePlotter
 {
@@ -21,11 +22,13 @@ public sealed class SampleRoutePlotter : IRoutePlotter
 
     public Task<RoutePlan?> PlotAsync(RoutePlotRequest request, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(request.From) || string.IsNullOrWhiteSpace(request.To))
-            return Task.FromResult<RoutePlan?>(null);
+        if (string.IsNullOrWhiteSpace(request.From)) return Task.FromResult<RoutePlan?>(null);
+        if (request.Mode.NeedsDestination() && string.IsNullOrWhiteSpace(request.To)) return Task.FromResult<RoutePlan?>(null);
 
         var plan = request.Mode switch
         {
+            RouteMode.RoadToRiches or RouteMode.Exobiology => SurveyPlan(request),
+            RouteMode.Tourist => TouristPlan(request),
             RouteMode.FleetCarrier => CarrierPlan(request),
             RouteMode.NoBoost => PlainPlan(request),
             _ => NeutronPlan(request),
@@ -121,7 +124,122 @@ public sealed class SampleRoutePlotter : IRoutePlotter
         return new RoutePlan(request.From.Trim(), request.To.Trim(), hops, RouteMode.FleetCarrier);
     }
 
+    private static readonly string[] SurveyBodyTypes =
+        { "Earth-like world", "Water world", "Ammonia world", "High metal content world", "Rocky body", "Icy body" };
+
+    private static readonly (string Genus, long Value)[] Genera =
+    {
+        ("Stratum", 19_010_800), ("Bacterium", 8_418_000), ("Concha", 16_777_215), ("Fonticulua", 3_400_000),
+        ("Tussock", 7_025_800), ("Osseus", 4_027_800), ("Fungoida", 3_703_200), ("Frutexa", 7_774_700),
+    };
+
+    /// <summary>A Road to Riches / exobiology survey: a handful of systems near the way, each with bodies worth the stop.</summary>
+    private RoutePlan? SurveyPlan(RoutePlotRequest request)
+    {
+        if (request.JumpRangeLy <= 0) return null;
+        var options = request.Survey ?? new SurveyRouteOptions();
+        var exo = request.Mode == RouteMode.Exobiology;
+        var to = string.IsNullOrWhiteSpace(request.To) ? null : request.To.Trim();
+        var stops = Math.Clamp(options.MaxSystems, 1, 40);
+        stops = Math.Min(stops, _rng.Next(4, 10));
+
+        var hops = new List<RouteHop> { new(request.From.Trim(), 0, false, 0, 0) };
+        for (var i = 1; i <= stops; i++)
+        {
+            var last = i == stops;
+            var system = last && options.Loop ? request.From.Trim() : last && to is not null ? to : SampleSystem();
+            var jumps = _rng.Next(1, 4);
+            var leg = Math.Round(jumps * request.JumpRangeLy * (0.6 + _rng.NextDouble() * 0.4), 1);
+            var bodies = new List<RouteBody>();
+            var count = _rng.Next(1, 4);
+            for (var b = 0; b < count; b++)
+            {
+                var type = exo ? "High metal content world" : SurveyBodyTypes[_rng.Next(4)];
+                var scan = Math.Max(options.MinValue, _rng.Next(150_000, 1_200_000));
+                var map = exo ? 0 : scan * 3 + _rng.Next(0, 2_000_000);
+                IReadOnlyList<RouteLandmark>? landmarks = null;
+                if (exo)
+                    landmarks = Enumerable.Range(0, _rng.Next(1, 4))
+                        .Select(_ => Genera[_rng.Next(Genera.Length)])
+                        .DistinctBy(g => g.Genus)
+                        .Select(g => new RouteLandmark(g.Genus, g.Genus, _rng.Next(1, 4), g.Value))
+                        .ToList();
+                bodies.Add(new RouteBody(system + SamplePools.Pick(_rng, SamplePools.BodySuffixes), type,
+                    _rng.Next(10, 6_000), scan, map, IsTerraformable: !exo && _rng.Next(100) < 40, landmarks));
+            }
+            hops.Add(new RouteHop(system, jumps, false, leg, 0, Bodies: bodies));
+        }
+
+        return new RoutePlan(request.From.Trim(), to ?? "", WithRemaining(hops), request.Mode);
+    }
+
+    /// <summary>A tourist tour: every target in a shuffled order, a few jumps apart.</summary>
+    private RoutePlan? TouristPlan(RoutePlotRequest request)
+    {
+        if (request.JumpRangeLy <= 0) return null;
+        var targets = (request.Targets ?? Array.Empty<string>()).Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
+        if (targets.Count == 0) return null;
+
+        var hops = new List<RouteHop> { new(request.From.Trim(), 0, false, 0, 0) };
+        foreach (var target in targets.OrderBy(_ => _rng.Next()))
+        {
+            var jumps = _rng.Next(2, 30);
+            hops.Add(new RouteHop(target, jumps, false, Math.Round(jumps * request.JumpRangeLy * (0.7 + _rng.NextDouble() * 0.3), 1), 0));
+        }
+        return new RoutePlan(request.From.Trim(), hops[^1].System, WithRemaining(hops), RouteMode.Tourist);
+    }
+
+    /// <summary>Fill each hop's distance left from the jumps still to come.</summary>
+    private static List<RouteHop> WithRemaining(List<RouteHop> hops)
+    {
+        var left = 0.0;
+        for (var i = hops.Count - 1; i >= 0; i--)
+        {
+            hops[i] = hops[i] with { DistanceRemainingLy = Math.Round(left, 1) };
+            left += hops[i].DistanceJumpedLy;
+        }
+        return hops;
+    }
+
     private string SampleSystem() => SamplePools.Pick(_rng, SamplePools.Systems) + $" {(char)('A' + _rng.Next(26))}{_rng.Next(1, 99)}";
+}
+
+/// <summary>
+/// Offline stand-in for <see cref="IBodyFinder"/>: fabricates the nearest bodies of the asked-for type, nearest
+/// first, so the Route card's body finder (including its empty state) works without the game or a network call.
+/// </summary>
+public sealed class SampleBodyFinder : IBodyFinder
+{
+    private readonly Random _rng;
+
+    /// <inheritdoc />
+    public string SourceName => "Spansh (dev)";
+
+    /// <summary>Create the generator over a shared <paramref name="rng"/>.</summary>
+    public SampleBodyFinder(Random rng) => _rng = rng;
+
+    /// <inheritdoc />
+    public Task<BodySearchResult> FindAsync(BodySearchRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (string.IsNullOrWhiteSpace(request.ReferenceSystem)) return Task.FromResult(BodySearchResult.Failure("no reference system"));
+        // Now and then nothing is near, so the card's empty state gets seen too.
+        if (_rng.Next(100) < 10) return Task.FromResult(BodySearchResult.Ok(Array.Empty<BodySearchHit>()));
+
+        var subType = SpanshBodyFinder.SubTypeFor(request.Kind);
+        var count = Math.Min(_rng.Next(3, 8), Math.Max(1, request.MaxResults));
+        var distance = 0.0;
+        var hits = new List<BodySearchHit>(count);
+        for (var i = 0; i < count; i++)
+        {
+            distance += _rng.NextDouble() * 40;
+            var system = SamplePools.Pick(_rng, SamplePools.Systems) + $" {(char)('A' + _rng.Next(26))}{_rng.Next(1, 99)}";
+            hits.Add(new BodySearchHit(system + SamplePools.Pick(_rng, SamplePools.BodySuffixes), system, subType,
+                Math.Round(distance, 2), _rng.Next(10, 8_000),
+                IsLandable: request.LandableOnly || (request.Kind == BodySearchKind.HighMetalContent && _rng.Next(2) == 0)));
+        }
+        return Task.FromResult(BodySearchResult.Ok(hits));
+    }
 }
 
 /// <summary>

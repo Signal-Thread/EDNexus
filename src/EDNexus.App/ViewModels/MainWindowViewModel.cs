@@ -94,6 +94,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             // First by default: it took over the Location card, which used to lead the dashboard.
             new ExplorationCardViewModel(_context),
             new ExplorationSessionCardViewModel(_context),
+            new RegionSurveyCardViewModel(_context),
             new ShipCardViewModel(_context),
             new MaterialsCardViewModel(_context),
             new EngineeringCardViewModel(_context),
@@ -108,6 +109,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new CarrierCardViewModel(_context),
             new MiningCardViewModel(_context),
             new MissionsCardViewModel(_context),
+            new RamTahCardViewModel(_context),
             new SessionCardViewModel(_context),
             new GoalsCardViewModel(_context),
             new CommunityGoalsCardViewModel(_context),
@@ -115,12 +117,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new BountiesCardViewModel(_context),
             new StatsCardViewModel(_context),
             new PowerplayCardViewModel(_context),
+            new FactionsCardViewModel(_context),
             new GalnetCardViewModel(_context),
             new RadioCardViewModel(_context),
         };
 
         Cards = new ObservableCollection<CardViewModel>();
         _context.FindToBuy = FindToBuy;
+        _context.PlotRouteTo = PlotRouteTo;
         _context.GetCarrierSettings = () => _boot.Settings.Carrier;
         _context.SaveCarrierSettings = carrier => _boot.ApplyCarrierSettings(carrier);
 
@@ -251,6 +255,29 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _boot.SaveModeSettings();
         }
         return true;
+    }
+
+    // The Region Survey card hands its next system to the Route plotter, which, like the Trade card for
+    // "Find to buy", may be on another page (or none): bring it on screen first.
+    private void PlotRouteTo(string from, string to)
+    {
+        var route = _allCards.OfType<RouteCardViewModel>().FirstOrDefault();
+        if (route is null) return;
+        BringOnScreen(route);
+        if (from.Length > 0) route.RouteFrom = from;
+        route.RouteTo = to;
+    }
+
+    private void BringOnScreen(CardViewModel card)
+    {
+        if (Cards.Contains(card)) return;
+        if (_session.FindContaining(card.Id) is { } home) SelectWorkspace(home.Id);
+        else
+        {
+            // On no page at all: put it on this one rather than lose the request.
+            WorkspaceLayout.SetMembership(_session.Active, new CardDefaults(card.Id, card.DefaultWidth), true);
+            Rearrange(_session.Active.Cards);
+        }
     }
 
     // "Find to buy" drives the Trade card, which may be on another page (or none). Bring it on screen

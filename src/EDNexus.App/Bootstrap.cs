@@ -295,6 +295,13 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>Persist whether arriving or docking looks the system's factions up on EliteBGS for the Factions card.</summary>
+    public void ApplyEliteBgsLookup(bool enabled)
+    {
+        Settings.EliteBgs.Enabled = enabled;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist whether docking at a construction site looks up a shared project on Raven Colonial.</summary>
     public void ApplySharedProjectLookup(bool enabled)
     {

@@ -152,6 +152,12 @@ public sealed class DashboardContext
     public Action<string>? FindToBuy { get; set; }
 
     /// <summary>
+    /// Set by the shell: fills the Route plotter's start (first argument) and destination (second) and
+    /// brings that card on screen, without plotting. Null until the shell has created its cards.
+    /// </summary>
+    public Action<string, string>? PlotRouteTo { get; set; }
+
+    /// <summary>
     /// Set by the Route card: its plotted route while it is a fleet-carrier one, else null. The Fleet carrier
     /// card walks it waypoint by waypoint.
     /// </summary>

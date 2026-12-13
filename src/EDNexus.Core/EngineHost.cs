@@ -7,6 +7,7 @@ using EDNexus.Core.Discord;
 using EDNexus.Core.Engineering;
 using EDNexus.Core.Exobio;
 using EDNexus.Core.Exploration;
+using EDNexus.Core.Factions;
 using EDNexus.Core.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Mining;
@@ -24,6 +25,7 @@ using EDNexus.Core.Trade;
 using EDNexus.Core.Twitch;
 using EDNexus.Core.Voice;
 using EliteDangerous.Edsm;
+using EliteDangerous.EliteBgs;
 using EliteDangerous.Galnet;
 using EliteDangerous.RavenColonial;
 using EliteDangerous.Spansh;
@@ -49,6 +51,7 @@ public sealed class EngineHost : IDisposable
     private readonly StreamStateApiClient? _twitchCardClient;
     private readonly HttpClient _http;
     private readonly HttpClient? _carrierHttp;
+    private readonly EliteBgsClient? _eliteBgs;
     private Task? _runTask;
 
     public JournalEventBus Bus { get; } = new();
@@ -105,8 +108,21 @@ public sealed class EngineHost : IDisposable
     /// </summary>
     public ExplorationTracker ExplorationProgress { get; }
 
+    /// <summary>
+    /// Region surveys (a sphere around a system, or one boxel): which systems are visited or fully scanned,
+    /// what remains and the nearest one still to do. Saved beside the settings only when settings are
+    /// supplied (never by the CLI); systems are listed by Spansh, offline samples in developer mode.
+    /// </summary>
+    public Survey.RegionSurveyService Surveys { get; }
+
     /// <summary>Missions held, the stacks they form against a common target, and pending hand-ins.</summary>
     public MissionTracker Missions { get; }
+
+    /// <summary>
+    /// Ram Tah's missions (active and recently ended), what they need against the inventory, and where
+    /// Guardian sites and obelisk data were found on the commander's own visits.
+    /// </summary>
+    public RamTah.RamTahTracker RamTah { get; }
 
     /// <summary>Active Community Goals the commander has seen or joined: tier, contribution and time remaining.</summary>
     public CommunityGoalTracker CommunityGoals { get; }
@@ -124,6 +140,12 @@ public sealed class EngineHost : IDisposable
 
     /// <summary>Prospected-asteroid history for the current mining session.</summary>
     public MiningTracker Mining { get; }
+
+    /// <summary>
+    /// Minor factions in the current system: influence, states and trend from the journal, enriched from
+    /// EliteBGS when the commander opts in (<see cref="AppSettings.EliteBgs"/>).
+    /// </summary>
+    public FactionInfluenceTracker Factions { get; }
 
     /// <summary>
     /// The latest loadout of every ship the commander has flown, and where the stored ones are, for the
@@ -166,6 +188,12 @@ public sealed class EngineHost : IDisposable
 
     /// <summary>Long-distance route plotting (neutron highway). Backed by Spansh; swappable via <see cref="IRoutePlotter"/>.</summary>
     public IRoutePlotter Routes { get; }
+
+    /// <summary>
+    /// "Nearest Earth-like / ammonia world" lookups for the Route card's body finder. Backed by Spansh;
+    /// swappable via <see cref="IBodyFinder"/>.
+    /// </summary>
+    public IBodyFinder BodyFinder { get; }
 
     /// <summary>
     /// "Where is the nearest station with X" lookups: material traders, shipyards, Vista Genomics.
@@ -246,6 +274,9 @@ public sealed class EngineHost : IDisposable
         // Qualified: the property name matches the EDNexus.Core.Missions namespace, which otherwise
         // wins the bare-name lookup from inside EDNexus.Core.
         this.Missions = new MissionTracker(Bus);
+        // After the StateTracker, so the inventory and surface position it reads are already current.
+        // Qualified: the property name matches the EDNexus.Core.RamTah namespace.
+        this.RamTah = new RamTah.RamTahTracker(Bus, State, reportingSuppressed);
         // Qualified for the same reason: CommunityGoals matches the EDNexus.Core.CommunityGoals
         // namespace.
         this.CommunityGoals = new CommunityGoalTracker(Bus);
@@ -302,6 +333,8 @@ public sealed class EngineHost : IDisposable
         CommodityMeanPrices = new CommodityMeanPriceEstimator(
             new SpanshTradeSearch(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "commodity-mean"), TimeSpan.FromDays(3))));
         Routes = new SpanshRoutePlotter(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "routes"), TimeSpan.FromDays(30)));
+        // Bodies don't move; a new discovery near the commander is the only thing a long TTL could miss.
+        BodyFinder = new SpanshBodyFinder(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "bodies"), TimeSpan.FromDays(7)));
         // Station services change far more slowly than prices (a port keeps its shipyard between
         // sessions), so this cache can be long-lived without going stale in any way that matters.
         StationServices = new SpanshStationServiceFinder(
@@ -337,6 +370,37 @@ public sealed class EngineHost : IDisposable
             ct: _cts.Token);
         ExplorationSession = new ExplorationSessionTally(Bus);
         ExplorationProgress = new ExplorationTracker(Bus, PlaySession);
+
+        // Faction influence: the journal always; EliteBGS only with settings (so the CLI's replay never
+        // transmits), only while the opt-in is on (read live, and again by the client before each
+        // request), and from an offline sample in developer mode. Its client keeps its own short
+        // in-memory cache and backs off when rate-limited.
+        Factions = new FactionInfluenceTracker(
+            Bus,
+            settings is null ? null : new Dev.DevSwitchingFactionInfluenceSource(
+                new EliteBgsFactionSource(_eliteBgs = new EliteBgsClient(
+                    new EliteBgsClientOptions
+                    {
+                        SoftwareName = "EDNexus",
+                        SoftwareVersion = version,
+                        IsEnabled = () => settings.EliteBgs.Enabled && !DevMode(),
+                    },
+                    _http)),
+                new Dev.SampleFactionInfluenceSource(), DevMode),
+            () => settings is not null && (DevMode() ? Dev.FeatureFlags.DeveloperTools : settings.EliteBgs.Enabled),
+            ct: _cts.Token);
+
+        // A region listing changes only as new systems are discovered, so a week-long cache is plenty;
+        // it only saves re-asking when the same survey is created again. Nothing is listed without
+        // settings (the CLI wires its own), and developer mode answers from an offline sample.
+        Surveys = new Survey.RegionSurveyService(
+            Bus,
+            settings is null ? null : new Dev.DevSwitchingRegionSource(
+                new Survey.SpanshRegionSystemSource(spansh, new DiskResponseCache(Path.Combine(cacheRoot, "survey-regions"), TimeSpan.FromDays(7))),
+                new Dev.SampleRegionSystemSource(), DevMode),
+            settings is null ? null : new Survey.RegionSurveyStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
+            suppressed: DevMode,
+            journalDirectory: JournalDirectory);
 
         Navigation = new EdsmSystemLookup(
             new EdsmClient(new EdsmClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _http),
@@ -505,7 +569,7 @@ public sealed class EngineHost : IDisposable
     }
 
     /// <summary>
-    /// The start-up replay: the fleet cache and the crime tally from every journal on disk, and earlier
+    /// The start-up replay: the fleet cache, the crime tally and the Ram Tah history from every journal on disk, and earlier
     /// journals from this Powerplay cycle, first (the replay itself only covers the newest file), then
     /// the newest journal.
     /// </summary>
@@ -514,6 +578,7 @@ public sealed class EngineHost : IDisposable
         SweepFleetHistory();
         if (JournalDirectory is not null) this.Powerplay.LoadCycleHistory(JournalDirectory);
         if (JournalDirectory is not null) this.Crime.LoadHistory(JournalDirectory);
+        if (JournalDirectory is not null) LoadRamTahHistory(JournalDirectory);
         watcher.Replay();
     }
 
@@ -527,6 +592,17 @@ public sealed class EngineHost : IDisposable
         try { Fleet.SweepHistory(JournalDirectory, _cts.Token); }
         catch (OperationCanceledException) { }
         catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Fleet: journal history sweep failed: {ex.Message}"); }
+    }
+
+    /// <summary>
+    /// Ram Tah missions and Guardian sites from every journal on disk. A failure here must not stop the
+    /// engine starting.
+    /// </summary>
+    private void LoadRamTahHistory(string journalDir)
+    {
+        try { this.RamTah.LoadHistory(journalDir, _cts.Token); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Ram Tah: journal history sweep failed: {ex.Message}"); }
     }
 
     private void BeginWatching(JournalWatcher watcher)
@@ -562,6 +638,7 @@ public sealed class EngineHost : IDisposable
         // system the commander is sitting in now is worth one.
         Exploration.RequestLookup();
         RouteLookahead.RequestLookups();
+        Factions.RequestLookup();
 
         watcher.Error += OnWatcherError;
         // The watcher catches its own per-tick failures, so this fires only if the loop itself dies.
@@ -613,7 +690,10 @@ public sealed class EngineHost : IDisposable
         catch (AggregateException) { /* best effort */ }
         _colonisationProjects?.Dispose();
         Modes.Dispose();
+        Factions.Dispose();   // before _http goes: cancels any EliteBGS lookup in flight
+        _eliteBgs?.Dispose();
         Fleet.Dispose();
+        Surveys.Dispose();   // writes any pending progress
         _ravenContributions?.Dispose();   // before _http goes: cancels any delivery still in flight
         _ravenCarrierCargo?.Dispose();   // before its client goes, like the deliveries above
         _discordPresence?.Dispose();
