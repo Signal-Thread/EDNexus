@@ -224,6 +224,13 @@ public sealed class CommanderState : ObservableObject
     /// <summary>Current cargo hold: commodity name → tons.</summary>
     public ConcurrentDictionary<string, int> Cargo { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// The stolen part of <see cref="Cargo"/>: commodity name → stolen tons, holding only commodities with
+    /// some stolen. Stolen goods sell only at a black market, so the cargo card marks them. Rebuilt with
+    /// <see cref="Cargo"/> on each <c>Cargo</c> event that lists the hold.
+    /// </summary>
+    public ConcurrentDictionary<string, int> CargoStolen { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     public MaterialsInventory Materials { get; } = new();
 
     /// <summary>On-foot (Odyssey) inventory: components, data, goods and consumables in the ship locker/backpack.</summary>

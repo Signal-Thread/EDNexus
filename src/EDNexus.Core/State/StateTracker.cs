@@ -467,11 +467,19 @@ public sealed class StateTracker
             return;
 
         _state.Cargo.Clear();
+        _state.CargoStolen.Clear();
         foreach (var item in inv.EnumerateArray())
         {
+            if (item.ValueKind != JsonValueKind.Object) continue;
             var name = ReadLocalisedName(item);
+            if (name is null) continue;
             var count = item.TryGetProperty("Count", out var c) && c.TryGetInt32(out var n) ? n : 0;
-            if (name is not null) _state.Cargo[name] = count;
+            var stolen = item.TryGetProperty("Stolen", out var st) && st.ValueKind == JsonValueKind.Number
+                && st.TryGetInt32(out var sn) && sn > 0 ? sn : 0;
+            // One commodity can appear more than once (mission cargo is listed apart from the rest, with
+            // its MissionID), so add the entries up rather than keep only the last.
+            _state.Cargo[name] = _state.Cargo.GetValueOrDefault(name) + count;
+            if (stolen > 0) _state.CargoStolen[name] = _state.CargoStolen.GetValueOrDefault(name) + stolen;
         }
         _state.RaiseCargoChanged();
     }

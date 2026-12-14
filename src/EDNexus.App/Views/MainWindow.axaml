@@ -964,7 +964,7 @@
                     <ItemsControl ItemsSource="{Binding Cargo}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:CargoLine">
-                          <Grid ColumnDefinitions="Auto,*" Margin="0,3">
+                          <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,3">
                             <Border Grid.Column="0" Background="{StaticResource SurfaceRaised}" CornerRadius="4"
                                     Padding="8,2" MinWidth="44">
                               <TextBlock Text="{Binding Count}" Foreground="{StaticResource AmberBrush}"
@@ -972,11 +972,47 @@
                             </Border>
                             <TextBlock Grid.Column="1" Text="{Binding Name}" Classes="value" FontSize="13"
                                        Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <Border Grid.Column="2" Background="{StaticResource BadChipBg}" CornerRadius="3" Padding="5,1"
+                                    VerticalAlignment="Center" Margin="6,0,0,0" IsVisible="{Binding HasStolen}"
+                                    ToolTip.Tip="Stolen goods sell only at a black market">
+                              <TextBlock Text="{Binding StolenLabel}" FontSize="10" FontWeight="SemiBold"
+                                         Foreground="{StaticResource Bad}" />
+                            </Border>
                           </Grid>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
                   </ScrollViewer>
+
+                  <!-- Stolen cargo aboard: where the nearest black market is. Prices are not published anywhere. -->
+                  <StackPanel IsVisible="{Binding HasStolen}" Margin="0,10,0,0" Spacing="4">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Classes="label" Text="{Binding StolenSummary}" TextWrapping="Wrap"
+                                 VerticalAlignment="Center" Foreground="{StaticResource Bad}" />
+                      <Button Grid.Column="1" Classes="action" Content="Find black market" Margin="8,0,0,0"
+                              Command="{Binding FindBlackMarketCommand}" IsEnabled="{Binding !Busy}"
+                              ToolTip.Tip="Nearest black market to your current system, with a large pad if your ship needs one" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding BlackMarket, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <StackPanel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding BlackMarket.Station}" Classes="value" FontSize="13" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Text="{Binding BlackMarket.System}" Classes="label" FontSize="11" />
+                          <TextBlock Text="{Binding BlackMarket.Detail}" Classes="label" FontSize="11"
+                                     Foreground="{StaticResource InkDim}" />
+                          <TextBlock Text="{Binding BlackMarket.Arrival}" Classes="label" FontSize="11"
+                                     Foreground="{StaticResource InkDim}" />
+                        </StackPanel>
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding BlackMarket.Distance}" Classes="value" FontSize="12"
+                                 VerticalAlignment="Center" />
+                      <Button Grid.Column="2" Classes="mini" Content="Copy" Margin="8,0,0,0" VerticalAlignment="Center"
+                              Command="{Binding CopySystemCommand}" CommandParameter="{Binding BlackMarket.System}"
+                              ToolTip.Tip="Copy this system" />
+                    </Grid>
+                    <TextBlock Classes="label" Text="{Binding BlackMarketStatus}" TextWrapping="Wrap"
+                               IsVisible="{Binding BlackMarketStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
                 </StackPanel>
               </StackPanel>
             </Border>

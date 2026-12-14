@@ -665,12 +665,14 @@ public sealed class CargoSampleSource : JournalSampleSource
         {
             var count = rng.Next(1, 500);
             total += count;
+            // Now and then part or all of a stack is stolen, so the card's black market row gets seen.
+            var stolen = rng.Next(4) == 0 ? rng.Next(1, count + 1) : 0;
             inventory.Add(new JsonObject
             {
                 ["Name"] = sym,
                 ["Name_Localised"] = locName,
                 ["Count"] = count,
-                ["Stolen"] = 0,
+                ["Stolen"] = stolen,
             });
         }
 
