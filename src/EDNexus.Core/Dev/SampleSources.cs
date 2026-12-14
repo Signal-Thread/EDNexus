@@ -417,6 +417,50 @@ public sealed class MaterialsSampleSource : JournalSampleSource
 }
 
 /// <summary>
+/// A <c>ShipLocker</c> across all four on-foot categories for the On-foot materials card: catalogued
+/// goods (so the "where to find it" tooltips show) plus a few uncatalogued symbols with only a
+/// localised name, which exercise the name fallback.
+/// </summary>
+public sealed class OnFootMaterialsSampleSource : JournalSampleSource
+{
+    public override string CardKey => "onfoot-materials";
+    public override string DisplayName => "On-foot materials";
+
+    private static readonly (string Category, string Symbol, string Name)[] Extras =
+    {
+        ("Item", "chemicalsample", "Chemical Sample"),
+        ("Item", "geneticsample", "Biological Sample"),
+        ("Consumable", "healthpack", "Medkit"),
+        ("Consumable", "energycell", "Energy Cell"),
+        ("Consumable", "amm_grenade_frag", "Frag Grenade"),
+        ("Data", "employeedirectory", "Employee Directory"),
+    };
+
+    public override IReadOnlyList<string> Sample(Random rng)
+    {
+        var pool = Odyssey.OdysseyCatalog.Default.Materials;
+        return new[]
+        {
+            Event("ShipLocker", o =>
+            {
+                foreach (var (prop, category) in new[]
+                    { ("Items", "Item"), ("Components", "Component"), ("Consumables", "Consumable"), ("Data", "Data") })
+                {
+                    var arr = new JsonArray();
+                    var ofCategory = pool.Where(m => string.Equals(m.Category, category, StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (ofCategory.Count > 0)
+                        foreach (var m in SamplePools.PickDistinct(rng, ofCategory, rng.Next(1, ofCategory.Count + 1)))
+                            arr.Add(new JsonObject { ["Name"] = m.Symbol, ["Name_Localised"] = m.Name, ["OwnerID"] = 0, ["Count"] = rng.Next(1, 40) });
+                    foreach (var x in Extras.Where(x => x.Category == category && rng.Next(2) == 0))
+                        arr.Add(new JsonObject { ["Name"] = x.Symbol, ["Name_Localised"] = x.Name, ["OwnerID"] = 0, ["Count"] = rng.Next(1, 10) });
+                    o[prop] = arr;
+                }
+            }),
+        };
+    }
+}
+
+/// <summary>
 /// A random system with a star, a terraformable world and a landable body carrying biological
 /// signals, plus a part-finished sample run and a Vista Genomics sale, so the Exploration card can be
 /// driven without flying anywhere. Reshuffles alternate between landed on that body (the card's

@@ -722,6 +722,7 @@ public sealed class StateTracker
             var type = item.TryGetProperty("Type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
             var count = item.TryGetProperty("Count", out var c) && c.TryGetInt32(out var n) ? n : 0;
             if (name is null || type is null || count == 0) continue;
+            RememberOnFootName(item, name);
 
             var target = OnFootTargetFor(type);
             if (target is null) continue;
@@ -741,7 +742,7 @@ public sealed class StateTracker
         _ => null,
     };
 
-    private static void LoadOnFootCategory(JournalEntry e, string prop, ConcurrentDictionary<string, int> target)
+    private void LoadOnFootCategory(JournalEntry e, string prop, ConcurrentDictionary<string, int> target)
     {
         if (!e.Raw.TryGetProperty(prop, out var arr) || arr.ValueKind != JsonValueKind.Array) return;
         target.Clear();
@@ -750,8 +751,17 @@ public sealed class StateTracker
             // Raw symbol (see ApplyBackpackDeltas) so held counts join the Odyssey catalog by the same key.
             var name = item.TryGetProperty("Name", out var n) ? n.GetString() : null;
             var count = item.TryGetProperty("Count", out var c) && c.TryGetInt32(out var v) ? v : 0;
-            if (name is not null) target[name] = count;
+            if (name is null) continue;
+            target[name] = count;
+            RememberOnFootName(item, name);
         }
+    }
+
+    private void RememberOnFootName(JsonElement item, string symbol)
+    {
+        if (item.TryGetProperty("Name_Localised", out var loc) && loc.ValueKind == JsonValueKind.String
+            && loc.GetString() is { Length: > 0 } display)
+            _state.OnFoot.Names[symbol] = display;
     }
 
     private static readonly Regex SuitGradeSuffix = new(@"_class(\d+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);

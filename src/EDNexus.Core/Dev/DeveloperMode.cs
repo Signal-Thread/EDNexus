@@ -23,6 +23,7 @@ public sealed class DeveloperMode
         new SurfacePositionSampleSource(),
         new ShipSampleSource(),
         new MaterialsSampleSource(),
+        new OnFootMaterialsSampleSource(),
         new CargoSampleSource(),
         new ColonisationSampleSource(),
         new ColonisationProjectsSampleSource(),

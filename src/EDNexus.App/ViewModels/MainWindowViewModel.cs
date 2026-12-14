@@ -97,6 +97,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new RegionSurveyCardViewModel(_context),
             new ShipCardViewModel(_context),
             new MaterialsCardViewModel(_context),
+            new OnFootMaterialsCardViewModel(_context),
             new EngineeringCardViewModel(_context),
             new EngineersCardViewModel(_context),
             new CargoCardViewModel(_context),
