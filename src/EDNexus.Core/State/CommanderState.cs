@@ -275,5 +275,8 @@ public sealed class OnFootInventory
     public ConcurrentDictionary<string, int> Items { get; } = new(StringComparer.OrdinalIgnoreCase);
     public ConcurrentDictionary<string, int> Consumables { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Display names (<c>Name_Localised</c>) seen for each raw symbol, for symbols the catalog doesn't know.</summary>
+    public ConcurrentDictionary<string, string> Names { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     public int TotalCount => Components.Values.Sum() + Data.Values.Sum() + Items.Values.Sum() + Consumables.Values.Sum();
 }

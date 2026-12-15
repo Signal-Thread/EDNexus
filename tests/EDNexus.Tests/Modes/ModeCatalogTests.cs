@@ -28,7 +28,7 @@ public class ModeCatalogTests
         Assert.Equal(new[] { "exploration-session", "survey", "exobio", "route", "ship" }, ModeCatalog.Find(ModeIds.Exploration)!.DefaultCards);
         Assert.Equal(new[] { "mining", "cargo", "market", "session" }, ModeCatalog.Find(ModeIds.Mining)!.DefaultCards);
         Assert.Equal(new[] { "exobio", "exploration-session", "route" }, ModeCatalog.Find(ModeIds.Exobio)!.DefaultCards);
-        Assert.Equal(new[] { "materials", "engineers", "missions", "ramtah" }, ModeCatalog.Find(ModeIds.OnFoot)!.DefaultCards);
+        Assert.Equal(new[] { "onfoot-materials", "missions", "ramtah" }, ModeCatalog.Find(ModeIds.OnFoot)!.DefaultCards);
         Assert.Equal(new[] { "carrier", "cargo", "market", "colonisation" }, ModeCatalog.Find(ModeIds.Carrier)!.DefaultCards);
     }
 

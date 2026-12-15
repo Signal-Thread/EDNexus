@@ -691,6 +691,72 @@
             </Border>
           </DataTemplate>
 
+          <!-- On-foot materials -->
+          <DataTemplate DataType="vm:OnFootMaterialsCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <Grid ColumnDefinitions="*,*,*,*">
+                    <StackPanel Grid.Column="0">
+                      <TextBlock Classes="big" Text="{Binding Components}" />
+                      <TextBlock Classes="label" Text="Components" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Classes="big" Text="{Binding Items}" />
+                      <TextBlock Classes="label" Text="Goods" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Classes="big" Text="{Binding Data}" />
+                      <TextBlock Classes="label" Text="Data" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3">
+                      <TextBlock Classes="big" Text="{Binding Consumables}" />
+                      <TextBlock Classes="label" Text="Consumables" />
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock Classes="label" Text="{Binding Summary}" Margin="0,10,0,0" />
+
+                  <ComboBox ItemsSource="{Binding CategoryChoices}" SelectedItem="{Binding SelectedCategory}"
+                            HorizontalAlignment="Stretch" Margin="0,10,0,6" />
+
+                  <TextBlock Classes="label" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}"
+                             Text="Nothing in this category yet. Counts come from the ship locker and backpack." />
+
+                  <Grid ColumnDefinitions="*,80" Margin="0,0,0,2" IsVisible="{Binding !IsEmpty}">
+                    <TextBlock Grid.Column="0" Classes="label" Text="MATERIAL" />
+                    <TextBlock Grid.Column="1" Classes="label" Text="HELD" HorizontalAlignment="Right" />
+                  </Grid>
+
+                  <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OnFootStockRow">
+                          <Grid ColumnDefinitions="*,80" Margin="0,3" Background="Transparent"
+                                ToolTip.Tip="{Binding Source}">
+                            <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="value" FontSize="13"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding Held}" Classes="matHeld"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
           <!-- Engineering -->
           <DataTemplate DataType="vm:EngineeringCardViewModel">
             <Border Classes="card">

@@ -81,7 +81,7 @@ A static catalog in `EDNexus.Core` (e.g. `Modes/ModeCatalog.cs`). Each entry has
 | Exploration | `exploration-session`, `survey`, `exobio`, `route`, `ship` |
 | Mining | `mining`, `cargo`, `market`, `session` |
 | Exobiology | `exobio`, `exploration-session`, `route` |
-| On foot | `materials`, `engineers`, `missions`, `ramtah` |
+| On foot | `onfoot-materials`, `missions`, `ramtah` |
 | Carrier ops | `carrier`, `cargo`, `market`, `colonisation` |
 
 ### 2. Mode tabs (persistence)
