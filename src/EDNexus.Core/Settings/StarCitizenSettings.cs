@@ -1,0 +1,24 @@
+namespace EDNexus.Core.Settings;
+
+/// <summary>
+/// EXPERIMENTAL Star Citizen mode. When <see cref="Enabled"/> is on the app follows Star Citizen
+/// (its local gRPC telemetry and Game.log) instead of the Elite Dangerous journal, in the Star Citizen
+/// theme. Off by default; the main window offers it when the game's telemetry is detected.
+/// </summary>
+public sealed class StarCitizenSettings
+{
+    /// <summary>Show the Star Citizen dashboard and theme instead of Elite Dangerous.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>
+    /// While in Elite Dangerous mode, look for Star Citizen's telemetry service now and then (one local
+    /// connection to 127.0.0.1:<see cref="TelemetryPort"/>) and offer to switch when it answers.
+    /// </summary>
+    public bool DetectTelemetry { get; set; } = true;
+
+    /// <summary>The game's <c>grpc.client.server.port</c>; 2942 unless changed in USER.cfg.</summary>
+    public int TelemetryPort { get; set; } = 2942;
+
+    /// <summary>A Game.log to follow instead of the auto-detected one. Null: auto-detect.</summary>
+    public string? GameLogPath { get; set; }
+}

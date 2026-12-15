@@ -132,6 +132,23 @@
           </Border>
         </StackPanel>
 
+        <!-- EXPERIMENTAL Star Citizen mode. -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="GAME" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <RadioButton x:Name="GameEliteRadio" GroupName="Game" Content="Elite Dangerous" Foreground="{StaticResource Ink}" />
+              <RadioButton x:Name="GameStarCitizenRadio" GroupName="Game" Content="Star Citizen (experimental)" Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Star Citizen mode shows your pilot, ship, location and contracts from the game's own local telemetry (gRPC on 127.0.0.1) and its Game.log, in a blue theme. Nothing is sent anywhere." />
+              <CheckBox x:Name="DetectStarCitizenToggle" Content="Offer Star Citizen mode when its telemetry is detected"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="While in Elite mode, EDNexus checks port 2942 on this PC every 15 seconds and shows a bar at the bottom when Star Citizen answers." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
         <StackPanel Spacing="8">
           <TextBlock Text="WHEN YOU QUIT ELITE" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">

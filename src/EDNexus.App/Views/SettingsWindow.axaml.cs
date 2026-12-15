@@ -105,6 +105,9 @@ public partial class SettingsWindow : Window
         WatchInaraRateLimit(dashboard?.Inara);
         AutoDownloadToggle.IsChecked = boot.Settings.AutoDownloadUpdates;
         CloseWithGameToggle.IsChecked = boot.Settings.CloseWhenGameExits;
+        GameStarCitizenRadio.IsChecked = boot.Settings.StarCitizen.Enabled;
+        GameEliteRadio.IsChecked = !boot.Settings.StarCitizen.Enabled;
+        DetectStarCitizenToggle.IsChecked = boot.Settings.StarCitizen.DetectTelemetry;
         MiningThresholdBox.Text = boot.Settings.Mining.MinValueThreshold > 0
             ? boot.Settings.Mining.MinValueThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : "";
@@ -328,6 +331,8 @@ public partial class SettingsWindow : Window
                 InaraApiKey.Text ?? string.Empty);
             _boot.ApplyAutoDownloadChoice(AutoDownloadToggle.IsChecked == true);
             _boot.ApplyCloseWhenGameExits(CloseWithGameToggle.IsChecked == true);
+            _boot.ApplyStarCitizenDetection(DetectStarCitizenToggle.IsChecked == true);
+            _boot.ApplyStarCitizenMode(GameStarCitizenRadio.IsChecked == true);
             _boot.ApplySystemBodyLookup(SystemBodyLookupToggle.IsChecked == true);
             _boot.ApplyEliteBgsLookup(EliteBgsToggle.IsChecked == true);
             _boot.ApplySharedProjectLookup(RavenLookupToggle.IsChecked == true);

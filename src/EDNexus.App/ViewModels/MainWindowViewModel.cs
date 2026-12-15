@@ -522,6 +522,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _timer.Tick += (_, _) =>
         {
             Refresh();
+            RefreshStarCitizen();
             CloseIfGameExited();
         };
         _timer.Start();
@@ -530,6 +531,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // "Loading journal…" until the replay is done.
         _transition = StartHostAsync(_host);
         Refresh();
+        StartStarCitizenMode();
     }
 
     /// <summary>Idempotent: the app's shutdown path reaches this from more than one event.</summary>
@@ -538,6 +540,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
 
         _timer?.Stop();
+        StopStarCitizenMode();
         _boot.DiscordSettingsChanged -= OnDiscordSettingsChanged;
         _boot.Overlay.Hide();
         try

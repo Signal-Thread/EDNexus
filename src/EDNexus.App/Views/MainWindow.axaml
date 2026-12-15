@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
+        xmlns:views="clr-namespace:EDNexus.App.Views"
         xmlns:controls="clr-namespace:EDNexus.App.Controls"
         xmlns:res="clr-namespace:EDNexus.App.Resources"
         xmlns:radio="clr-namespace:EDNexus.Core.Radio;assembly=EDNexus.Core"
@@ -291,7 +292,7 @@
           <Border Width="10" Height="10" CornerRadius="5" Background="{StaticResource AmberBrush}" />
           <TextBlock Text="EDNEXUS" Foreground="{StaticResource Ink}" FontSize="18"
                      FontWeight="Bold" LetterSpacing="4" VerticalAlignment="Center" />
-          <TextBlock Text="COMMANDER CONSOLE" Foreground="{StaticResource InkDim}" FontSize="11"
+          <TextBlock Text="{Binding ConsoleTitle}" Foreground="{StaticResource InkDim}" FontSize="11"
                      LetterSpacing="3" VerticalAlignment="Center" Margin="4,3,0,0" />
         </StackPanel>
 
@@ -332,10 +333,17 @@
             </Border>
           </StackPanel>
 
-          <StackPanel VerticalAlignment="Center">
+          <StackPanel VerticalAlignment="Center" IsVisible="{Binding IsEliteMode}">
             <TextBlock Text="{Binding CommanderName}" Foreground="{StaticResource Ink}"
                        FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Right" />
             <TextBlock Text="{Binding Balance}" Foreground="{StaticResource AmberBrush}"
+                       FontSize="13" HorizontalAlignment="Right" />
+          </StackPanel>
+          <!-- EXPERIMENTAL Star Citizen mode: the RSI handle and aUEC, from the SC feeds. -->
+          <StackPanel VerticalAlignment="Center" IsVisible="{Binding IsStarCitizenMode}">
+            <TextBlock Text="{Binding StarCitizen.Handle}" Foreground="{StaticResource Ink}"
+                       FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Right" />
+            <TextBlock Text="{Binding StarCitizen.Balance}" Foreground="{StaticResource AmberBrush}"
                        FontSize="13" HorizontalAlignment="Right" />
           </StackPanel>
           <Button Command="{Binding OpenSettingsCommand}" Content="⚙" FontSize="16"
@@ -348,7 +356,7 @@
 
     <!-- Workspace tab strip (#196): click to switch, Ctrl+1..9, right-click for the tab menu. -->
     <Border DockPanel.Dock="Top" Background="{StaticResource Surface100}" BorderBrush="{StaticResource CardBorder}"
-            BorderThickness="0,0,0,1" Padding="16,4,16,0">
+            BorderThickness="0,0,0,1" Padding="16,4,16,0" IsVisible="{Binding IsEliteMode}">
       <StackPanel Orientation="Horizontal" Spacing="2">
         <ItemsControl ItemsSource="{Binding WorkspaceTabs.Tabs}">
           <ItemsControl.ItemsPanel>
@@ -396,6 +404,20 @@
         <TextBlock Text="Fabricated state is pushed through the real journal pipeline — the 🎲 on each card reshuffles just that card."
                    Classes="label" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </StackPanel>
+    </Border>
+
+    <!-- EXPERIMENTAL: Star Citizen's local telemetry answered while in Elite mode. Same place and look as
+         the update bar; Switch turns Star Citizen mode on (also in Settings), Dismiss hides it until restart. -->
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource UpdateBarBg}" BorderBrush="{StaticResource CardBorder}"
+            BorderThickness="0,0,0,1" Padding="12" IsVisible="{Binding ShowStarCitizenBanner}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="Star Citizen is running with telemetry on. Switch EDNexus to Star Citizen mode (experimental)?"
+                   Foreground="{StaticResource Ink}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Dismiss" Command="{Binding DismissStarCitizenBannerCommand}" Margin="8,0,0,0" />
+          <Button Content="Switch to Star Citizen" Command="{Binding SwitchToStarCitizenCommand}" Classes="action" />
+        </StackPanel>
+      </Grid>
     </Border>
 
     <!-- Update bar (appears when an update has been downloaded) -->
@@ -447,7 +469,9 @@
          the tallest card that happened to share its row. Card margins do the spacing, so the panel
          adds none of its own. -->
     <Panel>
-    <ScrollViewer>
+    <!-- EXPERIMENTAL Star Citizen mode replaces the Elite cards. -->
+    <views:StarCitizenDashboard DataContext="{Binding StarCitizen}" IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsStarCitizenMode}" />
+    <ScrollViewer IsVisible="{Binding IsEliteMode}">
       <ItemsControl x:Name="CardHost" ItemsSource="{Binding Cards}" Margin="12"
                     DragDrop.AllowDrop="True">
         <ItemsControl.ItemsPanel>

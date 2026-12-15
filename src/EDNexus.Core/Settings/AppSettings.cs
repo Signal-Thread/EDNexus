@@ -95,6 +95,10 @@ public sealed class AppSettings
     /// </summary>
     public TwitchSettings Twitch { get; set; } = new();
 
+    /// <summary>EXPERIMENTAL Star Citizen mode (off by default) and its telemetry detection.</summary>
+    public StarCitizenSettings StarCitizen { get => _starCitizen; set => _starCitizen = value ?? new(); }
+    private StarCitizenSettings _starCitizen = new();
+
     private PluginSettings _plugins = new();
 
     /// <summary>

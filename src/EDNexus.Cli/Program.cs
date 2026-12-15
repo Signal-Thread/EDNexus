@@ -92,6 +92,9 @@ using EDNexus.Core.Voice;
 //               EXPERIMENTAL Star Citizen mode: replay Star Citizen's Game.log (auto-detected, or the given
 //               file, e.g. one from logbackups) and print the derived session; --watch then follows the live
 //               file, --events prints every recognised event. Skips the Elite Dangerous pipeline entirely.
+//   --sc --sc-telemetry [port] [seconds]
+//               EXPERIMENTAL: probe Star Citizen's local gRPC telemetry (127.0.0.1:2942 by default) and
+//               stream it for a while (default 15 s), printing a summary each second.
 // Exit status: 0 ok; 1 journal not found or (strict) plugin problems; 2 usage error or the plugin
 // harness could not start.
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using StarCitizen.GameLog;
+using StarCitizen.Telemetry;
 
 namespace EDNexus.Cli;
 
@@ -13,6 +14,7 @@ internal static class StarCitizenHarness
 {
     public static async Task<int> RunAsync(string[] args)
     {
+        if (Array.IndexOf(args, "--sc-telemetry") is var ti and >= 0) return await TelemetryAsync(args, ti);
         string? path = null;
         var i = Array.IndexOf(args, "--sc-log");
         if (i >= 0)
@@ -61,6 +63,39 @@ internal static class StarCitizenHarness
         }
         catch (OperationCanceledException) { }
         Print(session);
+        return 0;
+    }
+
+    /// <summary>
+    /// <c>--sc --sc-telemetry [port] [seconds]</c>: probe 127.0.0.1:port (default 2942) for the game's gRPC
+    /// telemetry, then stream for a while (default 15 s) printing a summary each second. Exit 0 when the
+    /// game answered, 1 otherwise.
+    /// </summary>
+    private static async Task<int> TelemetryAsync(string[] args, int at)
+    {
+        var port = at + 1 < args.Length && int.TryParse(args[at + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var p) ? p : ScTelemetryProbe.DefaultPort;
+        var seconds = at + 2 < args.Length && int.TryParse(args[at + 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var sec) ? sec : 15;
+        Console.WriteLine($"Probing Star Citizen telemetry at {ScTelemetryProbe.DefaultHost}:{port} ...");
+        var result = await ScTelemetryProbe.ProbeAsync(ScTelemetryProbe.DefaultHost, port, TimeSpan.FromSeconds(3));
+        Console.WriteLine($"Probe: {result}");
+        if (result != ScProbeResult.StarCitizen) return 1;
+
+        var client = new ScTelemetryClient(ScTelemetryProbe.DefaultHost, port);
+        client.StatusChanged += st => Console.WriteLine($"  status: {st}");
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+        var run = client.RunAsync(cts.Token);
+        while (!cts.IsCancellationRequested)
+        {
+            try { await Task.Delay(1000, cts.Token); } catch (OperationCanceledException) { break; }
+            var s = client.Snapshot;
+            var v = s.Vehicle;
+            var a = s.Actor;
+            Console.WriteLine($"  frames {s.Frames,6}  " +
+                (a is null ? "actor -  " : $"aUEC {a.Balance:N0} hp {a.Health?.Fraction:P0} o2 {a.Oxygen?.Fraction:P0} {a.Locomotion} ") +
+                (v is null ? "| no vehicle" : $"| {v.Name} ({v.ClassName}) hull {v.Health:P0} spd {v.Speed:N0} H2 {v.HydrogenFuel:P0} QT {v.QuantumFuel:P0} {v.MasterMode}") +
+                (s.LastEvents.Count > 0 ? $" | last event: {s.LastEvents[^1]}" : ""));
+        }
+        await run;
         return 0;
     }
 
