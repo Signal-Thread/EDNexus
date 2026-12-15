@@ -11,6 +11,7 @@ using EDNexus.App.Views;
 using EDNexus.Core;
 using EDNexus.Core.Dev;
 using EDNexus.Core.Overlay;
+using EDNexus.Core.Overlay.Widgets;
 using EDNexus.Core.Radio;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Voice;
@@ -1005,6 +1006,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 creditsPerHour: _boot.Settings.Overlay.ShowCreditsPerHour ? _host.Ledger.InProgressNetPerHour : null,
                 carrierRoute: _host.CarrierRoute);
             _boot.Overlay.Update(content);
+            _boot.Overlay.UpdateWidgets(OverlayWidgetBuilder.Build(s));
         }
     }
 

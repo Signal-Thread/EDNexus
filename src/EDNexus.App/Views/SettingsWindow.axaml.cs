@@ -123,6 +123,9 @@ public partial class SettingsWindow : Window
         OverlayToggle.IsChecked = boot.Settings.Overlay.Enabled;
         OverlayGameOnlyToggle.IsChecked = boot.Settings.Overlay.OnlyWhenGameFocused;
         OverlayCreditsPerHourToggle.IsChecked = boot.Settings.Overlay.ShowCreditsPerHour;
+        BuildOverlayWidgetRows(boot);
+        // Arranging needs the overlay window, which only Windows has.
+        ArrangeWidgetsButton.IsEnabled = ResetWidgetPositionsButton.IsEnabled = boot.Overlay.IsSupported;
 
         VoiceToggle.IsChecked = boot.Settings.Voice.Enabled;
         VoiceNameCombo.ItemsSource = boot.Voice.AvailableVoices;
@@ -339,6 +342,8 @@ public partial class SettingsWindow : Window
             _boot.ApplyOverlayOnlyWhenGameFocused(OverlayGameOnlyToggle.IsChecked == true);
             _boot.ApplyOverlayCreditsPerHour(OverlayCreditsPerHourToggle.IsChecked == true);
             _boot.ApplyOverlayChoice(OverlayToggle.IsChecked == true);
+            foreach (var row in _widgetRows)
+                _boot.ApplyOverlayWidget(row.Id, row.Enabled.IsChecked == true, row.Scale.Value);
             _boot.ApplyVoiceChoice(
                 VoiceToggle.IsChecked == true,
                 VoiceNameCombo.SelectedItem as string,
@@ -759,6 +764,9 @@ public partial class SettingsWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        // Arrange mode makes the widgets draggable (not click-through); never leave it on over the game.
+        if (ArrangeWidgetsButton.IsChecked == true) _boot?.Overlay.SetArrangeMode(false);
+
         // "Test voice" applied the unsaved choice live. After a Save the saved settings are that choice;
         // after Close they are what the commander had, which is what should be speaking.
         if (_voiceTested && _boot is not null)
@@ -776,6 +784,70 @@ public partial class SettingsWindow : Window
         }
         base.OnClosed(e);
     }
+
+    // --- Overlay widgets ---
+
+    private sealed record WidgetRow(string Id, CheckBox Enabled, Slider Scale);
+
+    private readonly List<WidgetRow> _widgetRows = [];
+
+    /// <summary>One row per drawable widget: an on/off box and a size slider, from the saved choices.</summary>
+    private void BuildOverlayWidgetRows(Bootstrap boot)
+    {
+        foreach (var d in EDNexus.Core.Overlay.Widgets.OverlayWidgetCatalog.All)
+        {
+            boot.Settings.Overlay.Widgets.TryGetValue(d.Id, out var saved);
+            saved ??= new OverlayWidgetSettings();
+
+            var enabled = new CheckBox { Content = d.DisplayName, IsChecked = saved.Enabled };
+            var scaleLabel = new TextBlock { FontSize = 12, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Width = 44 };
+            var scale = new Slider
+            {
+                Minimum = OverlayWidgetSettings.MinScale,
+                Maximum = OverlayWidgetSettings.MaxScale,
+                Value = saved.Scale,
+                TickFrequency = 0.25,
+                IsSnapToTickEnabled = true,
+                Width = 180,
+            };
+            void ShowScale() => scaleLabel.Text = $"{scale.Value:0.##}×";
+            ShowScale();
+            scale.ValueChanged += (_, _) => ShowScale();
+
+            var description = new TextBlock { Text = d.Description, FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+            var sizeRow = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
+            sizeRow.Children.Add(new TextBlock { Text = "Size", FontSize = 12, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+            sizeRow.Children.Add(scale);
+            sizeRow.Children.Add(scaleLabel);
+
+            // Theme brushes, never literals (AGENTS.md rule 8).
+            if (this.TryFindResource("Ink", out var ink) && ink is Avalonia.Media.IBrush inkBrush)
+            {
+                enabled.Foreground = inkBrush;
+                scaleLabel.Foreground = inkBrush;
+                ((TextBlock)sizeRow.Children[0]).Foreground = inkBrush;
+            }
+            if (this.TryFindResource("InkDim", out var dim) && dim is Avalonia.Media.IBrush dimBrush)
+                description.Foreground = dimBrush;
+
+            var block = new StackPanel { Spacing = 4 };
+            block.Children.Add(enabled);
+            block.Children.Add(description);
+            block.Children.Add(sizeRow);
+            OverlayWidgetsPanel.Children.Add(block);
+            _widgetRows.Add(new WidgetRow(d.Id, enabled, scale));
+        }
+    }
+
+    private void OnArrangeWidgetsChanged(object? sender, RoutedEventArgs e)
+    {
+        if (_boot is null) return;
+        var on = ArrangeWidgetsButton.IsChecked == true;
+        ArrangeWidgetsButton.Content = on ? "Done arranging" : "Arrange widgets";
+        _boot.Overlay.SetArrangeMode(on, (id, x, y) => _boot.SaveOverlayWidgetPosition(id, x, y));
+    }
+
+    private void OnResetWidgetPositions(object? sender, RoutedEventArgs e) => _boot?.ResetOverlayWidgetPositions();
 
     // --- Dashboard layout ---
 
