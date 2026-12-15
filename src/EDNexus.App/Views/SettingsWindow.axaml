@@ -145,6 +145,10 @@
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="While in Elite mode, EDNexus checks port 2942 on this PC every 15 seconds and shows a bar at the bottom when Star Citizen answers." />
+              <CheckBox x:Name="SpeakStarCitizenAlertsToggle" Content="Speak Star Citizen alerts"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Low health, oxygen, food or water, body temperature, unbreathable air, being downed, hull, shields, fuel, and low quantum fuel when you pick a jump. Uses the voice callouts, so turn those on too." />
             </StackPanel>
           </Border>
         </StackPanel>

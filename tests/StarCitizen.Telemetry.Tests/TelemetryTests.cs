@@ -132,7 +132,7 @@ public class ProbeTests
         Assert.Equal(2_000_000, snap.Actor!.Balance);
         Assert.Equal(0.8, snap.Actor.Health!.Value.Fraction!.Value, 3); // kept from frame 1
         Assert.Equal("Seated", snap.Actor.Locomotion);
-        Assert.Equal(["Took a seat"], snap.LastEvents);
+        Assert.Equal([ScTelemetryEventKind.EnteredSeat], snap.LastEvents.Select(e => e.Kind));
         Assert.Equal(ScTelemetryStatus.Stopped, client.Status);
     }
 }
@@ -193,8 +193,8 @@ public class StateTests
         Assert.Equal(12u, snap.Weapons.Decoys);
         Assert.Equal(2, snap.Actor!.Intoxication);
         Assert.Equal(0.3f, snap.Actor.Radiation);
-        Assert.Equal([ScGameEvent.EnterSeat], snap.NewEvents);
-        Assert.Empty(s.Apply(new TelemetryStreamResponse(), DateTimeOffset.Now).NewEvents);
+        Assert.Equal([ScTelemetryEventKind.EnteredSeat], snap.EventsSince(0).Select(e => e.Kind));
+        Assert.Empty(s.Apply(new TelemetryStreamResponse(), DateTimeOffset.Now).EventsSince(snap.EventCount));
     }
 
     [Fact]

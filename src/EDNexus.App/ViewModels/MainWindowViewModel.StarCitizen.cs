@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EDNexus.App.Services;
+using EDNexus.Core.Dev;
 using StarCitizen.Telemetry;
 
 namespace EDNexus.App.ViewModels;
@@ -15,7 +16,10 @@ public sealed partial class MainWindowViewModel
     private bool _starCitizenBannerDismissed;
 
     /// <summary>The Star Citizen dashboard (runs only while Star Citizen mode is on).</summary>
-    public StarCitizenViewModel StarCitizen => _starCitizen ??= new StarCitizenViewModel(() => _boot.Settings.StarCitizen);
+    public StarCitizenViewModel StarCitizen => _starCitizen ??= new StarCitizenViewModel(
+        () => _boot.Settings.StarCitizen,
+        () => FeatureFlags.DeveloperTools && _boot.Dev.Enabled,
+        SpeakStarCitizenAlert);
     private StarCitizenViewModel? _starCitizen;
 
     /// <summary>True while the app shows Star Citizen instead of Elite Dangerous.</summary>
@@ -61,6 +65,18 @@ public sealed partial class MainWindowViewModel
         try { AppTheme.Apply(enabled); }
         catch (Exception ex) { Trace.TraceWarning("Star Citizen: could not switch the theme: " + ex.Message); }
         if (enabled) StarCitizen.Start(); else _starCitizen?.Stop();
+    }
+
+    /// <summary>
+    /// Speaks a Star Citizen alert through the same voice as the Elite callouts, when voice callouts are on,
+    /// Star Citizen alerts are on, and this alert kind is not silenced ("Sc" + kind in the disabled list).
+    /// </summary>
+    private void SpeakStarCitizenAlert(ScAlert alert)
+    {
+        var voice = _boot.Settings.Voice;
+        if (!voice.Enabled || !_boot.Settings.StarCitizen.SpeakAlerts) return;
+        if (voice.DisabledCallouts.Contains("Sc" + alert.Kind)) return;
+        _boot.Voice.Speak(alert.Text);
     }
 
     /// <summary>Per refresh tick (UI thread).</summary>

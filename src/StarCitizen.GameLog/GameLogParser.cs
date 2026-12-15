@@ -56,6 +56,7 @@ public sealed class GameLogParser
     private DateTimeOffset _lastTs = DateTimeOffset.MinValue;
     private GameLogEvent? _lastEmitted;
     private string? _lastHandle, _lastVersion;
+    private (string Cause, string Reason, DateTimeOffset At)? _lastDisconnect;
 
     /// <summary>Feeds one physical line; returns the events it completes (usually zero or one).</summary>
     public IReadOnlyList<GameLogEvent> Feed(string rawLine)
@@ -84,7 +85,7 @@ public sealed class GameLogParser
     }
 
     /// <summary>Forgets any partial notification (the file was truncated or replaced).</summary>
-    public void Reset() { _pending = null; _lastTs = DateTimeOffset.MinValue; _lastEmitted = null; _lastHandle = null; _lastVersion = null; }
+    public void Reset() { _pending = null; _lastTs = DateTimeOffset.MinValue; _lastEmitted = null; _lastHandle = null; _lastVersion = null; _lastDisconnect = null; }
 
     /// <summary>
     /// The live 4.10 log repeats some facts many times (the handle on every login/connection line, the
@@ -105,7 +106,7 @@ public sealed class GameLogParser
             if (drop) { events.RemoveAt(i--); continue; }
             if (e is PlayerLoggedIn pl) _lastHandle = pl.Handle;
             if (e is GameVersionDetected gv) _lastVersion = gv.Version;
-            if (e is LogStarted) { _lastHandle = null; _lastVersion = null; }
+            if (e is LogStarted) { _lastHandle = null; _lastVersion = null; _lastDisconnect = null; }
             _lastEmitted = e;
         }
     }
@@ -212,9 +213,18 @@ public sealed class GameLogParser
                         k.Groups["weapon"].Value, k.Groups["dmg"].Value));
                 return;
             case "Channel Disconnected":
-                // Each disconnect is logged twice (local + remote echo); keep the local one.
-                if (Disconnect.Match(body) is { Success: true } dc && dc.Groups["remote"].Value == "0")
-                    events.Add(new Disconnected(ts, dc.Groups["c"].Value, dc.Groups["r"].Value));
+                // Each disconnect is logged once per channel (and again as a remote echo), a millisecond apart. Channels
+                // to <local> are the front end's loopback, torn down when the client moves from the menu into the
+                // universe: not a disconnect.
+                if (Disconnect.Match(body) is { Success: true } dc && dc.Groups["remote"].Value == "0"
+                    && !body.Contains("remoteAddr=<local>", StringComparison.Ordinal))
+                {
+                    var (cause, reason) = (dc.Groups["c"].Value, dc.Groups["r"].Value);
+                    if (_lastDisconnect is { } last && last.Cause == cause && last.Reason == reason && (ts - last.At).Duration() < TimeSpan.FromSeconds(5))
+                        return;
+                    _lastDisconnect = (cause, reason, ts);
+                    events.Add(new Disconnected(ts, cause, reason));
+                }
                 return;
             case "SystemQuit":
                 if (Quit.Match(body) is { Success: true } qu) events.Add(new GameQuit(ts, qu.Groups["r"].Value.Trim()));

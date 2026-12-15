@@ -141,6 +141,13 @@ public sealed class Bootstrap
         StarCitizenModeChanged?.Invoke(enabled);
     }
 
+    /// <summary>Persist whether Star Citizen alerts are spoken (EXPERIMENTAL; needs voice callouts on).</summary>
+    public void ApplyStarCitizenSpeakAlerts(bool enabled)
+    {
+        Settings.StarCitizen.SpeakAlerts = enabled;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist whether Elite mode looks for Star Citizen's telemetry and offers to switch.</summary>
     public void ApplyStarCitizenDetection(bool enabled)
     {

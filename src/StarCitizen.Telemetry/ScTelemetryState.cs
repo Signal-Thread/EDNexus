@@ -6,7 +6,8 @@ namespace StarCitizen.Telemetry;
 internal sealed class ScTelemetryState
 {
     private const int EventLimit = 20;
-    private readonly List<string> _events = new();
+    private readonly List<ScTelemetryEvent> _events = new();
+    private long _eventCount;
     private ScVehicle? _vehicle;
     private ScActor? _actor;
     private ScWeapons? _weapons;
@@ -24,23 +25,18 @@ internal sealed class ScTelemetryState
         }
         if (frame.Actor is { } af) _actor = Map(af, _actor);
         if (frame.Weapons is { } wf) _weapons = Map(wf);
-        var fresh = new List<ScGameEvent>();
         if (frame.Events is { } ef)
         {
             foreach (var e in ef.Events)
             {
-                _events.Add(Describe(e.Type));
-                if (Kind(e.Type) is { } k) fresh.Add(k);
+                _events.Add(new ScTelemetryEvent(now, Kind(e.Type)));
+                _eventCount++;
                 if (e.Type is GameEvent.Types.GameEventType.ActorDead) { _vehicle = null; _weapons = null; }
             }
             if (_events.Count > EventLimit) _events.RemoveRange(0, _events.Count - EventLimit);
         }
         if (_vehicle is null) _weapons = null;
-        return Current = new ScTelemetrySnapshot(_vehicle, _actor, _events.ToArray(), _frames, now)
-        {
-            Weapons = _weapons,
-            NewEvents = fresh,
-        };
+        return Current = new ScTelemetrySnapshot(_vehicle, _actor, _events.ToArray(), _frames, now) { EventCount = _eventCount, Weapons = _weapons };
     }
 
     private static ScVehicle Map(VehicleState s)
@@ -49,9 +45,9 @@ internal sealed class ScTelemetryState
         var state = s.Flight?.State;
         var vehicle = new ScVehicle(
             s.Name, s.ClassName, s.Manufacturer, Enum(s.Type.ToString(), "Vehicle"),
-            s.Health,
-            s.Shields?.Level,
-            inst?.Speed ?? 0, inst?.HydrogenFuel ?? 0, inst?.QuantumFuel ?? 0, inst?.Altitude ?? 0,
+            Frac(s.Health),
+            s.Shields is { } sh ? Frac(sh.Level) : null,
+            inst?.Speed ?? 0, Frac(inst?.HydrogenFuel ?? 0), Frac(inst?.QuantumFuel ?? 0), inst?.Altitude ?? 0,
             state?.IsLanded ?? false,
             state is { HasGear: true } ? Enum(state.Gear.ToString(), "") : null,
             s.MasterMode is { } mm ? Enum(mm.Mode.ToString(), "") : null,
@@ -68,6 +64,10 @@ internal sealed class ScTelemetryState
             RadarAltitude = inst?.RadarAltitude ?? 0,
             GForce = inst?.GMeter?.Current,
             Heading = inst?.Heading ?? 0,
+            PowerGroups = s.Power is { } pw
+                ? new ScPowerGroups(pw.Powerplants, pw.Engines, pw.Weapons, pw.Coolers, pw.LifeSupport,
+                    pw.GravityGenerators, pw.Sensors, pw.ShieldGenerators, pw.ShieldEmitters)
+                : null,
             Doors = s.Doors is { } d ? $"{Enum(d.OpenState.ToString(), "?").ToLowerInvariant()}, {Enum(d.LockState.ToString(), "?").ToLowerInvariant()}" : null,
         };
     }
@@ -130,17 +130,6 @@ internal sealed class ScTelemetryState
         return new ScWeapons(preset, w.Weapons.Select(x => (x.Name, x.IsPowered, x.ReadyToFire)).ToArray(), decoys, noise);
     }
 
-    private static ScGameEvent? Kind(GameEvent.Types.GameEventType t) => t switch
-    {
-        GameEvent.Types.GameEventType.ActorSpawn => ScGameEvent.Spawn,
-        GameEvent.Types.GameEventType.ActorDead => ScGameEvent.Dead,
-        GameEvent.Types.GameEventType.ActorEnterSeat => ScGameEvent.EnterSeat,
-        GameEvent.Types.GameEventType.ActorLeaveSeat => ScGameEvent.LeaveSeat,
-        GameEvent.Types.GameEventType.ActorRespawn => ScGameEvent.Respawn,
-        GameEvent.Types.GameEventType.ActorDowned => ScGameEvent.Downed,
-        _ => null,
-    };
-
     private static ScActor Map(ActorFrame a, ScActor? previous)
     {
         // An actor frame without a part keeps the part from the previous frame.
@@ -169,6 +158,12 @@ internal sealed class ScTelemetryState
         };
     }
 
+    /// <summary>
+    /// Vehicle levels are documented as 0..1 fractions; a value above 1 is taken as a percentage instead, so a
+    /// build that sends 0..100 still reads right. Clamped to 0..1.
+    /// </summary>
+    internal static float Frac(float v) => Math.Clamp(v > 1.0001f ? v / 100f : v, 0f, 1f);
+
     private static ScGauge? G(Gauge? g) => g is null ? null : new ScGauge(g.Current, g.Max);
 
     /// <summary>"OnFoot" → "On foot"; "Unspecified" → <paramref name="unknown"/>.</summary>
@@ -186,14 +181,14 @@ internal sealed class ScTelemetryState
         return sb.ToString();
     }
 
-    private static string Describe(GameEvent.Types.GameEventType t) => t switch
+    private static ScTelemetryEventKind Kind(GameEvent.Types.GameEventType t) => t switch
     {
-        GameEvent.Types.GameEventType.ActorSpawn => "Spawned",
-        GameEvent.Types.GameEventType.ActorDead => "Died",
-        GameEvent.Types.GameEventType.ActorEnterSeat => "Took a seat",
-        GameEvent.Types.GameEventType.ActorLeaveSeat => "Left a seat",
-        GameEvent.Types.GameEventType.ActorRespawn => "Respawned",
-        GameEvent.Types.GameEventType.ActorDowned => "Downed",
-        _ => "Event",
+        GameEvent.Types.GameEventType.ActorSpawn => ScTelemetryEventKind.Spawned,
+        GameEvent.Types.GameEventType.ActorDead => ScTelemetryEventKind.Died,
+        GameEvent.Types.GameEventType.ActorEnterSeat => ScTelemetryEventKind.EnteredSeat,
+        GameEvent.Types.GameEventType.ActorLeaveSeat => ScTelemetryEventKind.LeftSeat,
+        GameEvent.Types.GameEventType.ActorRespawn => ScTelemetryEventKind.Respawned,
+        GameEvent.Types.GameEventType.ActorDowned => ScTelemetryEventKind.Downed,
+        _ => ScTelemetryEventKind.Other,
     };
 }

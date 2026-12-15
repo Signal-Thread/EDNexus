@@ -84,18 +84,29 @@ internal static class StarCitizenHarness
         client.StatusChanged += st => Console.WriteLine($"  status: {st}");
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
         var run = client.RunAsync(cts.Token);
+        var alerts = new ScAlertMonitor();
+        var earnings = new ScEarningsTracker();
         while (!cts.IsCancellationRequested)
         {
             try { await Task.Delay(1000, cts.Token); } catch (OperationCanceledException) { break; }
             var s = client.Snapshot;
+            if (s.Frames > 0)
+            {
+                foreach (var alert in alerts.Update(s)) Console.WriteLine($"  ALERT {(alert.Critical ? "!" : " ")} {alert.Kind}: {alert.Text}");
+                if (s.Actor is { } act) earnings.ObserveBalance(act.Balance, s.ReceivedAt);
+            }
             var v = s.Vehicle;
             var a = s.Actor;
             Console.WriteLine($"  frames {s.Frames,6}  " +
                 (a is null ? "actor -  " : $"aUEC {a.Balance:N0} hp {a.Health?.Fraction:P0} o2 {a.Oxygen?.Fraction:P0} {a.Locomotion} ") +
-                (v is null ? "| no vehicle" : $"| {v.Name} ({v.ClassName}) hull {v.Health:P0} spd {v.Speed:N0} H2 {v.HydrogenFuel:P0} QT {v.QuantumFuel:P0} {v.MasterMode}") +
+                (v is null ? "| no vehicle" : $"| {v.Name} ({v.ClassName}) hull {v.Health:P0} shd {v.Shields:P0} spd {v.Speed:N0} alt {v.Altitude:N0} hdg {v.Heading:0} H2 {v.HydrogenFuel:P0} QT {v.QuantumFuel:P0} {v.MasterMode}{(v.MasterModeSpooled == true ? " spooled" : "")} gear {v.Gear}{(v.PowerGroups?.Off() is { Count: > 0 } off ? " off: " + string.Join("/", off) : "")}") +
                 (s.LastEvents.Count > 0 ? $" | last event: {s.LastEvents[^1]}" : ""));
         }
         await run;
+        if (earnings.StartBalance is { } start)
+            Console.WriteLine($"  balance: {start.ToString("N0", CultureInfo.InvariantCulture)} -> {earnings.Balance!.Value.ToString("N0", CultureInfo.InvariantCulture)} aUEC " +
+                              $"(net {earnings.Net.ToString("+#,0;-#,0;0", CultureInfo.InvariantCulture)})");
+        if (alerts.Active.Count > 0) Console.WriteLine($"  active alerts: {string.Join(", ", alerts.Active.Select(a => a.Kind))}");
         return 0;
     }
 
@@ -113,7 +124,7 @@ internal static class StarCitizenHarness
         Console.WriteLine($"  Location:      {(s.Location is null ? "-" : ScNames.Location(s.Location))}");
         Console.WriteLine($"  Jurisdiction:  {s.Jurisdiction ?? "-"}");
         Console.WriteLine($"  Armistice:     {YesNo(s.InArmistice)}   Monitored: {YesNo(s.InMonitoredSpace)}   Private property: {YesNo(s.OnPrivateProperty)}");
-        Console.WriteLine($"  Ship:          {(s.CurrentShip is null ? "(not piloting)" : ScNames.Ship(s.CurrentShip))}{(s.LastShip is null ? "" : "   last seen: " + ScNames.Ship(s.LastShip))}");
+        Console.WriteLine($"  Ship:          {(s.CurrentShip is null ? "(not piloting)" : ScNames.Ship(s.CurrentShip))}{(s.LastShip is null ? "" : $"   last flown: {ScNames.Ship(s.LastShip)}")}");
         Console.WriteLine($"  Quantum:       {s.QuantumJumps} jumps{(s.QuantumDestination is null ? "" : $", heading to {s.QuantumDestination}")}");
         Console.WriteLine($"  Contracts:     {s.ActiveContracts.Count} active, {s.ContractsCompleted} completed, {s.ContractsFailed} failed/abandoned");
         foreach (var c in s.ActiveContracts.Values)

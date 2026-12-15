@@ -88,6 +88,10 @@ public sealed class StarCitizenSession
 
     /// <summary>Party members currently connected.</summary>
     public HashSet<string> Party { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>When each member in <see cref="Party"/> was last seen connecting.</summary>
+    public Dictionary<string, DateTimeOffset> PartyJoinedAt { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Party members who disconnected this session and have not come back, with when they left.</summary>
+    public Dictionary<string, DateTimeOffset> PartyLeftAt { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Last <c>50</c> events, newest last.</summary>
     public IReadOnlyList<GameLogEvent> Recent => _recent;
@@ -183,7 +187,18 @@ public sealed class StarCitizenSession
                 break;
 
             case PartyMemberChanged pm:
-                if (pm.Connected) Party.Add(pm.Member); else Party.Remove(pm.Member);
+                if (pm.Connected)
+                {
+                    Party.Add(pm.Member);
+                    PartyJoinedAt[pm.Member] = pm.Timestamp;
+                    PartyLeftAt.Remove(pm.Member);
+                }
+                else
+                {
+                    Party.Remove(pm.Member);
+                    PartyJoinedAt.Remove(pm.Member);
+                    PartyLeftAt[pm.Member] = pm.Timestamp;
+                }
                 break;
         }
 
@@ -239,6 +254,6 @@ public sealed class StarCitizenSession
         ActiveContracts.Clear(); ContractsCompleted = 0; ContractsFailed = 0; Blueprints.Clear();
         FundsReceived = 0; ShopSpend = 0; Purchases.Clear(); _pendingPurchase = null;
         Crimes.Clear(); CrimeStatDelta = 0; Injuries.Clear(); Deaths = 0; Kills = 0;
-        Party.Clear(); _recent.Clear();
+        Party.Clear(); PartyJoinedAt.Clear(); PartyLeftAt.Clear(); _recent.Clear();
     }
 }
