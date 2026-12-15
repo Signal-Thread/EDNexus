@@ -138,6 +138,7 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
 
         UpdateBody(s, exo.CurrentBody, exo.Scans);
         UpdateScan(exo.ActiveScan);
+        UpdateSamplingGuide(Context.Host.SampleSites.Guide(exo.ActiveScan, s.Position));
         UpdateSession(exo.Session, exo.NewDiscoveries);
         UpdateTally(Context.Host.ExplorationSession.Current);
     }
@@ -379,6 +380,33 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
         ScanFraction = Math.Clamp(scan.Samples / 3.0, 0, 1);
         ScanValue = scan.Value > 0 ? $"{Money(scan.Value)} when complete" : "value unknown";
         ScanDistance = scan.SampleDistanceMeters > 0 ? $"{scan.SampleDistanceMeters} m between samples" : "";
+    }
+
+    // --- Sampling guide: how far from earlier samples of the species in progress (#185). ---
+    [ObservableProperty] private bool _hasSamplingGuide;
+    [ObservableProperty] private string _samplingGuideText = "";
+    [ObservableProperty] private bool _isSamplingClear;
+    [ObservableProperty] private bool _isSamplingTooClose;
+    [ObservableProperty] private bool _isSamplingUnknown;
+
+    /// <summary>
+    /// The sampling guide line: clear (good), too close (warning) or not yet measurable (dim). Hidden when no
+    /// run is in progress, and while away from the run's body (the run block already says where it is).
+    /// </summary>
+    internal void UpdateSamplingGuide(SamplingGuide? guide)
+    {
+        HasSamplingGuide = guide is { OnBody: true };
+        if (!HasSamplingGuide)
+        {
+            SamplingGuideText = "";
+            IsSamplingClear = IsSamplingTooClose = IsSamplingUnknown = false;
+            return;
+        }
+
+        SamplingGuideText = guide!.Summary;
+        IsSamplingClear = guide.Clear == true;
+        IsSamplingTooClose = guide.Clear == false;
+        IsSamplingUnknown = guide.Clear is null;
     }
 
     internal void UpdateSession(ExobiologySession session, int newDiscoveries)

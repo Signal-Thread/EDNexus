@@ -170,6 +170,10 @@ public sealed record BodyBioSignals(
 /// <param name="Samples">Samples taken so far, 1–3.</param>
 /// <param name="SampleDistanceMeters">Distance to move before the next sample counts, from the genus. 0 when the genus is unknown.</param>
 /// <param name="FirstFootfall">Nobody had set foot on the body, so the data likely pays the 5× first-logged bonus.</param>
+/// <param name="SpeciesKey">
+/// The journal's species symbol (or the localised name when the event had none): the key the run is tracked
+/// under, and the one <see cref="SampleSiteTracker"/> files sample positions under.
+/// </param>
 public sealed record OrganicScan(
     BodyKey Key,
     string BodyName,
@@ -179,7 +183,8 @@ public sealed record OrganicScan(
     int Samples,
     DateTimeOffset Updated,
     int SampleDistanceMeters = 0,
-    bool FirstFootfall = false)
+    bool FirstFootfall = false,
+    string SpeciesKey = "")
 {
     /// <summary>The three-sample run is finished and the data can be sold.</summary>
     public bool Complete => Samples >= 3;

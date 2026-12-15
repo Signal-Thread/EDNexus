@@ -1,3 +1,4 @@
+using EDNexus.Core.Exobio;
 using EDNexus.Core.State;
 
 namespace EDNexus.Core.Overlay.Widgets;
@@ -14,11 +15,31 @@ public static class OverlayWidgetBuilder
     /// Markers other features contribute to the compass (sample sites, a coordinate target). Bearings are
     /// recomputed by the caller from the current position each tick; null or empty for none.
     /// </param>
-    public static OverlayWidgetFrame Build(CommanderState state, IReadOnlyList<CompassMarker>? compassMarkers = null)
+    /// <param name="sampling">
+    /// The exobiology sampling guide for the run in progress (<see cref="SampleSiteTracker.Guide"/>), or null.
+    /// It drives the sampling radar and adds a compass marker for each earlier sample.
+    /// </param>
+    public static OverlayWidgetFrame Build(
+        CommanderState state,
+        IReadOnlyList<CompassMarker>? compassMarkers = null,
+        SamplingGuide? sampling = null)
     {
-        var states = new List<OverlayWidgetState>(1);
-        if (Compass(state, compassMarkers) is { } compass) states.Add(compass);
+        var markers = new List<CompassMarker>();
+        if (compassMarkers is not null) markers.AddRange(compassMarkers);
+        markers.AddRange(SampleMarkers(sampling));
+
+        var states = new List<OverlayWidgetState>(2);
+        if (Compass(state, markers) is { } compass) states.Add(compass);
+        if (SamplingRadarWidgetState.From(sampling, state.Position) is { } radar) states.Add(radar);
         return states.Count == 0 ? OverlayWidgetFrame.Empty : new OverlayWidgetFrame(states);
+    }
+
+    /// <summary>A compass marker per earlier sample ("S1", "S2"), coloured by whether it is still too close.</summary>
+    private static IEnumerable<CompassMarker> SampleMarkers(SamplingGuide? guide)
+    {
+        if (guide is not { OnBody: true }) yield break;
+        foreach (var s in guide.Samples)
+            yield return new CompassMarker(s.Bearing, "S" + s.Site.Stage, s.DistanceMeters, CompassMarkerKind.Sample);
     }
 
     /// <summary>

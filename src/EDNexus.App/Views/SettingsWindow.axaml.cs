@@ -416,6 +416,9 @@ public partial class SettingsWindow : Window
     private void OnSimulateOverlayVoice(object? sender, RoutedEventArgs e)
         => _dashboard?.SimulateOverlayVoiceCommand.Execute(null);
 
+    private void OnSimulateExobioSampling(object? sender, RoutedEventArgs e)
+        => _dashboard?.SimulateExobioSamplingCommand.Execute(null);
+
     private void OnDiscordToggleChanged(object? sender, RoutedEventArgs e) => UpdateDiscordPrivacyEnabled();
 
     /// <summary>The privacy toggles only mean something while presence itself is on; their values are kept either way.</summary>

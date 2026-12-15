@@ -1007,7 +1007,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 creditsPerHour: _boot.Settings.Overlay.ShowCreditsPerHour ? _host.Ledger.InProgressNetPerHour : null,
                 carrierRoute: _host.CarrierRoute);
             _boot.Overlay.Update(content);
-            _boot.Overlay.UpdateWidgets(OverlayWidgetBuilder.Build(s));
+            var sampling = _host.SampleSites.Guide(_host.Exobiology.ActiveScan, s.Position);
+            _boot.Overlay.UpdateWidgets(OverlayWidgetBuilder.Build(s, sampling: sampling));
         }
     }
 
@@ -1027,6 +1028,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (EngineUnavailable) return;
         _dev.Randomize(_host.Bus, _rng, "overlay-voice");
+        Refresh();
+    }
+
+    /// <summary>
+    /// Developer-mode helper: a sampling run on foot (Log, a walk, Sample, a short walk) so the sampling
+    /// guide, the radar widget and the compass sample markers can be exercised without the game.
+    /// </summary>
+    [RelayCommand]
+    private void SimulateExobioSampling()
+    {
+        if (EngineUnavailable) return;
+        _dev.Randomize(_host.Bus, _rng, EDNexus.Core.Dev.ExobioSamplingSampleSource.Key);
         Refresh();
     }
 }

@@ -17,6 +17,12 @@ public abstract class JournalSampleSource
     /// <summary>Human-facing label, for logging and dev tooltips.</summary>
     public abstract string DisplayName { get; }
 
+    /// <summary>
+    /// Whether a full reshuffle (no card key) runs this source. False for a scenario that would override
+    /// another source's state, which runs only when asked for by its own key.
+    /// </summary>
+    public virtual bool InFullReshuffle => true;
+
     /// <summary>Produce a fresh batch of journal event lines (JSON) describing a random state.</summary>
     public abstract IReadOnlyList<string> Sample(Random rng);
 

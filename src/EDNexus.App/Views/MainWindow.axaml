@@ -2288,6 +2288,20 @@
                     </Grid>
                   </StackPanel>
 
+                  <!-- Sampling guide (#185): distance from earlier samples of the species in progress. Shown even when
+                       the run is drawn on its body's row, because that row has no room for it. -->
+                  <Border IsVisible="{Binding HasSamplingGuide}" Margin="0,10,0,0" Padding="10,6" CornerRadius="4"
+                          Background="{StaticResource SurfaceRaised}">
+                    <Panel>
+                      <TextBlock Classes="value" FontSize="13" TextWrapping="Wrap" Text="{Binding SamplingGuideText}"
+                                 Foreground="{StaticResource Good}" IsVisible="{Binding IsSamplingClear}" />
+                      <TextBlock Classes="value" FontSize="13" TextWrapping="Wrap" Text="{Binding SamplingGuideText}"
+                                 Foreground="{StaticResource Warning}" IsVisible="{Binding IsSamplingTooClose}" />
+                      <TextBlock Classes="value" FontSize="13" TextWrapping="Wrap" Text="{Binding SamplingGuideText}"
+                                 Foreground="{StaticResource InkDim}" IsVisible="{Binding IsSamplingUnknown}" />
+                    </Panel>
+                  </Border>
+
                   <!-- First discoveries, first mapped and first footfalls this session. -->
                   <StackPanel IsVisible="{Binding HasTally}" Margin="0,14,0,0" ToolTip.Tip="{Binding TallyTip}">
                     <TextBlock Classes="value" FontSize="12" Text="{Binding TallyText}" TextWrapping="Wrap" />

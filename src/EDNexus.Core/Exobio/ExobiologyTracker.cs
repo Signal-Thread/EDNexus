@@ -293,7 +293,8 @@ public sealed class ExobiologyTracker
                 genusName,
                 reached,
                 e.Timestamp,
-                sampleDistance);
+                sampleDistance,
+                SpeciesKey: indexKey.Item2);
 
             if (species is not null)
             {

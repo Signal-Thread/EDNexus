@@ -524,6 +524,9 @@
               <Button x:Name="SimulateOverlayVoiceButton" Content="Simulate overlay &amp; voice callouts"
                       Click="OnSimulateOverlayVoice" Padding="10" HorizontalAlignment="Left"
                       ToolTip.Tip="Fabricates a low-fuel status, a completed exobiology scan, and a colonisation delivery — the three moments that trigger a voice callout — through the real event bus." />
+              <Button x:Name="SimulateExobioSamplingButton" Content="Simulate exobiology sampling"
+                      Click="OnSimulateExobioSampling" Padding="10" HorizontalAlignment="Left"
+                      ToolTip.Tip="Lands on a body and walks a sampling run on foot (log, sample, then a short walk) through the real event bus, for the sampling guide, the radar widget and the compass markers." />
             </StackPanel>
           </Border>
         </StackPanel>
