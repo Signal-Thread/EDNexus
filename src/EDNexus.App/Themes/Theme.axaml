@@ -41,5 +41,8 @@
   <SolidColorBrush x:Key="BadChipBg" Color="#33E0654F" />
   <!-- Caution/stale-data state; distinct from Amber so a warning never reads as the brand accent. -->
   <SolidColorBrush x:Key="Warning" Color="#FFE0A33C" />
+  <!-- Low-alpha washes of Warning and Good: the overlay sampling radar's exclusion rings (still too close / cleared). -->
+  <SolidColorBrush x:Key="OverlayWarnFill" Color="#26E0A33C" />
+  <SolidColorBrush x:Key="OverlayGoodFill" Color="#265FD08B" />
 
 </ResourceDictionary>

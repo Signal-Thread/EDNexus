@@ -30,6 +30,8 @@ public sealed class DeveloperMode
         new MarketSampleSource(),
         new CarrierSampleSource(),
         new ExobiologySampleSource(),
+        // Only on request (Settings → Developer Options): it replaces the exploration sample's landing.
+        new ExobioSamplingSampleSource(),
         new MissionsSampleSource(),
         new RamTahSampleSource(),
         new CommunityGoalSampleSource(),
@@ -61,6 +63,7 @@ public sealed class DeveloperMode
         {
             if (cardKey is not null && !string.Equals(source.CardKey, cardKey, StringComparison.OrdinalIgnoreCase))
                 continue;
+            if (cardKey is null && !source.InFullReshuffle) continue;
 
             foreach (var line in source.Sample(rng))
                 if (JournalEntry.TryParse(line, historical: false, out var entry))

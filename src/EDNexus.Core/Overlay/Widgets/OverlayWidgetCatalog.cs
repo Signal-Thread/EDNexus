@@ -53,8 +53,23 @@ public static class OverlayWidgetCatalog
         Height: 56,
         DefaultPlacement: OverlayWidgetPlacement.TopCentre);
 
+    /// <summary>Id of the exobiology sampling radar.</summary>
+    public const string SamplingRadarId = "sampling-radar";
+
+    /// <summary>
+    /// A top-down radar while a species is part-sampled: a ring of the genus's minimum distance around each
+    /// earlier sample, and whether the commander is clear of all of them.
+    /// </summary>
+    public static OverlayWidgetDescriptor SamplingRadar { get; } = new(
+        SamplingRadarId,
+        "Exobiology sampling radar",
+        "While you are part-way through sampling a species, rings show how far you must move from each earlier sample, and whether you are clear to take the next one.",
+        Width: 200,
+        Height: 232,
+        DefaultPlacement: OverlayWidgetPlacement.BottomCentre);
+
     /// <summary>All widgets, in the order Settings lists them.</summary>
-    public static IReadOnlyList<OverlayWidgetDescriptor> All { get; } = [Compass];
+    public static IReadOnlyList<OverlayWidgetDescriptor> All { get; } = [Compass, SamplingRadar];
 
     /// <summary>The widget with this id, or null for an id this build does not know (an old or newer settings file).</summary>
     public static OverlayWidgetDescriptor? Find(string id)

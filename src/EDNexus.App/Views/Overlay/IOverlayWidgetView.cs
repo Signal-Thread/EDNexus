@@ -23,6 +23,7 @@ internal static class OverlayWidgetViews
     public static IOverlayWidgetView? Create(OverlayWidgetDescriptor descriptor) => descriptor.Id switch
     {
         OverlayWidgetCatalog.CompassId => new CompassWidgetView(descriptor),
+        OverlayWidgetCatalog.SamplingRadarId => new SamplingRadarView(descriptor),
         _ => null,
     };
 }

@@ -650,6 +650,99 @@ public sealed class ExobiologySampleSource : JournalSampleSource
     };
 }
 
+/// <summary>
+/// An exobiology sampling run on foot, for the sampling guide and radar (#185): a scanned body (so the
+/// radius is known), a <c>Log</c> where the commander stands, a walk and a <c>Sample</c>, then a short walk
+/// that ends either still too close to the second sample or clear of both. Ends with the commander standing
+/// on the body, so the guide stays on screen.
+/// </summary>
+public sealed class ExobioSamplingSampleSource : JournalSampleSource
+{
+    private const long HasLatLongFlag = 1L << 21;
+    private const long OnFootFlags2 = (1L << 0) | (1L << 4);   // OnFoot | OnFootOnPlanet
+    private const double RadiusMetres = 1_800_000;
+
+    /// <summary>The key the "Simulate exobiology sampling" developer button runs.</summary>
+    public const string Key = "exobio-sampling";
+
+    public override string CardKey => Key;
+    public override string DisplayName => "Exobiology sampling";
+
+    /// <inheritdoc />
+    public override bool InFullReshuffle => false;
+
+    public override IReadOnlyList<string> Sample(Random rng)
+    {
+        var catalog = Exobio.ExobiologyCatalog.Default;
+        var species = Pick(rng, catalog.Species.Where(s => (catalog.Genus(s.GenusSymbol)?.SampleDistanceMeters ?? 0) > 0).ToList());
+        var distance = catalog.Genus(species.GenusSymbol)!.SampleDistanceMeters;
+        var systemAddress = (long)rng.Next(1_000_000, int.MaxValue) * 1000;
+        var bodyId = rng.Next(1, 40);
+        var bodyName = Pick(rng, SamplePools.Systems) + Pick(rng, SamplePools.BodySuffixes);
+
+        var lines = new List<string>
+        {
+            Event("Scan", o =>
+            {
+                o["BodyName"] = bodyName;
+                o["BodyID"] = bodyId;
+                o["SystemAddress"] = systemAddress;
+                o["Radius"] = RadiusMetres;
+                o["PlanetClass"] = "Rocky body";
+                o["Landable"] = true;
+            }),
+            Event("Touchdown", o =>
+            {
+                o["Body"] = bodyName;
+                o["BodyID"] = bodyId;
+                o["SystemAddress"] = systemAddress;
+            }),
+        };
+
+        var lat = rng.NextDouble() * 100 - 50;
+        var lon = rng.NextDouble() * 300 - 150;
+        var heading = (double)rng.Next(360);
+
+        void StandAt(double la, double lo, double h) => lines.Add(Event("Status", o =>
+        {
+            o["Flags"] = HasLatLongFlag;
+            o["Flags2"] = OnFootFlags2;
+            o["BodyName"] = bodyName;
+            o["Latitude"] = Math.Round(la, 6);
+            o["Longitude"] = Math.Round(lo, 6);
+            o["Heading"] = (int)h;
+            o["PlanetRadius"] = RadiusMetres;
+        }));
+
+        void Walk(double bearing, double metres)
+        {
+            (lat, lon) = Core.Surface.GreatCircle.Destination(lat, lon, bearing, metres, RadiusMetres);
+            lon = Core.Surface.GreatCircle.NormalizeLongitude(lon);
+            heading = bearing;
+            StandAt(lat, lon, heading);
+        }
+
+        string Organic(string stage) => Event("ScanOrganic", o =>
+        {
+            o["ScanType"] = stage;
+            o["Genus"] = species.GenusSymbol;
+            o["Genus_Localised"] = species.Genus;
+            o["Species"] = species.Symbol;
+            o["Species_Localised"] = species.Name;
+            o["SystemAddress"] = systemAddress;
+            o["Body"] = bodyId;
+        });
+
+        StandAt(lat, lon, heading);
+        lines.Add(Organic("Log"));
+        Walk(heading, distance * 1.3);
+        lines.Add(Organic("Sample"));
+        // Half the time stop short (too close to the second sample), otherwise walk clear of both.
+        Walk((heading + 90) % 360, rng.Next(2) == 0 ? distance * 0.6 : distance * 1.4);
+        return lines;
+    }
+}
+
 /// <summary>A random cargo hold for the Cargo card.</summary>
 public sealed class CargoSampleSource : JournalSampleSource
 {

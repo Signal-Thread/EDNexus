@@ -77,6 +77,26 @@ every saved position.
 5. Add an `IOverlayWidgetView` control and register it in `OverlayWidgetViews.Create`.
 6. Put any layout maths in Core and unit-test it.
 
+## Exobiology sampling radar
+
+While a species is part-sampled (#185), `SampleSiteTracker` records where the commander stood for each
+`ScanOrganic` Log and Sample (live events only, and only when the live position is on that body), and
+`SamplingGuide` measures the distance from the current position to each of them against the genus's
+minimum distance from the bundled exobiology data. The radar draws each earlier sample with its exclusion
+ring, heading up, in the warning colour while the commander is inside it and the good colour once clear.
+The same samples appear on the compass as `S1`/`S2` markers, and the Exploration card shows the guide line.
+
+Positions are saved to `exobio-samples.json` beside `settings.json`, so a restart on the same body keeps
+them. They are discarded when the species' Analyse is logged, on death, when a new Log of the same species
+restarts the run, and after 14 days.
+
+| Too close | Clear |
+|---|---|
+| ![Radar, too close](assets/overlay/sampling-radar-too-close.png) | ![Radar, clear](assets/overlay/sampling-radar-clear.png) |
+
+Developer Options → **Simulate exobiology sampling** lands on a body and walks a run on foot, so the radar,
+markers and card line can be checked without the game.
+
 ## Compass markers
 
 `CompassMarker` (bearing, label, distance, kind) is how position-aware features put something on the

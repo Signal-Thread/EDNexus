@@ -84,6 +84,9 @@ public sealed class EngineHost : IDisposable
     /// <summary>Exobiology: body bio signals, three-sample scan progress, and the session's Vista Genomics tally.</summary>
     public ExobiologyTracker Exobiology { get; }
 
+    /// <summary>Exobiology: where each organic sample was taken, for the sampling guide (#185).</summary>
+    public SampleSiteTracker SampleSites { get; }
+
     /// <summary>
     /// Where the current play session starts and ends: the one definition every per-session total reuses.
     /// Its gap and active threshold come from <see cref="AppSettings.Session"/> when the host is built.
@@ -268,6 +271,12 @@ public sealed class EngineHost : IDisposable
         Market = new MarketTracker(Bus, State);
         Engineering = new EngineeringTracker(Bus);
         Exobiology = new ExobiologyTracker(Bus, State);
+        // After the StateTracker, so the surface position it reads is already current. Saved only with
+        // settings (the CLI never writes) and silent while developer mode fabricates samples.
+        SampleSites = new SampleSiteTracker(
+            Bus, State,
+            settings is null ? null : new SampleSiteStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
+            reportingSuppressed);
         PlaySession = new PlaySession(Bus, settings?.Session.ToOptions());
         // After Exobiology: the ledger reads each Vista Genomics sale off the tracker once it has handled it.
         Ledger = new SessionLedger(Bus, PlaySession, Exobiology, State);

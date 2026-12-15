@@ -17,6 +17,16 @@ public static class OverlayWidgetSamples
                 new CompassMarker(355, "", 180, CompassMarkerKind.Sample),
                 new CompassMarker(200, "Site", 4300, CompassMarkerKind.PointOfInterest),
             ]),
+        OverlayWidgetCatalog.SamplingRadarId => new SamplingRadarWidgetState(
+            Heading: 20,
+            RequiredMeters: 150,
+            Samples:
+            [
+                new RadarSample(200, 95, 1, false),
+                new RadarSample(120, 240, 2, true),
+            ],
+            Clear: false,
+            Caption: "Move 55 m · nearest 95 of 150 m"),
         _ => null,
     };
 }
