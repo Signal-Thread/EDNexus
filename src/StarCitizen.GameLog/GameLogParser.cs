@@ -34,6 +34,7 @@ public sealed class GameLogParser
     private static readonly Regex MedBedVehicle = new(@"vehicle name: (?<v>[^,]+)", Opts);
     private static readonly Regex Disconnect = new(@"cause=(?<c>\d+) reason=""(?<r>[^""]*)"".*?isRemote=(?<remote>\d)", Opts);
     private static readonly Regex Quit = new(@"CSystem::Quit invoked with - cause=\d+, reason=(?<r>[^,]+)", Opts);
+    private static readonly Regex TelemetryService = new(@"^\[sc\.game\.telemetry\.v1\.GameTelemetryService\]:\s*(?<addr>[\w.:\[\]-]+)", Opts);
     private static readonly Regex Kill = new(
         @"CActor::Kill: '(?<victim>[^']+)' \[\d+\] in zone '(?<zone>[^']*)' killed by '(?<killer>[^']+)' \[\d+\] using '(?<weapon>[^']*)' \[Class [^\]]*\] with damage type '(?<dmg>[^']*)'", Opts);
 
@@ -53,6 +54,8 @@ public sealed class GameLogParser
     private DateTimeOffset _pendingTs;
     private int _pendingLines;
     private DateTimeOffset _lastTs = DateTimeOffset.MinValue;
+    private GameLogEvent? _lastEmitted;
+    private string? _lastHandle, _lastVersion;
 
     /// <summary>Feeds one physical line; returns the events it completes (usually zero or one).</summary>
     public IReadOnlyList<GameLogEvent> Feed(string rawLine)
@@ -61,6 +64,7 @@ public sealed class GameLogParser
         try
         {
             FeedCore(GameLogLine.Parse(rawLine), events);
+            Deduplicate(events);
         }
         catch (Exception) when (events.Count == 0)
         {
@@ -80,7 +84,31 @@ public sealed class GameLogParser
     }
 
     /// <summary>Forgets any partial notification (the file was truncated or replaced).</summary>
-    public void Reset() { _pending = null; _lastTs = DateTimeOffset.MinValue; }
+    public void Reset() { _pending = null; _lastTs = DateTimeOffset.MinValue; _lastEmitted = null; _lastHandle = null; _lastVersion = null; }
+
+    /// <summary>
+    /// The live 4.10 log repeats some facts many times (the handle on every login/connection line, the
+    /// version in two header lines, a disconnect logged by several subsystems). Keep a handle or version
+    /// only when it changes, and drop an event identical to the one just emitted (same time included).
+    /// </summary>
+    private void Deduplicate(List<GameLogEvent> events)
+    {
+        for (var i = 0; i < events.Count; i++)
+        {
+            var e = events[i];
+            var drop = e switch
+            {
+                PlayerLoggedIn l when l.Handle == _lastHandle => true,
+                GameVersionDetected v when v.Version == _lastVersion => true,
+                _ => Equals(e, _lastEmitted),
+            };
+            if (drop) { events.RemoveAt(i--); continue; }
+            if (e is PlayerLoggedIn pl) _lastHandle = pl.Handle;
+            if (e is GameVersionDetected gv) _lastVersion = gv.Version;
+            if (e is LogStarted) { _lastHandle = null; _lastVersion = null; }
+            _lastEmitted = e;
+        }
+    }
 
     private void FeedCore(GameLogLine line, List<GameLogEvent> events)
     {
@@ -207,7 +235,8 @@ public sealed class GameLogParser
             events.Add(new ChannelDetected(ts, c.Groups["c"].Value.ToUpperInvariant()));
             return;
         }
-        if (body.StartsWith("[CSessionManager::OnClientSpawned] Spawned!", StringComparison.Ordinal)) events.Add(new PlayerSpawned(ts));
+        if (body.StartsWith("[CSessionManager::OnClientSpawned] Spawned!", StringComparison.Ordinal)) { events.Add(new PlayerSpawned(ts)); return; }
+        if (TelemetryService.Match(body) is { Success: true } t) events.Add(new TelemetryServiceListening(ts, t.Groups["addr"].Value));
     }
 
     /// <summary>The HUD echoes every notification on an indented line starting with a quote; those carry nothing new.</summary>

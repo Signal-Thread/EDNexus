@@ -99,6 +99,30 @@ public class GameLogParserTests
     }
 
     [Fact]
+    public void Collapses_repeated_lines_from_the_live_log()
+    {
+        var p = new GameLogParser();
+        var ev = new List<GameLogEvent>();
+        ev.AddRange(p.Feed("<2026-12-15T05:51:23.000Z> FileVersion: 4.10.201.48085"));
+        ev.AddRange(p.Feed("<2026-12-15T05:51:23.000Z> ProductVersion: 4.10.201.48085"));
+        for (var i = 0; i < 6; i++)
+            ev.AddRange(p.Feed("<2026-12-15T05:51:41.000Z> [Notice] <Expect Incoming Connection> nickname=\"demortes\" playerGEID=1 [Team_Network]"));
+        ev.AddRange(p.Feed("<2026-12-15T05:51:57.000Z> [Notice] <Channel Disconnected> cause=30010 reason=\"Nub destroyed\" frame=1 isRemote=0 [Team_Network]"));
+        ev.AddRange(p.Feed("<2026-12-15T05:51:57.000Z> [Notice] <Channel Disconnected> cause=30010 reason=\"Nub destroyed\" frame=1 isRemote=0 [Team_Network]"));
+        Assert.Single(ev.OfType<GameVersionDetected>());
+        Assert.Single(ev.OfType<PlayerLoggedIn>());
+        Assert.Single(ev.OfType<Disconnected>());
+    }
+
+    [Fact]
+    public void Reads_the_telemetry_service_announcement()
+    {
+        var p = new GameLogParser();
+        var ev = p.Feed("<2026-12-15T05:51:31.006Z>    [sc.game.telemetry.v1.GameTelemetryService]: 127.0.0.1:2942 [Insecure]");
+        Assert.Equal("127.0.0.1:2942", Assert.IsType<TelemetryServiceListening>(Assert.Single(ev)).Address);
+    }
+
+    [Fact]
     public void Parses_legacy_kill_line()
     {
         var p = new GameLogParser();

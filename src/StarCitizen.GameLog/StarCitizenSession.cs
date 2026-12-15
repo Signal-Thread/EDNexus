@@ -35,6 +35,8 @@ public sealed class StarCitizenSession
     public DateTimeOffset? StartedAt { get; private set; }
     /// <summary>Timestamp of the last event applied.</summary>
     public DateTimeOffset? LastEventAt { get; private set; }
+    /// <summary>Where the game said its telemetry service listens (e.g. 127.0.0.1:2942), or null.</summary>
+    public string? TelemetryAddress { get; private set; }
     /// <summary>True between entering the universe and disconnecting/quitting.</summary>
     public bool InUniverse { get; private set; }
 
@@ -106,6 +108,7 @@ public sealed class StarCitizenSession
             case ChannelDetected c: Channel = c.Channel; break;
             case PlayerLoggedIn l: Handle = l.Handle; break;
             case JoinedShard s: Shard = s.Shard; break;
+            case TelemetryServiceListening tl: TelemetryAddress = tl.Address; break;
             case EnteredUniverse: InUniverse = true; break;
             case Disconnected or GameQuit:
                 InUniverse = false;
@@ -229,6 +232,7 @@ public sealed class StarCitizenSession
     {
         StartedAt = ts;
         InUniverse = false;
+        TelemetryAddress = null;
         Shard = null; Location = null; Jurisdiction = null;
         InArmistice = null; InMonitoredSpace = null; OnPrivateProperty = null;
         CurrentShip = null; QuantumDestination = null; QuantumJumps = 0;

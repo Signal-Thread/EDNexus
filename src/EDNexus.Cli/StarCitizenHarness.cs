@@ -108,11 +108,12 @@ internal static class StarCitizenHarness
         Console.WriteLine($"  Build:         {s.GameVersion ?? "?"} ({s.Channel ?? "?"})");
         Console.WriteLine($"  Shard:         {s.Shard ?? "-"} (region {ScNames.ShardRegion(s.Shard)})");
         Console.WriteLine($"  In universe:   {(s.InUniverse ? "yes" : "no")}");
+        Console.WriteLine($"  Telemetry:     {s.TelemetryAddress ?? "not announced in this log"}");
         Console.WriteLine($"  Started:       {s.StartedAt?.ToString("u", CultureInfo.InvariantCulture) ?? "?"}  last event {s.LastEventAt?.ToString("u", CultureInfo.InvariantCulture) ?? "?"}");
         Console.WriteLine($"  Location:      {(s.Location is null ? "-" : ScNames.Location(s.Location))}");
         Console.WriteLine($"  Jurisdiction:  {s.Jurisdiction ?? "-"}");
         Console.WriteLine($"  Armistice:     {YesNo(s.InArmistice)}   Monitored: {YesNo(s.InMonitoredSpace)}   Private property: {YesNo(s.OnPrivateProperty)}");
-        Console.WriteLine($"  Ship:          {(s.CurrentShip is null ? "(not piloting)" : ScNames.Ship(s.CurrentShip))}   last seen: {ScNames.Ship(s.LastShip)}");
+        Console.WriteLine($"  Ship:          {(s.CurrentShip is null ? "(not piloting)" : ScNames.Ship(s.CurrentShip))}{(s.LastShip is null ? "" : "   last seen: " + ScNames.Ship(s.LastShip))}");
         Console.WriteLine($"  Quantum:       {s.QuantumJumps} jumps{(s.QuantumDestination is null ? "" : $", heading to {s.QuantumDestination}")}");
         Console.WriteLine($"  Contracts:     {s.ActiveContracts.Count} active, {s.ContractsCompleted} completed, {s.ContractsFailed} failed/abandoned");
         foreach (var c in s.ActiveContracts.Values)
