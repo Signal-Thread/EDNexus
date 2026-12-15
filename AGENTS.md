@@ -104,6 +104,12 @@ dotnet run --project src/EDNexus.Cli -- --once --plugins-strict --trust-plugins
 # derived session; --watch follows the live file. See docs/STAR_CITIZEN.md.
 dotnet run --project src/EDNexus.Cli -- --sc [--sc-log <Game.log>] [--events] [--watch]
 
+# EXPERIMENTAL: community data (network, in-memory cache only; see src/StarCitizen.Community/README.md).
+# Ship specs from the Star Citizen Wiki API (display or telemetry class name), and the top single-hop UEX
+# trade runs for a hold size and budget (default 96 SCU, 100000 aUEC; optional UEX_API_TOKEN).
+dotnet run --project src/EDNexus.Cli -- --sc --sc-ship DRAK_Cutlass_Black
+dotnet run --project src/EDNexus.Cli -- --sc --sc-trade 96 100000
+
 # Unit tests (xUnit).
 dotnet test EDNexus.slnx
 
@@ -134,6 +140,7 @@ Journal.*.log + *.json  ──►  JournalWatcher  ──►  JournalEventBus  �
 | `ebs-worker/` | The same EBS as a Cloudflare Worker (Hono + TypeScript + D1). Same HTTP contract. `cd ebs-worker && npm test`; see its README. Uses Wrangler (it has a Wrangler config). |
 | `extension/` | The Twitch extension frontend (vanilla HTML/CSS/JS, no build step). |
 | `src/EDNexus.Plugins.Abstractions`, `src/EDNexus.Plugins.Hosting` | Plugin SDK contract (plugins reference only this) and the plugin loader/installer/bridge. |
+| `src/StarCitizen.Community` | EXPERIMENTAL. Standalone clients for the Star Citizen Wiki API (ship specs) and UEX Corp API 2.0 (prices, terminals) with trade/mining helpers; see its README. |
 | `src/StarCitizen.GameLog` | EXPERIMENTAL. Standalone Star Citizen Game.log reader (events, tailer, session state); see `docs/STAR_CITIZEN.md`. |
 | `samples/HelloCommander` | Sample plugin + template. Its build assembles `out/<id>/` (git-ignored); `tests/EDNexus.Samples.Tests` loads it through the real host. |
 

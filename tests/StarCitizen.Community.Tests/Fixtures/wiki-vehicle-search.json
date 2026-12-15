@@ -1,0 +1,39 @@
+{
+  "_fixture_note": "Hand-written from the OpenAPI annotations of GET /api/vehicles?filter[query]= in StarCitizenWiki/API (VehicleController.php / VehicleResource.php, Dec 2026): a paginated {data, links, meta} list of game_vehicle objects. Translatable fields use the all-locales object form (no ?locale) to exercise that path. Values illustrative.",
+  "data": [
+    {
+      "name": "Cutlass Black Best In Show Edition 2949",
+      "class_name": "DRAK_Cutlass_Black_BIS2949",
+      "manufacturer": { "name": "Drake Interplanetary", "code": "DRAK" },
+      "size_class": 3,
+      "cargo_capacity": 46,
+      "crew": { "min": 1, "max": 3 },
+      "health": 18800,
+      "shield": { "hp": 7800 },
+      "speed": { "scm": 215, "max": 1150 },
+      "career": "Combat",
+      "role": "Medium Fighter"
+    },
+    {
+      "name": "Cutlass Black",
+      "class_name": "DRAK_Cutlass_Black",
+      "manufacturer": { "name": "Drake Interplanetary", "code": "DRAK" },
+      "size_class": 3,
+      "cargo_capacity": "46",
+      "crew": { "min": 1, "max": 3 },
+      "health": 18800,
+      "shield_hp": 7800,
+      "speed": { "scm": 215, "max": 1150 },
+      "fuel": { "capacity": 12.6 },
+      "quantum": { "quantum_fuel_capacity": 2.5 },
+      "career": "Combat",
+      "role": "Medium Fighter",
+      "foci": [ { "en_EN": "Medium Freight", "de_DE": "Mittlere Fracht" } ],
+      "size": { "en_EN": "medium", "de_DE": "mittel" },
+      "pledge_url": "/pledge/ships/drake-cutlass/Cutlass-Black",
+      "msrp": 110
+    }
+  ],
+  "links": { "first": "https://api.star-citizen.wiki/api/vehicles?page%5Bnumber%5D=1", "last": null, "prev": null, "next": null },
+  "meta": { "current_page": 1, "per_page": 20, "total": 2 }
+}
