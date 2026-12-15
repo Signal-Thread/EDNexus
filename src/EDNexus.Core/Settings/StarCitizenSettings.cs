@@ -33,4 +33,10 @@ public sealed class StarCitizenSettings
     /// requests Star Citizen mode makes). Specs load when you board a ship; prices only when asked. On by default.
     /// </summary>
     public bool UseCommunityData { get; set; } = true;
+
+    /// <summary>The Star Citizen dashboard's selected workspace tab id (overview, flight, foot, trading, session).</summary>
+    public string? WorkspaceTab { get; set; }
+
+    /// <summary>Ids of the Star Citizen cards the player collapsed.</summary>
+    public List<string> CollapsedCards { get; set; } = new();
 }

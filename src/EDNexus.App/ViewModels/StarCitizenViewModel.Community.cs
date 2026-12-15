@@ -45,6 +45,7 @@ public sealed partial class StarCitizenViewModel
     private void ShowCombatAndCommunity(ScTelemetrySnapshot? snap)
     {
         var v = snap?.Vehicle;
+        if (snap is { Frames: > 0 }) Workspace.FollowActivity(v is not null ? "ship" : snap.Actor is not null ? "foot" : null);
         if (snap?.Actor is { } a) _lastBalance = a.Balance;
         HasCombat = v is not null;
         var lines = new List<string>();

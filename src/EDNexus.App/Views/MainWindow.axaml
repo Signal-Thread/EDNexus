@@ -393,6 +393,25 @@
       </StackPanel>
     </Border>
 
+    <!-- EXPERIMENTAL Star Citizen workspace tabs: fixed set; Flight / On foot follow the player in and out of ships. -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource Surface100}" BorderBrush="{StaticResource CardBorder}"
+            BorderThickness="0,0,0,1" Padding="16,4,16,0" IsVisible="{Binding IsStarCitizenMode}">
+      <ItemsControl ItemsSource="{Binding StarCitizen.Workspace.Tabs}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:ScWorkspaceTab">
+            <Button Classes="tab" Classes.active="{Binding IsActive}" Content="{Binding Name}"
+                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).StarCitizen.Workspace.SelectTabCommand}"
+                    CommandParameter="{Binding Id}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+
     <!-- Developer mode action bar -->
     <Border DockPanel.Dock="Top" Background="{StaticResource DevModeBarBg}" BorderBrush="{StaticResource CardBorder}"
             BorderThickness="0,0,0,1" Padding="20,10" IsVisible="{Binding DevMode}">

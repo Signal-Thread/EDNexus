@@ -19,7 +19,8 @@ public sealed partial class MainWindowViewModel
     public StarCitizenViewModel StarCitizen => _starCitizen ??= new StarCitizenViewModel(
         () => _boot.Settings.StarCitizen,
         () => FeatureFlags.DeveloperTools && _boot.Dev.Enabled,
-        SpeakStarCitizenAlert);
+        SpeakStarCitizenAlert,
+        _boot.SaveModeSettings);
     private StarCitizenViewModel? _starCitizen;
 
     /// <summary>True while the app shows Star Citizen instead of Elite Dangerous.</summary>

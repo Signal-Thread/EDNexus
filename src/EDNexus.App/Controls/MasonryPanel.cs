@@ -84,7 +84,10 @@ public class MasonryPanel : Panel
     // (the card), not the container, so it survives the containers being recreated.
     private readonly Dictionary<int, Dictionary<object, int>> _stableColumns = [];
 
-    private static object StableKey(Control child) => child.DataContext ?? child;
+    // Children that merely inherit the panel's own DataContext (cards declared directly in XAML rather than
+    // generated from items) would all share one key, so those are keyed by the control itself.
+    private object StableKey(Control child) =>
+        child.DataContext is { } dc && !ReferenceEquals(dc, DataContext) ? dc : child;
 
     // Where each child landed, by index: first column, offset down it, and how many columns it
     // claimed. Column -1 means the child is collapsed and takes no space.

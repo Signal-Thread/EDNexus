@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
+             xmlns:controls="clr-namespace:EDNexus.App.Controls"
              x:Class="EDNexus.App.Views.StarCitizenDashboard"
              x:DataType="vm:StarCitizenViewModel">
 
@@ -27,12 +28,11 @@
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="16" />
       <Setter Property="Margin" Value="8" />
-      <Setter Property="Width" Value="300" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
   </UserControl.Styles>
 
-  <ScrollViewer>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12">
       <!-- Feed status -->
       <Border Classes="sccard" Width="NaN" HorizontalAlignment="Stretch" Padding="16,10">
@@ -69,11 +69,16 @@
         </StackPanel>
       </Border>
 
-      <WrapPanel Orientation="Horizontal">
+      <controls:MasonryPanel MinColumnWidth="340" ColumnSpacing="0" RowSpacing="0">
         <!-- Pilot -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding PilotCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="PILOT" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding PilotCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding PilotCard.CollapseGlyph}"
+                      Command="{Binding PilotCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !PilotCard.IsCollapsed}">
             <TextBlock Text="{Binding Handle}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" />
             <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
               <TextBlock Grid.Row="0" Classes="label" Text="aUEC" VerticalAlignment="Center" />
@@ -83,13 +88,19 @@
               <TextBlock Grid.Row="2" Classes="label" Text="Seat" VerticalAlignment="Center" />
               <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Seat}" />
             </Grid>
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Vitals -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding VitalsCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="VITALS" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding VitalsCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding VitalsCard.CollapseGlyph}"
+                      Command="{Binding VitalsCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !VitalsCard.IsCollapsed}">
             <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
               <TextBlock Grid.Row="0" Classes="label" Text="Health" VerticalAlignment="Center" />
               <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Health}" />
@@ -108,13 +119,19 @@
               <TextBlock Grid.Row="7" Classes="label" Text="Outside" VerticalAlignment="Center" />
               <TextBlock Grid.Row="7" Grid.Column="1" Classes="scvalue" Text="{Binding Outside}" />
             </Grid>
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Flight -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding FlightCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="FLIGHT" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding FlightCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding FlightCard.CollapseGlyph}"
+                      Command="{Binding FlightCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !FlightCard.IsCollapsed}">
             <TextBlock Text="{Binding ShipName}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock Classes="label" Text="{Binding ShipMaker}" Margin="0,2,0,10" />
             <StackPanel IsVisible="{Binding HasShip}">
@@ -141,13 +158,21 @@
               <TextBlock Grid.Row="9" Grid.Column="1" Classes="scvalue" Text="{Binding Systems}" />
             </Grid>
             </StackPanel>
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Combat: warning lights, weapons, countermeasures, assists (in a ship) -->
-        <Border Classes="sccard" IsVisible="{Binding HasCombat}">
+        <Border Classes="card" IsVisible="{Binding CombatCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="COMBAT" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding CombatCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding CombatCard.CollapseGlyph}"
+                      Command="{Binding CombatCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !CombatCard.IsCollapsed}">
+            <TextBlock Classes="label" Text="Not in a ship." IsVisible="{Binding !HasCombat}" />
+            <StackPanel IsVisible="{Binding HasCombat}">
             <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" Margin="0,0,0,8">
               <TextBlock Grid.Row="0" Classes="label" Text="Weapon group" VerticalAlignment="Center" />
               <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding WeaponGroup}" />
@@ -163,13 +188,20 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Ship specs from the Star Citizen Wiki API -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding SpecsCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="SHIP SPECS" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding SpecsCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding SpecsCard.CollapseGlyph}"
+                      Command="{Binding SpecsCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !SpecsCard.IsCollapsed}">
             <TextBlock Classes="label" Text="{Binding SpecsStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
             <ItemsControl ItemsSource="{Binding SpecLines}">
               <ItemsControl.ItemTemplate>
@@ -179,13 +211,19 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" Text="Data: api.star-citizen.wiki" />
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Trade runs from UEX Corp prices -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding TradeCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="TRADE" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding TradeCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding TradeCard.CollapseGlyph}"
+                      Command="{Binding TradeCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !TradeCard.IsCollapsed}">
             <TextBlock Classes="label" Text="{Binding TradeStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
             <Button Classes="mini" Content="Find trade routes" Command="{Binding FindTradeRoutesCommand}"
                     IsEnabled="{Binding !TradeBusy}" Margin="0,0,0,8" />
@@ -197,13 +235,19 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" Text="Data: UEX Corp" />
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Earnings -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding EarningsCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="EARNINGS" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding EarningsCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding EarningsCard.CollapseGlyph}"
+                      Command="{Binding EarningsCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !EarningsCard.IsCollapsed}">
             <TextBlock Text="{Binding EarningsNet}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" />
             <TextBlock Classes="scvalue" Text="{Binding EarningsRate}" Foreground="{StaticResource AmberBrush}" Margin="0,2,0,4" />
             <TextBlock Classes="label" Text="{Binding EarningsDetail}" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -216,13 +260,19 @@
             </ItemsControl>
             <TextBlock Classes="label" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="11"
                        Text="Live balance from telemetry; each change is credited to the log event just before it (best guess)." />
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Location -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding LocationCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="LOCATION" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding LocationCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding LocationCard.CollapseGlyph}"
+                      Command="{Binding LocationCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !LocationCard.IsCollapsed}">
             <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
               <TextBlock Grid.Row="0" Classes="label" Text="Location" VerticalAlignment="Center" />
               <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Location}" />
@@ -235,13 +285,19 @@
               <TextBlock Grid.Row="4" Classes="label" Text="Shard" VerticalAlignment="Center" />
               <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding Shard}" />
             </Grid>
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Contracts -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding ContractsCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="CONTRACTS" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding ContractsCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding ContractsCard.CollapseGlyph}"
+                      Command="{Binding ContractsCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !ContractsCard.IsCollapsed}">
             <TextBlock Classes="label" Text="{Binding ContractSummary}" Margin="0,0,0,8" />
             <ItemsControl ItemsSource="{Binding ContractLines}">
               <ItemsControl.ItemTemplate>
@@ -250,13 +306,19 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Health & crime -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding CrimeCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="HEALTH &amp; CRIME" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding CrimeCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding CrimeCard.CollapseGlyph}"
+                      Command="{Binding CrimeCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !CrimeCard.IsCollapsed}">
             <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
               <TextBlock Grid.Row="0" Classes="label" Text="Injuries" VerticalAlignment="Center" />
               <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Injuries}" />
@@ -267,13 +329,19 @@
               <TextBlock Grid.Row="3" Classes="label" Text="aUEC flow" VerticalAlignment="Center" />
               <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Money}" />
             </Grid>
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Party -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding PartyCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="PARTY" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding PartyCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding PartyCard.CollapseGlyph}"
+                      Command="{Binding PartyCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !PartyCard.IsCollapsed}">
             <TextBlock Classes="scvalue" Text="{Binding PartySummary}" Margin="0,0,0,8" />
             <ItemsControl ItemsSource="{Binding PartyLines}">
               <ItemsControl.ItemTemplate>
@@ -282,13 +350,19 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Timeline: Game.log and telemetry events, newest first -->
-        <Border Classes="sccard">
+        <Border Classes="card" IsVisible="{Binding TimelineCard.IsShown}">
           <StackPanel>
-            <TextBlock Classes="scHeader" Text="TIMELINE" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="scHeader" Text="{Binding TimelineCard.Title}" />
+              <Button Grid.Column="1" Classes="collapse" Content="{Binding TimelineCard.CollapseGlyph}"
+                      Command="{Binding TimelineCard.ToggleCollapseCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <StackPanel IsVisible="{Binding !TimelineCard.IsCollapsed}">
             <ItemsControl ItemsSource="{Binding EventLines}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
@@ -296,10 +370,11 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
           </StackPanel>
         </Border>
 
-      </WrapPanel>
+      </controls:MasonryPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
