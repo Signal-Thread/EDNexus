@@ -162,5 +162,41 @@ public class StateTests
     }
 
     [Fact]
+    public void Maps_warnings_weapons_assists_and_vitals()
+    {
+        var s = new ScTelemetryState();
+        var f = new TelemetryStreamResponse
+        {
+            Vehicle = new VehicleFrame { State = new VehicleState
+            {
+                ClassName = "X",
+                Annunciators = new VehicleAnnunciator { Misl = VehicleAnnunciator.Types.AnnunciatorState.MajorFlashing, Pwr = VehicleAnnunciator.Types.AnnunciatorState.Nominal },
+                Power = new VehiclePowerState { Powerplants = true, Engines = true, Weapons = true, Coolers = true, LifeSupport = true, Sensors = true },
+                Flight = new VehicleFlight
+                {
+                    Settings = new VehicleFlightSettings { IfcsCoupled = new Availability { Enabled = true, Active = true }, IfcsEsp = new Availability { Enabled = true } },
+                    Instruments = new VehicleFlightInstruments { Boost = new VehicleThrusterBoost { Reserves = 0.4f } },
+                },
+            } },
+            Weapons = new WeaponsFrame { PresetIndex = 1, Weapons = { new WeaponState { Name = "Laser", IsPowered = true, ReadyToFire = true } },
+                Countermeasures = { new Countermeasures { Type = Countermeasures.Types.CountermeasureType.Decoy, Amount = 12 } } },
+            Actor = new ActorFrame { Vitals = new ActorVitals { Pressure = 1, IntoxicationLevel = 2 }, Environment = new ActorEnvironment { AmbientRadiationRate = 0.3f } },
+            Events = new EventsFrame { Events = { new GameEvent { Type = GameEvent.Types.GameEventType.ActorEnterSeat } } },
+        };
+        var snap = s.Apply(f, DateTimeOffset.Now);
+        Assert.Equal(ScWarning.MajorFlashing, snap.Vehicle!.Warnings["MISL"]);
+        Assert.False(snap.Vehicle.Warnings.ContainsKey("PWR"));
+        Assert.Equal(["shields"], snap.Vehicle.UnpoweredSystems);
+        Assert.Equal(["Coupled"], snap.Vehicle.ActiveAssists);
+        Assert.Equal(0.4f, snap.Vehicle.BoostReserve);
+        Assert.Equal("Group 2", snap.Weapons!.Preset);
+        Assert.Equal(12u, snap.Weapons.Decoys);
+        Assert.Equal(2, snap.Actor!.Intoxication);
+        Assert.Equal(0.3f, snap.Actor.Radiation);
+        Assert.Equal([ScGameEvent.EnterSeat], snap.NewEvents);
+        Assert.Empty(s.Apply(new TelemetryStreamResponse(), DateTimeOffset.Now).NewEvents);
+    }
+
+    [Fact]
     public void Gauge_fraction() => Assert.Null(new ScGauge(5, 0).Fraction);
 }
