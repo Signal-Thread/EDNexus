@@ -1,3 +1,6 @@
+using EDNexus.Core.Overlay.Widgets;
+using EDNexus.Core.Settings;
+
 namespace EDNexus.Core.Overlay;
 
 /// <summary>
@@ -29,4 +32,23 @@ public interface IOverlay
     /// (see <see cref="OverlayVisibilityPolicy"/>). Takes effect immediately; a no-op when unsupported.
     /// </summary>
     void SetOnlyWhenGameFocused(bool value);
+
+    /// <summary>
+    /// Push the drawable widgets' content for this tick. A widget missing from the frame, or turned off in
+    /// its settings, is hidden. A no-op while the overlay is hidden or unsupported.
+    /// </summary>
+    void UpdateWidgets(OverlayWidgetFrame frame);
+
+    /// <summary>
+    /// Apply the commander's per-widget choices (on/off, position, scale). The overlay keeps the reference
+    /// and reads it again on each update, so pass the live settings dictionary.
+    /// </summary>
+    void ConfigureWidgets(IReadOnlyDictionary<string, OverlayWidgetSettings> widgets);
+
+    /// <summary>
+    /// Arrange mode: every enabled widget is shown with sample content and can be dragged into place (it is
+    /// no longer click-through while this is on). <paramref name="moved"/> is called on the UI thread with
+    /// the widget id and its new top-left screen position after each drag. A no-op when unsupported.
+    /// </summary>
+    void SetArrangeMode(bool enabled, Action<string, int, int>? moved = null);
 }

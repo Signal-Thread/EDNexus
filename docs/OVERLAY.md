@@ -1,0 +1,86 @@
+# In-game overlay
+
+The overlay is a set of transparent, click-through, always-on-top windows drawn over Elite Dangerous
+(borderless or windowed mode). It reads only the game's own files (journal and `Status.json`); nothing is
+injected into the game.
+
+It has two parts:
+
+- **Text panel** (`OverlayWindow`): system, next jump, fuel, carrier countdown, bio signals,
+  colonisation shortfall. Content comes from `OverlayContentBuilder`.
+- **Widgets** (`OverlayWidgetWindow`, one per widget): small custom-drawn panels such as the heading
+  compass. Content comes from `OverlayWidgetBuilder`.
+
+## Platform support
+
+| Platform | Text panel | Widgets | Notes |
+|---|---|---|---|
+| Windows | Yes | Yes | `WindowsOverlay`. Win32 extended styles make each window click-through and never-activating. |
+| Linux | No | No | `NullOverlay`: every call is a no-op. The settings still save and load. |
+| macOS | No | No | `NullOverlay`, as on Linux. |
+
+`OverlayFactory` picks the implementation. Nothing outside `EDNexus.App/Services/Overlay` and
+`EDNexus.App/Views/Overlay` touches a platform API.
+
+## How widgets work
+
+```
+CommanderState ──► OverlayWidgetBuilder.Build ──► OverlayWidgetFrame ──► IOverlay.UpdateWidgets
+   (each 250 ms UI tick)                          (id → snapshot)        (Windows: one window per widget)
+```
+
+- **Snapshots, not state.** A widget draws only from its `OverlayWidgetState` record. The window skips
+  a snapshot that is `SameAs` the last one, so an idle widget costs one comparison per tick and no redraw.
+  Builders round values to what the widget can show (whole degrees, metres) so small jitter does not
+  count as a change.
+- **One fixed-size window per widget.** A widget never resizes its window on a tick (resizing a topmost
+  window over the game is a desktop event other apps react to; see #204). The size changes only when the
+  commander changes the widget's scale.
+- **Shown only with something to show.** A widget missing from the frame is hidden. The compass, for
+  example, is hidden unless `Status.json` reports a heading (near or on a planet's surface).
+- **Same visibility rule as the text panel.** With "Only show while Elite Dangerous is in front" on,
+  widgets hide when another app is in front.
+- **Colours** come from `Themes/Theme.axaml` only.
+- **Layout maths lives in Core.** `CompassStrip` works out tick and marker positions and is unit-tested.
+  `CompassWidgetView` only draws what it returns.
+
+## Settings
+
+Settings → Overlay & Voice → Widgets lists every widget in `OverlayWidgetCatalog` with an on/off box and
+a size slider (0.5× to 3×). The choices are saved under `Overlay.Widgets.<id>` in `settings.json`:
+
+```json
+"Overlay": {
+  "Widgets": {
+    "compass": { "Enabled": true, "X": 1180, "Y": 12, "Scale": 1.25 }
+  }
+}
+```
+
+`X`/`Y` are screen pixels of the top-left corner, or null for the widget's default anchor (top centre of
+the primary screen for the compass). A saved position that is no longer on any connected screen (an
+unplugged monitor) falls back to the default anchor.
+
+**Arrange widgets** shows every enabled widget with sample content (`OverlayWidgetSamples`) and makes them
+draggable. Each drop is saved right away. Closing Settings ends arrange mode. **Reset positions** forgets
+every saved position.
+
+![The compass in arrange mode, at 1.5×](assets/overlay/compass-arrange-sample.png)
+
+## Adding a widget
+
+1. Add a descriptor to `OverlayWidgetCatalog` (id, name, description, unscaled size, default anchor).
+   Never rename a shipped id: it is the settings key.
+2. Add an `OverlayWidgetState` record with a value-based `SameAs`.
+3. Produce it in `OverlayWidgetBuilder.Build`, or leave it out when there is nothing to show.
+4. Add sample content to `OverlayWidgetSamples` for arrange mode.
+5. Add an `IOverlayWidgetView` control and register it in `OverlayWidgetViews.Create`.
+6. Put any layout maths in Core and unit-test it.
+
+## Compass markers
+
+`CompassMarker` (bearing, label, distance, kind) is how position-aware features put something on the
+compass: earlier exobiology samples (#185), a coordinate target (#186), points of interest. A marker
+outside the field of view is pinned to the nearer edge as a chevron, so the commander still knows which
+way to turn. Pass markers to `OverlayWidgetBuilder.Build(state, markers)`, with bearings recomputed
+from the current position each tick.

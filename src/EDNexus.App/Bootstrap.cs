@@ -75,6 +75,7 @@ public sealed class Bootstrap
 
         // The overlay's visibility rule must be in force before it is first shown.
         Overlay.SetOnlyWhenGameFocused(Settings.Overlay.OnlyWhenGameFocused);
+        Overlay.ConfigureWidgets(Settings.Overlay.Widgets);
 
         // Apply the saved voice choice up front so the very first callout already uses it.
         Voice.SetVoice(Settings.Voice.VoiceName);
@@ -354,6 +355,38 @@ public sealed class Bootstrap
     {
         Settings.Overlay.ShowCreditsPerHour = enabled;
         Store.Save(Settings);
+    }
+
+    /// <summary>Persist one overlay widget's on/off state and scale, and apply them to the live widget.</summary>
+    public void ApplyOverlayWidget(string id, bool enabled, double scale)
+    {
+        var widget = Settings.Overlay.Widget(id);
+        widget.Enabled = enabled;
+        widget.Scale = scale;
+        Store.Save(Settings);
+        Overlay.ConfigureWidgets(Settings.Overlay.Widgets);
+    }
+
+    /// <summary>Persist where the commander dragged an overlay widget to (arrange mode).</summary>
+    public void SaveOverlayWidgetPosition(string id, int x, int y)
+    {
+        var widget = Settings.Overlay.Widget(id);
+        widget.X = x;
+        widget.Y = y;
+        Store.Save(Settings);
+    }
+
+    /// <summary>Forget every widget's saved position, so each goes back to its default place.</summary>
+    public void ResetOverlayWidgetPositions()
+    {
+        foreach (var w in Settings.Overlay.Widgets.Values)
+        {
+            w.X = null;
+            w.Y = null;
+        }
+
+        Store.Save(Settings);
+        Overlay.ConfigureWidgets(Settings.Overlay.Widgets);
     }
 
     /// <summary>Persist the overlay's on/off state and show/hide the live window to match.</summary>

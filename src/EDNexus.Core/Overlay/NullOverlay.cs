@@ -1,3 +1,6 @@
+using EDNexus.Core.Overlay.Widgets;
+using EDNexus.Core.Settings;
+
 namespace EDNexus.Core.Overlay;
 
 /// <summary>
@@ -12,4 +15,7 @@ public sealed class NullOverlay : IOverlay
     public void Hide() { }
     public void Update(OverlayContent content) { }
     public void SetOnlyWhenGameFocused(bool value) { }
+    public void UpdateWidgets(OverlayWidgetFrame frame) { }
+    public void ConfigureWidgets(IReadOnlyDictionary<string, OverlayWidgetSettings> widgets) { }
+    public void SetArrangeMode(bool enabled, Action<string, int, int>? moved = null) { }
 }

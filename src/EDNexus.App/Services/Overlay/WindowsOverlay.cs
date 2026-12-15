@@ -1,9 +1,13 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using EDNexus.App.Views;
+using EDNexus.App.Views.Overlay;
 using EDNexus.Core.Overlay;
+using EDNexus.Core.Overlay.Widgets;
+using EDNexus.Core.Settings;
 
 namespace EDNexus.App.Services.Overlay;
 
@@ -36,6 +40,14 @@ public sealed class WindowsOverlay : IOverlay
     private string? _lastForegroundName;
     private readonly string _ownProcess = Process.GetCurrentProcess().ProcessName;
 
+    // Drawable widgets: one small fixed-size window each, created the first time a widget has something to show.
+    private readonly Dictionary<string, OverlayWidgetWindow> _widgets = new(StringComparer.Ordinal);
+    private IReadOnlyDictionary<string, OverlayWidgetSettings> _widgetSettings = new Dictionary<string, OverlayWidgetSettings>();
+    private OverlayWidgetFrame _widgetFrame = OverlayWidgetFrame.Empty;
+    private bool _policyShow;
+    private bool _arranging;
+    private Action<string, int, int>? _widgetMoved;
+
     public bool IsSupported => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
     public bool IsVisible => _window?.IsVisible == true;
 
@@ -50,7 +62,7 @@ public sealed class WindowsOverlay : IOverlay
                 if (_window is null)
                 {
                     _window = new OverlayWindow();
-                    _window.Opened += (_, _) => MakeClickThrough(_window);
+                    _window.Opened += (_, _) => Win32OverlayStyles.Apply(_window);
                     // It is created non-activating and styled WS_EX_NOACTIVATE, so this should never fire. If it
                     // does, that is exactly the focus problem this window must not cause: leave a trace.
                     _window.Activated += (_, _) => Trace.TraceWarning("Overlay: the overlay window was activated (it should never take focus).");
@@ -74,7 +86,7 @@ public sealed class WindowsOverlay : IOverlay
             try
             {
                 _wanted = false;
-                _focusTimer?.Stop();
+                if (!_arranging) _focusTimer?.Stop();
                 ApplyVisibility();
             }
             catch { /* best-effort */ }
@@ -115,6 +127,129 @@ public sealed class WindowsOverlay : IOverlay
         });
     }
 
+    public void UpdateWidgets(OverlayWidgetFrame frame)
+    {
+        if (!IsSupported) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                _widgetFrame = frame;
+                if (!_arranging) ApplyWidgets();
+            }
+            catch { /* best-effort */ }
+        });
+    }
+
+    public void ConfigureWidgets(IReadOnlyDictionary<string, OverlayWidgetSettings> widgets)
+    {
+        if (!IsSupported) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                _widgetSettings = widgets;
+                foreach (var (id, window) in _widgets)
+                {
+                    var settings = WidgetSettings(id);
+                    window.ApplyScale(settings.Scale);
+                    window.Position = PositionFor(window, settings);
+                }
+
+                ApplyWidgets();
+            }
+            catch { /* best-effort */ }
+        });
+    }
+
+    public void SetArrangeMode(bool enabled, Action<string, int, int>? moved = null)
+    {
+        if (!IsSupported) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                _arranging = enabled;
+                _widgetMoved = enabled ? moved : null;
+                // Arrange mode needs the focus timer even when the overlay itself is off.
+                if (enabled) StartFocusTimer();
+                else if (!_wanted) _focusTimer?.Stop();
+                foreach (var window in _widgets.Values) window.SetArranging(enabled);
+                ApplyWidgets();
+            }
+            catch { /* best-effort */ }
+        });
+    }
+
+    private OverlayWidgetSettings WidgetSettings(string id)
+        => _widgetSettings.TryGetValue(id, out var s) && s is not null ? s : new OverlayWidgetSettings();
+
+    /// <summary>
+    /// Shows, hides and feeds each widget window. A widget is on screen when it is enabled and either the
+    /// commander is arranging (sample content) or the overlay is showing and the widget has content this tick.
+    /// </summary>
+    private void ApplyWidgets()
+    {
+        foreach (var descriptor in OverlayWidgetCatalog.All)
+        {
+            var settings = WidgetSettings(descriptor.Id);
+            var state = _arranging ? OverlayWidgetSamples.For(descriptor.Id) : _widgetFrame.Get(descriptor.Id);
+            var show = settings.Enabled && state is not null && (_arranging || _policyShow);
+            _widgets.TryGetValue(descriptor.Id, out var window);
+
+            if (!show)
+            {
+                if (window is { IsVisible: true }) window.Hide();
+                continue;
+            }
+
+            window ??= CreateWidgetWindow(descriptor, settings);
+            if (window is null) continue;
+            window.ShowState(state!);
+            if (!window.IsVisible) window.Show();
+        }
+    }
+
+    private OverlayWidgetWindow? CreateWidgetWindow(OverlayWidgetDescriptor descriptor, OverlayWidgetSettings settings)
+    {
+        if (OverlayWidgetViews.Create(descriptor) is not { } view) return null;
+        view.Scale = settings.Scale;
+        var window = new OverlayWidgetWindow(descriptor, view);
+        window.SetArranging(_arranging);
+        window.Position = PositionFor(window, settings);
+        window.Moved = p => _widgetMoved?.Invoke(descriptor.Id, p.X, p.Y);
+        window.Activated += (_, _) =>
+        {
+            if (!_arranging) Trace.TraceWarning($"Overlay: widget '{descriptor.Id}' was activated (it should never take focus).");
+        };
+        _widgets[descriptor.Id] = window;
+        return window;
+    }
+
+    /// <summary>
+    /// The saved position when it is still on a connected screen; otherwise the widget's default anchor on the
+    /// primary screen (a monitor that was unplugged must not strand a widget off-screen).
+    /// </summary>
+    private static PixelPoint PositionFor(OverlayWidgetWindow window, OverlayWidgetSettings settings)
+    {
+        var screens = window.Screens;
+        if (settings is { X: int x, Y: int y } && screens.ScreenFromPoint(new PixelPoint(x + 8, y + 8)) is not null)
+            return new PixelPoint(x, y);
+
+        var screen = screens.Primary ?? screens.All.FirstOrDefault();
+        if (screen is null) return new PixelPoint(settings.X ?? 0, settings.Y ?? 0);
+
+        var area = screen.WorkingArea;
+        var widthPx = (int)Math.Round(window.Descriptor.Width * settings.Scale * screen.Scaling);
+        var heightPx = (int)Math.Round(window.Descriptor.Height * settings.Scale * screen.Scaling);
+        var margin = (int)Math.Round(12 * screen.Scaling);
+        var left = area.X + (area.Width - widthPx) / 2;
+        var top = window.Descriptor.DefaultPlacement == OverlayWidgetPlacement.BottomCentre
+            ? area.Bottom - heightPx - margin
+            : area.Y + margin;
+        return new PixelPoint(left, top);
+    }
+
     private void StartFocusTimer()
     {
         _focusTimer ??= new DispatcherTimer { Interval = FocusPollInterval };
@@ -132,12 +267,16 @@ public sealed class WindowsOverlay : IOverlay
     /// <summary>Shows or hides the window to match the policy. Does nothing when the state is already right.</summary>
     private void ApplyVisibility()
     {
-        var window = _window;
-        if (window is null) return;
-
         var foreground = _wanted && _onlyWhenGameFocused ? ForegroundProcessName() : null;
         var show = OverlayVisibilityPolicy.ShouldShow(_wanted, _onlyWhenGameFocused, foreground, _ownProcess);
-        if (show == window.IsVisible) return;
+        if (show != _policyShow)
+        {
+            _policyShow = show;
+            ApplyWidgets();
+        }
+
+        var window = _window;
+        if (window is null || show == window.IsVisible) return;
 
         if (show) window.Show();
         else window.Hide();
@@ -166,37 +305,6 @@ public sealed class WindowsOverlay : IOverlay
             return null;
         }
     }
-
-    // --- Win32: WS_EX_LAYERED | WS_EX_TRANSPARENT makes the window click-through, WS_EX_TOOLWINDOW keeps it
-    // out of the taskbar / alt-tab list alongside ShowInTaskbar="False", and WS_EX_NOACTIVATE guarantees it
-    // can never become the active window (ShowActivated="False" only covers the first show). ---
-
-    private const int GwlExStyle = -20;
-    private const int WsExLayered = 0x80000;
-    private const int WsExTransparent = 0x20;
-    private const int WsExToolWindow = 0x80;
-    private const int WsExNoActivate = 0x08000000;
-
-    private static void MakeClickThrough(Window window)
-    {
-        try
-        {
-            var handle = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-            if (handle == IntPtr.Zero) return;
-            var style = GetWindowLong(handle, GwlExStyle);
-            SetWindowLong(handle, GwlExStyle, style | WsExLayered | WsExTransparent | WsExToolWindow | WsExNoActivate);
-        }
-        catch
-        {
-            // Best-effort: worst case the overlay stays interactive rather than crashing the app.
-        }
-    }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
