@@ -227,7 +227,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void SelectTabByIndex(string? oneBased)
     {
-        if (int.TryParse(oneBased, out var n)) WorkspaceTabs.SelectByIndex(n);
+        if (!int.TryParse(oneBased, out var n)) return;
+        if (IsStarCitizenMode) StarCitizen.SelectTabByIndex(n);
+        else WorkspaceTabs.SelectByIndex(n);
     }
 
     /// <summary>Tab strip: the "+" button.</summary>

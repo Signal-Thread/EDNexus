@@ -33,4 +33,10 @@ public sealed class StarCitizenSettings
     /// requests Star Citizen mode makes). Specs load when you board a ship; prices only when asked. On by default.
     /// </summary>
     public bool UseCommunityData { get; set; } = true;
+
+    /// <summary>
+    /// The Star Citizen dashboard's own workspaces and card arrangement, kept apart from the Elite
+    /// <see cref="DashboardSettings"/> so switching games never disturbs either. Empty until first changed.
+    /// </summary>
+    public DashboardSettings Dashboard { get; set; } = new();
 }

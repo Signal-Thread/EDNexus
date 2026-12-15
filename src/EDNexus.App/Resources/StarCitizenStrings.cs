@@ -1,0 +1,55 @@
+using System.Globalization;
+using System.Resources;
+
+namespace EDNexus.App.Resources;
+
+/// <summary>
+/// Typed access to <c>StarCitizenStrings.resx</c>: the EXPERIMENTAL Star Citizen dashboard's card titles and
+/// default workspace tab names. Looked up per call against <see cref="CultureInfo.CurrentUICulture"/>.
+/// </summary>
+public static class StarCitizenStrings
+{
+    private static readonly ResourceManager Resources =
+        new("EDNexus.App.Resources.StarCitizenStrings", typeof(StarCitizenStrings).Assembly);
+
+    /// <summary>Card title: the RSI handle, aUEC, activity and seat.</summary>
+    public static string CardPilot => Get(nameof(CardPilot));
+    /// <summary>Card title: the character's vitals.</summary>
+    public static string CardVitals => Get(nameof(CardVitals));
+    /// <summary>Card title: the vehicle being flown.</summary>
+    public static string CardFlight => Get(nameof(CardFlight));
+    /// <summary>Card title: weapons, countermeasures and warnings.</summary>
+    public static string CardCombat => Get(nameof(CardCombat));
+    /// <summary>Card title: ship specs from the community wiki.</summary>
+    public static string CardSpecs => Get(nameof(CardSpecs));
+    /// <summary>Card title: trade runs.</summary>
+    public static string CardTrade => Get(nameof(CardTrade));
+    /// <summary>Card title: aUEC earned this session.</summary>
+    public static string CardEarnings => Get(nameof(CardEarnings));
+    /// <summary>Card title: location and jurisdiction.</summary>
+    public static string CardLocation => Get(nameof(CardLocation));
+    /// <summary>Card title: contracts.</summary>
+    public static string CardContracts => Get(nameof(CardContracts));
+    /// <summary>Card title: injuries, crime and deaths.</summary>
+    public static string CardHealth => Get(nameof(CardHealth));
+    /// <summary>Card title: the party.</summary>
+    public static string CardParty => Get(nameof(CardParty));
+    /// <summary>Card title: the merged event timeline.</summary>
+    public static string CardTimeline => Get(nameof(CardTimeline));
+
+    /// <summary>Default tab holding every card.</summary>
+    public static string TabOverview => Get(nameof(TabOverview));
+    /// <summary>Default tab for flying and fighting.</summary>
+    public static string TabFlight => Get(nameof(TabFlight));
+    /// <summary>Default tab for trading and contracts.</summary>
+    public static string TabTrade => Get(nameof(TabTrade));
+    /// <summary>Default tab for the party and the character.</summary>
+    public static string TabCrew => Get(nameof(TabCrew));
+
+    /// <summary>Tooltip on a card's width toggle.</summary>
+    public static string WidthTip => Get(nameof(WidthTip));
+    /// <summary>Tooltip on a card's collapse toggle.</summary>
+    public static string CollapseTip => Get(nameof(CollapseTip));
+
+    private static string Get(string key) => Resources.GetString(key, CultureInfo.CurrentUICulture) ?? key;
+}

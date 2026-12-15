@@ -82,8 +82,14 @@ Not available from either source: cargo, coordinates, the star system for every 
   handshake, then one `TelemetryStream` call, so another program on the port is not mistaken for the game). When the
   game answers, a bar at the bottom offers **Switch to Star Citizen** / **Dismiss** (dismissed until restart).
 - **Star Citizen mode**: the theme switches live to blue on near-black (`Themes/Theme.StarCitizen.axaml`, applied
-  by `Services/AppTheme`), the tab strip hides and the Elite cards are replaced by the Star Citizen dashboard. The
-  header shows the RSI handle and aUEC.
+  by `Services/AppTheme`), and the Elite tabs and cards are replaced by the Star Citizen dashboard. The header shows
+  the RSI handle and aUEC.
+- **Layout**: the same card system as the Elite dashboard. Cards collapse (▾) and switch between one and two columns
+  (▬), are packed into as many masonry columns as the window fits (each only as tall as its content), and are dragged
+  by the title to another column or position. Workspace tabs work as in Elite (click or Ctrl+1..9; right-click to
+  rename, pick the cards on the tab, move or delete; + adds one). A new install starts with **Overview** (every card),
+  **Flight**, **Trade** and **Crew**. The arrangement is saved in `StarCitizen.Dashboard` in `settings.json`, apart
+  from the Elite layout. Combat only shows while the telemetry reports combat data.
 
 Cards:
 

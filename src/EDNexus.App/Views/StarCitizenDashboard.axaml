@@ -1,12 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
+             xmlns:controls="clr-namespace:EDNexus.App.Controls"
+             xmlns:res="clr-namespace:EDNexus.App.Resources"
              x:Class="EDNexus.App.Views.StarCitizenDashboard"
              x:DataType="vm:StarCitizenViewModel">
 
   <!-- EXPERIMENTAL Star Citizen dashboard: telemetry (pilot, vitals, flight, earnings) + Game.log (location,
-       contracts, health & crime, party) and a timeline merging both. Colours come from the same theme brushes
-       as the Elite cards; AppTheme recolours them in Star Citizen mode. -->
+       contracts, health & crime, party) and a timeline merging both. Laid out like the Elite dashboard:
+       workspace tabs, collapsible cards packed into masonry columns, dragged by the title. The card frame and
+       header come from the main window's card styles; AppTheme recolours them in Star Citizen mode. -->
   <UserControl.Styles>
     <Style Selector="TextBlock.scHeader">
       <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
@@ -27,279 +30,331 @@
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="16" />
       <Setter Property="Margin" Value="8" />
-      <Setter Property="Width" Value="300" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
   </UserControl.Styles>
 
-  <ScrollViewer>
-    <StackPanel Margin="12">
-      <!-- Feed status -->
-      <Border Classes="sccard" Width="NaN" HorizontalAlignment="Stretch" Padding="16,10">
-        <Grid ColumnDefinitions="*,Auto">
-          <StackPanel Spacing="4">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Ellipse Width="8" Height="8" Fill="{StaticResource Good}" IsVisible="{Binding TelemetryLive}" VerticalAlignment="Center" />
-              <Ellipse Width="8" Height="8" Fill="{StaticResource InkDim}" IsVisible="{Binding !TelemetryLive}" VerticalAlignment="Center" />
-              <TextBlock Classes="label" Text="{Binding TelemetryStatus}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Classes="label" Text="{Binding GameLogStatus}" TextTrimming="CharacterEllipsis" />
-          </StackPanel>
-          <Button Grid.Column="1" Classes="mini" Content="🎲 Shuffle sample" Command="{Binding ShuffleCommand}"
-                  IsVisible="{Binding IsSampleData}" VerticalAlignment="Center"
-                  ToolTip.Tip="Developer mode: a new random Star Citizen scenario on every card" />
-        </Grid>
-      </Border>
+    <DockPanel>
+    <!-- Workspace tabs, as on the Elite dashboard: click to switch, Ctrl+1..9, right-click for the tab menu. -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource Surface100}" BorderBrush="{StaticResource CardBorder}"
+            BorderThickness="0,0,0,1" Padding="16,4,16,0">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <ItemsControl ItemsSource="{Binding WorkspaceTabs.Tabs}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:WorkspaceTabViewModel">
+              <Button Classes="tab" Classes.active="{Binding IsActive}" Content="{Binding Name}"
+                      AutomationProperties.Name="{Binding AccessibleName}"
+                      Command="{Binding $parent[ItemsControl].((vm:StarCitizenViewModel)DataContext).SelectTabCommand}"
+                      CommandParameter="{Binding Id}">
+                <Button.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuRename}" Tag="{Binding Id}" Click="OnRenameTab" />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuCards}" Tag="{Binding Id}" Click="OnTabCards" />
+                    <Separator />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuMoveLeft}" Tag="{Binding Id}" Click="OnMoveTabLeft" />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuMoveRight}" Tag="{Binding Id}" Click="OnMoveTabRight" />
+                    <Separator />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuDelete}" Tag="{Binding Id}" Click="OnDeleteTab" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="tab" Content="+" Command="{Binding AddTabCommand}"
+                ToolTip.Tip="{x:Static res:WorkspaceStrings.AddTabTip}"
+                AutomationProperties.Name="{x:Static res:WorkspaceStrings.AddTabTip}" />
+      </StackPanel>
+    </Border>
 
-      <!-- Alerts: conditions that hold right now -->
-      <Border Classes="sccard" Width="NaN" HorizontalAlignment="Stretch" Padding="16,10"
-              BorderBrush="{StaticResource Warning}" IsVisible="{Binding HasAlerts}">
-        <StackPanel>
-          <TextBlock Classes="scHeader" Text="ALERTS" Foreground="{StaticResource Warning}" Margin="0,0,0,6" />
-          <ItemsControl ItemsSource="{Binding AlertLines}">
+    <Panel>
+      <ScrollViewer>
+        <StackPanel Margin="12">
+          <!-- Feed status -->
+          <Border Classes="sccard" Width="NaN" HorizontalAlignment="Stretch" Padding="16,10">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Ellipse Width="8" Height="8" Fill="{StaticResource Good}" IsVisible="{Binding TelemetryLive}" VerticalAlignment="Center" />
+                  <Ellipse Width="8" Height="8" Fill="{StaticResource InkDim}" IsVisible="{Binding !TelemetryLive}" VerticalAlignment="Center" />
+                  <TextBlock Classes="label" Text="{Binding TelemetryStatus}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Classes="label" Text="{Binding GameLogStatus}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="mini" Content="🎲 Shuffle sample" Command="{Binding ShuffleCommand}"
+                      IsVisible="{Binding IsSampleData}" VerticalAlignment="Center"
+                      ToolTip.Tip="Developer mode: a new random Star Citizen scenario on every card" />
+            </Grid>
+          </Border>
+
+          <!-- Alerts: conditions that hold right now -->
+          <Border Classes="sccard" Width="NaN" HorizontalAlignment="Stretch" Padding="16,10"
+                  BorderBrush="{StaticResource Warning}" IsVisible="{Binding HasAlerts}">
+            <StackPanel>
+              <TextBlock Classes="scHeader" Text="ALERTS" Foreground="{StaticResource Warning}" Margin="0,0,0,6" />
+              <ItemsControl ItemsSource="{Binding AlertLines}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Classes="scvalue" Text="{Binding}" Foreground="{StaticResource Warning}" Margin="0,2,24,2" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- Cards: each only as tall as its own content, packed into as many columns as the window fits. -->
+          <ItemsControl x:Name="ScCardHost" ItemsSource="{Binding Cards}" DragDrop.AllowDrop="True">
             <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+              <ItemsPanelTemplate>
+                <controls:MasonryPanel MinColumnWidth="468" ColumnSpacing="0" RowSpacing="0" />
+              </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
+            <ItemsControl.Styles>
+              <Style Selector="ItemsControl#ScCardHost > ContentPresenter" x:DataType="vm:ScCardViewModel">
+                <Setter Property="controls:MasonryPanel.Column" Value="{Binding Column}" />
+                <Setter Property="controls:MasonryPanel.ColumnSpan" Value="{Binding ColumnSpan}" />
+                <Setter Property="IsVisible" Value="{Binding IsShown}" />
+              </Style>
+            </ItemsControl.Styles>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="x:String">
-                <TextBlock Classes="scvalue" Text="{Binding}" Foreground="{StaticResource Warning}" Margin="0,2,24,2" />
+              <DataTemplate DataType="vm:ScCardViewModel">
+                <Border Classes="card">
+                  <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                      <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                      <Button Grid.Column="1" Classes="collapse" Content="{Binding WidthGlyph}" Margin="0,0,6,0"
+                              Command="{Binding ToggleWidthCommand}" ToolTip.Tip="{x:Static res:StarCitizenStrings.WidthTip}" />
+                      <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                              Command="{Binding ToggleCollapseCommand}" ToolTip.Tip="{x:Static res:StarCitizenStrings.CollapseTip}" />
+                    </Grid>
+                    <ContentControl Content="{Binding}" IsVisible="{Binding !IsCollapsed}" />
+                  </StackPanel>
+                </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
+            <ItemsControl.DataTemplates>
+                <DataTemplate DataType="vm:ScPilotCard">
+                  <StackPanel>
+                                <TextBlock Text="{Binding Sc.Handle}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" />
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                      <TextBlock Grid.Row="0" Classes="label" Text="aUEC" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Balance}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Activity" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Activity}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="Seat" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Seat}" />
+                    </Grid>
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScVitalsCard">
+                  <StackPanel>
+                                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Health" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Health}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Oxygen" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Oxygen}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="Hunger" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Hunger}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="Thirst" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Thirst}" />
+                      <TextBlock Grid.Row="4" Classes="label" Text="Body temp" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.BodyTemperature}" />
+                      <TextBlock Grid.Row="5" Classes="label" Text="Heart rate" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="5" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.HeartRate}" />
+                      <TextBlock Grid.Row="6" Classes="label" Text="Gravity" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="6" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Gravity}" />
+                      <TextBlock Grid.Row="7" Classes="label" Text="Outside" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="7" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Outside}" />
+                    </Grid>
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScFlightCard">
+                  <StackPanel>
+                                <TextBlock Text="{Binding Sc.ShipName}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Classes="label" Text="{Binding Sc.ShipMaker}" Margin="0,2,0,10" />
+                    <StackPanel IsVisible="{Binding Sc.HasShip}">
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Hull" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.ShipHealth}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Shields" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Shields}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="Speed" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Speed}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="Altitude" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Altitude}" />
+                      <TextBlock Grid.Row="4" Classes="label" Text="Heading" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Heading}" />
+                      <TextBlock Grid.Row="5" Classes="label" Text="Hydrogen" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="5" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Hydrogen}" />
+                      <TextBlock Grid.Row="6" Classes="label" Text="Quantum fuel" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="6" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.QuantumFuel}" />
+                      <TextBlock Grid.Row="7" Classes="label" Text="Flight" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="7" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.FlightState}" />
+                      <TextBlock Grid.Row="8" Classes="label" Text="Master mode" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="8" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.MasterMode}" />
+                      <TextBlock Grid.Row="9" Classes="label" Text="Systems" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="9" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Systems}" />
+                    </Grid>
+                    </StackPanel>
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScCombatCard">
+                  <StackPanel>
+                                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" Margin="0,0,0,8">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Weapon group" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.WeaponGroup}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Counters" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Countermeasures}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="Assists" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Assists}" TextWrapping="Wrap" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Sc.CombatLines}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScSpecsCard">
+                  <StackPanel>
+                                <TextBlock Classes="label" Text="{Binding Sc.SpecsStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Sc.SpecLines}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" Text="Data: api.star-citizen.wiki" />
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScTradeCard">
+                  <StackPanel>
+                                <TextBlock Classes="label" Text="{Binding Sc.TradeStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <Button Classes="mini" Content="Find trade routes" Command="{Binding Sc.FindTradeRoutesCommand}"
+                            IsEnabled="{Binding !Sc.TradeBusy}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Sc.TradeLines}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" Text="Data: UEX Corp" />
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScEarningsCard">
+                  <StackPanel>
+                                <TextBlock Text="{Binding Sc.EarningsNet}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock Classes="scvalue" Text="{Binding Sc.EarningsRate}" Foreground="{StaticResource AmberBrush}" Margin="0,2,0,4" />
+                    <TextBlock Classes="label" Text="{Binding Sc.EarningsDetail}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Sc.EarningsLines}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="label" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="11"
+                               Text="Live balance from telemetry; each change is credited to the log event just before it (best guess)." />
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScLocationCard">
+                  <StackPanel>
+                                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Location" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Location}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Jurisdiction" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Jurisdiction}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="Zones" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Zones}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="Quantum" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Quantum}" />
+                      <TextBlock Grid.Row="4" Classes="label" Text="Shard" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Shard}" />
+                    </Grid>
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScContractsCard">
+                  <StackPanel>
+                                <TextBlock Classes="label" Text="{Binding Sc.ContractSummary}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Sc.ContractLines}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScHealthCard">
+                  <StackPanel>
+                                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Injuries" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Injuries}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Crime" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Crime}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="Deaths" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Deaths}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="aUEC flow" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Money}" />
+                    </Grid>
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScPartyCard">
+                  <StackPanel>
+                                <TextBlock Classes="scvalue" Text="{Binding Sc.PartySummary}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Sc.PartyLines}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScTimelineCard">
+                  <StackPanel>
+                                <ItemsControl ItemsSource="{Binding Sc.EventLines}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Classes="label" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                  </StackPanel>
+                </DataTemplate>
+            </ItemsControl.DataTemplates>
           </ItemsControl>
         </StackPanel>
-      </Border>
+      </ScrollViewer>
 
-      <WrapPanel Orientation="Horizontal">
-        <!-- Pilot -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="PILOT" />
-            <TextBlock Text="{Binding Handle}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" />
-            <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
-              <TextBlock Grid.Row="0" Classes="label" Text="aUEC" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Balance}" />
-              <TextBlock Grid.Row="1" Classes="label" Text="Activity" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Activity}" />
-              <TextBlock Grid.Row="2" Classes="label" Text="Seat" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Seat}" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <!-- Vitals -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="VITALS" />
-            <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
-              <TextBlock Grid.Row="0" Classes="label" Text="Health" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Health}" />
-              <TextBlock Grid.Row="1" Classes="label" Text="Oxygen" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Oxygen}" />
-              <TextBlock Grid.Row="2" Classes="label" Text="Hunger" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Hunger}" />
-              <TextBlock Grid.Row="3" Classes="label" Text="Thirst" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Thirst}" />
-              <TextBlock Grid.Row="4" Classes="label" Text="Body temp" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding BodyTemperature}" />
-              <TextBlock Grid.Row="5" Classes="label" Text="Heart rate" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="5" Grid.Column="1" Classes="scvalue" Text="{Binding HeartRate}" />
-              <TextBlock Grid.Row="6" Classes="label" Text="Gravity" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="6" Grid.Column="1" Classes="scvalue" Text="{Binding Gravity}" />
-              <TextBlock Grid.Row="7" Classes="label" Text="Outside" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="7" Grid.Column="1" Classes="scvalue" Text="{Binding Outside}" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <!-- Flight -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="FLIGHT" />
-            <TextBlock Text="{Binding ShipName}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock Classes="label" Text="{Binding ShipMaker}" Margin="0,2,0,10" />
-            <StackPanel IsVisible="{Binding HasShip}">
-            <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
-              <TextBlock Grid.Row="0" Classes="label" Text="Hull" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding ShipHealth}" />
-              <TextBlock Grid.Row="1" Classes="label" Text="Shields" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Shields}" />
-              <TextBlock Grid.Row="2" Classes="label" Text="Speed" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Speed}" />
-              <TextBlock Grid.Row="3" Classes="label" Text="Altitude" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Altitude}" />
-              <TextBlock Grid.Row="4" Classes="label" Text="Heading" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding Heading}" />
-              <TextBlock Grid.Row="5" Classes="label" Text="Hydrogen" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="5" Grid.Column="1" Classes="scvalue" Text="{Binding Hydrogen}" />
-              <TextBlock Grid.Row="6" Classes="label" Text="Quantum fuel" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="6" Grid.Column="1" Classes="scvalue" Text="{Binding QuantumFuel}" />
-              <TextBlock Grid.Row="7" Classes="label" Text="Flight" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="7" Grid.Column="1" Classes="scvalue" Text="{Binding FlightState}" />
-              <TextBlock Grid.Row="8" Classes="label" Text="Master mode" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="8" Grid.Column="1" Classes="scvalue" Text="{Binding MasterMode}" />
-              <TextBlock Grid.Row="9" Classes="label" Text="Systems" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="9" Grid.Column="1" Classes="scvalue" Text="{Binding Systems}" />
-            </Grid>
-            </StackPanel>
-          </StackPanel>
-        </Border>
-
-        <!-- Combat: warning lights, weapons, countermeasures, assists (in a ship) -->
-        <Border Classes="sccard" IsVisible="{Binding HasCombat}">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="COMBAT" />
-            <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" Margin="0,0,0,8">
-              <TextBlock Grid.Row="0" Classes="label" Text="Weapon group" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding WeaponGroup}" />
-              <TextBlock Grid.Row="1" Classes="label" Text="Counters" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Countermeasures}" />
-              <TextBlock Grid.Row="2" Classes="label" Text="Assists" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Assists}" TextWrapping="Wrap" />
-            </Grid>
-            <ItemsControl ItemsSource="{Binding CombatLines}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </Border>
-
-        <!-- Ship specs from the Star Citizen Wiki API -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="SHIP SPECS" />
-            <TextBlock Classes="label" Text="{Binding SpecsStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
-            <ItemsControl ItemsSource="{Binding SpecLines}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" Text="Data: api.star-citizen.wiki" />
-          </StackPanel>
-        </Border>
-
-        <!-- Trade runs from UEX Corp prices -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="TRADE" />
-            <TextBlock Classes="label" Text="{Binding TradeStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
-            <Button Classes="mini" Content="Find trade routes" Command="{Binding FindTradeRoutesCommand}"
-                    IsEnabled="{Binding !TradeBusy}" Margin="0,0,0,8" />
-            <ItemsControl ItemsSource="{Binding TradeLines}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" Text="Data: UEX Corp" />
-          </StackPanel>
-        </Border>
-
-        <!-- Earnings -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="EARNINGS" />
-            <TextBlock Text="{Binding EarningsNet}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" />
-            <TextBlock Classes="scvalue" Text="{Binding EarningsRate}" Foreground="{StaticResource AmberBrush}" Margin="0,2,0,4" />
-            <TextBlock Classes="label" Text="{Binding EarningsDetail}" TextWrapping="Wrap" Margin="0,0,0,8" />
-            <ItemsControl ItemsSource="{Binding EarningsLines}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Classes="label" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="11"
-                       Text="Live balance from telemetry; each change is credited to the log event just before it (best guess)." />
-          </StackPanel>
-        </Border>
-
-        <!-- Location -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="LOCATION" />
-            <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
-              <TextBlock Grid.Row="0" Classes="label" Text="Location" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Location}" />
-              <TextBlock Grid.Row="1" Classes="label" Text="Jurisdiction" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Jurisdiction}" />
-              <TextBlock Grid.Row="2" Classes="label" Text="Zones" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Zones}" />
-              <TextBlock Grid.Row="3" Classes="label" Text="Quantum" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Quantum}" />
-              <TextBlock Grid.Row="4" Classes="label" Text="Shard" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding Shard}" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <!-- Contracts -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="CONTRACTS" />
-            <TextBlock Classes="label" Text="{Binding ContractSummary}" Margin="0,0,0,8" />
-            <ItemsControl ItemsSource="{Binding ContractLines}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </Border>
-
-        <!-- Health & crime -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="HEALTH &amp; CRIME" />
-            <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
-              <TextBlock Grid.Row="0" Classes="label" Text="Injuries" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Injuries}" />
-              <TextBlock Grid.Row="1" Classes="label" Text="Crime" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Crime}" />
-              <TextBlock Grid.Row="2" Classes="label" Text="Deaths" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Deaths}" />
-              <TextBlock Grid.Row="3" Classes="label" Text="aUEC flow" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Money}" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <!-- Party -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="PARTY" />
-            <TextBlock Classes="scvalue" Text="{Binding PartySummary}" Margin="0,0,0,8" />
-            <ItemsControl ItemsSource="{Binding PartyLines}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </Border>
-
-        <!-- Timeline: Game.log and telemetry events, newest first -->
-        <Border Classes="sccard">
-          <StackPanel>
-            <TextBlock Classes="scHeader" Text="TIMELINE" />
-            <ItemsControl ItemsSource="{Binding EventLines}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Classes="label" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </Border>
-
-      </WrapPanel>
-    </StackPanel>
-  </ScrollViewer>
+      <!-- Drop indicator, floated above the cards and outside the ScrollViewer so it is never clipped. -->
+      <Canvas IsHitTestVisible="False">
+        <Border x:Name="ScDropLine" Background="{StaticResource AmberBrush}" CornerRadius="2" IsVisible="False" />
+      </Canvas>
+    </Panel>
+  </DockPanel>
 </UserControl>
