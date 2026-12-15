@@ -47,8 +47,10 @@ public static class AppTheme
         var result = new Dictionary<string, SolidColorBrush>(StringComparer.Ordinal);
         void Walk(IResourceDictionary d)
         {
-            foreach (var kv in d)
-                if (kv.Key is string key && kv.Value is SolidColorBrush b) result[key] = b;
+            // Compiled dictionaries hold deferred entries until first use; TryGetResource resolves them to
+            // the one shared instance the views get from StaticResource.
+            foreach (var key in d.Keys.OfType<string>().ToList())
+                if (d.TryGetResource(key, null, out var value) && value is SolidColorBrush b) result[key] = b;
             foreach (var merged in d.MergedDictionaries)
             {
                 if (merged is IResourceDictionary md) Walk(md);
@@ -62,8 +64,8 @@ public static class AppTheme
     private static Dictionary<string, Color> Brushes(IResourceDictionary d)
     {
         var result = new Dictionary<string, Color>(StringComparer.Ordinal);
-        foreach (var kv in d)
-            if (kv.Key is string key && kv.Value is ISolidColorBrush b) result[key] = b.Color;
+        foreach (var key in d.Keys.OfType<string>().ToList())
+            if (d.TryGetResource(key, null, out var value) && value is ISolidColorBrush b) result[key] = b.Color;
         return result;
     }
 }

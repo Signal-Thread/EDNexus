@@ -34,6 +34,7 @@ public sealed class GameLogParser
     private static readonly Regex MedBedVehicle = new(@"vehicle name: (?<v>[^,]+)", Opts);
     private static readonly Regex Disconnect = new(@"cause=(?<c>\d+) reason=""(?<r>[^""]*)"".*?isRemote=(?<remote>\d)", Opts);
     private static readonly Regex Quit = new(@"CSystem::Quit invoked with - cause=\d+, reason=(?<r>[^,]+)", Opts);
+    private static readonly Regex TelemetryService = new(@"^\[sc\.game\.telemetry\.v1\.GameTelemetryService\]:\s*(?<addr>[\w.:\[\]-]+)", Opts);
     private static readonly Regex Kill = new(
         @"CActor::Kill: '(?<victim>[^']+)' \[\d+\] in zone '(?<zone>[^']*)' killed by '(?<killer>[^']+)' \[\d+\] using '(?<weapon>[^']*)' \[Class [^\]]*\] with damage type '(?<dmg>[^']*)'", Opts);
 
@@ -53,8 +54,7 @@ public sealed class GameLogParser
     private DateTimeOffset _pendingTs;
     private int _pendingLines;
     private DateTimeOffset _lastTs = DateTimeOffset.MinValue;
-    // The log states some facts several times (the handle on every network channel line, the version as both
-    // FileVersion and ProductVersion, a disconnect once per channel); these keep each one to a single event.
+    private GameLogEvent? _lastEmitted;
     private string? _lastHandle, _lastVersion;
     private (string Cause, string Reason, DateTimeOffset At)? _lastDisconnect;
 
@@ -65,6 +65,7 @@ public sealed class GameLogParser
         try
         {
             FeedCore(GameLogLine.Parse(rawLine), events);
+            Deduplicate(events);
         }
         catch (Exception) when (events.Count == 0)
         {
@@ -84,13 +85,30 @@ public sealed class GameLogParser
     }
 
     /// <summary>Forgets any partial notification (the file was truncated or replaced).</summary>
-    public void Reset()
+    public void Reset() { _pending = null; _lastTs = DateTimeOffset.MinValue; _lastEmitted = null; _lastHandle = null; _lastVersion = null; _lastDisconnect = null; }
+
+    /// <summary>
+    /// The live 4.10 log repeats some facts many times (the handle on every login/connection line, the
+    /// version in two header lines, a disconnect logged by several subsystems). Keep a handle or version
+    /// only when it changes, and drop an event identical to the one just emitted (same time included).
+    /// </summary>
+    private void Deduplicate(List<GameLogEvent> events)
     {
-        _pending = null;
-        _lastTs = DateTimeOffset.MinValue;
-        _lastHandle = null;
-        _lastVersion = null;
-        _lastDisconnect = null;
+        for (var i = 0; i < events.Count; i++)
+        {
+            var e = events[i];
+            var drop = e switch
+            {
+                PlayerLoggedIn l when l.Handle == _lastHandle => true,
+                GameVersionDetected v when v.Version == _lastVersion => true,
+                _ => Equals(e, _lastEmitted),
+            };
+            if (drop) { events.RemoveAt(i--); continue; }
+            if (e is PlayerLoggedIn pl) _lastHandle = pl.Handle;
+            if (e is GameVersionDetected gv) _lastVersion = gv.Version;
+            if (e is LogStarted) { _lastHandle = null; _lastVersion = null; _lastDisconnect = null; }
+            _lastEmitted = e;
+        }
     }
 
     private void FeedCore(GameLogLine line, List<GameLogEvent> events)
@@ -138,7 +156,7 @@ public sealed class GameLogParser
                 }
                 return;
             case "Legacy login response":
-                if (Handle.Match(body) is { Success: true } h) AddLogin(ts, h.Groups["h"].Value, events);
+                if (Handle.Match(body) is { Success: true } h) events.Add(new PlayerLoggedIn(ts, h.Groups["h"].Value));
                 return;
             case "Join PU":
                 if (Shard.Match(body) is { Success: true } s) events.Add(new JoinedShard(ts, s.Groups["s"].Value));
@@ -195,8 +213,9 @@ public sealed class GameLogParser
                         k.Groups["weapon"].Value, k.Groups["dmg"].Value));
                 return;
             case "Channel Disconnected":
-                // Each disconnect is logged once per channel (and again as a remote echo). Channels to <local> are the
-                // front end's loopback, torn down when the client moves from the menu to the universe: not a disconnect.
+                // Each disconnect is logged once per channel (and again as a remote echo), a millisecond apart. Channels
+                // to <local> are the front end's loopback, torn down when the client moves from the menu into the
+                // universe: not a disconnect.
                 if (Disconnect.Match(body) is { Success: true } dc && dc.Groups["remote"].Value == "0"
                     && !body.Contains("remoteAddr=<local>", StringComparison.Ordinal))
                 {
@@ -213,36 +232,21 @@ public sealed class GameLogParser
         }
 
         if (tag.Length > 0 && body.Contains("nickname=\"", StringComparison.Ordinal) && Nickname.Match(body) is { Success: true } n)
-            AddLogin(ts, n.Groups["h"].Value, events);
+            events.Add(new PlayerLoggedIn(ts, n.Groups["h"].Value));
     }
 
-    private void AddLogin(DateTimeOffset ts, string handle, List<GameLogEvent> events)
-    {
-        if (string.Equals(handle, _lastHandle, StringComparison.OrdinalIgnoreCase)) return;
-        _lastHandle = handle;
-        events.Add(new PlayerLoggedIn(ts, handle));
-    }
-
-    private void HandleUntagged(GameLogLine line, DateTimeOffset ts, List<GameLogEvent> events)
+    private static void HandleUntagged(GameLogLine line, DateTimeOffset ts, List<GameLogEvent> events)
     {
         var body = line.Body;
-        if (body.StartsWith("Log started on", StringComparison.Ordinal))
-        {
-            _lastHandle = null; _lastVersion = null; _lastDisconnect = null;
-            events.Add(new LogStarted(ts));
-            return;
-        }
-        if (FileVersion.Match(body) is { Success: true } v)
-        {
-            if (v.Groups["v"].Value != _lastVersion) events.Add(new GameVersionDetected(ts, _lastVersion = v.Groups["v"].Value));
-            return;
-        }
+        if (body.StartsWith("Log started on", StringComparison.Ordinal)) { events.Add(new LogStarted(ts)); return; }
+        if (FileVersion.Match(body) is { Success: true } v) { events.Add(new GameVersionDetected(ts, v.Groups["v"].Value)); return; }
         if (body.StartsWith("Executable:", StringComparison.Ordinal) && Channel.Match(body) is { Success: true } c)
         {
             events.Add(new ChannelDetected(ts, c.Groups["c"].Value.ToUpperInvariant()));
             return;
         }
-        if (body.StartsWith("[CSessionManager::OnClientSpawned] Spawned!", StringComparison.Ordinal)) events.Add(new PlayerSpawned(ts));
+        if (body.StartsWith("[CSessionManager::OnClientSpawned] Spawned!", StringComparison.Ordinal)) { events.Add(new PlayerSpawned(ts)); return; }
+        if (TelemetryService.Match(body) is { Success: true } t) events.Add(new TelemetryServiceListening(ts, t.Groups["addr"].Value));
     }
 
     /// <summary>The HUD echoes every notification on an indented line starting with a quote; those carry nothing new.</summary>

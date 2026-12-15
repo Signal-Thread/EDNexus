@@ -119,6 +119,7 @@ internal static class StarCitizenHarness
         Console.WriteLine($"  Build:         {s.GameVersion ?? "?"} ({s.Channel ?? "?"})");
         Console.WriteLine($"  Shard:         {s.Shard ?? "-"} (region {ScNames.ShardRegion(s.Shard)})");
         Console.WriteLine($"  In universe:   {(s.InUniverse ? "yes" : "no")}");
+        Console.WriteLine($"  Telemetry:     {s.TelemetryAddress ?? "not announced in this log"}");
         Console.WriteLine($"  Started:       {s.StartedAt?.ToString("u", CultureInfo.InvariantCulture) ?? "?"}  last event {s.LastEventAt?.ToString("u", CultureInfo.InvariantCulture) ?? "?"}");
         Console.WriteLine($"  Location:      {(s.Location is null ? "-" : ScNames.Location(s.Location))}");
         Console.WriteLine($"  Jurisdiction:  {s.Jurisdiction ?? "-"}");

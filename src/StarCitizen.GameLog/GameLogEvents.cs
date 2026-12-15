@@ -29,6 +29,9 @@ public sealed record PlayerSpawned(DateTimeOffset Timestamp) : GameLogEvent(Time
 /// <summary>The client disconnected from the server (<paramref name="Cause"/> is CIG's numeric code).</summary>
 public sealed record Disconnected(DateTimeOffset Timestamp, string Cause, string Reason) : GameLogEvent(Timestamp);
 
+/// <summary>The game started its local gRPC telemetry service at <paramref name="Address"/> (e.g. <c>127.0.0.1:2942</c>).</summary>
+public sealed record TelemetryServiceListening(DateTimeOffset Timestamp, string Address) : GameLogEvent(Timestamp);
+
 /// <summary>The game is closing.</summary>
 public sealed record GameQuit(DateTimeOffset Timestamp, string Reason) : GameLogEvent(Timestamp);
 

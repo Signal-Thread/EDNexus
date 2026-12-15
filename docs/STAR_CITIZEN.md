@@ -9,10 +9,13 @@ which keeps the game's anti-cheat (Easy Anti-Cheat) out of the picture.
 
 ### 1. The game's gRPC telemetry (live)
 
-The 4.x client serves `sc.game.telemetry.v1.GameTelemetryService` as plaintext gRPC on `127.0.0.1:2942`
-(`grpc.client.server.port` in USER.cfg). The game ships no `.proto` and the server has no reflection;
-`src/StarCitizen.Telemetry/Protos/game_telemetry.proto` declares only what EDNexus reads, from community
-documentation. Game.log confirms it: `Service 'sc.game.telemetry.v1.GameTelemetryService' registered ... 127.0.0.1:2942 [Insecure]`,
+The 4.10+ client serves `sc.game.telemetry.v1.GameTelemetryService` as plaintext gRPC on `127.0.0.1:2942`
+(`grpc.client.server.port`). On 4.10 it is switched on with the user environment variable
+`GRPC_CLIENT_SERVER_ENABLED=true` (restart the RSI Launcher); 5.0 builds may have it on already, or need
+`server.game.telemetry.enabled = 1` in `USER.cfg`. The game ships no `.proto` and the server has no reflection;
+`src/StarCitizen.Telemetry/Protos/game_telemetry.proto` declares only what EDNexus reads, with the wire
+names/numbers documented by the community ([SpartanWolf723/sc-telemetry-api](https://github.com/SpartanWolf723/sc-telemetry-api),
+Wingman AI PR #521). Game.log confirms it: `Service 'sc.game.telemetry.v1.GameTelemetryService' registered ... 127.0.0.1:2942 [Insecure]`,
 then `<GameTelemetry> Client connected (id=N ...)` for each client.
 
 `TelemetryStream` sends roughly 17 frames a second once the player has spawned. Checked live on
@@ -66,13 +69,23 @@ polling and restarts when the game starts a new log; `GameLogParser` turns lines
 The parser reports each fact once: the handle appears on every network-channel line, the build as both
 `FileVersion` and `ProductVersion`, and a disconnect once per channel. The front end's loopback channels
 (`remoteAddr=<local>`) are torn down when the client moves from the menu into the universe; that is not
-reported as a disconnect.
+reported as a disconnect. The telemetry service announcement is recognised too (`TelemetryServiceListening`), so
+the CLI can say whether this log's client has telemetry on.
 
 Not available from either source: cargo, coordinates, the star system for every location, reputation.
 
 ## What the app shows
 
-Settings → Game → Star Citizen switches the dashboard (blue theme). Cards:
+- **Settings → Game**: Elite Dangerous / Star Citizen (experimental), "Offer Star Citizen mode when its telemetry
+  is detected" (on by default) and "Speak Star Citizen alerts" (on by default; needs voice callouts on).
+- **Detection**: in Elite mode the app probes `127.0.0.1:<port>` every 15 s (TCP connect, then an HTTP/2 SETTINGS
+  handshake, then one `TelemetryStream` call, so another program on the port is not mistaken for the game). When the
+  game answers, a bar at the bottom offers **Switch to Star Citizen** / **Dismiss** (dismissed until restart).
+- **Star Citizen mode**: the theme switches live to blue on near-black (`Themes/Theme.StarCitizen.axaml`, applied
+  by `Services/AppTheme`), the tab strip hides and the Elite cards are replaced by the Star Citizen dashboard. The
+  header shows the RSI handle and aUEC.
+
+Cards:
 
 | Card | Source |
 |---|---|
