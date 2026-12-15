@@ -24,6 +24,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Shipped next to the exe so every package (installer, tarball, flatpak) carries EDNexus's own
+         MIT licence and the notices its bundled dependencies require (LGPL LibVLC, OFL Inter, ...).
+         Update THIRD-PARTY-NOTICES.txt when a shipped dependency is added or changes licence. -->
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Internal seams the App tests drive: CrashReporting (drop-plugin-crashes decision, no Sentry round trip) and PluginService.ResolvePluginsRoot. -->
     <InternalsVisibleTo Include="EDNexus.App.Tests" />
   </ItemGroup>

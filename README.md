@@ -322,3 +322,15 @@ may warn on first run.
 - [x] Plugin loading in the desktop app (SDK, host and loader are wired in, deny-all; plugins are approved in Settings → Plugins, #61)
 - [ ] Signed Windows installer
 - [ ] macOS build
+
+## License
+
+EDNexus is released under the [MIT License](LICENSE). Copyright (c) 2026 Signal & Thread LLC.
+
+The app ships with third-party components under their own licences, including LibVLC (LGPL-2.1-or-later)
+and the Inter typeface (SIL OFL 1.1). See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which is also
+installed next to the app. Data fetched at runtime from community services is not covered by the EDNexus
+licence; see the data-source table above.
+
+Elite Dangerous is a trademark of Frontier Developments plc. EDNexus is not affiliated with or endorsed by
+Frontier Developments.
