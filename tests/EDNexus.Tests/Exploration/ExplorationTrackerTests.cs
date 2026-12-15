@@ -396,6 +396,20 @@ public class ExplorationTrackerTests
     }
 
     [Fact]
+    public void Exploration_sample_jumps_count_after_another_sample_stamped_a_jump_with_now()
+    {
+        // In a full reshuffle other samples stamp their FSDJump with the wall clock just before this one
+        // runs. The exploration sample's jumps must still be later, or the replay guard drops them.
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var rig = new Rig();
+            rig.Publish($$"""{"timestamp":"{{DateTimeOffset.UtcNow:o}}","event":"FSDJump","StarSystem":"Sol","JumpDist":5.0}""");
+            new DeveloperMode().Randomize(rig.Bus, new Random(seed), cardKey: "exploration-session");
+            Assert.True(rig.Snap.Travel.Jumps >= 4, $"seed {seed}: {rig.Snap.Travel.Jumps} jumps counted");
+        }
+    }
+
+    [Fact]
     public void Randomize_all_leaves_exploration_figures_on_the_card()
     {
         var rig = new Rig();

@@ -10,8 +10,10 @@ namespace EDNexus.Core.Dev;
 /// body-details panel has something to describe.
 /// </summary>
 /// <remarks>
-/// Jumps are stamped a millisecond apart just before "now", so a second batch is always later than the
-/// first and the tracker's replay guard (a jump must be later than the last one counted) lets it through.
+/// Every line is stamped from a monotonic clock, a millisecond apart and strictly later than both "now" and
+/// the previous batch. The tracker's replay guard only counts a jump later than the last one it counted,
+/// and other samples in a full reshuffle stamp their own jumps with "now"; stamping these at or before
+/// "now" let a fast machine drop them as replays (the flaky Randomize_all test).
 /// It sends no <c>LoadGame</c>: that would start a new play session and clear the Session card.
 /// </remarks>
 public sealed class ExplorationSessionSampleSource : JournalSampleSource
@@ -44,7 +46,6 @@ public sealed class ExplorationSessionSampleSource : JournalSampleSource
     public override IReadOnlyList<string> Sample(Random rng)
     {
         var lines = new List<string>();
-        var now = DateTimeOffset.UtcNow;
         var jumps = rng.Next(3, 9);
         long address = 0;
         var system = "";
@@ -54,8 +55,7 @@ public sealed class ExplorationSessionSampleSource : JournalSampleSource
             address = rng.NextInt64(1_000_000_000, 99_999_999_999);
             system = $"{Pick(rng, SamplePools.Systems)} Sector {(char)('A' + rng.Next(26))}{(char)('A' + rng.Next(26))}-{(char)('A' + rng.Next(26))} d{rng.Next(1, 30)}-{rng.Next(1, 200)}";
             var (sysName, sysAddress) = (system, address);
-            var at = now.AddMilliseconds(i - jumps);
-            lines.Add(Stamped("FSDJump", at, o =>
+            lines.Add(Next("FSDJump", o =>
             {
                 o["StarSystem"] = sysName;
                 o["SystemAddress"] = sysAddress;
@@ -66,7 +66,7 @@ public sealed class ExplorationSessionSampleSource : JournalSampleSource
 
         var planetCount = rng.Next(3, 7);
         var bodyCount = planetCount + 1 + rng.Next(0, 3);
-        lines.Add(Event("FSSDiscoveryScan", o =>
+        lines.Add(Next("FSSDiscoveryScan", o =>
         {
             o["Progress"] = 1.0;
             o["BodyCount"] = bodyCount;
@@ -76,7 +76,7 @@ public sealed class ExplorationSessionSampleSource : JournalSampleSource
         }));
 
         var undiscovered = rng.Next(100) < 60;
-        lines.Add(Event("Scan", o =>
+        lines.Add(Next("Scan", o =>
         {
             o["ScanType"] = "AutoScan";
             o["BodyName"] = system;
@@ -107,7 +107,7 @@ public sealed class ExplorationSessionSampleSource : JournalSampleSource
             var terraformable = cls is "High metal content body" or "Water world" or "Rocky body" && rng.Next(100) < 35;
             var gasGiant = cls.Contains("gas giant", StringComparison.Ordinal);
             var bodyId = id;
-            lines.Add(Event("Scan", o =>
+            lines.Add(Next("Scan", o =>
             {
                 o["ScanType"] = "Detailed";
                 o["BodyName"] = name;
@@ -138,7 +138,7 @@ public sealed class ExplorationSessionSampleSource : JournalSampleSource
         {
             var target = rng.Next(4, 12);
             var bodyId = id;
-            lines.Add(Event("SAAScanComplete", o =>
+            lines.Add(Next("SAAScanComplete", o =>
             {
                 o["BodyName"] = $"{system} {bodyId}";
                 o["SystemAddress"] = address;
@@ -149,14 +149,14 @@ public sealed class ExplorationSessionSampleSource : JournalSampleSource
         }
 
         if (rng.Next(100) < 50)
-            lines.Add(Event("FSSAllBodiesFound", o =>
+            lines.Add(Next("FSSAllBodiesFound", o =>
             {
                 o["SystemName"] = system;
                 o["SystemAddress"] = address;
                 o["Count"] = bodyCount;
             }));
 
-        lines.Add(Event("SAASignalsFound", o =>
+        lines.Add(Next("SAASignalsFound", o =>
         {
             o["BodyName"] = focusName;
             o["SystemAddress"] = address;
@@ -166,7 +166,7 @@ public sealed class ExplorationSessionSampleSource : JournalSampleSource
                 new JsonObject { ["Type"] = "$SAA_SignalType_Biological;", ["Type_Localised"] = "Biological", ["Count"] = rng.Next(1, 4) });
             o["Genuses"] = new JsonArray();
         }));
-        lines.Add(Event("ApproachBody", o =>
+        lines.Add(Next("ApproachBody", o =>
         {
             o["StarSystem"] = system;
             o["SystemAddress"] = address;
@@ -176,8 +176,19 @@ public sealed class ExplorationSessionSampleSource : JournalSampleSource
         return lines;
     }
 
-    private static string Stamped(string name, DateTimeOffset at, Action<JsonObject> build)
+    private static readonly object ClockGate = new();
+    private static DateTimeOffset _lastStamp;
+
+    // Strictly increasing across calls and batches, and always after the wall clock's "now".
+    private static string Next(string name, Action<JsonObject> build)
     {
+        DateTimeOffset at;
+        lock (ClockGate)
+        {
+            var now = DateTimeOffset.UtcNow;
+            at = (now > _lastStamp ? now : _lastStamp).AddMilliseconds(1);
+            _lastStamp = at;
+        }
         var o = new JsonObject { ["timestamp"] = at.ToString("o"), ["event"] = name };
         build(o);
         return o.ToJsonString();
