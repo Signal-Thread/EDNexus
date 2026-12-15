@@ -16,7 +16,7 @@
   <!-- EDNexus is MIT licensed (see LICENSE). Stamped into every assembly and NuGet package. -->
   <PropertyGroup>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Copyright>Copyright (c) 2026 Signal &amp; Thread LLC</Copyright>
+    <Copyright>Copyright (c) 2026 Signal &amp; Thread</Copyright>
   </PropertyGroup>
 
 </Project>

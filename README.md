@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Signal-Thread/EDNexus/actions/workflows/ci.yml"><img src="https://github.com/Signal-Thread/EDNexus/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <a href="https://github.com/Signal-Thread/EDNexus/releases/latest"><img src="https://img.shields.io/github/v/release/Signal-Thread-LLC/EDNexus" alt="Latest release"></a>
+  <a href="https://github.com/Signal-Thread/EDNexus/releases/latest"><img src="https://img.shields.io/github/v/release/Signal-Thread/EDNexus" alt="Latest release"></a>
   <a href="https://signal-thread.github.io/EDNexus/"><img src="https://img.shields.io/badge/homepage-signal--thread.github.io%2FEDNexus-F07100" alt="Homepage"></a>
 </p>
 
@@ -325,7 +325,7 @@ may warn on first run.
 
 ## License
 
-EDNexus is released under the [MIT License](LICENSE). Copyright (c) 2026 Signal & Thread LLC.
+EDNexus is released under the [MIT License](LICENSE). Copyright (c) 2026 Signal & Thread.
 
 The app ships with third-party components under their own licences, including LibVLC (LGPL-2.1-or-later)
 and the Inter typeface (SIL OFL 1.1). See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which is also

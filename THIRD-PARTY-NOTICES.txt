@@ -14,13 +14,13 @@ LGPL components (LibVLCSharp and LibVLC)
 LibVLCSharp and the LibVLC engine are licensed under the GNU Lesser General Public License v2.1 or
 later. EDNexus uses them as separate, dynamically loaded libraries (LibVLCSharp.dll, libvlc.dll,
 libvlccore.dll and the libvlc\ plugin folder). You may replace them with your own compatible
-builds. They have not been modified by Signal & Thread LLC.
+builds. They have not been modified by Signal & Thread.
 
 The complete corresponding source code for these libraries is available from VideoLAN:
   LibVLCSharp 3.10.2:  https://code.videolan.org/videolan/LibVLCSharp/-/tree/3.10.2
   VLC 3.0.23:          https://download.videolan.org/pub/videolan/vlc/3.0.23/
   NuGet packaging:     https://code.videolan.org/videolan/libvlc-nuget
-For at least three years from the date you received this copy of EDNexus, Signal & Thread LLC will
+For at least three years from the date you received this copy of EDNexus, Signal & Thread will
 also provide that source code on request, for no more than the cost of providing it. Write to
 support@signal-and-thread.com.
 

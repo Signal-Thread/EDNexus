@@ -14,7 +14,7 @@
 
     <PackageId>EliteDangerous.Galnet</PackageId>
     <Description>A reusable .NET client for reading Elite Dangerous in-universe Galnet news articles from the community RSS feed.</Description>
-    <Authors>Signal &amp; Thread LLC</Authors>
+    <Authors>Signal &amp; Thread</Authors>
     <Version Condition="'$(Version)' == ''">0.0.1</Version>
   </PropertyGroup>
 
