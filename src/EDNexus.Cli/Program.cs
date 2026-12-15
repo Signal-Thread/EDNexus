@@ -88,8 +88,14 @@ using EDNexus.Core.Voice;
 //               as --plugins, and exit 1 if any plugin is not Loaded, any handler/log error occurred,
 //               the event drain timed out, or a plugin failed to unload cleanly (for CI). May also be
 //               combined with --plugin <folder>.
+//   --sc [--sc-log <Game.log>] [--watch] [--events]
+//               EXPERIMENTAL Star Citizen mode: replay Star Citizen's Game.log (auto-detected, or the given
+//               file, e.g. one from logbackups) and print the derived session; --watch then follows the live
+//               file, --events prints every recognised event. Skips the Elite Dangerous pipeline entirely.
 // Exit status: 0 ok; 1 journal not found or (strict) plugin problems; 2 usage error or the plugin
 // harness could not start.
+
+if (args.Contains("--sc")) return await EDNexus.Cli.StarCitizenHarness.RunAsync(args);
 
 string? dir = null;
 string? planId = null;

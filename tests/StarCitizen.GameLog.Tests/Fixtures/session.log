@@ -1,0 +1,44 @@
+<2026-12-01T20:00:00.000Z> BackupNameAttachment=" Build(12660092) 01 Dec 26 (20 00 00)"  -- used by backup system
+<2026-12-01T20:00:00.000Z> Log started on Tue Dec  1 20:00:00 2026
+<2026-12-01T20:00:00.000Z> Executable: D:\Games\Roberts Space Industries\StarCitizen\LIVE\Bin64\StarCitizen.exe
+<2026-12-01T20:00:00.000Z> FileVersion: 4.10.193.11644
+<2026-12-01T20:00:01.000Z> [Notice] <CPU Particle Limit reached> Particle budget exceeded for effect 'fx_dust_generic' [Team_VFX]
+<2026-12-01T20:00:12.000Z> [Notice] <Legacy login response> [CIG-net] User Login Success - Handle[TestPilot] - Time[100000000] [Team_GameServices][Login]
+<2026-12-01T20:00:16.000Z> [Notice] <Expect Incoming Connection> session=0000 node_id=0000 nickname="TestPilot" playerGEID=200000000001 [Team_Network]
+<2026-12-01T20:00:30.000Z> [Notice] <Join PU> address[192.0.2.10] port[64321] shard[pub_euw1b_12660092_100] locationId[-1] [Team_GameServices][GIM][Matchmaking]
+<2026-12-01T20:00:48.000Z> [Notice] <Context Establisher Done> establisher="Network" runningTime=12.1 map="megamap" gamerules="SC_Default" sessionId="test" [Team_Network]
+<2026-12-01T20:00:49.000Z> [CSessionManager::OnClientSpawned] Spawned!
+<2026-12-01T20:00:52.000Z> [Notice] <RequestLocationInventory> Player[TestPilot] requested inventory for Location[RR_P3_LEO] [Team_CoreGameplayFeatures][Inventory]
+<2026-12-01T20:00:53.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Entering Armistice Zone - Combat Prohibited: " [1] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:00:53.000Z>    "Entering Armistice Zone - Combat Prohibited: " [1]
+<2026-12-01T20:00:54.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Entered Rough & Ready Jurisdiction: " [2] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:00:54.000Z>    "Entered Rough & Ready Jurisdiction: " [2]
+<2026-12-01T20:01:10.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Party
+<2026-12-01T20:01:10.000Z> WingOne connected.: " [3] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:01:10.000Z>    "Party
+<2026-12-01T20:02:00.000Z> [Notice] <CEntityComponentShopUIProvider::SendShopBuyRequest> Sending SShopBuyRequest - playerId[200000000001] shopId[1] shopName[SCShop_Pharmacy-004] kioskId[2] client_price[1325.000000] itemClassGUID[x] itemName[crlf_consumable_healing_01] quantity[5] [Team_CoreGameplayFeatures][Shops]
+<2026-12-01T20:02:01.000Z> [Notice] <CEntityComponentShopUIProvider::RmShopFlowResponse> Received ShopFlowResponse - playerId[200000000001] shopId[1] shopName[SCShop_Pharmacy-004] kioskId[2] kioskState[BuyRequestProcessing] result[Success] type[Buying] [Team_CoreGameplayFeatures][Shops]
+<2026-12-01T20:02:22.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Contract Accepted: Hostile Takeover <EM4>[250 Rep]</EM4>: " [7] to queue. New queue size: 1, MissionId: [5e3a1c2d-0b7e-4f1a-9c3d-2a6b8e4f1d07], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:02:23.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "New Objective: Travel to the outpost: " [8] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:04:01.000Z> [Notice] <Player Selected Quantum Target - Local> [ItemNavigation][CL][100] | NOT AUTH | DRAK_Cutlass_Black_850000000001[850000000001]|CSCItemNavigation::OnPlayerSelectedQuantumTarget|Player has selected point rs_ext_pyro2_l4 as their destination, routing locally [Team_CGP4][QuantumTravel]
+<2026-12-01T20:05:30.000Z> [Notice] <Quantum Drive Arrived - Arrived at Final Destination> [ItemNavigation][CL][100] | NOT AUTH | DRAK_Cutlass_Black_850000000001[850000000001]|CSCItemNavigation::OnQuantumDriveArrived|Quantum Drive has arrived at final destination [Team_CGP4][QuantumTravel]
+<2026-12-01T20:06:00.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Leaving Armistice Zone - Caution Advised: " [11] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:10:00.000Z> [Notice] <Vehicle Control Flow> CVehicleMovementBase::ClearDriver: Local client node [200000000001] releasing control token for 'DRAK_Cutlass_Black_850000000001' [850000000001] [Team_CGP4][Vehicle]
+<2026-12-01T20:10:40.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Objective Complete: Travel to the outpost: " [24] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:11:40.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Minor Injury Detected - Left arm - Tier 3 Treatment Required : " [26] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:12:42.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Contract Complete: Hostile Takeover: " [28] to queue. New queue size: 1, MissionId: [5e3a1c2d-0b7e-4f1a-9c3d-2a6b8e4f1d07], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:12:42.000Z> [Notice] <EndMission> Ending mission for player. MissionId[5e3a1c2d-0b7e-4f1a-9c3d-2a6b8e4f1d07] Player[TestPilot] PlayerId[200000000001] CompletionType[Complete] Reason[Mission Ended] [Team_MissionFeatures][Missions]
+<2026-12-01T20:12:45.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Received Blueprint: Demeco LMG <EM4>[BP]</EM4>: " [29] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:12:50.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "WingOne has sent you:
+<2026-12-01T20:12:50.000Z> 50,000 aUEC
+<2026-12-01T20:12:50.000Z>  : " [30] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:12:50.000Z>    "WingOne has sent you:
+<2026-12-01T20:13:40.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Crime Committed: Trespassing: " [32] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:13:41.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "CrimeStat Rating Increased: " [33] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:15:00.000Z> [Notice] <[ActorState] Dead> [ACTOR STATE][CSCActorControlStateDead::PrePhysicsUpdate] Actor 'TestPilot' [200000000001] ejected from zone 'DRAK_Cutlass_Black_850000000001' [850000000001] to zone 'pyro2' [830000000001] due to previous zone being in a destroyed vehicle with detached interior. [Team_ActorFeatures][Actor]
+<2026-12-01T20:16:00.000Z> [Notice] <MED BED HEAL> Actor: TestPilot (Non-Authoritative CLIENT: TestPilot) | [CEntityComponentMedBed::HandleComponentEvent:1101] | -> Perform surgery event Success, med bed name: Bed_Single_Medical_Cutlass, vehicle name: @vehicle_NameDRAK_Cutlass_Red, head: false torso: true leftArm: true rightArm: false leftLeg: false rightLeg: false [Team_ActorFeatures]
+<2026-12-01T20:16:30.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Party
+<2026-12-01T20:16:30.000Z> WingOne disconnected.: " [35] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]
+<2026-12-01T20:17:00.000Z> [Notice] <Channel Disconnected> cause=30016 reason="DisconnectCmd: disconnect light ExitToMenu" frame=1 isRemote=0 viewState=eCVS_InGame map="megamap" gamerules="SC_Default" hostType="Replicant" [Team_Network]
+<2026-12-01T20:17:01.000Z> [Notice] <Channel Disconnected> cause=30016 reason="Remote Disconnect - Player requested disconnect" frame=1 isRemote=1 viewState=eCVS_InGame map="megamap" gamerules="SC_Default" hostType="Replicant" [Team_Network]
+<2026-12-01T20:17:20.000Z> [Notice] <SystemQuit> CSystem::Quit invoked with - cause=30016, reason=User closed the application, exitCode=0 [Team_Unknown][System]

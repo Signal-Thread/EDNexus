@@ -100,6 +100,10 @@ dotnet run --project src/EDNexus.Cli -- --once --plugin path/to/com.example.mypl
 # EDNEXUS_APP_VERSION.
 dotnet run --project src/EDNexus.Cli -- --once --plugins-strict --trust-plugins
 
+# EXPERIMENTAL (branch experimental/star-citizen-mode): replay Star Citizen's Game.log and print the
+# derived session; --watch follows the live file. See docs/STAR_CITIZEN.md.
+dotnet run --project src/EDNexus.Cli -- --sc [--sc-log <Game.log>] [--events] [--watch]
+
 # Unit tests (xUnit).
 dotnet test EDNexus.slnx
 
@@ -130,6 +134,7 @@ Journal.*.log + *.json  ──►  JournalWatcher  ──►  JournalEventBus  �
 | `ebs-worker/` | The same EBS as a Cloudflare Worker (Hono + TypeScript + D1). Same HTTP contract. `cd ebs-worker && npm test`; see its README. Uses Wrangler (it has a Wrangler config). |
 | `extension/` | The Twitch extension frontend (vanilla HTML/CSS/JS, no build step). |
 | `src/EDNexus.Plugins.Abstractions`, `src/EDNexus.Plugins.Hosting` | Plugin SDK contract (plugins reference only this) and the plugin loader/installer/bridge. |
+| `src/StarCitizen.GameLog` | EXPERIMENTAL. Standalone Star Citizen Game.log reader (events, tailer, session state); see `docs/STAR_CITIZEN.md`. |
 | `samples/HelloCommander` | Sample plugin + template. Its build assembles `out/<id>/` (git-ignored); `tests/EDNexus.Samples.Tests` loads it through the real host. |
 
 Plugin authoring (manifest, capabilities, lifecycle/threading, packaging, SDK versioning) is

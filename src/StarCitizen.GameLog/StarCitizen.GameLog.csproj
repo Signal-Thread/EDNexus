@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    EXPERIMENTAL. Standalone, application-agnostic reader for Star Citizen's Game.log
+    (<install>\StarCitizen\<LIVE|PTU|...>\Game.log). Like the EliteDangerous.* libraries it has NO
+    dependency on EDNexus: it tails the text file the game writes and turns the lines it recognises
+    into typed events plus a small derived session state. It never touches the game process (no memory
+    reads, no injection, no network), which is what keeps it on the safe side of the game's anti-cheat.
+
+    Game.log is a debug log, not a public API: CIG changes and removes lines between patches (combat/kill
+    lines were dropped from the client log in the 2026 builds). Every recogniser is therefore optional,
+    unknown lines are ignored, and nothing here may throw on unexpected input.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <PackageId>StarCitizen.GameLog</PackageId>
+    <Description>A reusable .NET reader for Star Citizen's Game.log: typed events and session state from the client log, read-only.</Description>
+    <Authors>Signal &amp; Thread LLC</Authors>
+    <Version Condition="'$(Version)' == ''">0.0.1</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="StarCitizen.GameLog.Tests" />
+  </ItemGroup>
+
+</Project>

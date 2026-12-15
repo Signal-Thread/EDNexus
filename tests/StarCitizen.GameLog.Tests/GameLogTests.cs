@@ -1,0 +1,236 @@
+using StarCitizen.GameLog;
+
+namespace StarCitizen.GameLog.Tests;
+
+public class GameLogLineTests
+{
+    [Fact]
+    public void Splits_timestamp_level_tag_and_body()
+    {
+        var l = GameLogLine.Parse("<2026-12-01T20:00:30.000Z> [Notice] <Join PU> address[1] shard[pub_x] [Team]");
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 20, 0, 30, TimeSpan.Zero), l.Timestamp);
+        Assert.Equal("Notice", l.Level);
+        Assert.Equal("Join PU", l.Tag);
+        Assert.StartsWith("address[1]", l.Body);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("garbage")]
+    [InlineData("<not a date> [Notice] <x>")]
+    [InlineData("<2026-12-01T20:00:30.000Z>")]
+    public void Never_throws_on_odd_input(string raw)
+    {
+        var l = GameLogLine.Parse(raw);
+        Assert.NotNull(l);
+        Assert.Empty(new GameLogParser().Feed(raw).OfType<PlayerLoggedIn>());
+    }
+}
+
+public class GameLogParserTests
+{
+    private static List<GameLogEvent> Fixture() => GameLogTailer.ReadAll(Path.Combine(AppContext.BaseDirectory, "Fixtures", "session.log")).ToList();
+
+    [Fact]
+    public void Reads_client_header()
+    {
+        var ev = Fixture();
+        Assert.Single(ev.OfType<LogStarted>());
+        Assert.Equal("4.10.193.11644", ev.OfType<GameVersionDetected>().Single().Version);
+        Assert.Equal("LIVE", ev.OfType<ChannelDetected>().Single().Channel);
+        Assert.All(ev.OfType<PlayerLoggedIn>(), e => Assert.Equal("TestPilot", e.Handle));
+        Assert.Equal("pub_euw1b_12660092_100", ev.OfType<JoinedShard>().Single().Shard);
+        Assert.Single(ev.OfType<EnteredUniverse>());
+        Assert.Single(ev.OfType<PlayerSpawned>());
+    }
+
+    [Fact]
+    public void Stitches_multi_line_notifications_and_skips_echoes()
+    {
+        var ev = Fixture();
+        var party = ev.OfType<PartyMemberChanged>().ToList();
+        Assert.Equal(2, party.Count);
+        Assert.True(party[0].Connected);
+        Assert.Equal("WingOne", party[0].Member);
+        Assert.False(party[1].Connected);
+
+        var funds = ev.OfType<FundsReceived>().Single();
+        Assert.Equal("WingOne", funds.From);
+        Assert.Equal(50_000, funds.Amount);
+
+        // Echo lines ("   \"Entering Armistice...\" [1]") must not double-count.
+        Assert.Equal(2, ev.OfType<ArmisticeChanged>().Count());
+        Assert.DoesNotContain(ev.OfType<HudNotification>(), n => n.Text.Contains("Party"));
+    }
+
+    [Fact]
+    public void Classifies_contracts_with_markup_stripped()
+    {
+        var ev = Fixture();
+        var contracts = ev.OfType<ContractUpdated>().ToList();
+        Assert.Equal(ContractChange.Accepted, contracts[0].Change);
+        Assert.Equal("Hostile Takeover", contracts[0].Title);
+        Assert.Equal("5e3a1c2d-0b7e-4f1a-9c3d-2a6b8e4f1d07", contracts[0].MissionId);
+        Assert.Equal(ContractChange.Completed, contracts[1].Change);
+        Assert.Equal("Demeco LMG", ev.OfType<BlueprintReceived>().Single().Blueprint);
+    }
+
+    [Fact]
+    public void Reads_travel_lines()
+    {
+        var ev = Fixture();
+        var qt = ev.OfType<QuantumTargetSelected>().Single();
+        Assert.Equal("rs_ext_pyro2_l4", qt.Destination);
+        Assert.Equal("DRAK_Cutlass_Black", qt.Ship);
+        Assert.Single(ev.OfType<QuantumArrived>());
+        var ctrl = ev.OfType<ShipControlChanged>().Single();
+        Assert.False(ctrl.Boarded);
+        Assert.Equal("RR_P3_LEO", ev.OfType<LocationChanged>().Single().Location);
+        Assert.Equal("Rough & Ready", ev.OfType<JurisdictionEntered>().Single().Jurisdiction);
+    }
+
+    [Fact]
+    public void Keeps_only_the_local_disconnect()
+    {
+        var ev = Fixture();
+        var d = ev.OfType<Disconnected>().Single();
+        Assert.Equal("30016", d.Cause);
+        Assert.Equal("User closed the application", ev.OfType<GameQuit>().Single().Reason);
+    }
+
+    [Fact]
+    public void Parses_legacy_kill_line()
+    {
+        var p = new GameLogParser();
+        var ev = p.Feed("<2025-01-01T00:00:00.000Z> [Notice] <Actor Death> CActor::Kill: 'PU_Pilots-Human-Criminal-Gunner_Light_123' [123] in zone 'ANVL_Arrow_456' killed by 'TestPilot' [789] using 'KLWE_LaserRepeater_S2_111' [Class KLWE_LaserRepeater_S2] with damage type 'VehicleDestruction' from direction x: 0, y: 0, z: 0 [Team_ActorTech][Actor]");
+        var k = Assert.IsType<ActorKilled>(Assert.Single(ev));
+        Assert.Equal("TestPilot", k.Killer);
+        Assert.Equal("VehicleDestruction", k.DamageType);
+    }
+
+    [Theory]
+    [InlineData("Entered Monitored Space", typeof(MonitoredSpaceChanged))]
+    [InlineData("Contract Failed: Delivery Run", typeof(ContractUpdated))]
+    [InlineData("Severe Injury Detected - Head - Tier 1 Treatment Required", typeof(InjuryDetected))]
+    [InlineData("CrimeStat Rating Cleared", typeof(CrimeStatChanged))]
+    [InlineData("Hangar Request Completed", typeof(HudNotification))]
+    public void Classifies_notification_text(string text, Type expected)
+        => Assert.IsType(expected, GameLogParser.Classify(text, DateTimeOffset.UnixEpoch, null));
+}
+
+public class StarCitizenSessionTests
+{
+    private static StarCitizenSession Replay()
+    {
+        var s = new StarCitizenSession();
+        foreach (var e in GameLogTailer.ReadAll(Path.Combine(AppContext.BaseDirectory, "Fixtures", "session.log"))) s.Apply(e);
+        return s;
+    }
+
+    [Fact]
+    public void Builds_session_summary()
+    {
+        var s = Replay();
+        Assert.Equal("TestPilot", s.Handle);
+        Assert.Equal("LIVE", s.Channel);
+        Assert.False(s.InUniverse); // quit at the end
+        Assert.Equal("Rough & Ready", s.Jurisdiction);
+        Assert.False(s.InArmistice);
+        Assert.Equal(1, s.QuantumJumps);
+        Assert.Equal("rs_ext_pyro2_l4", s.Location);
+        Assert.Null(s.CurrentShip);
+        Assert.Equal("DRAK_Cutlass_Black", s.LastShip);
+        Assert.Empty(s.ActiveContracts);
+        Assert.Equal(1, s.ContractsCompleted); // HUD + EndMission count once
+        Assert.Equal(0, s.ContractsFailed);
+        Assert.Equal(50_000, s.FundsReceived);
+        Assert.Equal(1325m, s.ShopSpend);
+        Assert.Equal(["Trespassing"], s.Crimes);
+        Assert.Equal(1, s.CrimeStatDelta);
+        Assert.Empty(s.Injuries); // treated by the med bed
+        Assert.Equal(1, s.Deaths);
+        Assert.Empty(s.Party);
+    }
+
+    [Fact]
+    public void Tracks_objectives_against_the_active_contract()
+    {
+        var s = new StarCitizenSession();
+        var t = DateTimeOffset.UnixEpoch;
+        s.Apply(new ContractUpdated(t, ContractChange.Accepted, "Box Delivery", null));
+        s.Apply(new ObjectiveUpdated(t, "Pick up box", false));
+        s.Apply(new ObjectiveUpdated(t, "Pick up box", true));
+        s.Apply(new ObjectiveUpdated(t, "Drop off box", false));
+        var c = s.ActiveContracts["Box Delivery"];
+        Assert.Equal([("Pick up box", true), ("Drop off box", false)], c.Objectives);
+    }
+
+    [Fact]
+    public void Only_counts_the_players_own_kills()
+    {
+        var s = new StarCitizenSession();
+        var t = DateTimeOffset.UnixEpoch;
+        s.Apply(new PlayerLoggedIn(t, "Me"));
+        s.Apply(new ActorKilled(t, "npc_1", "z", "Me", "gun", "Bullet"));
+        s.Apply(new ActorKilled(t, "Me", "z", "npc_2", "gun", "Bullet"));
+        s.Apply(new PlayerDied(t, "SomeoneElse", null));
+        Assert.Equal(1, s.Kills);
+        Assert.Equal(1, s.Deaths);
+    }
+}
+
+public class GameLogTailerTests : IDisposable
+{
+    private readonly string _dir = Directory.CreateTempSubdirectory("scgamelog").FullName;
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    [Fact]
+    public void Follows_appends_and_restarts_on_a_new_log()
+    {
+        var path = Path.Combine(_dir, "Game.log");
+        File.WriteAllText(path, "<2026-12-01T20:00:00.000Z> Log started on X\n<2026-12-01T20:00:12.000Z> [Notice] <Legacy login response> User Login Success - Handle[A] - Time[1]\n");
+        var t = new GameLogTailer(path);
+        Assert.Equal(2, t.Poll().Count);
+        Assert.Empty(t.Poll());
+
+        // A half-written line is held until its newline arrives.
+        File.AppendAllText(path, "<2026-12-01T20:00:30.000Z> [Notice] <Join PU> shard[pub_a_1_1]");
+        Assert.Empty(t.Poll());
+        File.AppendAllText(path, " [Team]\n");
+        Assert.IsType<JoinedShard>(Assert.Single(t.Poll()));
+
+        // The game rewrites Game.log on launch: shorter file → start over.
+        File.WriteAllText(path, "<2026-12-02T20:00:00.000Z> Log started on Y\n");
+        var restarted = t.Poll();
+        Assert.True(t.SessionRestarted);
+        Assert.IsType<LogStarted>(Assert.Single(restarted));
+    }
+
+    [Fact]
+    public void Missing_file_yields_nothing()
+        => Assert.Empty(new GameLogTailer(Path.Combine(_dir, "nope.log")).Poll());
+
+    [Fact]
+    public void Finds_install_roots_in_the_launcher_log()
+    {
+        var roots = GameLogPaths.ParseLauncherLog(
+            "[info] Launching Star Citizen LIVE from (D:\\Games\\Roberts Space Industries\\StarCitizen\\LIVE)\n" +
+            "{\"libraryFolder\":\"E:\\\\RSI\\\\StarCitizen\"}\n");
+        Assert.Contains(@"D:\Games\Roberts Space Industries\StarCitizen", roots);
+        Assert.Contains(@"E:\RSI\StarCitizen", roots);
+    }
+}
+
+public class ScNamesTests
+{
+    [Theory]
+    [InlineData("DRAK_Cutlass_Black", "Drake Cutlass Black")]
+    [InlineData("DRAK_Cutlass_Black_850000000001", "Drake Cutlass Black")]
+    [InlineData("@vehicle_NameDRAK_Cutlass_Red", "Drake Cutlass Red")]
+    [InlineData("ANVL_Arrow", "Anvil Arrow")]
+    [InlineData("Unknown_Thing", "Unknown Thing")]
+    public void Ship_names(string cls, string expected) => Assert.Equal(expected, ScNames.Ship(cls));
+
+    [Fact]
+    public void Shard_region() => Assert.Equal("euw1b", ScNames.ShardRegion("pub_euw1b_12660092_100"));
+}
