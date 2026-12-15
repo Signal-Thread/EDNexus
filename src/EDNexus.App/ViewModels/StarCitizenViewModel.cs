@@ -48,16 +48,14 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     /// <param name="settings">The Star Citizen settings, read each time they are needed.</param>
     /// <param name="devMode">Whether developer mode is on (sample data instead of the game). Null: never.</param>
     /// <param name="onAlert">Called on the UI thread for each newly raised alert (e.g. to speak it). Optional.</param>
-    /// <param name="saveSettings">Persists the settings after the workspace (tab, collapsed cards) changes. Optional.</param>
-    public StarCitizenViewModel(Func<StarCitizenSettings> settings, Func<bool>? devMode = null, Action<ScAlert>? onAlert = null, Action? saveSettings = null)
+    /// <param name="saveSettings">Persists the settings after the dashboard layout changes. Optional.</param>
+    public StarCitizenViewModel(Func<StarCitizenSettings> settings, Func<bool>? devMode = null, Action<ScAlert>? onAlert = null,
+        Action? saveSettings = null)
     {
         _settings = settings;
-        var s = settings();
-        Workspace = new ScWorkspace(s.WorkspaceTab, s.CollapsedCards,
-            tab => { settings().WorkspaceTab = tab; saveSettings?.Invoke(); },
-            collapsed => { settings().CollapsedCards = collapsed.ToList(); saveSettings?.Invoke(); });
         _devMode = devMode ?? (() => false);
         _onAlert = onAlert;
+        InitCards(saveSettings);
     }
 
     /// <summary>True between <see cref="Start"/> and <see cref="Stop"/>.</summary>

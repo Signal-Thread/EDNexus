@@ -20,7 +20,7 @@ public sealed partial class MainWindowViewModel
         () => _boot.Settings.StarCitizen,
         () => FeatureFlags.DeveloperTools && _boot.Dev.Enabled,
         SpeakStarCitizenAlert,
-        _boot.SaveModeSettings);
+        _boot.ApplyWorkspaces);
     private StarCitizenViewModel? _starCitizen;
 
     /// <summary>True while the app shows Star Citizen instead of Elite Dangerous.</summary>

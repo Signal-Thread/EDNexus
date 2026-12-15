@@ -34,9 +34,9 @@ public sealed class StarCitizenSettings
     /// </summary>
     public bool UseCommunityData { get; set; } = true;
 
-    /// <summary>The Star Citizen dashboard's selected workspace tab id (overview, flight, foot, trading, session).</summary>
-    public string? WorkspaceTab { get; set; }
-
-    /// <summary>Ids of the Star Citizen cards the player collapsed.</summary>
-    public List<string> CollapsedCards { get; set; } = new();
+    /// <summary>
+    /// The Star Citizen dashboard's own workspaces and card arrangement, kept apart from the Elite
+    /// <see cref="DashboardSettings"/> so switching games never disturbs either. Empty until first changed.
+    /// </summary>
+    public DashboardSettings Dashboard { get; set; } = new();
 }
