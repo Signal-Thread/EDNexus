@@ -465,7 +465,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var host = new EngineHost(
             settings: _boot.Settings,
             reportingSuppressed: () => _boot.Dev.Enabled,
-            twitchCleanup: _boot.TwitchCleanup);
+            twitchCleanup: _boot.TwitchCleanup,
+            discordPaused: IsEliteDiscordPaused);
         _boot.Crash.Attach(host.Bus, host.State); // report journal handler errors; redact the CMDR name
         // Activity modes: the detector raises off the UI thread; only the current host's changes count.
         host.Modes.ActiveModesChanged += () => Dispatcher.UIThread.Post(() =>

@@ -9,6 +9,13 @@ namespace EDNexus.Core.Discord;
 /// state, only <see cref="StateTracker"/> does that (see AGENTS.md, "one writer").
 /// </summary>
 /// <remarks>
+/// It can also be driven by any other game's picture through a payload source (see the
+/// <see cref="DiscordPresenceService(Func{DiscordPrivacyOptions, DiscordPresencePayload?}, IDiscordRpcClient, Func{bool}?, DiscordPrivacyOptions?)"/>
+/// constructor): the source is asked for a payload on every <see cref="Refresh"/> and privacy change, and
+/// the same throttling, coalescing, suppression and privacy handling apply. The EXPERIMENTAL Star Citizen
+/// mode uses this, since Core must not know the Star Citizen types.
+/// </remarks>
+/// <remarks>
 /// Discord asks integrations not to push more than one presence update in a short window. Rather than
 /// drop updates that land inside that window, changes are coalesced: the latest computed payload is
 /// remembered and, if the throttle is currently closed, a single delayed send is scheduled for the
@@ -59,7 +66,8 @@ public sealed class DiscordPresenceService : IDisposable
         nameof(CommanderState.Name),
     };
 
-    private readonly CommanderState _state;
+    private readonly CommanderState? _state;
+    private readonly Func<DiscordPrivacyOptions, DiscordPresencePayload?>? _source;
     private readonly IDiscordRpcClient _client;
     private readonly PresenceThrottle _throttle;
     private readonly Func<bool> _isSuppressed;
@@ -110,7 +118,40 @@ public sealed class DiscordPresenceService : IDisposable
         CommanderState state, IDiscordRpcClient client, TimeSpan minInterval,
         Func<bool>? isSuppressed = null, Func<DateTimeOffset>? clock = null,
         DiscordPrivacyOptions? privacy = null, TimeProvider? time = null, Func<double?>? creditsPerHour = null)
+        : this(state, null, client, minInterval, isSuppressed, clock, privacy, time, creditsPerHour) { }
+
+    /// <summary>
+    /// Drive the presence from <paramref name="payloadSource"/> instead of <see cref="CommanderState"/>.
+    /// Nothing is watched: call <see cref="Refresh"/> whenever the source's picture may have changed
+    /// (a periodic tick is fine, unchanged payloads are never re-sent).
+    /// </summary>
+    /// <param name="payloadSource">
+    /// Builds the presence for the given privacy choices, or returns null when there is nothing to show
+    /// (the presence is then cleared). Called under the service's lock on the thread that calls
+    /// <see cref="Refresh"/> / <see cref="UpdatePrivacy"/> (and once from this constructor), never from
+    /// the throttle's delayed send. An exception keeps the last presence.
+    /// </param>
+    /// <param name="client">The Discord transport, as for the <see cref="CommanderState"/> constructor.</param>
+    /// <param name="isSuppressed">Optional live predicate; while true nothing is sent and the presence is cleared.</param>
+    /// <param name="privacy">The initial privacy choices (everything visible when omitted).</param>
+    public DiscordPresenceService(
+        Func<DiscordPrivacyOptions, DiscordPresencePayload?> payloadSource, IDiscordRpcClient client,
+        Func<bool>? isSuppressed = null, DiscordPrivacyOptions? privacy = null)
+        : this(payloadSource, client, DefaultMinInterval, isSuppressed, privacy) { }
+
+    /// <summary>Test-only constructor for a payload source: a shortened throttle window and/or a controllable time.</summary>
+    internal DiscordPresenceService(
+        Func<DiscordPrivacyOptions, DiscordPresencePayload?> payloadSource, IDiscordRpcClient client, TimeSpan minInterval,
+        Func<bool>? isSuppressed = null, DiscordPrivacyOptions? privacy = null, TimeProvider? time = null)
+        : this(null, payloadSource ?? throw new ArgumentNullException(nameof(payloadSource)), client, minInterval,
+            isSuppressed, null, privacy, time, null) { }
+
+    private DiscordPresenceService(
+        CommanderState? state, Func<DiscordPrivacyOptions, DiscordPresencePayload?>? source,
+        IDiscordRpcClient client, TimeSpan minInterval, Func<bool>? isSuppressed, Func<DateTimeOffset>? clock,
+        DiscordPrivacyOptions? privacy, TimeProvider? time, Func<double?>? creditsPerHour)
     {
+        _source = source;
         _creditsPerHour = creditsPerHour ?? (static () => null);
         _time = time ?? TimeProvider.System;
         _state = state;
@@ -122,12 +163,12 @@ public sealed class DiscordPresenceService : IDisposable
 
         _sessionStartedAt = _clock();
         _systemEnteredAt = _sessionStartedAt;
-        _lastSystem = state.StarSystem;
+        _lastSystem = state?.StarSystem;
 
         // Never let a failed/unsupported connection surface as an exception during construction.
         try { _client.TryInitialize(); } catch { /* graceful fallback */ }
 
-        _state.PropertyChanged += OnStateChanged;
+        if (_state is not null) _state.PropertyChanged += OnStateChanged;
 
         // Push whatever the state already knows (e.g. warmed from a replayed journal) immediately.
         RequestUpdate();
@@ -135,7 +176,7 @@ public sealed class DiscordPresenceService : IDisposable
 
     private void OnStateChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not { } name || Array.IndexOf(RelevantProperties, name) < 0) return;
+        if (_state is null || e.PropertyName is not { } name || Array.IndexOf(RelevantProperties, name) < 0) return;
 
         if (name == nameof(CommanderState.StarSystem) && !string.Equals(_state.StarSystem, _lastSystem, StringComparison.OrdinalIgnoreCase))
         {
@@ -173,9 +214,10 @@ public sealed class DiscordPresenceService : IDisposable
     }
 
     /// <summary>
-    /// Re-evaluate the suppression predicate now. Call when it may have flipped on (developer mode
-    /// switched on) so the last real presence is cleared straight away rather than on the next state
-    /// change.
+    /// Re-evaluate the suppression predicate now and recompute the presence (throttled as usual). Call
+    /// when it may have flipped on (developer mode switched on) so the last real presence is cleared
+    /// straight away rather than on the next state change; a payload-source service is refreshed only
+    /// through this.
     /// </summary>
     /// <remarks>
     /// If suppression has since lifted, this pushes whatever <see cref="CommanderState"/> currently
@@ -219,12 +261,20 @@ public sealed class DiscordPresenceService : IDisposable
         }
         _clearedForSuppression = false;
 
-        double? rate = null;
-        if (_privacy.ShowEarnings)
+        DiscordPresencePayload? payload;
+        try { payload = ComputeLocked(); }
+        catch { return; }   // a failing source keeps the last presence rather than breaking the service
+
+        if (payload is null)
         {
-            try { rate = _creditsPerHour(); } catch { /* never let a feature read break presence */ }
+            // The source has nothing to show (e.g. the game is not running): take the presence down once.
+            if (_lastComputed is null) return;
+            _pending?.Cancel();
+            _lastComputed = null;
+            try { _client.Clear(); } catch { /* graceful fallback: never throw */ }
+            return;
         }
-        var payload = DiscordPresenceMapper.Map(_state, _sessionStartedAt, _systemEnteredAt, _privacy, rate);
+
         if (_lastComputed is not null && payload.Equals(_lastComputed)) return;
         _lastComputed = payload;
 
@@ -244,6 +294,19 @@ public sealed class DiscordPresenceService : IDisposable
         }
 
         SchedulePendingLocked(_throttle.TimeUntilNextSend());
+    }
+
+    /// <summary>Caller must hold <see cref="_gate"/>.</summary>
+    private DiscordPresencePayload? ComputeLocked()
+    {
+        if (_source is not null) return _source(_privacy);
+
+        double? rate = null;
+        if (_privacy.ShowEarnings)
+        {
+            try { rate = _creditsPerHour(); } catch { /* never let a feature read break presence */ }
+        }
+        return DiscordPresenceMapper.Map(_state!, _sessionStartedAt, _systemEnteredAt, _privacy, rate);
     }
 
     private void Send(DiscordPresencePayload payload)
@@ -288,7 +351,7 @@ public sealed class DiscordPresenceService : IDisposable
             _pending?.Cancel();
         }
 
-        _state.PropertyChanged -= OnStateChanged;
+        if (_state is not null) _state.PropertyChanged -= OnStateChanged;
         try { _client.Clear(); } catch { }
         try { _client.Dispose(); } catch { }
     }
