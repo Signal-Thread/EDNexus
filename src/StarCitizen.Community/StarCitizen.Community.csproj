@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    EXPERIMENTAL. Standalone, application-agnostic HTTP clients for two community Star Citizen data
+    sources: the Star Citizen Wiki API (api.star-citizen.wiki: ship specs) and the UEX Corp API 2.0
+    (api.uexcorp.uk/2.0: commodity prices and terminals), plus pure trade/mining helpers over UEX prices.
+    Like the EliteDangerous.* libraries it has NO dependency on EDNexus.
+
+    Both services are fan-run and change without notice: every parser is defensive, unknown fields are
+    ignored, and no public method throws for network, HTTP or JSON problems (they return null / empty).
+    See README.md for the endpoints relied on, rate limits and terms.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <PackageId>StarCitizen.Community</PackageId>
+    <Description>Reusable .NET clients for Star Citizen community data: Star Citizen Wiki ship specs and UEX Corp commodity prices, with trade and mining helpers.</Description>
+    <Authors>Signal &amp; Thread LLC</Authors>
+    <Version Condition="'$(Version)' == ''">0.0.1</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="StarCitizen.Community.Tests" />
+  </ItemGroup>
+
+</Project>

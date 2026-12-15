@@ -34,6 +34,13 @@ public interface IOverlay
     void SetOnlyWhenGameFocused(bool value);
 
     /// <summary>
+    /// Which game's window counts as "the game in front" for <see cref="SetOnlyWhenGameFocused"/>: process
+    /// names without <c>.exe</c>, or null for Elite Dangerous (<see cref="OverlayVisibilityPolicy.GameProcessNames"/>).
+    /// Takes effect immediately; a no-op when unsupported.
+    /// </summary>
+    void SetGameProcessNames(IReadOnlyList<string>? processNames);
+
+    /// <summary>
     /// Push the drawable widgets' content for this tick. A widget missing from the frame, or turned off in
     /// its settings, is hidden. A no-op while the overlay is hidden or unsupported.
     /// </summary>

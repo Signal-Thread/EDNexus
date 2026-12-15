@@ -23,8 +23,8 @@ namespace EDNexus.App.Services.Overlay;
 /// overlay included), and anything it does to its own window (a resize, a z-order change) is a desktop
 /// event the game and other overlays can react to. So: the window has a fixed size (the panel grows inside
 /// it, the native window never resizes on a jump); content is pushed only when it actually changed; the
-/// window can never be activated; and by default it is visible only while Elite Dangerous is in front
-/// (<see cref="OverlayVisibilityPolicy"/>).
+/// window can never be activated; and by default it is visible only while the game is in front
+/// (<see cref="OverlayVisibilityPolicy"/>; Elite Dangerous, or Star Citizen in that mode).
 /// </remarks>
 public sealed class WindowsOverlay : IOverlay
 {
@@ -35,6 +35,7 @@ public sealed class WindowsOverlay : IOverlay
     private DispatcherTimer? _focusTimer;
     private bool _wanted;
     private bool _onlyWhenGameFocused = true;
+    private IReadOnlyList<string>? _gameProcessNames; // null: Elite Dangerous
     private OverlayContent? _lastContent;
     private int _lastForegroundPid;
     private string? _lastForegroundName;
@@ -121,6 +122,20 @@ public sealed class WindowsOverlay : IOverlay
             try
             {
                 _onlyWhenGameFocused = value;
+                ApplyVisibility();
+            }
+            catch { /* best-effort */ }
+        });
+    }
+
+    public void SetGameProcessNames(IReadOnlyList<string>? processNames)
+    {
+        if (!IsSupported) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                _gameProcessNames = processNames;
                 ApplyVisibility();
             }
             catch { /* best-effort */ }
@@ -268,7 +283,7 @@ public sealed class WindowsOverlay : IOverlay
     private void ApplyVisibility()
     {
         var foreground = _wanted && _onlyWhenGameFocused ? ForegroundProcessName() : null;
-        var show = OverlayVisibilityPolicy.ShouldShow(_wanted, _onlyWhenGameFocused, foreground, _ownProcess);
+        var show = OverlayVisibilityPolicy.ShouldShow(_wanted, _onlyWhenGameFocused, foreground, _ownProcess, _gameProcessNames);
         if (show != _policyShow)
         {
             _policyShow = show;

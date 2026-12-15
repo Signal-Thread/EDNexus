@@ -129,6 +129,39 @@ public sealed class Bootstrap
     /// <summary>Persist <see cref="AppSettings.Modes"/> after the caller changed it.</summary>
     public void SaveModeSettings() => Store.Save(Settings);
 
+    /// <summary>Raised after Star Citizen mode is switched on or off (EXPERIMENTAL).</summary>
+    public event Action<bool>? StarCitizenModeChanged;
+
+    /// <summary>Switch the EXPERIMENTAL Star Citizen mode on or off, persist it and tell the window.</summary>
+    public void ApplyStarCitizenMode(bool enabled)
+    {
+        if (Settings.StarCitizen.Enabled == enabled) return;
+        Settings.StarCitizen.Enabled = enabled;
+        Store.Save(Settings);
+        StarCitizenModeChanged?.Invoke(enabled);
+    }
+
+    /// <summary>Persist whether Star Citizen mode looks up ship specs and prices online.</summary>
+    public void ApplyStarCitizenCommunityData(bool enabled)
+    {
+        Settings.StarCitizen.UseCommunityData = enabled;
+        Store.Save(Settings);
+    }
+
+    /// <summary>Persist whether Star Citizen alerts are spoken.</summary>
+    public void ApplyStarCitizenSpeakAlerts(bool enabled)
+    {
+        Settings.StarCitizen.SpeakAlerts = enabled;
+        Store.Save(Settings);
+    }
+
+    /// <summary>Persist whether Elite mode looks for Star Citizen's telemetry and offers to switch.</summary>
+    public void ApplyStarCitizenDetection(bool enabled)
+    {
+        Settings.StarCitizen.DetectTelemetry = enabled;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist whether EDNexus closes when the commander quits the game.</summary>
     public void ApplyCloseWhenGameExits(bool enabled)
     {

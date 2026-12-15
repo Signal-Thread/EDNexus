@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    EXPERIMENTAL. Client for Star Citizen's local game telemetry service: plaintext gRPC
+    (sc.game.telemetry.v1.GameTelemetryService) that the game client serves on 127.0.0.1:2942 when
+    telemetry is on. No EDNexus dependency. Read-only: it only calls TelemetryStream, never the
+    5.0 TriggerGameAction RPC (which can press buttons in the game). See docs/STAR_CITIZEN.md.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <PackageId>StarCitizen.Telemetry</PackageId>
+    <Description>A reusable .NET client for Star Citizen's local gRPC game telemetry stream (read-only).</Description>
+    <Authors>Signal &amp; Thread LLC</Authors>
+    <Version Condition="'$(Version)' == ''">0.0.1</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.37.0" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="Protos\game_telemetry.proto" GrpcServices="Client" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="StarCitizen.Telemetry.Tests" />
+  </ItemGroup>
+
+</Project>

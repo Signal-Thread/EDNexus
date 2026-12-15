@@ -227,7 +227,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void SelectTabByIndex(string? oneBased)
     {
-        if (int.TryParse(oneBased, out var n)) WorkspaceTabs.SelectByIndex(n);
+        if (!int.TryParse(oneBased, out var n)) return;
+        if (IsStarCitizenMode) StarCitizen.SelectTabByIndex(n);
+        else WorkspaceTabs.SelectByIndex(n);
     }
 
     /// <summary>Tab strip: the "+" button.</summary>
@@ -465,7 +467,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var host = new EngineHost(
             settings: _boot.Settings,
             reportingSuppressed: () => _boot.Dev.Enabled,
-            twitchCleanup: _boot.TwitchCleanup);
+            twitchCleanup: _boot.TwitchCleanup,
+            discordPaused: IsEliteDiscordPaused);
         _boot.Crash.Attach(host.Bus, host.State); // report journal handler errors; redact the CMDR name
         // Activity modes: the detector raises off the UI thread; only the current host's changes count.
         host.Modes.ActiveModesChanged += () => Dispatcher.UIThread.Post(() =>
@@ -522,6 +525,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _timer.Tick += (_, _) =>
         {
             Refresh();
+            RefreshStarCitizen();
             CloseIfGameExited();
         };
         _timer.Start();
@@ -530,6 +534,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // "Loading journal…" until the replay is done.
         _transition = StartHostAsync(_host);
         Refresh();
+        StartStarCitizenMode();
     }
 
     /// <summary>Idempotent: the app's shutdown path reaches this from more than one event.</summary>
@@ -538,6 +543,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
 
         _timer?.Stop();
+        StopStarCitizenMode();
         _boot.DiscordSettingsChanged -= OnDiscordSettingsChanged;
         _boot.Overlay.Hide();
         try
@@ -999,7 +1005,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // Carrier jump lock-in and cooldown-over callouts are timed, not logged, so they run on this clock.
         _host.VoiceCallouts.Tick(DateTimeOffset.UtcNow);
 
-        if (_boot.Settings.Overlay.Enabled)
+        if (_boot.Settings.Overlay.Enabled && !IsStarCitizenMode) // SC mode draws its own (MainWindowViewModel.StarCitizenOverlay.cs)
         {
             var content = OverlayContentBuilder.Build(
                 s, _host.Exobiology.CurrentBody, _host.Colonisation.ActiveSite, _boot.Settings.Route,

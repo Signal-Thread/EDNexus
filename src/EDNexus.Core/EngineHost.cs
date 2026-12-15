@@ -239,6 +239,11 @@ public sealed class EngineHost : IDisposable
     /// Replaces the Raven Colonial-backed <see cref="SharedProjects"/> (tests use this to stay offline).
     /// Null for the real service, which developer mode swaps for an offline sample.
     /// </param>
+    /// <param name="discordPaused">
+    /// Optional live predicate; while it returns true the Elite Discord presence is taken down (the
+    /// commander's settings are untouched). The app wires this to Star Citizen mode, which shows its own
+    /// presence. Call <see cref="RefreshDiscordPresence"/> when it flips.
+    /// </param>
     /// <remarks>
     /// The radio player (<see cref="EDNexus.Core.Radio.RadioPlayerService"/>) is deliberately not part of the
     /// host: it isn't journal-driven, and the host is rebuilt on "reset to live" / leaving developer
@@ -249,7 +254,8 @@ public sealed class EngineHost : IDisposable
         AppSettings? settings = null,
         Func<bool>? reportingSuppressed = null,
         EbsCleanupQueue? twitchCleanup = null,
-        ISharedProjectLookup? sharedProjects = null)
+        ISharedProjectLookup? sharedProjects = null,
+        Func<bool>? discordPaused = null)
     {
         JournalDirectory = journalDir ?? JournalPaths.Resolve();
         _tracker = new StateTracker(Bus, State);
@@ -482,7 +488,7 @@ public sealed class EngineHost : IDisposable
             {
                 try { return new DiscordRpcClientAdapter(DiscordPresenceService.ResolveApplicationId(discord.ApplicationId)); }
                 catch { return NoOpDiscordRpcClient.Instance; }   // unsupported platform, etc.
-            }, reportingSuppressed, creditsPerHour: () => Ledger.InProgressNetPerHour);
+            }, reportingSuppressed, creditsPerHour: () => Ledger.InProgressNetPerHour, isPaused: discordPaused);
             _discordPresence.Apply(discord);
             // Only shown when the commander opted in (DiscordSettings.ShowSessionEarnings); the throttle
             // still bounds how often it is sent.
@@ -545,8 +551,9 @@ public sealed class EngineHost : IDisposable
     public void ApplyDiscordSettings(DiscordSettings settings) => _discordPresence?.Apply(settings);
 
     /// <summary>
-    /// Re-check the reporting-suppressed predicate for Discord presence, so switching developer mode on
-    /// clears the commander's real presence immediately instead of on the next state change.
+    /// Re-check the reporting-suppressed and Discord-paused predicates for Discord presence, so switching
+    /// developer mode on clears the commander's real presence immediately instead of on the next state
+    /// change, and pausing (Star Citizen mode) takes it down or resuming brings it back straight away.
     /// </summary>
     public void RefreshDiscordPresence() => _discordPresence?.Refresh();
 
