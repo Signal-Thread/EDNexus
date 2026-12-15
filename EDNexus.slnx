@@ -13,6 +13,7 @@
     <Project Path="src/EliteDangerous.Inara/EliteDangerous.Inara.csproj" />
     <Project Path="src/EliteDangerous.RavenColonial/EliteDangerous.RavenColonial.csproj" />
     <Project Path="src/EliteDangerous.Spansh/EliteDangerous.Spansh.csproj" />
+    <Project Path="src/StarCitizen.Community/StarCitizen.Community.csproj" />
     <Project Path="src/StarCitizen.GameLog/StarCitizen.GameLog.csproj" />
     <Project Path="src/StarCitizen.Telemetry/StarCitizen.Telemetry.csproj" />
   </Folder>
@@ -27,6 +28,7 @@
     <Project Path="tests/EDNexus.Samples.Tests/EDNexus.Samples.Tests.csproj" />
     <Project Path="tests/EDNexus.Tests/EDNexus.Tests.csproj" />
     <Project Path="tests/EDNexus.Ebs.Tests/EDNexus.Ebs.Tests.csproj" />
+    <Project Path="tests/StarCitizen.Community.Tests/StarCitizen.Community.Tests.csproj" />
     <Project Path="tests/StarCitizen.GameLog.Tests/StarCitizen.GameLog.Tests.csproj" />
     <Project Path="tests/StarCitizen.Telemetry.Tests/StarCitizen.Telemetry.Tests.csproj" />
   </Folder>

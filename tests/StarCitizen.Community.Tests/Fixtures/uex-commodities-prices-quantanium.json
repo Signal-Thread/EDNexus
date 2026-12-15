@@ -1,0 +1,10 @@
+{
+  "status": "ok",
+  "http_code": 200,
+  "data": [
+    { "id": 21, "id_commodity": 30, "id_star_system": 68, "id_planet": 4, "id_orbit": 4, "id_moon": 0, "id_city": 0, "id_outpost": 0, "id_poi": 0, "id_terminal": 1, "id_space_station": 12, "price_buy": 0, "price_sell": 21500, "price_sell_avg": 21000, "scu_sell_stock": 300, "scu_sell": 2000, "commodity_name": "Quantanium", "commodity_code": "QUAN", "commodity_slug": "quantanium", "terminal_name": "Admin - ARC-L1", "terminal_code": "ARCL1", "star_system_name": "Stanton", "planet_name": "ArcCorp", "orbit_name": "ArcCorp", "moon_name": null, "space_station_name": "ARC-L1 Wide Forest Station", "outpost_name": null, "city_name": null, "date_modified": 1765000000 },
+    { "id": 22, "id_commodity": 30, "id_terminal": 4, "price_buy": 0, "price_sell": 22800, "commodity_name": "Quantanium", "commodity_code": "QUAN", "terminal_name": "Admin - CRU-L1", "terminal_code": "CRUL1", "star_system_name": "Stanton", "space_station_name": "CRU-L1 Ambitious Dream Station" },
+    { "id": 23, "id_commodity": 30, "id_terminal": 5, "price_buy": 0, "price_sell": 0, "commodity_name": "Quantanium", "commodity_code": "QUAN", "terminal_name": "Admin - Port Tressler", "star_system_name": "Stanton", "space_station_name": "Port Tressler" },
+    { "id": 24, "id_commodity": 30, "id_terminal": 6, "price_buy": 0, "price_sell": 22100, "commodity_name": "Quantanium", "commodity_code": "QUAN", "terminal_name": "Admin - Checkmate", "star_system_name": "Pyro", "city_name": null, "outpost_name": null, "space_station_name": "Checkmate Station" }
+  ]
+}

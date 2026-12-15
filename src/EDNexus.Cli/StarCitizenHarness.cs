@@ -1,11 +1,14 @@
 using System.Globalization;
+using StarCitizen.Community.Uex;
+using StarCitizen.Community.Wiki;
 using StarCitizen.GameLog;
 using StarCitizen.Telemetry;
 
 namespace EDNexus.Cli;
 
 /// <summary>
-/// EXPERIMENTAL Star Citizen mode for the harness: <c>--sc [--sc-log &lt;Game.log&gt;] [--watch] [--events]</c>.
+/// EXPERIMENTAL Star Citizen mode for the harness: <c>--sc [--sc-log &lt;Game.log&gt;] [--watch] [--events]</c>,
+/// plus the community-data lookups <c>--sc --sc-ship &lt;name&gt;</c> and <c>--sc --sc-trade [scu] [budget]</c>.
 /// Replays a Game.log (auto-detected, or the given path / a logbackups file) into a
 /// <see cref="StarCitizenSession"/> and prints it; <c>--watch</c> then follows the live file.
 /// Read-only and offline: it opens the text file the game writes and nothing else.
@@ -15,6 +18,8 @@ internal static class StarCitizenHarness
     public static async Task<int> RunAsync(string[] args)
     {
         if (Array.IndexOf(args, "--sc-telemetry") is var ti and >= 0) return await TelemetryAsync(args, ti);
+        if (Array.IndexOf(args, "--sc-ship") is var si and >= 0) return await ShipAsync(args, si);
+        if (Array.IndexOf(args, "--sc-trade") is var tri and >= 0) return await TradeAsync(args, tri);
         string? path = null;
         var i = Array.IndexOf(args, "--sc-log");
         if (i >= 0)
@@ -96,6 +101,80 @@ internal static class StarCitizenHarness
                 (s.LastEvents.Count > 0 ? $" | last event: {s.LastEvents[^1]}" : ""));
         }
         await run;
+        return 0;
+    }
+
+    /// <summary>
+    /// <c>--sc --sc-ship &lt;name or class&gt;</c>: look a vehicle up on the Star Citizen Wiki API and print its specs.
+    /// Accepts a display name ("Cutlass Black") or a telemetry class name ("DRAK_Cutlass_Black"). Network, one
+    /// to three GETs. Exit 0 when found, 1 when not, 2 on a usage error.
+    /// </summary>
+    private static async Task<int> ShipAsync(string[] args, int at)
+    {
+        var words = args.Skip(at + 1).TakeWhile(a => !a.StartsWith("--", StringComparison.Ordinal)).ToList();
+        if (words.Count == 0)
+        {
+            Console.Error.WriteLine("Usage error: --sc-ship needs a vehicle name or class name.");
+            return 2;
+        }
+        var name = string.Join(' ', words);
+        using var wiki = new ScWikiClient();
+        var s = await wiki.GetVehicleAsync(name);
+        if (s is null)
+        {
+            Console.WriteLine($"No vehicle found for \"{name}\" (or api.star-citizen.wiki is unreachable).");
+            return 1;
+        }
+
+        static string N(double? v, string unit = "") => v is null ? "unknown" : v.Value.ToString("N0", CultureInfo.InvariantCulture) + unit;
+        static string D(double? v, string unit = "") => v is null ? "unknown" : v.Value.ToString("0.##", CultureInfo.InvariantCulture) + unit;
+        Console.WriteLine($"{s.Name}  ({s.ClassName ?? "class unknown"})");
+        Console.WriteLine($"  Manufacturer : {s.Manufacturer ?? "unknown"}{(s.ManufacturerCode is null ? "" : $" [{s.ManufacturerCode}]")}");
+        var role = string.Join(" / ", new[] { s.Career, s.Role, s.Focus }.Where(x => x is not null).Distinct(StringComparer.OrdinalIgnoreCase));
+        Console.WriteLine($"  Role         : {(role.Length > 0 ? role : "unknown")}");
+        Console.WriteLine($"  Size         : {(s.SizeClass?.ToString(CultureInfo.InvariantCulture) ?? "?")}{(s.Size is null ? "" : $" ({s.Size})")}");
+        Console.WriteLine($"  Crew         : {s.CrewMin?.ToString(CultureInfo.InvariantCulture) ?? "?"}-{s.CrewMax?.ToString(CultureInfo.InvariantCulture) ?? "?"}");
+        Console.WriteLine($"  Cargo        : {D(s.CargoScu, " SCU")}");
+        Console.WriteLine($"  Speed        : SCM {N(s.ScmSpeed, " m/s")}, max {N(s.MaxSpeed, " m/s")}");
+        Console.WriteLine($"  Fuel         : quantum {D(s.QuantumFuelCapacity)}, hydrogen {D(s.HydrogenFuelCapacity)}");
+        Console.WriteLine($"  Shields      : {N(s.ShieldHp, " HP")}");
+        Console.WriteLine($"  Hull         : {N(s.HullHp, " HP")}");
+        if (s.PriceAuec is not null) Console.WriteLine($"  Price        : {N(s.PriceAuec, " aUEC")} (cheapest listed in-game)");
+        if (s.MsrpUsd is not null) Console.WriteLine($"  Pledge       : ${N(s.MsrpUsd)}{(s.PledgeUrl is null ? "" : "  " + s.PledgeUrl)}");
+        else if (s.PledgeUrl is not null) Console.WriteLine($"  Pledge       : {s.PledgeUrl}");
+        if (s.GameVersion is not null) Console.WriteLine($"  Data version : {s.GameVersion}");
+        Console.WriteLine("  Source: Star Citizen Wiki API (api.star-citizen.wiki)");
+        return 0;
+    }
+
+    /// <summary>
+    /// <c>--sc --sc-trade [scu] [budget]</c>: fetch every UEX commodity price (one GET) and print the most
+    /// profitable single-hop buy-then-sell runs for that hold (default 96 SCU) and budget (default 100,000 aUEC).
+    /// An optional UEX app token is read from <c>UEX_API_TOKEN</c>. Exit 0 with routes, 1 with none.
+    /// </summary>
+    private static async Task<int> TradeAsync(string[] args, int at)
+    {
+        var scu = at + 1 < args.Length && int.TryParse(args[at + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var c) && c > 0 ? c : 96;
+        var budget = at + 2 < args.Length && double.TryParse(args[at + 2], NumberStyles.Float, CultureInfo.InvariantCulture, out var b) && b > 0 ? b : 100_000;
+        using var uex = new UexClient(Environment.GetEnvironmentVariable("UEX_API_TOKEN"));
+        var prices = await uex.GetAllCommodityPricesAsync();
+        if (prices.Count == 0)
+        {
+            Console.WriteLine("No prices from UEX (api.uexcorp.uk unreachable or returned nothing).");
+            return 1;
+        }
+        var routes = UexTradeAdvisor.BestRoutes(prices, scu, budget, top: 10);
+        Console.WriteLine($"Top trade runs for {scu} SCU and {budget.ToString("N0", CultureInfo.InvariantCulture)} aUEC ({prices.Count} UEX price rows):");
+        if (routes.Count == 0)
+        {
+            Console.WriteLine("  none profitable.");
+            return 1;
+        }
+        var i = 0;
+        foreach (var r in routes)
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                $"  {++i,2}. {r.CommodityName}: {r.Scu} SCU  buy {r.BuyTerminal.TerminalName} @ {r.BuyPrice:N0}  ->  sell {r.SellTerminal.TerminalName} @ {r.SellPrice:N0}   profit {r.Profit:N0} aUEC (cost {r.Investment:N0})"));
+        Console.WriteLine("  Source: UEX Corp (uexcorp.space). Community-reported prices; verify in game.");
         return 0;
     }
 
