@@ -18,12 +18,13 @@ public sealed class StarCitizenLayoutTests
     }
 
     [Fact]
-    public void A_new_install_starts_on_Overview_with_every_card_and_three_more_tabs()
+    public void A_new_install_starts_on_Overview_with_every_card_and_four_more_tabs()
     {
         var (vm, _, _) = Create();
 
         Assert.Equal(
-            [StarCitizenViewModel.OverviewTab, StarCitizenViewModel.FlightTab, StarCitizenViewModel.TradeTab, StarCitizenViewModel.CrewTab],
+            [StarCitizenViewModel.OverviewTab, StarCitizenViewModel.FlightTab, StarCitizenViewModel.FootTab,
+             StarCitizenViewModel.TradeTab, StarCitizenViewModel.SessionTab],
             vm.WorkspaceTabs.Tabs.Select(t => t.Id));
         Assert.True(vm.WorkspaceTabs.Tabs[0].IsActive);
         Assert.Equal(vm.AllCards.Count, vm.Cards.Count);
@@ -38,7 +39,7 @@ public sealed class StarCitizenLayoutTests
 
         vm.SelectTabCommand.Execute(StarCitizenViewModel.FlightTab);
 
-        Assert.Equal(["sc.flight", "sc.combat", "sc.vitals", "sc.specs", "sc.location", "sc.timeline"], vm.Cards.Select(c => c.Id));
+        Assert.Equal(["sc.flight", "sc.combat", "sc.vitals", "sc.location", "sc.specs", "sc.contracts", "sc.timeline"], vm.Cards.Select(c => c.Id));
         Assert.True(vm.WorkspaceTabs.Tabs.Single(t => t.Id == StarCitizenViewModel.FlightTab).IsActive);
     }
 
@@ -74,7 +75,7 @@ public sealed class StarCitizenLayoutTests
         var (vm, _, _) = Create();
         vm.Cards.Single(c => c.Id == "sc.vitals").ToggleCollapseCommand.Execute(null);
 
-        vm.SelectTabCommand.Execute(StarCitizenViewModel.CrewTab);
+        vm.SelectTabCommand.Execute(StarCitizenViewModel.FootTab);
 
         Assert.False(vm.Cards.Single(c => c.Id == "sc.vitals").IsCollapsed);
     }
@@ -120,6 +121,24 @@ public sealed class StarCitizenLayoutTests
         Assert.Equal("Mining", settings.Dashboard.Workspaces.Single(w => w.Id == added.Id).Name);
 
         Assert.True(vm.WorkspaceTabs.Delete(added.Id));
-        Assert.Equal(4, vm.WorkspaceTabs.Tabs.Count);
+        Assert.Equal(5, vm.WorkspaceTabs.Tabs.Count);
+    }
+
+    [Fact]
+    public void Flight_and_on_foot_follow_the_player_but_a_hand_picked_tab_stays()
+    {
+        var (vm, settings, _) = Create();
+        vm.SelectTabCommand.Execute(StarCitizenViewModel.FootTab);
+
+        vm.FollowActivity("ship");
+        Assert.True(vm.WorkspaceTabs.Tabs.Single(t => t.Id == StarCitizenViewModel.FlightTab).IsActive);
+        Assert.Equal(StarCitizenViewModel.FootTab, settings.Dashboard.ActiveWorkspaceId); // not the startup tab
+        vm.FollowActivity("foot");
+        Assert.True(vm.WorkspaceTabs.Tabs.Single(t => t.Id == StarCitizenViewModel.FootTab).IsActive);
+
+        vm.SelectTabCommand.Execute(StarCitizenViewModel.TradeTab);
+        vm.FollowActivity("ship");
+        vm.FollowActivity(null);
+        Assert.True(vm.WorkspaceTabs.Tabs.Single(t => t.Id == StarCitizenViewModel.TradeTab).IsActive);
     }
 }

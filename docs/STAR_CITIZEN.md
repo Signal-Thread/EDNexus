@@ -88,7 +88,8 @@ Not available from either source: cargo, coordinates, the star system for every 
   (▬), are packed into as many masonry columns as the window fits (each only as tall as its content), and are dragged
   by the title to another column or position. Workspace tabs work as in Elite (click or Ctrl+1..9; right-click to
   rename, pick the cards on the tab, move or delete; + adds one). A new install starts with **Overview** (every card),
-  **Flight**, **Trade** and **Crew**. The arrangement is saved in `StarCitizen.Dashboard` in `settings.json`, apart
+  **Flight**, **On foot**, **Trading** and **Session**. While Flight or On foot is shown, the dashboard switches
+  between them as you board or leave a vehicle (a tab picked by hand stays put). The arrangement is saved in `StarCitizen.Dashboard` in `settings.json`, apart
   from the Elite layout. Combat only shows while the telemetry reports combat data.
 
 Cards:

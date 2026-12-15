@@ -85,11 +85,14 @@
   <data name="TabFlight" xml:space="preserve">
     <value>Flight</value>
   </data>
-  <data name="TabTrade" xml:space="preserve">
-    <value>Trade</value>
+  <data name="TabFoot" xml:space="preserve">
+    <value>On foot</value>
   </data>
-  <data name="TabCrew" xml:space="preserve">
-    <value>Crew</value>
+  <data name="TabTrade" xml:space="preserve">
+    <value>Trading</value>
+  </data>
+  <data name="TabSession" xml:space="preserve">
+    <value>Session</value>
   </data>
   <data name="WidthTip" xml:space="preserve">
     <value>Switch between one and two columns wide</value>

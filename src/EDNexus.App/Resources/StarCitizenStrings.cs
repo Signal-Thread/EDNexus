@@ -41,10 +41,12 @@ public static class StarCitizenStrings
     public static string TabOverview => Get(nameof(TabOverview));
     /// <summary>Default tab for flying and fighting.</summary>
     public static string TabFlight => Get(nameof(TabFlight));
-    /// <summary>Default tab for trading and contracts.</summary>
+    /// <summary>Default tab for walking around (follows the player off a ship).</summary>
+    public static string TabFoot => Get(nameof(TabFoot));
+    /// <summary>Default tab for trading.</summary>
     public static string TabTrade => Get(nameof(TabTrade));
-    /// <summary>Default tab for the party and the character.</summary>
-    public static string TabCrew => Get(nameof(TabCrew));
+    /// <summary>Default tab for the session: earnings, contracts, crime, party, timeline.</summary>
+    public static string TabSession => Get(nameof(TabSession));
 
     /// <summary>Tooltip on a card's width toggle.</summary>
     public static string WidthTip => Get(nameof(WidthTip));
