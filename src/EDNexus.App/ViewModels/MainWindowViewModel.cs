@@ -1003,7 +1003,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // Carrier jump lock-in and cooldown-over callouts are timed, not logged, so they run on this clock.
         _host.VoiceCallouts.Tick(DateTimeOffset.UtcNow);
 
-        if (_boot.Settings.Overlay.Enabled)
+        if (_boot.Settings.Overlay.Enabled && !IsStarCitizenMode) // SC mode draws its own (MainWindowViewModel.StarCitizenOverlay.cs)
         {
             var content = OverlayContentBuilder.Build(
                 s, _host.Exobiology.CurrentBody, _host.Colonisation.ActiveSite, _boot.Settings.Route,

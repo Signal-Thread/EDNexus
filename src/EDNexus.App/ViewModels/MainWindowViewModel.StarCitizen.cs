@@ -47,10 +47,12 @@ public sealed partial class MainWindowViewModel
         ApplyStarCitizenMode(_boot.Settings.StarCitizen.Enabled);
         _detectCts = new CancellationTokenSource();
         DetectLoopAsync(_detectCts.Token).Forget("Star Citizen: detection");
+        StartStarCitizenOverlay();
     }
 
     private void StopStarCitizenMode()
     {
+        StopStarCitizenOverlay();
         _boot.StarCitizenModeChanged -= OnStarCitizenModeChanged;
         _detectCts?.Cancel();
         _detectCts?.Dispose();
@@ -87,6 +89,7 @@ public sealed partial class MainWindowViewModel
     {
         if (IsStarCitizenMode) StarCitizen.Refresh();
         RefreshStarCitizenDiscord();
+        UpdateStarCitizenOverlay();
     }
 
     /// <summary>The banner's "Switch" button, and the way back from the SC header.</summary>
