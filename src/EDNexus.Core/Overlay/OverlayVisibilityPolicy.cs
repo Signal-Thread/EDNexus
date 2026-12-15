@@ -3,8 +3,8 @@ namespace EDNexus.Core.Overlay;
 /// <summary>
 /// When the overlay should actually be on screen. The overlay is a topmost window, so left on all the
 /// time it sits over every other app, including other overlays such as EDCopilot's. By default it is
-/// shown only while Elite Dangerous (or EDNexus itself, so the Settings preview works) is the app in
-/// front. Pure so the rule can be tested without a window.
+/// shown only while the game (Elite Dangerous, unless another game's process names are given) or EDNexus
+/// itself (so the Settings preview works) is the app in front. Pure so the rule can be tested without a window.
 /// </summary>
 public static class OverlayVisibilityPolicy
 {
@@ -19,7 +19,11 @@ public static class OverlayVisibilityPolicy
     /// fails open (visible), so a detection problem never leaves the overlay permanently hidden.
     /// </param>
     /// <param name="ownProcess">EDNexus's own process name.</param>
-    public static bool ShouldShow(bool wanted, bool onlyWhenGameFocused, string? foregroundProcess, string? ownProcess)
+    /// <param name="gameProcessNames">
+    /// The game's process names (without <c>.exe</c>); <see cref="GameProcessNames"/> (Elite Dangerous) when null.
+    /// </param>
+    public static bool ShouldShow(bool wanted, bool onlyWhenGameFocused, string? foregroundProcess, string? ownProcess,
+        IReadOnlyList<string>? gameProcessNames = null)
     {
         if (!wanted) return false;
         if (!onlyWhenGameFocused) return true;
@@ -29,7 +33,7 @@ public static class OverlayVisibilityPolicy
         if (ownProcess is not null && string.Equals(name, Normalise(ownProcess), StringComparison.OrdinalIgnoreCase))
             return true;
 
-        foreach (var game in GameProcessNames)
+        foreach (var game in gameProcessNames ?? GameProcessNames)
         {
             if (string.Equals(name, game, StringComparison.OrdinalIgnoreCase)) return true;
         }
