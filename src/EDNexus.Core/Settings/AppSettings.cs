@@ -99,6 +99,10 @@ public sealed class AppSettings
     public StarCitizenSettings StarCitizen { get => _starCitizen; set => _starCitizen = value ?? new(); }
     private StarCitizenSettings _starCitizen = new();
 
+    /// <summary>Backing the games' keybinds up to OneDrive (or another folder). Off by default.</summary>
+    public KeybindBackupSettings KeybindBackup { get => _keybindBackup; set => _keybindBackup = value ?? new(); }
+    private KeybindBackupSettings _keybindBackup = new();
+
     private PluginSettings _plugins = new();
 
     /// <summary>
