@@ -2,6 +2,7 @@
   "name": "ednexus-ebs-worker",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "EDNexus Twitch Extension Backend Service as a Cloudflare Worker",
   "type": "module",
   "scripts": {

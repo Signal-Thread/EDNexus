@@ -9,7 +9,7 @@ Last reviewed: **2026-11-01** (sample distances and spawn rules; payout notes fr
 ## Why this matters for EDNexus specifically
 
 EDNexus's repository is public but has **no licence file**, and packaging declares it proprietary
-(`packaging/flatpak/io.github.Signal_Thread_LLC.EDNexus.metainfo.xml`:
+(`packaging/flatpak/io.github.Signal_Thread.EDNexus.metainfo.xml`:
 `<project_license>LicenseRef-proprietary</project_license>`, with a TODO to set the real licence).
 A proprietary product cannot incorporate code or data files distributed under GPL/AGPL. So:
 
@@ -149,7 +149,7 @@ Researched 2026-09-14 for system-context rules (star class, Guardian zones, nebu
    Canonn to derive rules from their data, or derive them from journals plus cited published
    research. Record whichever is chosen here.
 4. If the region map is adopted, add its MIT notice to the app's third-party notices.
-5. Settle EDNexus's own licence (the packaging TODO). It decides how strict items 1–3 must be.
+5. ~~Settle EDNexus's own licence.~~ Done 2026-12-15: MIT (`LICENSE`); bundled dependencies are in `THIRD-PARTY-NOTICES.txt`.
 
 ## Exploration card (added 2026-12-02)
 

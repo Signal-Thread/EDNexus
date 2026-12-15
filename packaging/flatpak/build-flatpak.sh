@@ -13,7 +13,7 @@ set -euo pipefail
 
 VERSION="${1:-0.1.0}"
 RUNTIME="linux-x64"
-APP_ID="io.github.Signal_Thread_LLC.EDNexus"
+APP_ID="io.github.Signal_Thread.EDNexus"
 RUNTIME_VERSION="24.08"
 FLATHUB_REPO="https://flathub.org/repo/flathub.flatpakrepo"
 

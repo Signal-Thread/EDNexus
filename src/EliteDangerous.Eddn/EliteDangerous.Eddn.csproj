@@ -13,7 +13,7 @@
 
     <PackageId>EliteDangerous.Eddn</PackageId>
     <Description>A reusable .NET client for uploading Elite Dangerous journal and market data to the Elite Dangerous Data Network (EDDN).</Description>
-    <Authors>Signal &amp; Thread LLC</Authors>
+    <Authors>Signal &amp; Thread</Authors>
     <Version Condition="'$(Version)' == ''">0.0.1</Version>
   </PropertyGroup>
 

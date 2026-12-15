@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.Signal_Thread_LLC.EDNexus</id>
+  <id>io.github.Signal_Thread.EDNexus</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <!-- TODO (maintainer): this must match the repository's actual license. The repo does not
-       currently contain a LICENSE file, so this is a placeholder. Flathub needs an accurate SPDX id
-       here (e.g. MIT) or a LicenseRef for closed source. -->
-  <project_license>LicenseRef-proprietary</project_license>
+  <project_license>MIT</project_license>
   <name>EDNexus</name>
   <summary>Elite Dangerous commander console</summary>
-  <developer id="io.github.Signal_Thread_LLC">
-    <name>Signal &amp; Thread, LLC</name>
+  <developer id="io.github.Signal_Thread">
+    <name>Signal &amp; Thread</name>
   </developer>
   <description>
     <p>
@@ -22,7 +19,7 @@
       the companion app itself through Wine.
     </p>
   </description>
-  <launchable type="desktop-id">io.github.Signal_Thread_LLC.EDNexus.desktop</launchable>
+  <launchable type="desktop-id">io.github.Signal_Thread.EDNexus.desktop</launchable>
   <!-- TODO before a Flathub submission: Flathub REQUIRES at least one <screenshots> entry whose
        <image> is a publicly reachable URL. None is listed because no screenshot is hosted yet. -->
   <url type="homepage">https://github.com/Signal-Thread/EDNexus</url>

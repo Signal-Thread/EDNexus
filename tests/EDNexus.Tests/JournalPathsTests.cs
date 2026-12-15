@@ -15,9 +15,9 @@ public class JournalPathsTests
     [Fact]
     public void HostHome_strips_flatpak_per_app_suffix()
     {
-        var sandboxHome = "/home/deck/.var/app/io.github.Signal_Thread_LLC.EDNexus";
+        var sandboxHome = "/home/deck/.var/app/io.github.Signal_Thread.EDNexus";
 
-        var result = JournalPaths.HostHome(sandboxHome, "io.github.Signal_Thread_LLC.EDNexus");
+        var result = JournalPaths.HostHome(sandboxHome, "io.github.Signal_Thread.EDNexus");
 
         Assert.Equal("/home/deck", result);
     }
@@ -27,7 +27,7 @@ public class JournalPathsTests
     {
         // FLATPAK_ID is set but $HOME is not the per-app dir (e.g. --filesystem=home granted,
         // so HOME is already the real home) — nothing to strip.
-        var result = JournalPaths.HostHome("/home/deck", "io.github.Signal_Thread_LLC.EDNexus");
+        var result = JournalPaths.HostHome("/home/deck", "io.github.Signal_Thread.EDNexus");
 
         Assert.Equal("/home/deck", result);
     }
@@ -35,9 +35,9 @@ public class JournalPathsTests
     [Fact]
     public void HostHome_handles_trailing_separator()
     {
-        var sandboxHome = "/home/deck/.var/app/io.github.Signal_Thread_LLC.EDNexus/";
+        var sandboxHome = "/home/deck/.var/app/io.github.Signal_Thread.EDNexus/";
 
-        var result = JournalPaths.HostHome(sandboxHome, "io.github.Signal_Thread_LLC.EDNexus");
+        var result = JournalPaths.HostHome(sandboxHome, "io.github.Signal_Thread.EDNexus");
 
         Assert.Equal("/home/deck", result);
     }
@@ -45,6 +45,6 @@ public class JournalPathsTests
     [Fact]
     public void HostHome_null_home_returns_null()
     {
-        Assert.Null(JournalPaths.HostHome(null, "io.github.Signal_Thread_LLC.EDNexus"));
+        Assert.Null(JournalPaths.HostHome(null, "io.github.Signal_Thread.EDNexus"));
     }
 }

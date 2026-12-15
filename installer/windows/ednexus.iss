@@ -10,7 +10,7 @@
 ;     ISCC.exe /DAppVersion=1.2.3 /DPublishDir=...\publish /Oout ednexus.iss
 
 #define AppName "EDNexus"
-#define AppPublisher "Signal & Thread LLC"
+#define AppPublisher "Signal & Thread"
 #ifndef AppVersion
   #define AppVersion "0.0.1"
 #endif

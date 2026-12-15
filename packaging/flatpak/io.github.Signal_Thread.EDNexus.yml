@@ -1,10 +1,10 @@
 # Flatpak manifest for EDNexus — Flathub-ready.
 #
 # App ID uses the io.github.<owner>.<repo> convention for GitHub-hosted projects.
-# Flatpak IDs cannot contain hyphens, so the "Signal-Thread-LLC" org becomes
-# "Signal_Thread_LLC". If you verify a domain on Flathub instead (e.g. signal-and-thread.org),
-# switch this to org.signal_and_thread.EDNexus and rename the sibling files to match.
-app-id: io.github.Signal_Thread_LLC.EDNexus
+# Flatpak IDs cannot contain hyphens, so the "Signal-Thread" org becomes
+# "Signal_Thread". If you verify a domain on Flathub instead (signal-and-thread.com),
+# switch this to com.signal_and_thread.EDNexus and rename the sibling files to match.
+app-id: io.github.Signal_Thread.EDNexus
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
 sdk: org.freedesktop.Sdk
@@ -53,9 +53,9 @@ modules:
       - cp -a app-payload/. /app/lib/ednexus/
       - chmod +x /app/lib/ednexus/EDNexus.App
       - install -Dm755 ednexus /app/bin/ednexus
-      - install -Dm644 io.github.Signal_Thread_LLC.EDNexus.desktop /app/share/applications/io.github.Signal_Thread_LLC.EDNexus.desktop
-      - install -Dm644 io.github.Signal_Thread_LLC.EDNexus.metainfo.xml /app/share/metainfo/io.github.Signal_Thread_LLC.EDNexus.metainfo.xml
-      - install -Dm644 ednexus-256.png /app/share/icons/hicolor/256x256/apps/io.github.Signal_Thread_LLC.EDNexus.png
+      - install -Dm644 io.github.Signal_Thread.EDNexus.desktop /app/share/applications/io.github.Signal_Thread.EDNexus.desktop
+      - install -Dm644 io.github.Signal_Thread.EDNexus.metainfo.xml /app/share/metainfo/io.github.Signal_Thread.EDNexus.metainfo.xml
+      - install -Dm644 ednexus-256.png /app/share/icons/hicolor/256x256/apps/io.github.Signal_Thread.EDNexus.png
     sources:
       # Pre-built, self-contained linux-x64 publish, tarred with EDNexus.App at the archive
       # root. Produce it with build-flatpak.sh, upload as a GitHub Release asset, then paste
@@ -71,9 +71,9 @@ modules:
       - type: file
         path: ednexus
       - type: file
-        path: io.github.Signal_Thread_LLC.EDNexus.desktop
+        path: io.github.Signal_Thread.EDNexus.desktop
       - type: file
-        path: io.github.Signal_Thread_LLC.EDNexus.metainfo.xml
+        path: io.github.Signal_Thread.EDNexus.metainfo.xml
       # For a Flathub submission (separate repo), copy the icon in beside the manifest and
       # change this to `path: ednexus-256.png`.
       - type: file
