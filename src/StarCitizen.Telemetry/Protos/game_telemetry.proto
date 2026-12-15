@@ -1,0 +1,174 @@
+// EXPERIMENTAL. Minimal client-side description of Star Citizen's local telemetry service
+// (sc.game.telemetry.v1.GameTelemetryService, plaintext gRPC on 127.0.0.1:2942 by default).
+//
+// The game ships no .proto and the server has no reflection. Package, service, message and field
+// names/numbers below are the wire interface as declared by the game client and documented by the
+// community (see docs/STAR_CITIZEN.md). Only the parts EDNexus reads are declared: protobuf skips
+// fields a client does not know, so the rest of each frame is ignored safely.
+syntax = "proto3";
+
+package sc.game.telemetry.v1;
+
+option csharp_namespace = "StarCitizen.Telemetry.Wire";
+
+service GameTelemetryService {
+  // Server stream of frames (~20 Hz). Frames only start once the player has spawned.
+  rpc TelemetryStream (TelemetryStreamRequest) returns (stream TelemetryStreamResponse);
+}
+
+message TelemetryStreamRequest {}
+
+message TelemetryStreamResponse {
+  VehicleFrame vehicle = 3;
+  EventsFrame events = 5;
+  ActorFrame actor = 6;
+}
+
+message Gauge {
+  float current = 1;
+  float max = 2;
+}
+
+// ---- vehicle
+
+enum VehicleType {
+  VEHICLE_TYPE_UNSPECIFIED = 0;
+  VEHICLE_TYPE_SPACESHIP = 1;
+  VEHICLE_TYPE_GROUND = 2;
+  VEHICLE_TYPE_GRAVLEV = 3;
+  VEHICLE_TYPE_BOAT = 4;
+}
+
+enum VehicleComponentDeploymentState {
+  VEHICLE_COMPONENT_DEPLOYMENT_STATE_UNSPECIFIED = 0;
+  VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED = 1;
+  VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING = 2;
+  VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED = 3;
+  VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTING = 4;
+}
+
+enum VehicleMasterMode {
+  VEHICLE_MASTER_MODE_UNSPECIFIED = 0;
+  VEHICLE_MASTER_MODE_NAVIGATION = 1;
+  VEHICLE_MASTER_MODE_SCM = 2;
+  VEHICLE_MASTER_MODE_STEALTH = 3;
+}
+
+message VehicleFrame {
+  VehicleState state = 2;
+}
+
+message VehicleState {
+  string name = 1;
+  string class_name = 2;
+  string manufacturer = 3;
+  VehicleType type = 4;
+  bool lights_enabled = 5;
+  optional VehicleFlight flight = 8;
+  optional VehiclePowerState power = 9;
+  optional VehicleShields shields = 10;
+  float health = 11;
+  optional VehicleMasterModeState master_mode = 12;
+}
+
+message VehicleFlight {
+  VehicleFlightState state = 1;
+  VehicleFlightInstruments instruments = 3;
+}
+
+message VehicleFlightState {
+  bool is_landed = 1;
+  optional VehicleComponentDeploymentState gear = 2;
+}
+
+message VehicleFlightInstruments {
+  float speed = 1;
+  float hydrogen_fuel = 2;
+  float quantum_fuel = 3;
+  float altitude = 6;
+  float heading = 10;
+}
+
+message VehiclePowerState {
+  bool powerplants = 1;
+  bool engines = 2;
+  bool weapons = 3;
+  bool coolers = 4;
+  bool life_support = 5;
+  bool gravity_generators = 6;
+  bool sensors = 7;
+  bool shield_generators = 8;
+  bool shield_emitters = 9;
+}
+
+message VehicleShields {
+  float level = 1;
+}
+
+message VehicleMasterModeState {
+  VehicleMasterMode mode = 1;
+  bool spooled = 2;
+}
+
+// ---- events
+
+message GameEvent {
+  enum GameEventType {
+    GAME_EVENT_TYPE_UNSPECIFIED = 0;
+    GAME_EVENT_TYPE_ACTOR_SPAWN = 1;
+    GAME_EVENT_TYPE_ACTOR_DEAD = 2;
+    GAME_EVENT_TYPE_ACTOR_ENTER_SEAT = 3;
+    GAME_EVENT_TYPE_ACTOR_LEAVE_SEAT = 4;
+    GAME_EVENT_TYPE_ACTOR_RESPAWN = 5;
+    GAME_EVENT_TYPE_ACTOR_DOWNED = 6;
+  }
+  GameEventType type = 1;
+}
+
+message EventsFrame {
+  repeated GameEvent events = 1;
+}
+
+// ---- actor (the player's character)
+
+enum ActorLocomotionState {
+  ACTOR_LOCOMOTION_STATE_UNSPECIFIED = 0;
+  ACTOR_LOCOMOTION_STATE_ON_FOOT = 1;
+  ACTOR_LOCOMOTION_STATE_EVA = 2;
+  ACTOR_LOCOMOTION_STATE_SEATED = 3;
+}
+
+enum ActorCrewRole {
+  ACTOR_CREW_ROLE_UNSPECIFIED = 0;
+  ACTOR_CREW_ROLE_PILOT = 1;
+  ACTOR_CREW_ROLE_GUNNER = 2;
+  ACTOR_CREW_ROLE_CREW = 3;
+}
+
+message ActorFrame {
+  ActorVitals vitals = 1;
+  ActorState state = 2;
+  ActorEnvironment environment = 3;
+}
+
+message ActorVitals {
+  Gauge health = 1;
+  Gauge oxygen = 2;
+  Gauge hunger = 3;
+  Gauge thirst = 4;
+  Gauge body_temperature = 5;
+  float heart_rate = 7;
+  float gravity = 8;
+}
+
+message ActorState {
+  ActorLocomotionState locomotion = 1;
+  ActorCrewRole crew_role = 2;
+  string seat_name = 3;
+  int64 uec_balance = 4;
+}
+
+message ActorEnvironment {
+  float external_temperature = 1;
+  bool breathable_atmosphere = 3;
+}
