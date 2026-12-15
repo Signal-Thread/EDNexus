@@ -42,6 +42,7 @@ public sealed partial class MainWindowViewModel
     /// <summary>Applies the saved mode and starts looking for the game. Called from <see cref="Start"/>.</summary>
     private void StartStarCitizenMode()
     {
+        StartStarCitizenDiscord();
         _boot.StarCitizenModeChanged += OnStarCitizenModeChanged;
         ApplyStarCitizenMode(_boot.Settings.StarCitizen.Enabled);
         _detectCts = new CancellationTokenSource();
@@ -55,6 +56,7 @@ public sealed partial class MainWindowViewModel
         _detectCts?.Dispose();
         _detectCts = null;
         _starCitizen?.Dispose();
+        StopStarCitizenDiscord();
     }
 
     private void OnStarCitizenModeChanged(bool enabled) => Dispatcher.UIThread.Post(() => ApplyStarCitizenMode(enabled));
@@ -65,6 +67,7 @@ public sealed partial class MainWindowViewModel
         try { AppTheme.Apply(enabled); }
         catch (Exception ex) { Trace.TraceWarning("Star Citizen: could not switch the theme: " + ex.Message); }
         if (enabled) StarCitizen.Start(); else _starCitizen?.Stop();
+        SyncStarCitizenDiscord(enabled);
     }
 
     /// <summary>
@@ -83,6 +86,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshStarCitizen()
     {
         if (IsStarCitizenMode) StarCitizen.Refresh();
+        RefreshStarCitizenDiscord();
     }
 
     /// <summary>The banner's "Switch" button, and the way back from the SC header.</summary>
