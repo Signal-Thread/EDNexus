@@ -29,6 +29,8 @@ public enum ScAlertKind
     QuantumFuelLow,
     /// <summary>A quantum destination is selected while quantum fuel is below the jump reserve.</summary>
     QuantumFuelLowForJump,
+    /// <summary>The cockpit's missile warning light (MISL) went to a major state: a missile is locked or inbound.</summary>
+    MissileWarning,
 }
 
 /// <summary>One raised alert: what it is, a sentence to show or speak, and whether it is urgent.</summary>
@@ -144,6 +146,10 @@ public sealed class ScAlertMonitor
                 else if (sh <= 0.001 && _shieldsWereUp) { _shieldsWereUp = false; Raise(ScAlertKind.ShieldsDown, "Shields down", true, raised); }
             }
 
+            if (v.Warnings.TryGetValue("MISL", out var misl) && misl is ScWarning.Major or ScWarning.MajorFlashing)
+                Raise(ScAlertKind.MissileWarning, "Missile warning", true, raised);
+            else Clear(ScAlertKind.MissileWarning);
+
             if (pendingQuantumDestination is not null && v.QuantumFuel < t.QuantumJumpReserve)
             {
                 if (_jumpWarnedFor != pendingQuantumDestination)
@@ -162,7 +168,7 @@ public sealed class ScAlertMonitor
         }
         else
         {
-            foreach (var k in new[] { ScAlertKind.HullLow, ScAlertKind.HydrogenLow, ScAlertKind.QuantumFuelLow, ScAlertKind.ShieldsDown, ScAlertKind.QuantumFuelLowForJump })
+            foreach (var k in new[] { ScAlertKind.HullLow, ScAlertKind.HydrogenLow, ScAlertKind.QuantumFuelLow, ScAlertKind.ShieldsDown, ScAlertKind.QuantumFuelLowForJump, ScAlertKind.MissileWarning })
                 Clear(k);
             _shieldsWereUp = false;
             _jumpWarnedFor = null;

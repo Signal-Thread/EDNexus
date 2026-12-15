@@ -31,6 +31,7 @@
   <ItemGroup>
     <ProjectReference Include="..\StarCitizen.GameLog\StarCitizen.GameLog.csproj" />
     <ProjectReference Include="..\StarCitizen.Telemetry\StarCitizen.Telemetry.csproj" />
+    <ProjectReference Include="..\StarCitizen.Community\StarCitizen.Community.csproj" />
     <ProjectReference Include="..\EDNexus.Core\EDNexus.Core.csproj" />
     <ProjectReference Include="..\EDNexus.Plugins.Hosting\EDNexus.Plugins.Hosting.csproj" />
   </ItemGroup>

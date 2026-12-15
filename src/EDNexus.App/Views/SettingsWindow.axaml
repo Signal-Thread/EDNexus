@@ -145,6 +145,10 @@
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="While in Elite mode, EDNexus checks port 2942 on this PC every 15 seconds and shows a bar at the bottom when Star Citizen answers." />
+              <CheckBox x:Name="StarCitizenCommunityDataToggle" Content="Look up ship specs and trade prices online"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Ship specs come from the Star Citizen Wiki API when you board a ship; commodity prices from UEX Corp, only when you press Find trade routes. Only ship and commodity names are sent." />
               <CheckBox x:Name="SpeakStarCitizenAlertsToggle" Content="Speak Star Citizen alerts"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"

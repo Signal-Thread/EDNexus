@@ -141,7 +141,14 @@ public sealed class Bootstrap
         StarCitizenModeChanged?.Invoke(enabled);
     }
 
-    /// <summary>Persist whether Star Citizen alerts are spoken (EXPERIMENTAL; needs voice callouts on).</summary>
+    /// <summary>Persist whether Star Citizen mode looks up ship specs and prices online.</summary>
+    public void ApplyStarCitizenCommunityData(bool enabled)
+    {
+        Settings.StarCitizen.UseCommunityData = enabled;
+        Store.Save(Settings);
+    }
+
+    /// <summary>Persist whether Star Citizen alerts are spoken.</summary>
     public void ApplyStarCitizenSpeakAlerts(bool enabled)
     {
         Settings.StarCitizen.SpeakAlerts = enabled;

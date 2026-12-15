@@ -218,6 +218,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             }
         }
         ShowSession();
+        ShowCombatAndCommunity(_sample?.Snapshot ?? _telemetry?.Snapshot);
     }
 
     private void ResetState()

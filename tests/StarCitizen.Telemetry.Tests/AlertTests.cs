@@ -145,4 +145,19 @@ public class VehicleMappingTests
         Assert.Equal(20, s.Current.EventsSince(0).Count);
         Assert.Empty(s.Current.EventsSince(25));
     }
+
+    [Fact]
+    public void Missile_warning_is_raised_once_per_lock()
+    {
+        var m = new ScAlertMonitor();
+        ScTelemetrySnapshot Snap(ScWarning? w) => new(
+            new ScVehicle("Ship", "X", "M", "Spaceship", 1, 1, 0, 1, 1, 0, false, null, null, null, true, false)
+            { Warnings = w is { } x ? new Dictionary<string, ScWarning> { ["MISL"] = x } : new Dictionary<string, ScWarning>() },
+            null, [], 1, DateTimeOffset.Now);
+        Assert.Empty(m.Update(Snap(ScWarning.Minor)));
+        Assert.Equal(ScAlertKind.MissileWarning, Assert.Single(m.Update(Snap(ScWarning.MajorFlashing))).Kind);
+        Assert.Empty(m.Update(Snap(ScWarning.Major)));
+        Assert.Empty(m.Update(Snap(null)));
+        Assert.Single(m.Update(Snap(ScWarning.Major)));
+    }
 }

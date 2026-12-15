@@ -27,4 +27,10 @@ public sealed class StarCitizenSettings
     /// Only has an effect while voice callouts are on (<see cref="VoiceSettings.Enabled"/>). On by default.
     /// </summary>
     public bool SpeakAlerts { get; set; } = true;
+
+    /// <summary>
+    /// Look up ship specs on the Star Citizen Wiki API and commodity prices on UEX Corp (the only outbound
+    /// requests Star Citizen mode makes). Specs load when you board a ship; prices only when asked. On by default.
+    /// </summary>
+    public bool UseCommunityData { get; set; } = true;
 }

@@ -78,6 +78,7 @@ public sealed partial class MainWindowViewModel
     /// </summary>
     private void SpeakStarCitizenAlert(ScAlert alert)
     {
+        ShowStarCitizenAlert(alert.Text);
         var voice = _boot.Settings.Voice;
         if (!voice.Enabled || !_boot.Settings.StarCitizen.SpeakAlerts) return;
         if (voice.DisabledCallouts.Contains("Sc" + alert.Kind)) return;

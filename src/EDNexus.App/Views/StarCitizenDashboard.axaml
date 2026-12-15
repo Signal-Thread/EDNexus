@@ -144,6 +144,62 @@
           </StackPanel>
         </Border>
 
+        <!-- Combat: warning lights, weapons, countermeasures, assists (in a ship) -->
+        <Border Classes="sccard" IsVisible="{Binding HasCombat}">
+          <StackPanel>
+            <TextBlock Classes="scHeader" Text="COMBAT" />
+            <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" Margin="0,0,0,8">
+              <TextBlock Grid.Row="0" Classes="label" Text="Weapon group" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding WeaponGroup}" />
+              <TextBlock Grid.Row="1" Classes="label" Text="Counters" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Countermeasures}" />
+              <TextBlock Grid.Row="2" Classes="label" Text="Assists" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Assists}" TextWrapping="Wrap" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding CombatLines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Ship specs from the Star Citizen Wiki API -->
+        <Border Classes="sccard">
+          <StackPanel>
+            <TextBlock Classes="scHeader" Text="SHIP SPECS" />
+            <TextBlock Classes="label" Text="{Binding SpecsStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding SpecLines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" Text="Data: api.star-citizen.wiki" />
+          </StackPanel>
+        </Border>
+
+        <!-- Trade runs from UEX Corp prices -->
+        <Border Classes="sccard">
+          <StackPanel>
+            <TextBlock Classes="scHeader" Text="TRADE" />
+            <TextBlock Classes="label" Text="{Binding TradeStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <Button Classes="mini" Content="Find trade routes" Command="{Binding FindTradeRoutesCommand}"
+                    IsEnabled="{Binding !TradeBusy}" Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding TradeLines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" Text="Data: UEX Corp" />
+          </StackPanel>
+        </Border>
+
         <!-- Earnings -->
         <Border Classes="sccard">
           <StackPanel>

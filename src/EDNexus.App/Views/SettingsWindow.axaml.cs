@@ -109,6 +109,7 @@ public partial class SettingsWindow : Window
         GameEliteRadio.IsChecked = !boot.Settings.StarCitizen.Enabled;
         DetectStarCitizenToggle.IsChecked = boot.Settings.StarCitizen.DetectTelemetry;
         SpeakStarCitizenAlertsToggle.IsChecked = boot.Settings.StarCitizen.SpeakAlerts;
+        StarCitizenCommunityDataToggle.IsChecked = boot.Settings.StarCitizen.UseCommunityData;
         MiningThresholdBox.Text = boot.Settings.Mining.MinValueThreshold > 0
             ? boot.Settings.Mining.MinValueThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : "";
@@ -334,6 +335,7 @@ public partial class SettingsWindow : Window
             _boot.ApplyCloseWhenGameExits(CloseWithGameToggle.IsChecked == true);
             _boot.ApplyStarCitizenDetection(DetectStarCitizenToggle.IsChecked == true);
             _boot.ApplyStarCitizenSpeakAlerts(SpeakStarCitizenAlertsToggle.IsChecked == true);
+            _boot.ApplyStarCitizenCommunityData(StarCitizenCommunityDataToggle.IsChecked == true);
             _boot.ApplyStarCitizenMode(GameStarCitizenRadio.IsChecked == true);
             _boot.ApplySystemBodyLookup(SystemBodyLookupToggle.IsChecked == true);
             _boot.ApplyEliteBgsLookup(EliteBgsToggle.IsChecked == true);
