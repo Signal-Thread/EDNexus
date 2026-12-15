@@ -9,7 +9,7 @@ Last reviewed: **2026-11-01** (sample distances and spawn rules; payout notes fr
 ## Why this matters for EDNexus specifically
 
 EDNexus's repository is public but has **no licence file**, and packaging declares it proprietary
-(`packaging/flatpak/io.github.Signal_Thread_LLC.EDNexus.metainfo.xml`:
+(`packaging/flatpak/io.github.Signal_Thread.EDNexus.metainfo.xml`:
 `<project_license>LicenseRef-proprietary</project_license>`, with a TODO to set the real licence).
 A proprietary product cannot incorporate code or data files distributed under GPL/AGPL. So:
 

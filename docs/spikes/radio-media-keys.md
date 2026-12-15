@@ -206,7 +206,7 @@ the documented fallback if both costs are rejected. SMTC is also the only option
   exists) use `org.mpris.MediaPlayer2.$FLATPAK_ID`, reading the id at runtime (the `Application` key of
   `/.flatpak-info` is the fallback) rather than hard-coding the stable id, because a development or
   alternate build runs under a different app id and the sandbox would deny any other name. The stable id
-  is `io.github.Signal_Thread_LLC.EDNexus` (`packaging/flatpak/io.github.Signal_Thread_LLC.EDNexus.yml`); otherwise use
+  is `io.github.Signal_Thread.EDNexus` (`packaging/flatpak/io.github.Signal_Thread.EDNexus.yml`); otherwise use
   `org.mpris.MediaPlayer2.ednexus`. `DesktopEntry` should be the app's desktop file id (without
   `.desktop`) so shells can attribute it.
 - **Name collisions / multiple instances.** The MPRIS spec wants one unique name per player, with an

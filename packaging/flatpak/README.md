@@ -8,15 +8,15 @@ Mode's Discover store. The same build also runs on Ubuntu, Debian, Fedora, Arch,
 
 | File | Purpose |
 |------|---------|
-| `io.github.Signal_Thread_LLC.EDNexus.yml` | The Flatpak manifest |
-| `io.github.Signal_Thread_LLC.EDNexus.metainfo.xml` | AppStream metadata (**required** by Flathub) |
-| `io.github.Signal_Thread_LLC.EDNexus.desktop` | Desktop entry |
+| `io.github.Signal_Thread.EDNexus.yml` | The Flatpak manifest |
+| `io.github.Signal_Thread.EDNexus.metainfo.xml` | AppStream metadata (**required** by Flathub) |
+| `io.github.Signal_Thread.EDNexus.desktop` | Desktop entry |
 | `ednexus` | In-sandbox launcher (`/app/bin/ednexus` → the .NET apphost) |
 | `build-flatpak.sh` | Publishes the payload tarball **and** the standalone `.flatpak` bundle |
 
-The app ID is `io.github.Signal_Thread_LLC.EDNexus` (hyphens aren't allowed in Flatpak IDs,
-so the `Signal-Thread-LLC` org becomes `Signal_Thread_LLC`). If you'd rather verify the
-`signal-and-thread.org` domain on Flathub, rename everything to `org.signal_and_thread.EDNexus`.
+The app ID is `io.github.Signal_Thread.EDNexus` (hyphens aren't allowed in Flatpak IDs,
+so the `Signal-Thread` org becomes `Signal_Thread`). If you'd rather verify the
+`signal-and-thread.com` domain on Flathub, rename everything to `com.signal_and_thread.EDNexus`.
 
 ## Two ways to ship
 
@@ -24,7 +24,7 @@ so the `Signal-Thread-LLC` org becomes `Signal_Thread_LLC`). If you'd rather ver
    sideload. No Flathub account or review needed; good for immediate distribution.
    ```sh
    flatpak install --user ./EDNexus-<version>.flatpak
-   flatpak run io.github.Signal_Thread_LLC.EDNexus
+   flatpak run io.github.Signal_Thread.EDNexus
    ```
    The bundle carries the app, not the runtime; `flatpak` pulls `org.freedesktop.Platform`
    from Flathub on install (Steam Deck has Flathub preconfigured). Trade-off vs. Flathub:
@@ -57,16 +57,16 @@ one pre-built artifact.
 #    (leave the other file: sources as-is), then:
 flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
 flatpak-builder --user --install --force-clean build-dir \
-  io.github.Signal_Thread_LLC.EDNexus.yml
-flatpak run io.github.Signal_Thread_LLC.EDNexus
+  io.github.Signal_Thread.EDNexus.yml
+flatpak run io.github.Signal_Thread.EDNexus
 ```
 
 Validate the metadata the way Flathub's CI does:
 
 ```sh
 flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest \
-  io.github.Signal_Thread_LLC.EDNexus.yml
-appstreamcli validate io.github.Signal_Thread_LLC.EDNexus.metainfo.xml
+  io.github.Signal_Thread.EDNexus.yml
+appstreamcli validate io.github.Signal_Thread.EDNexus.metainfo.xml
 ```
 
 ## Submitting to Flathub
@@ -98,7 +98,7 @@ The manifest grants **read-only** access to the Steam/Proton journal locations:
 - `/run/media` — games moved to a Steam Deck microSD card
 
 Inside a Flatpak, `$HOME` is redirected to the app's private dir
-(`~/.var/app/io.github.Signal_Thread_LLC.EDNexus`), whereas the grants above expose the real
+(`~/.var/app/io.github.Signal_Thread.EDNexus`), whereas the grants above expose the real
 journals at their host paths (e.g. `/home/deck/.local/share/Steam/...`).
 [`JournalPaths`](../../src/EDNexus.Core/Journal/JournalPaths.cs) handles this: when `$FLATPAK_ID`
 is set it strips the `.var/app/<app-id>` suffix off `$HOME` to recover the real host home before
