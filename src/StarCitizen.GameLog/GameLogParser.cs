@@ -53,6 +53,10 @@ public sealed class GameLogParser
     private DateTimeOffset _pendingTs;
     private int _pendingLines;
     private DateTimeOffset _lastTs = DateTimeOffset.MinValue;
+    // The log states some facts several times (the handle on every network channel line, the version as both
+    // FileVersion and ProductVersion, a disconnect once per channel); these keep each one to a single event.
+    private string? _lastHandle, _lastVersion;
+    private (string Cause, string Reason, DateTimeOffset At)? _lastDisconnect;
 
     /// <summary>Feeds one physical line; returns the events it completes (usually zero or one).</summary>
     public IReadOnlyList<GameLogEvent> Feed(string rawLine)
@@ -80,7 +84,14 @@ public sealed class GameLogParser
     }
 
     /// <summary>Forgets any partial notification (the file was truncated or replaced).</summary>
-    public void Reset() { _pending = null; _lastTs = DateTimeOffset.MinValue; }
+    public void Reset()
+    {
+        _pending = null;
+        _lastTs = DateTimeOffset.MinValue;
+        _lastHandle = null;
+        _lastVersion = null;
+        _lastDisconnect = null;
+    }
 
     private void FeedCore(GameLogLine line, List<GameLogEvent> events)
     {
@@ -127,7 +138,7 @@ public sealed class GameLogParser
                 }
                 return;
             case "Legacy login response":
-                if (Handle.Match(body) is { Success: true } h) events.Add(new PlayerLoggedIn(ts, h.Groups["h"].Value));
+                if (Handle.Match(body) is { Success: true } h) AddLogin(ts, h.Groups["h"].Value, events);
                 return;
             case "Join PU":
                 if (Shard.Match(body) is { Success: true } s) events.Add(new JoinedShard(ts, s.Groups["s"].Value));
@@ -184,9 +195,17 @@ public sealed class GameLogParser
                         k.Groups["weapon"].Value, k.Groups["dmg"].Value));
                 return;
             case "Channel Disconnected":
-                // Each disconnect is logged twice (local + remote echo); keep the local one.
-                if (Disconnect.Match(body) is { Success: true } dc && dc.Groups["remote"].Value == "0")
-                    events.Add(new Disconnected(ts, dc.Groups["c"].Value, dc.Groups["r"].Value));
+                // Each disconnect is logged once per channel (and again as a remote echo). Channels to <local> are the
+                // front end's loopback, torn down when the client moves from the menu to the universe: not a disconnect.
+                if (Disconnect.Match(body) is { Success: true } dc && dc.Groups["remote"].Value == "0"
+                    && !body.Contains("remoteAddr=<local>", StringComparison.Ordinal))
+                {
+                    var (cause, reason) = (dc.Groups["c"].Value, dc.Groups["r"].Value);
+                    if (_lastDisconnect is { } last && last.Cause == cause && last.Reason == reason && (ts - last.At).Duration() < TimeSpan.FromSeconds(5))
+                        return;
+                    _lastDisconnect = (cause, reason, ts);
+                    events.Add(new Disconnected(ts, cause, reason));
+                }
                 return;
             case "SystemQuit":
                 if (Quit.Match(body) is { Success: true } qu) events.Add(new GameQuit(ts, qu.Groups["r"].Value.Trim()));
@@ -194,14 +213,30 @@ public sealed class GameLogParser
         }
 
         if (tag.Length > 0 && body.Contains("nickname=\"", StringComparison.Ordinal) && Nickname.Match(body) is { Success: true } n)
-            events.Add(new PlayerLoggedIn(ts, n.Groups["h"].Value));
+            AddLogin(ts, n.Groups["h"].Value, events);
     }
 
-    private static void HandleUntagged(GameLogLine line, DateTimeOffset ts, List<GameLogEvent> events)
+    private void AddLogin(DateTimeOffset ts, string handle, List<GameLogEvent> events)
+    {
+        if (string.Equals(handle, _lastHandle, StringComparison.OrdinalIgnoreCase)) return;
+        _lastHandle = handle;
+        events.Add(new PlayerLoggedIn(ts, handle));
+    }
+
+    private void HandleUntagged(GameLogLine line, DateTimeOffset ts, List<GameLogEvent> events)
     {
         var body = line.Body;
-        if (body.StartsWith("Log started on", StringComparison.Ordinal)) { events.Add(new LogStarted(ts)); return; }
-        if (FileVersion.Match(body) is { Success: true } v) { events.Add(new GameVersionDetected(ts, v.Groups["v"].Value)); return; }
+        if (body.StartsWith("Log started on", StringComparison.Ordinal))
+        {
+            _lastHandle = null; _lastVersion = null; _lastDisconnect = null;
+            events.Add(new LogStarted(ts));
+            return;
+        }
+        if (FileVersion.Match(body) is { Success: true } v)
+        {
+            if (v.Groups["v"].Value != _lastVersion) events.Add(new GameVersionDetected(ts, _lastVersion = v.Groups["v"].Value));
+            return;
+        }
         if (body.StartsWith("Executable:", StringComparison.Ordinal) && Channel.Match(body) is { Success: true } c)
         {
             events.Add(new ChannelDetected(ts, c.Groups["c"].Value.ToUpperInvariant()));

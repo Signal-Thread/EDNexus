@@ -21,4 +21,10 @@ public sealed class StarCitizenSettings
 
     /// <summary>A Game.log to follow instead of the auto-detected one. Null: auto-detect.</summary>
     public string? GameLogPath { get; set; }
+
+    /// <summary>
+    /// Speak Star Citizen alerts (low oxygen, hull, quantum fuel before a jump...) through the voice callouts.
+    /// Only has an effect while voice callouts are on (<see cref="VoiceSettings.Enabled"/>). On by default.
+    /// </summary>
+    public bool SpeakAlerts { get; set; } = true;
 }

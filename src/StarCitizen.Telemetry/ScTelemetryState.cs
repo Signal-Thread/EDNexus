@@ -6,7 +6,8 @@ namespace StarCitizen.Telemetry;
 internal sealed class ScTelemetryState
 {
     private const int EventLimit = 20;
-    private readonly List<string> _events = new();
+    private readonly List<ScTelemetryEvent> _events = new();
+    private long _eventCount;
     private ScVehicle? _vehicle;
     private ScActor? _actor;
     private long _frames;
@@ -26,12 +27,13 @@ internal sealed class ScTelemetryState
         {
             foreach (var e in ef.Events)
             {
-                _events.Add(Describe(e.Type));
+                _events.Add(new ScTelemetryEvent(now, Kind(e.Type)));
+                _eventCount++;
                 if (e.Type is GameEvent.Types.GameEventType.ActorDead) _vehicle = null;
             }
             if (_events.Count > EventLimit) _events.RemoveRange(0, _events.Count - EventLimit);
         }
-        return Current = new ScTelemetrySnapshot(_vehicle, _actor, _events.ToArray(), _frames, now);
+        return Current = new ScTelemetrySnapshot(_vehicle, _actor, _events.ToArray(), _frames, now) { EventCount = _eventCount };
     }
 
     private static ScVehicle Map(VehicleState s)
@@ -40,15 +42,22 @@ internal sealed class ScTelemetryState
         var state = s.Flight?.State;
         return new ScVehicle(
             s.Name, s.ClassName, s.Manufacturer, Enum(s.Type.ToString(), "Vehicle"),
-            s.Health,
-            s.Shields?.Level,
-            inst?.Speed ?? 0, inst?.HydrogenFuel ?? 0, inst?.QuantumFuel ?? 0, inst?.Altitude ?? 0,
+            Frac(s.Health),
+            s.Shields is { } sh ? Frac(sh.Level) : null,
+            inst?.Speed ?? 0, Frac(inst?.HydrogenFuel ?? 0), Frac(inst?.QuantumFuel ?? 0), inst?.Altitude ?? 0,
             state?.IsLanded ?? false,
             state is { HasGear: true } ? Enum(state.Gear.ToString(), "") : null,
             s.MasterMode is { } mm ? Enum(mm.Mode.ToString(), "") : null,
             s.MasterMode?.Spooled,
             s.Power is { } p ? p.Powerplants : null,
-            s.LightsEnabled);
+            s.LightsEnabled)
+        {
+            Heading = inst?.Heading ?? 0,
+            PowerGroups = s.Power is { } pw
+                ? new ScPowerGroups(pw.Powerplants, pw.Engines, pw.Weapons, pw.Coolers, pw.LifeSupport,
+                    pw.GravityGenerators, pw.Sensors, pw.ShieldGenerators, pw.ShieldEmitters)
+                : null,
+        };
     }
 
     private static ScActor Map(ActorFrame a, ScActor? previous)
@@ -73,6 +82,12 @@ internal sealed class ScTelemetryState
             env?.BreathableAtmosphere ?? previous?.BreathableAtmosphere ?? false);
     }
 
+    /// <summary>
+    /// Vehicle levels are documented as 0..1 fractions; a value above 1 is taken as a percentage instead, so a
+    /// build that sends 0..100 still reads right. Clamped to 0..1.
+    /// </summary>
+    internal static float Frac(float v) => Math.Clamp(v > 1.0001f ? v / 100f : v, 0f, 1f);
+
     private static ScGauge? G(Gauge? g) => g is null ? null : new ScGauge(g.Current, g.Max);
 
     /// <summary>"OnFoot" → "On foot"; "Unspecified" → <paramref name="unknown"/>.</summary>
@@ -90,14 +105,14 @@ internal sealed class ScTelemetryState
         return sb.ToString();
     }
 
-    private static string Describe(GameEvent.Types.GameEventType t) => t switch
+    private static ScTelemetryEventKind Kind(GameEvent.Types.GameEventType t) => t switch
     {
-        GameEvent.Types.GameEventType.ActorSpawn => "Spawned",
-        GameEvent.Types.GameEventType.ActorDead => "Died",
-        GameEvent.Types.GameEventType.ActorEnterSeat => "Took a seat",
-        GameEvent.Types.GameEventType.ActorLeaveSeat => "Left a seat",
-        GameEvent.Types.GameEventType.ActorRespawn => "Respawned",
-        GameEvent.Types.GameEventType.ActorDowned => "Downed",
-        _ => "Event",
+        GameEvent.Types.GameEventType.ActorSpawn => ScTelemetryEventKind.Spawned,
+        GameEvent.Types.GameEventType.ActorDead => ScTelemetryEventKind.Died,
+        GameEvent.Types.GameEventType.ActorEnterSeat => ScTelemetryEventKind.EnteredSeat,
+        GameEvent.Types.GameEventType.ActorLeaveSeat => ScTelemetryEventKind.LeftSeat,
+        GameEvent.Types.GameEventType.ActorRespawn => ScTelemetryEventKind.Respawned,
+        GameEvent.Types.GameEventType.ActorDowned => ScTelemetryEventKind.Downed,
+        _ => ScTelemetryEventKind.Other,
     };
 }

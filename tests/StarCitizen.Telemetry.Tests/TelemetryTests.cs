@@ -132,7 +132,7 @@ public class ProbeTests
         Assert.Equal(2_000_000, snap.Actor!.Balance);
         Assert.Equal(0.8, snap.Actor.Health!.Value.Fraction!.Value, 3); // kept from frame 1
         Assert.Equal("Seated", snap.Actor.Locomotion);
-        Assert.Equal(["Took a seat"], snap.LastEvents);
+        Assert.Equal([ScTelemetryEventKind.EnteredSeat], snap.LastEvents.Select(e => e.Kind));
         Assert.Equal(ScTelemetryStatus.Stopped, client.Status);
     }
 }
