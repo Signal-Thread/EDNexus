@@ -20,9 +20,6 @@ The complete corresponding source code for these libraries is available from Vid
   LibVLCSharp 3.10.2:  https://code.videolan.org/videolan/LibVLCSharp/-/tree/3.10.2
   VLC 3.0.23:          https://download.videolan.org/pub/videolan/vlc/3.0.23/
   NuGet packaging:     https://code.videolan.org/videolan/libvlc-nuget
-For at least three years from the date you received this copy of EDNexus, Signal & Thread will
-also provide that source code on request, for no more than the cost of providing it. Write to
-support@signal-and-thread.com.
 
 Summary
 -------
