@@ -289,11 +289,11 @@
             BorderThickness="0,0,0,1" Padding="20,14">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-          <Border Width="10" Height="10" CornerRadius="5" Background="{StaticResource AmberBrush}" />
-          <TextBlock Text="EDNEXUS" Foreground="{StaticResource Ink}" FontSize="18"
-                     FontWeight="Bold" LetterSpacing="4" VerticalAlignment="Center" />
+          <TextBlock Foreground="{StaticResource Ink}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center">
+            <Run Text="ED" Foreground="{StaticResource AmberBrush}" /><Run Text="Nexus" />
+          </TextBlock>
           <TextBlock Text="{Binding ConsoleTitle}" Foreground="{StaticResource InkDim}" FontSize="11"
-                     LetterSpacing="3" VerticalAlignment="Center" Margin="4,3,0,0" />
+                     LetterSpacing="1" VerticalAlignment="Center" Margin="4,3,0,0" />
         </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14"
@@ -1277,7 +1277,7 @@
 
                   <!-- Nearest-body finder: the closest bodies of a type to the start (or current) system. -->
                   <StackPanel Margin="0,12,0,0">
-                    <TextBlock Classes="label" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" Text="{x:Static res:RouteCardStrings.FinderHeader}" />
+                    <TextBlock Classes="label" Text="{x:Static res:RouteCardStrings.FinderHeader}" />
                     <TextBlock Classes="label" FontSize="11" Text="{x:Static res:RouteCardStrings.FinderIntro}" TextWrapping="Wrap" Margin="0,0,0,4" />
                     <Grid ColumnDefinitions="*,Auto,Auto">
                       <ComboBox Grid.Column="0" ItemsSource="{Binding BodyKinds}" SelectedItem="{Binding SelectedBodyKind}"
@@ -1308,7 +1308,7 @@
 
                   <!-- The next systems on the in-game route, and whether anyone has reported them. -->
                   <StackPanel IsVisible="{Binding HasNavLookahead}" Margin="0,10,0,0">
-                    <TextBlock Classes="label" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" Text="{x:Static vm:DiscoveryText.NavRouteHeader}" />
+                    <TextBlock Classes="label" Text="{x:Static vm:DiscoveryText.NavRouteHeader}" />
                     <TextBlock Classes="label" FontSize="11" Text="{Binding LookaheadNote}" TextWrapping="Wrap"
                                IsVisible="{Binding LookaheadNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <ItemsControl ItemsSource="{Binding NavLookahead}" Margin="0,3,0,0">
@@ -2197,12 +2197,12 @@
                     <Grid ColumnDefinitions="*,*" Margin="0,6,0,0">
                       <StackPanel Grid.Column="0" ToolTip.Tip="Cartography value still to earn here: bodies you haven't mapped (stars you haven't scanned)">
                         <TextBlock Classes="value" FontSize="15" Text="{Binding UnclaimedMap}" />
-                        <TextBlock Classes="label" FontSize="10" Text="TO MAP" LetterSpacing="1" />
+                        <TextBlock Classes="label" Text="To map" />
                       </StackPanel>
                       <StackPanel Grid.Column="1" IsVisible="{Binding BioTotal, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                   ToolTip.Tip="Estimated exobiology payout across the system's bio signals">
                         <TextBlock Classes="value" FontSize="15" Text="{Binding BioTotal}" Foreground="{StaticResource AmberBrush}" />
-                        <TextBlock Classes="label" FontSize="10" Text="BIOLOGY" LetterSpacing="1" />
+                        <TextBlock Classes="label" Text="Biology" />
                       </StackPanel>
                     </Grid>
                     <TextBlock Classes="label" FontSize="11" Margin="0,4,0,0" Text="{Binding LookupNote}" TextWrapping="Wrap"
@@ -2266,8 +2266,7 @@
 
                     <!-- Mapped: a row per genus. Unmapped: the species the body's physics can grow. -->
                     <StackPanel IsVisible="{Binding HasPredictions}" Margin="0,8,0,0">
-                      <TextBlock Classes="label" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"
-                                 Text="{Binding PredictionsHeader}" />
+                      <TextBlock Classes="label" Text="{Binding PredictionsHeader}" />
                       <ItemsControl ItemsSource="{Binding PredictedSpecies}" Margin="0,3,0,0">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:PredictedBioLine">
@@ -2748,7 +2747,7 @@
                     <ItemsControl ItemsSource="{Binding Rows}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:SessionCategoryRow">
-                          <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,6" Margin="0,0,0,4">
+                          <Border BorderBrush="{StaticResource CardBorder}" BorderThickness="0,0,0,1" Padding="0,6">
                             <Grid ColumnDefinitions="*,Auto,Auto">
                               <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="label" FontSize="12" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="1" Text="{Binding Value}" Classes="value" FontSize="13" VerticalAlignment="Center"
@@ -2756,7 +2755,7 @@
                               <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" VerticalAlignment="Center"
                                          Foreground="{StaticResource InkDim}" IsVisible="{Binding IsSpending}" />
                               <TextBlock Grid.Column="2" Text="{Binding Rate}" FontSize="11" Margin="10,0,0,0" MinWidth="70"
-                                         TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource AmberDim}" />
+                                         TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource InkDim}" />
                             </Grid>
                           </Border>
                         </DataTemplate>

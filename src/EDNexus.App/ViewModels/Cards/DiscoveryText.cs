@@ -15,7 +15,7 @@ public static class DiscoveryText
     public const string PartlyKnownBadge = "PARTLY EXPLORED";
     public const string PartlyKnownTip = "Spansh knows some of this system's bodies, but not all of them";
     public const string FootfallUnknownTag = "footfall unknown";
-    public const string NavRouteHeader = "NEXT ON IN-GAME ROUTE";
+    public const string NavRouteHeader = "Next on in-game route";
     public const string LookupsOffNote = "Discovery lookahead off (Settings: online lookups)";
 
     private const string UnreportedTemplate = "{0} bodies nobody has reported";

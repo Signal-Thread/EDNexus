@@ -247,7 +247,7 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
             : "";
 
         // Physics alone roughly doubles the genera actually present, so only call it "possible" until a DSS narrows it.
-        PredictionsHeader = mapped ? "BIOLOGICALS · SAMPLE DISTANCE" : "POSSIBLE SPECIES · SAMPLE DISTANCE";
+        PredictionsHeader = mapped ? "Biologicals · sample distance" : "Possible species · sample distance";
         var lines = mapped
             ? GenusLines(body, scans)
             : body.Predictions.Take(MaxPredictionLines)
