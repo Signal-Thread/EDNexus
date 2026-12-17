@@ -154,7 +154,7 @@
     <value>{count}× {name} · {value}</value>
   </data>
   <data name="FinderHeader" xml:space="preserve">
-    <value>NEAREST BODY</value>
+    <value>Nearest body</value>
   </data>
   <data name="FinderIntro" xml:space="preserve">
     <value>The closest bodies of a type to the start system, or to where you are.</value>

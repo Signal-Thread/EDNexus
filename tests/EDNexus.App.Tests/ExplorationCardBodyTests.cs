@@ -116,7 +116,7 @@ public sealed class ExplorationCardBodyTests
         var card = Showing(Sampled(), new CommanderState { Flight = FlightMode.Landed });
 
         Assert.Equal("", card.BodyGenera);
-        Assert.Equal("BIOLOGICALS · SAMPLE DISTANCE", card.PredictionsHeader);
+        Assert.Equal("Biologicals · sample distance", card.PredictionsHeader);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class ExplorationCardBodyTests
         var card = Showing(Tracker(PlanetScan, Fss, Approach), new CommanderState());
 
         Assert.Equal("Map the body (DSS) to confirm which of these are here", card.BodyGenera);
-        Assert.Equal("POSSIBLE SPECIES · SAMPLE DISTANCE", card.PredictionsHeader);
+        Assert.Equal("Possible species · sample distance", card.PredictionsHeader);
         Assert.Equal(6, card.PredictedSpecies.Count);
     }
 
