@@ -31,7 +31,6 @@ h2 { margin: 0 0 6px; font-size: var(--ednx-text-label); letter-spacing: 0.04em;
   margin-bottom: 14px;
   padding: 14px 16px;
   border: 1px solid var(--ednx-line);
-  border-left: 3px solid var(--ednx-orange);
   border-radius: 6px;
   background: var(--ednx-raised);
 }
