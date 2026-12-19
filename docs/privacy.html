@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy policy | EDNexus</title>
+<meta name="description" content="What the EDNexus desktop app, its Twitch extension and its extension backend collect, why, and how long it is kept.">
+<link rel="canonical" href="https://signal-thread.github.io/EDNexus/privacy.html">
+<meta name="theme-color" content="#0E1013">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="assets/logo/ednexus-icon.svg">
+<style>
+  body { margin: 0; background: #0E1013; color: #E7E9EE; font-family: "Segoe UI", Inter, Arial, sans-serif;
+         line-height: 1.6; padding: 32px 20px 64px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; }
+  h2 { margin: 36px 0 8px; font-size: 1.25rem; }
+  .meta, footer { color: #8A909C; }
+  a { color: #FF8C2E; }
+  code { background: #1A1D23; padding: 1px 5px; border-radius: 4px; }
+  li { margin: 4px 0; }
+  footer { margin-top: 48px; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy policy</h1>
+  <p class="meta">EDNexus, by Signal &amp; Thread. Effective 18 December 2026.</p>
+
+  <p>This policy covers three things: the <strong>EDNexus desktop app</strong>, the <strong>EDNexus Twitch
+  extension</strong> that viewers see on a stream, and the <strong>extension backend</strong> at
+  <code>ednexus.signal-and-thread.com</code> that connects the two. EDNexus is free, open-source software;
+  the code that does everything described here is public at
+  <a href="https://github.com/Signal-Thread/EDNexus">github.com/Signal-Thread/EDNexus</a>.</p>
+
+  <h2>Twitch viewers</h2>
+  <p>The extension shows a commander card for the channel you are watching. It:</p>
+  <ul>
+    <li>does <strong>not</strong> ask for your Twitch identity, does not use identity linking, and sets no cookies;</li>
+    <li>stores two small values in your browser's local storage, which never leave your browser: whether you left the
+      card open or closed, and where you moved it on the video;</li>
+    <li>makes requests only to Twitch's own extension script and to the extension backend. The backend, like any
+      web server, sees your IP address and the channel you are watching. Viewing a card never stores your
+      IP address. The one exception: a rejected attempt to publish or clear a card (one that fails sign-in) is
+      rate-limited by IP address, and that counter is deleted within about 75 minutes. Our hosting provider, Cloudflare, processes
+      requests under its own <a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a>.</li>
+  </ul>
+
+  <h2>Broadcasters</h2>
+  <p>If you use the stream card, you sign in with Twitch from the desktop app and choose which sections to show.
+  The backend stores:</p>
+  <ul>
+    <li><strong>Your Twitch user id and login name</strong>, and the Twitch access and refresh tokens it needs to
+      publish to your channel. The tokens are encrypted at rest. The sign-in asks Twitch for the
+      <code>user:read:email</code> permission, but EDNexus never reads or stores your email address.</li>
+    <li><strong>The latest card you published</strong>: only the sections you switched on in Settings &rarr; Twitch
+      (for example commander name and rank, ship, location, fleet carrier, exobiology, mining, missions, cargo,
+      and optionally your credit balance and session earnings). Sections you leave off never leave your computer.</li>
+  </ul>
+  <p><strong>The card is public.</strong> Everything on it goes to every viewer of your channel in real time, and
+  anyone who knows your channel can read the current card whether or not they are watching. If you would not want
+  someone to find you in game, switch off location <em>and</em> the fleet carrier section, which shows your
+  carrier's name and any booked jump.</p>
+  <p><strong>How long it is kept.</strong> The card is deleted when you switch it off, sign out, or close the app or
+  the game. If none of those reach the backend (for example, your PC loses power), it is treated as gone after
+  24 hours and deleted shortly after. Signing out also deletes your stored tokens and asks Twitch to revoke
+  the grant. To be sure access is removed, or to remove it without the app, disconnect EDNexus on your Twitch
+  account's Connections page.</p>
+
+  <h2>Desktop app</h2>
+  <p>The app reads Elite Dangerous journal files on your computer and does its work locally. It sends data only to the
+  services below, and each one handles what it receives under its own privacy policy and terms. The full detail,
+  feature by feature, is in <a href="https://github.com/Signal-Thread/EDNexus#everything-ednexus-sends-over-the-network">the
+  README's network table</a>.</p>
+  <ul>
+    <li><strong>Sentry: crash reports and usage statistics.</strong> Two separate opt-ins, off until you agree, and
+      changeable any time in Settings. Crash reports carry the app version, operating system, the error and a random
+      install id. Usage statistics carry which features are on and simple usage counts, with the same install id. Your
+      commander name, journal contents, searches, API keys and file paths containing your user name are never sent.</li>
+    <li><strong>EDDN</strong> (opt-in): anonymized market, scan and travel data, as other community tools send.</li>
+    <li><strong>Inara</strong> (opt-in, with your own Inara API key): your commander identity, credits, ranks and travel.</li>
+    <li><strong>Raven Colonial</strong>: when you dock at a colonisation depot, its system name and market id, unless
+      switched off. Optional and off by default: your commander name with your deliveries, and, with your own API key,
+      cargo changes in your own fleet carrier.</li>
+    <li><strong>Spansh and EDSM</strong>: the systems, ranges and filters of searches and routes you run, and a system's id
+      when you arrive there (switchable off).</li>
+    <li><strong>EliteBGS and EDAstro</strong>: not active yet. When added, they will be opt-in and receive only the public
+      lookup being made.</li>
+    <li><strong>Galnet</strong>: a plain request for the public news feed.</li>
+    <li><strong>Internet radio</strong> (SomaFM, Radio Sidewinder, Simulator Radio and similar stations): a normal stream
+      request, only while you play a station.</li>
+    <li><strong>GitHub</strong>: a check for the latest release, only if automatic updates are on or you press Check for updates.</li>
+    <li><strong>Discord</strong>: Rich Presence goes to the Discord app on your own computer, not uploaded by EDNexus;
+      options hide the system and your commander name.</li>
+    <li><strong>The extension backend</strong>: the stream card, as described under Broadcasters above.</li>
+  </ul>
+  <p><strong>Data on your computer.</strong> Settings (including any API keys you enter), logs, caches and downloaded
+  updates are stored in your user profile: <code>%LOCALAPPDATA%\EDNexus</code> on Windows, or the standard per-user data
+  folders on Linux. They stay on your computer. The Windows uninstaller offers to delete them.</p>
+
+  <h2>This website</h2>
+  <p>This site is hosted on GitHub Pages. It uses no analytics, no cookies and no third-party scripts. GitHub, as the
+  host, sees visitors' IP addresses under its own
+  <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.</p>
+
+  <h2>Children</h2>
+  <p>EDNexus is not directed at children under 13, and we don't knowingly collect personal data from them.</p>
+
+  <h2>What we don't do</h2>
+  <ul>
+    <li>We don't sell or share personal data, show ads, or use tracking or analytics in the extension.</li>
+    <li>We don't use anything collected here to identify viewers.</li>
+  </ul>
+
+  <h2>Your choices and requests</h2>
+  <p>Broadcasters can delete everything the backend holds about them by signing out in the desktop app. For any other
+  question, or to ask us to delete or show you what we hold, email
+  <a href="mailto:support@signal-and-thread.com">support@signal-and-thread.com</a>.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version is posted here with a new effective date. The history of this page is
+  public in the repository.</p>
+
+  <footer>
+    <a href="./">EDNexus homepage</a> &middot; <a href="terms.html">Terms of service</a> &middot;
+    EDNexus is an independent, fan-made tool and is not affiliated with Frontier Developments or Twitch.
+  </footer>
+</main>
+</body>
+</html>

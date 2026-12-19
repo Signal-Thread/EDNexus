@@ -11,11 +11,40 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
-    <PackageId>StarCitizen.Telemetry</PackageId>
-    <Description>A reusable .NET client for Star Citizen's local gRPC game telemetry stream (read-only).</Description>
-    <Authors>Signal &amp; Thread</Authors>
-    <Version Condition="'$(Version)' == ''">0.0.1</Version>
+    <!-- NuGet package (#372). Working name; the maintainer picks the final id. One line to change. -->
+    <ScPackageId>SignalThread.Verse.Telemetry</ScPackageId>
+    <Description>Unofficial .NET client for the local game telemetry service (sc.game.telemetry.v1 gRPC) that the game client serves, for Star Citizen. Passphrase authentication, profile passphrase discovery, reconnect with back-off and a merged snapshot. Read-only: never calls TriggerGameAction. Not endorsed or supported by Roberts Space Industries or Cloud Imperium Games.</Description>
+    <PackageTags>star-citizen;telemetry;grpc;game-telemetry;sc-game-telemetry-v1;unofficial</PackageTags>
+    <!--
+      Two licences in one assembly: our code is MIT, the vendored .proto files and the C# generated from them
+      are under the Star Citizen Developer Terms. A licence expression can't name a LicenseRef on nuget.org,
+      so the package carries PACKAGE-LICENSE.txt (MIT + the full Developer Terms) as its licence file, and
+      clears the repo-wide MIT expression from Directory.Build.props.
+    -->
+    <PackageLicenseExpression></PackageLicenseExpression>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
   </PropertyGroup>
+
+  <Import Project="..\StarCitizen.Packaging.props" />
+
+  <ItemGroup>
+    <None Include="PACKAGE-LICENSE.txt" Pack="true" PackagePath="LICENSE.txt" />
+    <None Include="Protos\LicenseRef-StarCitizen-Developer-Terms.txt" Pack="true" PackagePath="licenses" />
+    <None Include="Protos\sc\game\telemetry\v1\*.proto" Pack="true" PackagePath="licenses/protos/sc/game/telemetry/v1" />
+  </ItemGroup>
+
+  <!--
+    PACKAGE-LICENSE.txt embeds the Developer Terms verbatim. Fail the pack if someone updates the terms file
+    (new SDK release) without updating the combined licence too.
+  -->
+  <Target Name="ScCheckPackageLicense" BeforeTargets="GenerateNuspec">
+    <PropertyGroup>
+      <_ScCombinedLicense>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/PACKAGE-LICENSE.txt').Replace('&#13;', ''))</_ScCombinedLicense>
+      <_ScTermsLicense>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/Protos/LicenseRef-StarCitizen-Developer-Terms.txt').Replace('&#13;', ''))</_ScTermsLicense>
+    </PropertyGroup>
+    <Error Condition="!$(_ScCombinedLicense.Contains('$(_ScTermsLicense)'))"
+           Text="PACKAGE-LICENSE.txt does not contain the current Protos/LicenseRef-StarCitizen-Developer-Terms.txt verbatim. Paste the new terms into Part B of PACKAGE-LICENSE.txt." />
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" Version="3.37.0" />
