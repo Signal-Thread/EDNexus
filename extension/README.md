@@ -503,10 +503,8 @@ From that, `js/state.js` flags a card as stale after **25 minutes** without an `
 heartbeats plus slack) and rechecks the EBS after **12 minutes** of silence. The constants
 (`HEARTBEAT_INTERVAL_MS`, `STALE_AFTER_MS`, `RECHECK_AFTER_MS`) live together at the top of the file.
 
-> **Needs the desktop app to match.** `TwitchStreamCardService.DefaultRefreshInterval` is currently six
-> hours, which predates this contract: until it is shortened to ten minutes or less, a docked, idle
-> commander's card will correctly turn amber after 25 minutes. The EBS's `Ebs__ChannelStateMaxAgeHours`
-> (default 24, minimum 12) is a separate backstop for a card whose clear never arrived.
+> The desktop side matches: `TwitchStreamCardService.DefaultRefreshInterval` is ten minutes. The EBS's
+> channel-state age limit (default 24 hours, minimum 12) is a separate backstop for a card whose clear never arrived.
 
 A viewer who opens the channel while the broadcaster is not publishing gets a 404 and shows nothing;
 the next heartbeat (at most ten minutes away) reaches them over PubSub.
@@ -531,6 +529,10 @@ Worth stating in the listing and the privacy policy, and worth knowing before yo
   project site in a new tab, without the channel page as referrer), which sees the viewer's IP address and the channel id
   like any web server. The EBS retains each channel's last card until it is cleared or ages out
   (`Ebs__ChannelStateMaxAgeHours`).
+- **No Star Citizen data.** The card only ever carries Elite Dangerous data. The desktop app's Star Citizen
+  mode never publishes to the EBS (Star Citizen Developer Terms: telemetry stays on the player's PC), and a
+  test in `tests/EDNexus.App.Tests/ScTelemetryIsolationTests.cs` fails if the Twitch or EBS code references a
+  Star Citizen type.
 - This is documentation of the current behaviour, not a change to it: the contract is unchanged.
 
 ## Troubleshooting

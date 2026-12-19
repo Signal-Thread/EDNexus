@@ -1,4 +1,5 @@
 using EDNexus.Core.Discord;
+using EDNexus.Core.Settings;
 using StarCitizen.GameLog;
 using StarCitizen.Telemetry;
 
@@ -13,6 +14,10 @@ namespace EDNexus.App.Services;
 /// pushed through Core's <see cref="DiscordPresenceService"/> payload-source seam.
 /// </summary>
 /// <remarks>
+/// Opt-in: the Star Citizen presence runs only when both the Discord switch and Star Citizen's own
+/// <see cref="StarCitizenSettings.DiscordPresence"/> are on (see <see cref="EffectiveSettings"/>), because
+/// Discord shares it beyond this PC and the Star Citizen Developer Terms keep telemetry on the device unless
+/// the player enables a transfer.
 /// Privacy, mirroring the Elite presence:
 /// <list type="bullet">
 /// <item><see cref="DiscordPrivacyOptions.ShowSystem"/> off: no location, jurisdiction or quantum destination.</item>
@@ -56,6 +61,21 @@ public static class ScDiscordPresenceMapper
         ApplicationId == DiscordPresenceService.DefaultApplicationId
             ? DiscordPresenceService.ResolveApplicationId(configured)
             : ApplicationId;
+
+    /// <summary>
+    /// The Discord settings the Star Citizen presence runs with: the commander's own (privacy toggles
+    /// included), but enabled only when Star Citizen presence is also opted into.
+    /// </summary>
+    /// <param name="discord">The shared Discord settings (switch and privacy).</param>
+    /// <param name="starCitizenPresence"><see cref="StarCitizenSettings.DiscordPresence"/>.</param>
+    public static DiscordSettings EffectiveSettings(DiscordSettings discord, bool starCitizenPresence) => new()
+    {
+        Enabled = discord.Enabled && starCitizenPresence,
+        ShowSystem = discord.ShowSystem,
+        ShowCommander = discord.ShowCommander,
+        ShowSessionEarnings = discord.ShowSessionEarnings,
+        ApplicationId = discord.ApplicationId,
+    };
 
     /// <summary>Builds the presence, or returns null when there is no live game to show.</summary>
     /// <param name="telemetry">

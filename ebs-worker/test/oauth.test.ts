@@ -14,7 +14,7 @@ const authorizeUrl = async (overrides: Record<string, string> = {}) =>
   })}`;
 
 describe('GET /oauth/authorize', () => {
-  it('redirects to Twitch with the EBS redirect URI, a session id as state, and %20-separated scopes', async () => {
+  it('redirects to Twitch with the EBS redirect URI, a session id as state, and no scopes by default', async () => {
     const world = makeWorld();
     const response = await world.request(await authorizeUrl());
     expect(response.status).toBe(302);
@@ -23,7 +23,8 @@ describe('GET /oauth/authorize', () => {
     expect(location.searchParams.get('client_id')).toBe('client-id');
     expect(location.searchParams.get('redirect_uri')).toBe('https://ebs.example.test/oauth/callback');
     expect(location.searchParams.get('response_type')).toBe('code');
-    expect(location.searchParams.get('scope')).toBe('user:read:email');
+    // Get Users returns the id, login and display name with no scope; the email scope was never used.
+    expect(location.searchParams.get('scope')).toBe('');
     expect(location.searchParams.get('state')).not.toBe('s'); // the desktop's own state never goes to Twitch
   });
 

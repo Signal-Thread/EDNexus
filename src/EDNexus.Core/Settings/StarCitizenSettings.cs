@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace EDNexus.Core.Settings;
 
 /// <summary>
@@ -43,9 +45,26 @@ public sealed class StarCitizenSettings
 
     /// <summary>
     /// Look up ship specs on the Star Citizen Wiki API and commodity prices on UEX Corp (the only outbound
-    /// requests Star Citizen mode makes). Specs load when you board a ship; prices only when asked. On by default.
+    /// requests Star Citizen mode makes besides Discord, see <see cref="DiscordPresence"/>). Specs load when
+    /// you board a ship; prices only when asked. Only static identifiers leave the PC: the ship's class name
+    /// for specs, nothing at all for prices (every price is fetched and filtered here). Never a position,
+    /// balance or handle.
     /// </summary>
-    public bool UseCommunityData { get; set; } = true;
+    /// <remarks>
+    /// Off by default (Star Citizen Developer Terms: telemetry stays on the player's device unless the player
+    /// enables a transfer). Saved under a new key, <c>CommunityDataOptIn</c>: the old <c>UseCommunityData</c>
+    /// key defaulted to on and was written whether or not the player ever chose, so it cannot be told apart
+    /// from a real choice and is ignored. Everyone starts off and turns it on in Settings.
+    /// </remarks>
+    [JsonPropertyName("CommunityDataOptIn")]
+    public bool UseCommunityData { get; set; }
+
+    /// <summary>
+    /// Show Star Citizen activity on Discord Rich Presence (only while <see cref="DiscordSettings.Enabled"/> is
+    /// also on, and within its privacy toggles). Off by default and separate from the Elite presence, so turning
+    /// Discord on for Elite never shares Star Citizen telemetry. A settings file without this key reads off.
+    /// </summary>
+    public bool DiscordPresence { get; set; }
 
     /// <summary>
     /// Show the Action pad card, whose buttons press game actions (lights, gear, doors...) through the game's

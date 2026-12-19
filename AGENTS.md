@@ -110,8 +110,10 @@ dotnet run --project src/EDNexus.Cli -- --sc [--sc-log <Game.log>] [--events] [-
 dotnet run --project src/EDNexus.Cli -- --sc --sc-ship DRAK_Cutlass_Black
 dotnet run --project src/EDNexus.Cli -- --sc --sc-trade 96 100000
 
-# Unit tests (xUnit).
-dotnet test EDNexus.slnx
+# Unit tests (xUnit v3 on Microsoft.Testing.Platform; global.json opts dotnet test into it, so the
+# solution/project goes after --solution/--project). Filter with xUnit's own options, e.g.
+# dotnet test --project tests/EDNexus.Tests --filter-class "*ExplorationTrackerTests"
+dotnet test --solution EDNexus.slnx
 
 # Build the sample plugin and run it through the plugin host against a synthetic journal
 # (the build assembles samples/HelloCommander/out/com.ednexus.samples.hellocommander/).

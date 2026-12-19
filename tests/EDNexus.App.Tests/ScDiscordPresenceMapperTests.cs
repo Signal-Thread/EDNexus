@@ -186,3 +186,54 @@ public class ScDiscordPresenceMapperTests
         Assert.Equal("123456789012345678", ScDiscordPresenceMapper.ResolveApplicationId("123456789012345678"));
     }
 }
+
+/// <summary>#384: the Star Citizen presence is opt-in on top of the Discord switch and keeps its privacy toggles.</summary>
+public class ScDiscordPresenceOptInTests
+{
+    [Fact]
+    public void Defaults_keep_Star_Citizen_presence_off_even_with_Discord_on()
+    {
+        var sc = new EDNexus.Core.Settings.StarCitizenSettings();
+        Assert.False(sc.DiscordPresence);
+
+        var discord = new EDNexus.Core.Settings.DiscordSettings { Enabled = true };
+        Assert.False(ScDiscordPresenceMapper.EffectiveSettings(discord, sc.DiscordPresence).Enabled);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, true)]
+    public void Runs_only_when_both_switches_are_on(bool discordOn, bool scOn, bool expected)
+    {
+        var discord = new EDNexus.Core.Settings.DiscordSettings { Enabled = discordOn };
+        Assert.Equal(expected, ScDiscordPresenceMapper.EffectiveSettings(discord, scOn).Enabled);
+    }
+
+    [Fact]
+    public void Privacy_toggles_and_application_id_are_carried_over_and_the_original_is_untouched()
+    {
+        var discord = new EDNexus.Core.Settings.DiscordSettings
+        {
+            Enabled = true, ShowSystem = false, ShowCommander = false, ShowSessionEarnings = true, ApplicationId = "123",
+        };
+
+        var effective = ScDiscordPresenceMapper.EffectiveSettings(discord, starCitizenPresence: false);
+
+        Assert.False(effective.ShowSystem);
+        Assert.False(effective.ShowCommander);
+        Assert.True(effective.ShowSessionEarnings);
+        Assert.Equal("123", effective.ApplicationId);
+        Assert.True(discord.Enabled);   // the Elite presence's settings are not changed
+    }
+
+    [Fact]
+    public void A_settings_file_saved_before_the_option_existed_reads_off()
+    {
+        var json = """{ "Discord": { "Enabled": true }, "StarCitizen": { "Enabled": true } }""";
+        var settings = System.Text.Json.JsonSerializer.Deserialize<EDNexus.Core.Settings.AppSettings>(json)!;
+        Assert.True(settings.Discord.Enabled);
+        Assert.False(settings.StarCitizen.DiscordPresence);
+    }
+}

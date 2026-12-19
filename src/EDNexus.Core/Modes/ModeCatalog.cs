@@ -31,16 +31,20 @@ public sealed record ModeDefinition(string Id, int Priority, IReadOnlyList<strin
 public static class ModeCatalog
 {
     /// <summary>Every mode, highest priority first.</summary>
+    /// <remarks>
+    /// Each mode starts with at most three cards: the ones that activity can't do without. Anything
+    /// else is one tick away in the tab's "Cards on this tab" picker, so a mode page stays uncluttered.
+    /// </remarks>
     public static IReadOnlyList<ModeDefinition> All { get; } = new[]
     {
-        new ModeDefinition(ModeIds.Combat, 80, new[] { "ship", "bounties", "missions", "factions", "session" }),
+        new ModeDefinition(ModeIds.Combat, 80, new[] { "ship", "bounties", "missions" }),
         new ModeDefinition(ModeIds.OnFoot, 70, new[] { "onfoot-materials", "missions", "ramtah" }),
-        new ModeDefinition(ModeIds.Exobio, 60, new[] { "exobio", "exploration-session", "route" }),
-        new ModeDefinition(ModeIds.Mining, 50, new[] { "mining", "cargo", "market", "session" }),
-        new ModeDefinition(ModeIds.Carrier, 40, new[] { "carrier", "cargo", "market", "colonisation" }),
-        new ModeDefinition(ModeIds.Hauling, 30, new[] { "colonisation", "shopping", "cargo", "carrier", "route" }),
-        new ModeDefinition(ModeIds.Trading, 20, new[] { "market", "trade", "cargo", "route" }),
-        new ModeDefinition(ModeIds.Exploration, 10, new[] { "exploration-session", "survey", "exobio", "route", "ship" }),
+        new ModeDefinition(ModeIds.Exobio, 60, new[] { "exobio", "exploration-session" }),
+        new ModeDefinition(ModeIds.Mining, 50, new[] { "mining", "cargo", "market" }),
+        new ModeDefinition(ModeIds.Carrier, 40, new[] { "carrier", "cargo", "market" }),
+        new ModeDefinition(ModeIds.Hauling, 30, new[] { "colonisation", "shopping", "cargo" }),
+        new ModeDefinition(ModeIds.Trading, 20, new[] { "market", "trade", "cargo" }),
+        new ModeDefinition(ModeIds.Exploration, 10, new[] { "exploration-session", "survey", "route" }),
     };
 
     /// <summary>The mode with <paramref name="id"/>, or null.</summary>
