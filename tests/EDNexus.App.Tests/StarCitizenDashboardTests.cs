@@ -73,4 +73,34 @@ public class StarCitizenDashboardTests
             if (feed.Snapshot.Vehicle is not null) Assert.Equal("Seated", feed.Snapshot.Actor.Locomotion);
         }
     }
+
+    [Fact]
+    public void Sample_feed_covers_the_official_telemetry()
+    {
+        var feed = new ScSampleFeed(seed: 11);
+        var seen = new HashSet<ScSampleFeed.Scenario>();
+        bool contract = false, pending = false, crime = false, quantum = false, warnings = false;
+        for (var i = 0; i < 200; i++)
+        {
+            feed.Shuffle(DateTimeOffset.UtcNow);
+            var s = feed.Snapshot;
+            seen.Add(feed.CurrentScenario);
+            Assert.NotNull(s.Header);
+            Assert.Equal(ScGameState.InGame, s.Game!.State);
+            Assert.NotNull(s.Game.Debug!.Network);
+            var a = s.Actor!;
+            Assert.NotNull(a.Location!.Local);
+            Assert.Equal("DevPilot", a.PlayerName);
+            Assert.Equal(s.Vehicle is not null, a.OperatorMode is not null);
+            if (feed.CurrentScenario == ScSampleFeed.Scenario.Turret) Assert.NotNull(s.Turret);
+            if (feed.CurrentScenario == ScSampleFeed.Scenario.Combat) Assert.NotNull(s.Weapons);
+            contract |= a.TrackedContract is { DetailsPending: false };
+            pending |= a.TrackedContract is { DetailsPending: true };
+            crime |= a.CrimeStat > 0;
+            quantum |= s.Vehicle?.QuantumTravel is { State: ScQuantumState.Traveling, EtaSeconds: not null };
+            warnings |= s.Vehicle?.Warnings.Count > 0;
+        }
+        Assert.Equal(Enum.GetValues<ScSampleFeed.Scenario>().Length, seen.Count);
+        Assert.True(contract && pending && crime && quantum && warnings);
+    }
 }
