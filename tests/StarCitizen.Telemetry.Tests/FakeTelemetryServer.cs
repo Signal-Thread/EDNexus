@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Logging;
-using StarCitizen.Telemetry.Wire;
+using Sc.Game.Telemetry.V1;
 
 namespace StarCitizen.Telemetry.Tests;
 
@@ -19,21 +19,36 @@ internal sealed class FakeTelemetryServer : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private FakeTelemetryServer(WebApplication app, int port) { _app = app; Port = port; }
+    private FakeTelemetryServer(WebApplication app, int port, System.Runtime.CompilerServices.StrongBox<string?> auth) { _app = app; Port = port; _lastAuthorization = auth; }
 
     public int Port { get; }
 
-    public static async Task<FakeTelemetryServer> StartAsync(IReadOnlyList<TelemetryStreamResponse> frames, bool serveTelemetry = true, bool holdOpen = false)
+    /// <summary>The authorization header of the last TelemetryStream call ("" when none).</summary>
+    public string? LastAuthorization => _lastAuthorization.Value;
+
+    private readonly System.Runtime.CompilerServices.StrongBox<string?> _lastAuthorization;
+
+    public static async Task<FakeTelemetryServer> StartAsync(IReadOnlyList<TelemetryStreamResponse> frames, bool serveTelemetry = true, bool holdOpen = false,
+        string? passphrase = null, bool noPassphraseInGame = false)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, 0, o => o.Protocols = HttpProtocols.Http2));
         var app = builder.Build();
+        var auth = new System.Runtime.CompilerServices.StrongBox<string?>();
         if (serveTelemetry)
         {
             app.MapPost("/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream", async (HttpContext ctx) =>
             {
                 ctx.Response.ContentType = "application/grpc";
+                auth.Value = ctx.Request.Headers.Authorization.ToString();
+                // Like the 5.0 game: no passphrase in game -> UNAVAILABLE; wrong or missing -> UNAUTHENTICATED (trailers-only).
+                if (noPassphraseInGame || (passphrase is not null && auth.Value != "Bearer " + passphrase))
+                {
+                    ctx.Response.Headers["grpc-status"] = noPassphraseInGame ? "14" : "16";
+                    ctx.Response.Headers["grpc-message"] = noPassphraseInGame ? "no passphrase" : "unauthenticated";
+                    return;
+                }
                 ctx.Response.AppendTrailer("grpc-status", "0");
                 if (frames.Count == 0 && holdOpen)
                 {
@@ -57,7 +72,7 @@ internal sealed class FakeTelemetryServer : IAsyncDisposable
         }
         await app.StartAsync();
         var address = app.Urls.First();
-        return new FakeTelemetryServer(app, new Uri(address).Port);
+        return new FakeTelemetryServer(app, new Uri(address).Port, auth);
     }
 
     public async ValueTask DisposeAsync()

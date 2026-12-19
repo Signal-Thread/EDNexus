@@ -71,8 +71,24 @@ internal static class StarCitizenHarness
         return 0;
     }
 
+    /// <summary>Environment variable holding the telemetry passphrase for the CLI.</summary>
+    private const string PassphraseEnvVar = "STARCITIZEN_TELEMETRY_PASSPHRASE";
+
     /// <summary>
-    /// <c>--sc --sc-telemetry [port] [seconds]</c>: probe 127.0.0.1:port (default 2942) for the game's gRPC
+    /// The passphrase from <c>--sc-passphrase &lt;p&gt;</c>, else <see cref="PassphraseEnvVar"/>, else the newest
+    /// game profile next to the detected Game.log.
+    /// </summary>
+    private static ScTelemetryPassphrase? CliPassphrase(string[] args)
+    {
+        var at = Array.IndexOf(args, "--sc-passphrase");
+        if (at >= 0 && at + 1 < args.Length) return ScTelemetryPassphrase.Parse(args[at + 1]);
+        if (ScTelemetryPassphrase.Parse(Environment.GetEnvironmentVariable(PassphraseEnvVar)) is { } env) return env;
+        var roots = GameLogPaths.Candidates().Select(Path.GetDirectoryName).OfType<string>().Where(Directory.Exists);
+        return ScPassphraseLocator.Find(roots);
+    }
+
+    /// <summary>
+    /// <c>--sc --sc-telemetry [port] [seconds] [--sc-passphrase p]</c>: probe 127.0.0.1:port (default 2942) for the game's gRPC
     /// telemetry, then stream for a while (default 15 s) printing a summary each second. Exit 0 when the
     /// game answered, 1 otherwise.
     /// </summary>
@@ -80,13 +96,16 @@ internal static class StarCitizenHarness
     {
         var port = at + 1 < args.Length && int.TryParse(args[at + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var p) ? p : ScTelemetryProbe.DefaultPort;
         var seconds = at + 2 < args.Length && int.TryParse(args[at + 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var sec) ? sec : 15;
-        Console.WriteLine($"Probing Star Citizen telemetry at {ScTelemetryProbe.DefaultHost}:{port} ...");
-        var result = await ScTelemetryProbe.ProbeAsync(ScTelemetryProbe.DefaultHost, port, TimeSpan.FromSeconds(3));
+        var passphrase = CliPassphrase(args);
+        Console.WriteLine($"Probing Star Citizen telemetry at {ScTelemetryProbe.DefaultHost}:{port} ({(passphrase is null ? "no passphrase" : "with passphrase")}) ...");
+        var result = await ScTelemetryProbe.ProbeAsync(ScTelemetryProbe.DefaultHost, port, TimeSpan.FromSeconds(3), passphrase: passphrase);
         Console.WriteLine($"Probe: {result}");
+        if (result == ScProbeResult.StarCitizenNeedsPassphrase)
+            Console.WriteLine("  " + ScTelemetryPassphrase.Hint + $" Pass it with --sc-passphrase or {PassphraseEnvVar}.");
         if (result != ScProbeResult.StarCitizen) return 1;
 
-        var client = new ScTelemetryClient(ScTelemetryProbe.DefaultHost, port);
-        client.StatusChanged += st => Console.WriteLine($"  status: {st}");
+        var client = new ScTelemetryClient(ScTelemetryProbe.DefaultHost, port, () => passphrase);
+        client.StatusChanged += st => Console.WriteLine($"  status: {st}{(client.LastError is { } e ? " - " + e : "")}");
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
         var run = client.RunAsync(cts.Token);
         var alerts = new ScAlertMonitor();

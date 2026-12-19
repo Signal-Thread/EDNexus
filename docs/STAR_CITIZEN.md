@@ -1,6 +1,8 @@
 # Star Citizen mode (experimental)
 
-Branch: `experimental/star-citizen-mode`. Nothing here ships in the Elite Dangerous build yet.
+Off by default; turn it on in Settings > Game.
+
+EDNexus is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
 
 ## Where the data comes from
 
@@ -9,13 +11,27 @@ which keeps the game's anti-cheat (Easy Anti-Cheat) out of the picture.
 
 ### 1. The game's gRPC telemetry (live)
 
-The 4.10+ client serves `sc.game.telemetry.v1.GameTelemetryService` as plaintext gRPC on `127.0.0.1:2942`
-(`grpc.client.server.port`). On 4.10 it is switched on with the user environment variable
-`GRPC_CLIENT_SERVER_ENABLED=true` (restart the RSI Launcher); 5.0 builds may have it on already, or need
-`server.game.telemetry.enabled = 1` in `USER.cfg`. The game ships no `.proto` and the server has no reflection;
-`src/StarCitizen.Telemetry/Protos/game_telemetry.proto` declares only what EDNexus reads, with the wire
-names/numbers documented by the community ([SpartanWolf723/sc-telemetry-api](https://github.com/SpartanWolf723/sc-telemetry-api),
-Wingman AI PR #521). Game.log confirms it: `Service 'sc.game.telemetry.v1.GameTelemetryService' registered ... 127.0.0.1:2942 [Insecure]`,
+Star Citizen 5.0 documents this service officially: CIG publishes the schemas and a Rust SDK
+([cig-oss/starcitizen-sdk](https://github.com/cig-oss/starcitizen-sdk), developer portal:
+<https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/>). EDNexus uses the official
+`api.proto` and `types.proto` (release `sc-5.0.4`), vendored unmodified in
+`src/StarCitizen.Telemetry/Protos/` under CIG's Star Citizen Developer Terms (see the README there).
+
+**Turn it on (5.0):** in the game, Options > Comms, FOIP, VR & Head Tracking > **Game Telemetry: Yes**
+(or `server.game.telemetry.enabled = 1` in `user.cfg`). Optional: **Game Telemetry Debug Info** for FPS,
+ping and shard. The port is `grpc.client.server.port` (2942). Leave **Local Services Access** on Local Only:
+the connection is not encrypted.
+
+**Passphrase:** every call sends `authorization: Bearer <passphrase>`. When Game Telemetry is turned on the
+game saves a passphrase in the player profile, `<channel>\USER\Client\<n>\Profiles\default\attributes.xml`
+(`GameTelemetryPassphrase`). EDNexus reads it from there before every connection attempt (so a passphrase
+regenerated in game is picked up), or uses the one pasted in Settings > Game. The game answers a missing or
+wrong passphrase with `UNAUTHENTICATED` (EDNexus shows how to fix it and retries every 3 s, slow enough to
+stay clear of the game's lockout after a burst of wrong ones) and `UNAVAILABLE` while it has none yet. The CLI
+takes `--sc-passphrase <p>` or `STARCITIZEN_TELEMETRY_PASSPHRASE`.
+
+4.10 builds served the same service without a passphrase, switched on with the user environment variable
+`GRPC_CLIENT_SERVER_ENABLED=true`. Game.log confirms the service: `Service 'sc.game.telemetry.v1.GameTelemetryService' registered ... 127.0.0.1:2942 [Insecure]`,
 then `<GameTelemetry> Client connected (id=N ...)` for each client.
 
 `TelemetryStream` sends roughly 17 frames a second once the player has spawned. Checked live on

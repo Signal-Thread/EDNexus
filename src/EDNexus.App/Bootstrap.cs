@@ -155,6 +155,14 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>Persist where the Star Citizen telemetry passphrase comes from.</summary>
+    public void ApplyStarCitizenPassphrase(bool readFromGame, string? pasted)
+    {
+        Settings.StarCitizen.ReadPassphraseFromGame = readFromGame;
+        Settings.StarCitizen.TelemetryPassphrase = string.IsNullOrWhiteSpace(pasted) ? null : pasted.Trim();
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist whether Elite mode looks for Star Citizen's telemetry and offers to switch.</summary>
     public void ApplyStarCitizenDetection(bool enabled)
     {

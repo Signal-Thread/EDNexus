@@ -253,6 +253,9 @@ public sealed class CrashReporting : IDisposable
         _settings?.Reporting.Inara.ApiKey,
         // Likewise the Raven Colonial key, which rides in a request header.
         _settings?.Colonisation.RavenApiKey,
+        // And the Star Citizen telemetry passphrase, pasted or read from the game profile.
+        _settings?.StarCitizen.TelemetryPassphrase,
+        EDNexus.App.ViewModels.StarCitizenViewModel.LastPassphrase,
         _commander?.Name,
     };
 

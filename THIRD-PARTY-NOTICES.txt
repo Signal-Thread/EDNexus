@@ -9,6 +9,19 @@ affiliated with or endorsed by Frontier Developments. Data fetched at runtime fr
 (EDSM, Spansh, Inara, EDDN, EDAstro, Raven Colonial, EliteBGS) is not covered by this file or by the
 EDNexus licence; see Settings > Open source contributions in the app.
 
+Star Citizen telemetry schemas
+------------------------------
+Star Citizen, Roberts Space Industries and Cloud Imperium are trademarks of Cloud Imperium Games.
+EDNexus is unofficial and independent. It is neither endorsed nor supported by Roberts Space
+Industries or Cloud Imperium Games.
+
+The Star Citizen telemetry schemas (sc/game/telemetry/v1/api.proto and types.proto, from the Star
+Citizen SDK release sc-5.0.4, https://github.com/cig-oss/starcitizen-sdk) and the C# compiled from
+them into StarCitizen.Telemetry.dll are Copyright Cloud Imperium Games, licensed under the Star
+Citizen Developer Terms and Licence, not under the EDNexus MIT licence. Recipients take that licence
+directly from Roberts Space Industries. The schemas are unmodified; the full licence text is in
+src/StarCitizen.Telemetry/Protos/LicenseRef-StarCitizen-Developer-Terms.txt.
+
 LGPL components (LibVLCSharp and LibVLC)
 -----------------------------------------
 LibVLCSharp and the LibVLC engine are licensed under the GNU Lesser General Public License v2.1 or
