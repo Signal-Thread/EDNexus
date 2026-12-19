@@ -49,6 +49,9 @@ public sealed class Bootstrap
     /// </summary>
     public PluginService Plugins { get; }
 
+    /// <summary>Backs the games' keybinds up to OneDrive (or the folder set in Settings) while that is on.</summary>
+    public Services.KeybindBackupMonitor KeybindBackup { get; }
+
     // Set when the UI dispatcher starts shutting down (it then may not run posted work).
     private volatile bool _uiShuttingDown;
 
@@ -72,6 +75,8 @@ public sealed class Bootstrap
         TwitchCleanup = new EbsCleanupQueue(settings, store);
         TwitchCleanup.Start();
         Twitch = BuildTwitchAuth();
+        KeybindBackup = new Services.KeybindBackupMonitor(settings, ex => crash.Capture(ex, "keybind-backup"));
+        KeybindBackup.Start();
 
         // The overlay's visibility rule must be in force before it is first shown.
         Overlay.SetOnlyWhenGameFocused(Settings.Overlay.OnlyWhenGameFocused);
@@ -148,6 +153,16 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>
+    /// Persist the Star Citizen Discord presence opt-in. Applied live by the next
+    /// <see cref="ApplyDiscordChoice"/> (Settings saves this first), whose event the SC presence listens to.
+    /// </summary>
+    public void ApplyStarCitizenDiscordPresence(bool enabled)
+    {
+        Settings.StarCitizen.DiscordPresence = enabled;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist whether Star Citizen alerts are spoken.</summary>
     public void ApplyStarCitizenSpeakAlerts(bool enabled)
     {
@@ -168,6 +183,21 @@ public sealed class Bootstrap
     {
         Settings.StarCitizen.DetectTelemetry = enabled;
         Store.Save(Settings);
+    }
+
+    /// <summary>
+    /// Persist the keybind backup choice and folder (blank: the default folder in OneDrive). Turning it on, or
+    /// moving it, backs up at once rather than waiting for the next check.
+    /// </summary>
+    public void ApplyKeybindBackup(bool enabled, string? folder)
+    {
+        var cfg = Settings.KeybindBackup;
+        folder = string.IsNullOrWhiteSpace(folder) ? null : folder.Trim();
+        var changed = cfg.Enabled != enabled || !string.Equals(cfg.Folder, folder, StringComparison.Ordinal);
+        cfg.Enabled = enabled;
+        cfg.Folder = folder;
+        Store.Save(Settings);
+        if (changed && enabled) KeybindBackup.RunAsync().Forget("Keybind backup: after settings change");
     }
 
     /// <summary>Persist whether EDNexus closes when the commander quits the game.</summary>

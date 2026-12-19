@@ -91,7 +91,7 @@ export function loadConfig(env: Env): ConfigResult {
 
   const scopes = [
     ...new Set(
-      (text('TWITCH_OAUTH_SCOPES') || 'user:read:email')
+      text('TWITCH_OAUTH_SCOPES')
         .split(/[\s,]+/)
         .filter(Boolean)
         .map((s) => s.toLowerCase()),

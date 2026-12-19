@@ -57,16 +57,11 @@
   <data name="CopyJson" xml:space="preserve">
     <value>Copy JSON</value>
   </data>
+  <data name="ExportBuild" xml:space="preserve">
+    <value>Export build ▾</value>
+  </data>
   <data name="CopyJsonTip" xml:space="preserve">
     <value>Copies the journal's Loadout for this ship as it was written, for Inara's ship import or any other planner. Works offline.</value>
-  </data>
-  <data name="Coriolis" xml:space="preserve">
-    <value>Coriolis</value>
-    <comment>Product name (coriolis.io). Usually left untranslated.</comment>
-  </data>
-  <data name="Edsy" xml:space="preserve">
-    <value>EDSY</value>
-    <comment>Product name (edsy.org). Usually left untranslated.</comment>
   </data>
   <data name="NoLoadoutYet" xml:space="preserve">
     <value>No ship loadout seen yet.</value>

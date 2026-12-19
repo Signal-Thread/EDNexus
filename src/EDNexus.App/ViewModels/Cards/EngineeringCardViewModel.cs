@@ -290,6 +290,11 @@ public sealed partial class EngineeringGoalRow
     /// <summary>Everyone else who can do it, for the tooltip.</summary>
     public string OtherEngineers { get; private init; } = "";
 
+    /// <summary>Tooltip on the engineer line, which copies the engineer's system when clicked.</summary>
+    public string EngineerTip => string.IsNullOrEmpty(OtherEngineers)
+        ? "Click to copy the engineer's system"
+        : $"Click to copy the engineer's system. {OtherEngineers}";
+
     /// <summary>How to unlock the engineer when locked, for the tooltip.</summary>
     public string NextStep { get; private init; } = "";
 

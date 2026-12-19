@@ -62,7 +62,7 @@ In `wrangler.jsonc` under `vars` (all optional apart from the redirect URI, whic
 | Variable | Default | |
 |---|---|---|
 | `TWITCH_OAUTH_REDIRECT_URI` | `https://ednexus.signal-and-thread.com/oauth/callback` | Exactly as registered on the Twitch application. `http` is accepted for `localhost` only. |
-| `TWITCH_OAUTH_SCOPES` | `user:read:email` | Space- or comma-separated; duplicates are dropped. |
+| `TWITCH_OAUTH_SCOPES` | *(none)* | Space- or comma-separated; duplicates are dropped. The login needs no scope: Get Users returns the broadcaster's id, login and display name without one. |
 | `TWITCH_OWNER_USER_ID` | unset | Numeric user id of the extension's owner, the `user_id` claim of the PubSub JWT. Set it if publishing fails with 401/403. |
 | `MAX_STATE_PAYLOAD_BYTES` | `5000` | Compact state size forwarded to PubSub. Above `5120` (Twitch's hard limit) is refused. |
 | `MAX_REQUEST_BODY_BYTES` | `16384` | Largest body `/api/update-state` and `/oauth/*` read; larger gets `413`. |
