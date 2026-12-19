@@ -328,11 +328,10 @@ None of these ship in the bundle, so they are easy to forget until review asks:
 - [ ] **Icon(s)** and **screenshots** at the sizes the console states. Take screenshots from the
       real overlay (`?mock=1` shows every section) and use the brand assets under `assets/`
       (`assets/icons`, `assets/logo`) — see the design system linked in `AGENTS.md`.
-- [ ] **Privacy policy URL** and **Terms of Service URL**. Neither exists as a hosted page yet; the
-      only text in the repository is the root `README.md` "Privacy & crash reporting" section, which
-      is about the desktop app. Write one that also covers what the extension does (see
-      [Privacy notes](#privacy-notes)).
-- [ ] **Support email** (and a support/issues URL — the GitHub issues page works).
+- [ ] **Privacy policy URL**: <https://signal-thread.github.io/EDNexus/privacy.html>; **Terms of Service URL**:
+      <https://signal-thread.github.io/EDNexus/terms.html> (sources in `docs/`). Keep them in step with
+      [Privacy notes](#privacy-notes) when what the app or the EBS sends changes.
+- [ ] **Support email**: `support@signal-and-thread.com` (and a support/issues URL — the GitHub issues page works).
 - [ ] The data questions Twitch asks (what data the extension collects, whether it uses Twitch user
       identity). Answer from [Privacy notes](#privacy-notes): the extension itself requests no
       identity and sets no cookies; viewers' IP addresses reach the EBS as with any web request.
