@@ -79,9 +79,10 @@ public static class ScDiscordPresenceMapper
         var ship = ShipName(vehicle, session, privacy.ShowCommander);
         var flying = ship is not null;
 
+        var actor = live ? telemetry!.Actor : null;
         string details;
-        if (Text(session?.QuantumDestination) is { } destination)
-            details = privacy.ShowSystem ? $"Quantum to {ScNames.Location(destination)}" : HiddenQuantum;
+        if (QuantumDestination(vehicle, session) is { } destination)
+            details = privacy.ShowSystem ? $"Quantum to {destination}" : HiddenQuantum;
         else if (ship is not null)
             details = vehicle?.IsLanded == true ? $"Landed in {ship}" : $"Flying {ship}";
         else
@@ -90,7 +91,8 @@ public static class ScDiscordPresenceMapper
         var parts = new List<string>(2);
         if (privacy.ShowSystem)
         {
-            var where = Text(ScNames.Location(session?.Location)) ?? Text(session?.Jurisdiction);
+            var where = Text(actor?.Location?.Local?.Name) ?? Text(ScNames.Location(session?.Location))
+                        ?? Text(actor?.Location?.Jurisdiction?.Name) ?? Text(session?.Jurisdiction);
             if (where is not null) parts.Add(where);
         }
         var party = session?.Party.Count ?? 0;
@@ -98,7 +100,7 @@ public static class ScDiscordPresenceMapper
         var state = parts.Count > 0 ? string.Join(" · ", parts) : InTheVerse;
 
         var buttons = new List<DiscordPresenceButton> { DiscordPresenceMapper.GetEdNexusButton };
-        if (privacy.ShowCommander && Text(session?.Handle) is { } handle)
+        if (privacy.ShowCommander && (Text(actor?.PlayerName) ?? Text(session?.Handle)) is { } handle)
             buttons.Add(new DiscordPresenceButton("RSI profile", RsiCitizenUrl + Uri.EscapeDataString(handle)));
 
         return new DiscordPresencePayload(
@@ -111,6 +113,15 @@ public static class ScDiscordPresenceMapper
             StartedAt: session?.StartedAt,
             Buttons: buttons);
     }
+
+    /// <summary>
+    /// Where quantum travel is headed: the drive's own target when the vehicle reports its quantum drive (set only
+    /// while aligning or traveling), else the destination the Game.log says is selected and not yet reached.
+    /// </summary>
+    private static string? QuantumDestination(ScVehicle? vehicle, StarCitizenSession? session)
+        => vehicle?.QuantumTravel is { } qt
+            ? Text(qt.Destination?.Name)
+            : Text(session?.QuantumDestination) is { } fromLog ? ScNames.Location(fromLog) : null;
 
     /// <summary>
     /// The vehicle being flown: telemetry's (live, also as a passenger) first, else the ship the log says

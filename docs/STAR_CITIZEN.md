@@ -107,8 +107,13 @@ Not available from either source: cargo, coordinates, the star system for every 
   (▬), are packed into as many masonry columns as the window fits (each only as tall as its content), and are dragged
   by the title to another column or position. Workspace tabs work as in Elite (click or Ctrl+1..9; right-click to
   rename, pick the cards on the tab, move or delete; + adds one). A new install starts with **Overview** (every card),
-  **Flight**, **On foot**, **Trading** and **Session**. While Flight or On foot is shown, the dashboard switches
-  between them as you board or leave a vehicle (a tab picked by hand stays put). The arrangement is saved in `StarCitizen.Dashboard` in `settings.json`, apart
+  **Flight**, **On foot**, **Trading**, **Session**, **Mining** and **Salvage** (Mining and Salvage are only added
+  to new installs; saved layouts are left alone). While an activity tab is shown (Flight, On foot, Mining, Salvage,
+  or a tab you name Combat or Scanning), the dashboard follows what you do, from the telemetry's operator mode, crew
+  role and locomotion: pilot → Flight, gunnery/turret/missiles or a gunner seat → Combat, mining → Mining, salvage →
+  Salvage, scanning → Scanning, on foot / EVA → On foot (seated activities without their own tab go to Flight). A tab
+  picked by hand stays until the activity changes. Settings → Game picks which activities switch tabs
+  (`TabFollowOff`) and how long an activity must last first (`TabFollowDelaySeconds`). The arrangement is saved in `StarCitizen.Dashboard` in `settings.json`, apart
   from the Elite layout. Combat only shows while the telemetry reports combat data.
 
 Cards:
@@ -116,20 +121,24 @@ Cards:
 | Card | Source |
 |---|---|
 | Alerts (strip, only while something holds) | telemetry via `ScAlertMonitor` |
-| Pilot: handle, aUEC, activity, seat | telemetry + log |
+| Pilot: handle, aUEC, activity (with operator mode), seat, CrimeStat pips, armistice badge | telemetry (log fallback for the handle) |
 | Vitals: health, O2, hunger, thirst, body temp, heart rate, gravity, outside temp/air | telemetry |
-| Flight: ship, hull, shields, speed, altitude, heading, fuels, landed/gear/lights, master mode, power groups off | telemetry (log fallback for the ship name) |
-| Earnings: net aUEC, aUEC/h, earned/spent, per activity with its own rate | telemetry balance + log via `ScEarningsTracker` |
-| Location: location, jurisdiction, zones, quantum, shard | log |
-| Contracts: active contracts with time since accepted, objectives | log |
-| Health & crime: injuries, crimes/CrimeStat, deaths/downed/kills, aUEC flow | log + telemetry |
+| Flight: ship, hull, shields, speed, altitude, heading, fuels, landed/gear/lights, master mode, power groups off; quantum drive state, spool/calibration bars, destination, ETA countdown and distance (HUD units m, km, Mm, Gm) | telemetry (log fallback for the ship name) |
+| Earnings: net aUEC, aUEC/h, earned/spent, per source with its own rate; time and aUEC per activity (operator mode) | telemetry balance + log via `ScEarningsTracker`, `ScActivityLedger` |
+| Location: breadcrumb (system › planet › place), jurisdiction, zones, quantum, shard | telemetry `ActorState.location` first; log fallback, and monitored space / private property only from the log |
+| Contracts: the tracked contract (giver, current objective, n/m objectives, time left, last payout) on top; log contracts with time since accepted, objectives below | telemetry (tracked) + log |
+| Health & crime: injuries, crimes/CrimeStat, deaths/downed/respawns/kills, aUEC flow, CrimeStat history | log + telemetry |
 | Party: online members with join time, who left | log |
 | Timeline: newest 30 of both feeds, merged and de-duplicated, plus raised alerts | log + telemetry |
 
 **Alerts** (`ScAlertMonitor`, edge-triggered with hysteresis so a value at the line does not repeat): health
 < 30 %, oxygen < 25 %, hunger or thirst bar < 20 %, body temperature > 38.5 °C or < 35 °C, unbreathable air
 while on foot/EVA, downed, hull < 30 %, shields collapsing, hydrogen < 15 %, quantum fuel < 15 %, and
-**quantum fuel < 35 % when a quantum destination is selected** (once per destination). With voice callouts on
+**quantum fuel < 35 % when a quantum destination is selected** (once per destination; the quantum drive's own
+destination when the vehicle reports one, else the Game.log's). Journey alerts: quantum arrival (travel ended within
+15 s of its ETA), a tracked-contract objective completed, 5 minutes and 1 minute left on the tracked contract,
+CrimeStat raised (held while above zero) or cleared (only within the same jurisdiction), entering or leaving an
+armistice zone. The first reading after connecting sets the baseline and is not announced. With voice callouts on
 and Settings → Game → "Speak Star Citizen alerts" on (default), each alert is spoken; one kind can be silenced
 by adding `Sc<Kind>` (e.g. `ScHungry`) to the voice `DisabledCallouts` in settings.json.
 

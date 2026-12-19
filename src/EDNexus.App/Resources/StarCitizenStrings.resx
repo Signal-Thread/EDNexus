@@ -94,6 +94,18 @@
   <data name="TabSession" xml:space="preserve">
     <value>Session</value>
   </data>
+  <data name="TabMining" xml:space="preserve">
+    <value>Mining</value>
+  </data>
+  <data name="TabSalvage" xml:space="preserve">
+    <value>Salvage</value>
+  </data>
+  <data name="TabCombat" xml:space="preserve">
+    <value>Combat</value>
+  </data>
+  <data name="TabScan" xml:space="preserve">
+    <value>Scanning</value>
+  </data>
   <data name="WidthTip" xml:space="preserve">
     <value>Switch between one and two columns wide</value>
   </data>

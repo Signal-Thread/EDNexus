@@ -158,7 +158,22 @@
               <CheckBox x:Name="SpeakStarCitizenAlertsToggle" Content="Speak Star Citizen alerts"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Low health, oxygen, food or water, body temperature, unbreathable air, being downed, hull, shields, fuel, and low quantum fuel when you pick a jump. Uses the voice callouts, so turn those on too." />
+                         Text="Low health, oxygen, food or water, body temperature, unbreathable air, being downed, hull, shields, fuel, low quantum fuel when you pick a jump, quantum arrival, contract objectives and time left, CrimeStat and armistice. Uses the voice callouts, so turn those on too." />
+              <TextBlock Text="Switch dashboard tabs as you play" Foreground="{StaticResource Ink}" Margin="0,6,0,0" />
+              <WrapPanel Orientation="Horizontal">
+                <CheckBox x:Name="ScFollowShipToggle" Content="Flight" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
+                <CheckBox x:Name="ScFollowFootToggle" Content="On foot" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
+                <CheckBox x:Name="ScFollowCombatToggle" Content="Combat" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
+                <CheckBox x:Name="ScFollowMiningToggle" Content="Mining" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
+                <CheckBox x:Name="ScFollowSalvageToggle" Content="Salvage" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
+                <CheckBox x:Name="ScFollowScanToggle" Content="Scanning" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
+              </WrapPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Wait before switching (seconds)" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                <NumericUpDown x:Name="ScFollowDelayBox" Minimum="0" Maximum="120" Increment="1" FormatString="0" Width="120" />
+              </StackPanel>
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="While an activity tab (Flight, On foot, Mining, Salvage, or a tab you name Combat or Scanning) is shown, the dashboard switches to the tab for what you start doing. A tab you pick yourself stays until your activity changes." />
             </StackPanel>
           </Border>
         </StackPanel>

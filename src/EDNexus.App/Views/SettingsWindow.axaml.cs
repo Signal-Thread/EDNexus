@@ -112,6 +112,9 @@ public partial class SettingsWindow : Window
         StarCitizenCommunityDataToggle.IsChecked = boot.Settings.StarCitizen.UseCommunityData;
         ReadScPassphraseToggle.IsChecked = boot.Settings.StarCitizen.ReadPassphraseFromGame;
         ScPassphraseBox.Text = boot.Settings.StarCitizen.TelemetryPassphrase;
+        foreach (var (activity, toggle) in ScFollowToggles())
+            toggle.IsChecked = !boot.Settings.StarCitizen.TabFollowOff.Contains(activity, StringComparer.Ordinal);
+        ScFollowDelayBox.Value = boot.Settings.StarCitizen.TabFollowDelaySeconds;
         MiningThresholdBox.Text = boot.Settings.Mining.MinValueThreshold > 0
             ? boot.Settings.Mining.MinValueThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : "";
@@ -337,6 +340,8 @@ public partial class SettingsWindow : Window
             _boot.ApplyCloseWhenGameExits(CloseWithGameToggle.IsChecked == true);
             _boot.ApplyStarCitizenDetection(DetectStarCitizenToggle.IsChecked == true);
             _boot.ApplyStarCitizenSpeakAlerts(SpeakStarCitizenAlertsToggle.IsChecked == true);
+            _boot.ApplyStarCitizenTabFollow(ScFollowToggles().Where(t => t.Toggle.IsChecked != true).Select(t => t.Activity),
+                (int)(ScFollowDelayBox.Value ?? 0));
             _boot.ApplyStarCitizenCommunityData(StarCitizenCommunityDataToggle.IsChecked == true);
             _boot.ApplyStarCitizenPassphrase(ReadScPassphraseToggle.IsChecked == true, ScPassphraseBox.Text);
             _boot.ApplyStarCitizenMode(GameStarCitizenRadio.IsChecked == true);
@@ -1033,4 +1038,15 @@ public partial class SettingsWindow : Window
         ModesStatus.Text = EDNexus.App.Resources.WorkspaceStrings.SettingsResetDone;
         ModesStatus.IsVisible = true;
     }
+
+    /// <summary>The Star Citizen tab-follow checkboxes, by activity id.</summary>
+    private (string Activity, CheckBox Toggle)[] ScFollowToggles() =>
+    [
+        (ViewModels.StarCitizenViewModel.ShipActivity, ScFollowShipToggle),
+        (ViewModels.StarCitizenViewModel.FootActivity, ScFollowFootToggle),
+        (ViewModels.StarCitizenViewModel.CombatActivity, ScFollowCombatToggle),
+        (ViewModels.StarCitizenViewModel.MiningActivity, ScFollowMiningToggle),
+        (ViewModels.StarCitizenViewModel.SalvageActivity, ScFollowSalvageToggle),
+        (ViewModels.StarCitizenViewModel.ScanActivity, ScFollowScanToggle),
+    ];
 }
