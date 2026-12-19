@@ -192,11 +192,14 @@
       <Setter Property="TextDecorations" Value="Underline" />
     </Style>
     <!-- Row-level actions that only matter on the row under the pointer (e.g. remove a manual item). -->
+    <!-- Hidden buttons take no clicks, so a stray click on an empty row can't remove anything. -->
     <Style Selector="Grid.hoverRow Button.hoverOnly">
       <Setter Property="Opacity" Value="0" />
+      <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
     <Style Selector="Grid.hoverRow:pointerover Button.hoverOnly, Grid.hoverRow Button.hoverOnly:focus-within">
       <Setter Property="Opacity" Value="1" />
+      <Setter Property="IsHitTestVisible" Value="True" />
     </Style>
     <!-- Space Radio: the status badge picks its colour from the playback state, and the LIVE dot
          pulses while audio is actually playing. -->
@@ -631,13 +634,13 @@
                                 <Button.Flyout>
                                   <MenuFlyout Placement="BottomEdgeAlignedRight">
                                     <MenuItem Header="{x:Static res:ShipCardStrings.OpenInCoriolis}" Icon="↗"
-                                              Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).OpenFleetCoriolisCommand}"
+                                              Command="{Binding Owner.OpenFleetCoriolisCommand}"
                                               CommandParameter="{Binding}" />
                                     <MenuItem Header="{x:Static res:ShipCardStrings.OpenInEdsy}" Icon="↗"
-                                              Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).OpenFleetEdsyCommand}"
+                                              Command="{Binding Owner.OpenFleetEdsyCommand}"
                                               CommandParameter="{Binding}" />
                                     <MenuItem Header="{x:Static res:ShipCardStrings.CopyJson}" Icon="⧉"
-                                              Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).CopyFleetJsonCommand}"
+                                              Command="{Binding Owner.CopyFleetJsonCommand}"
                                               CommandParameter="{Binding}"
                                               ToolTip.Tip="{x:Static res:ShipCardStrings.CopyJsonTip}" />
                                   </MenuFlyout>

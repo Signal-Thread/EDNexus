@@ -32,12 +32,6 @@ public static class ShipCardStrings
     /// <summary>Tooltip for the Copy JSON buttons.</summary>
     public static string CopyJsonTip => Get(nameof(CopyJsonTip));
 
-    /// <summary>Planner name, for the per-ship buttons.</summary>
-    public static string Coriolis => Get(nameof(Coriolis));
-
-    /// <summary>Planner name, for the per-ship buttons.</summary>
-    public static string Edsy => Get(nameof(Edsy));
-
     /// <summary>"No ship loadout seen yet."</summary>
     public static string NoLoadoutYet => Get(nameof(NoLoadoutYet));
 
