@@ -78,7 +78,11 @@ Notes from the raw frame dump:
   has once said "breathable". The alert for unbreathable air only fires on that change.
 - Vehicle levels are documented as 0..1 fractions; `ScTelemetryState` reads a value above 1 as a percentage, in case a build sends 0..100.
 
-The service also has a `TriggerGameAction` RPC that presses in-game buttons. EDNexus never calls it.
+The service also has `ListTriggerableActions` and `TriggerGameAction`, which press in-game actions. EDNexus calls
+them only from the opt-in **Action pad** card (Settings > Game, off by default; the game's own **Game Telemetry
+Actions** option must be on too): one press per click on a button the player put on the pad, never from
+telemetry, alerts or timers. Only actions the running game lists are sent, and the same action within 200 ms is
+refused before it is sent. `GameActionsGuardTests` fails the build if any other code path calls `TriggerAsync`.
 
 ### 2. Game.log (events)
 

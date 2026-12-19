@@ -20,7 +20,7 @@ public enum ScTelemetryStatus
 
 /// <summary>
 /// Follows Star Citizen's telemetry stream and reconnects when it drops (game restart, server hop).
-/// Read-only: only TelemetryStream is called. Callbacks run on a thread-pool thread.
+/// Read-only: only TelemetryStream is called (game actions are <see cref="ScGameActions"/>). Callbacks run on a thread-pool thread.
 /// </summary>
 public sealed class ScTelemetryClient
 {
@@ -129,12 +129,12 @@ public sealed class ScTelemetryClient
                             delay = BackoffMin;
                             break;
                         case Refusal.LockedOut:
-                            LastError = "Too many wrong passphrases; the game is refusing every client for a moment.";
+                            LastError = LockedOutText;
                             SetStatus(ScTelemetryStatus.Unauthenticated);
                             wait = AuthRetry;
                             break;
                         case Refusal.NoPassphraseInGame:
-                            LastError = "The game has no telemetry passphrase yet. Turn on Game Telemetry in Options > Comms, FOIP, VR & Head Tracking.";
+                            LastError = NoPassphraseText;
                             SetStatus(ScTelemetryStatus.NoPassphraseInGame);
                             wait = AuthRetry;
                             break;
@@ -231,6 +231,13 @@ public sealed class ScTelemetryClient
     /// <summary>The call metadata for <paramref name="passphrase"/>: <c>authorization: Bearer ...</c>, or none.</summary>
     internal static Metadata? AuthHeaders(ScTelemetryPassphrase? passphrase)
         => passphrase is null ? null : new Metadata { { "authorization", passphrase.AuthorizationHeader } };
+
+    /// <summary>What to tell the player after RESOURCE_EXHAUSTED (shared with <see cref="ScGameActions"/>).</summary>
+    internal const string LockedOutText = "Too many wrong passphrases; the game is refusing every client for a moment.";
+
+    /// <summary>What to tell the player when the game has no passphrase yet (shared with <see cref="ScGameActions"/>).</summary>
+    internal const string NoPassphraseText =
+        "The game has no telemetry passphrase yet. Turn on Game Telemetry in Options > Comms, FOIP, VR & Head Tracking.";
 
     internal enum Refusal { Other, Unauthenticated, LockedOut, NoPassphraseInGame }
 

@@ -181,6 +181,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _telemetry = null;
         _tailer = null;
         _sample = null;
+        StopActions();
         TelemetryStatus = "Telemetry: off";
         TelemetryLive = false;
     }
@@ -222,6 +223,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         }
         ShowSession();
         ShowCombatAndCommunity(_sample?.Snapshot ?? _telemetry?.Snapshot);
+        ShowActions(_sample?.Snapshot ?? _telemetry?.Snapshot);
     }
 
     private void ResetState()

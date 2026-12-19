@@ -153,6 +153,13 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>Persist whether the Star Citizen Action pad (player-initiated game actions) is on.</summary>
+    public void ApplyStarCitizenGameActions(bool enabled)
+    {
+        Settings.StarCitizen.GameActionsEnabled = enabled;
+        Store.Save(Settings);
+    }
+
     /// <summary>
     /// Persist the Star Citizen Discord presence opt-in. Applied live by the next
     /// <see cref="ApplyDiscordChoice"/> (Settings saves this first), whose event the SC presence listens to.
