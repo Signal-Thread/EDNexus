@@ -107,7 +107,11 @@ internal sealed class FakeTelemetryServer : IAsyncDisposable
         var app = builder.Build();
         var server = new FakeTelemetryServer(app, script, passphrase) { NoPassphraseInGame = noPassphraseInGame };
         if (serveTelemetry)
+        {
             app.MapPost("/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream", server.HandleAsync);
+            app.MapPost("/sc.game.telemetry.v1.GameTelemetryService/ListTriggerableActions", server.HandleListAsync);
+            app.MapPost("/sc.game.telemetry.v1.GameTelemetryService/TriggerGameAction", server.HandleTriggerAsync);
+        }
         await app.StartAsync();
         server.Port = new Uri(app.Urls.First()).Port;
         return server;
@@ -155,6 +159,82 @@ internal sealed class FakeTelemetryServer : IAsyncDisposable
         catch (OperationCanceledException) { return; } // the client went away
         ctx.Response.AppendTrailer("grpc-status", status.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (message is not null) ctx.Response.AppendTrailer("grpc-message", message);
+    }
+
+    /// <summary>What ListTriggerableActions returns.</summary>
+    public List<TriggerableAction> Actions { get; } = new();
+
+    /// <summary>TriggerGameAction's status per action name; actions not listed get <see cref="DefaultTriggerStatus"/>.</summary>
+    public Dictionary<string, TriggerGameActionStatus> TriggerStatuses { get; } = new();
+
+    /// <summary>TriggerGameAction's status for actions not in <see cref="TriggerStatuses"/>.</summary>
+    public TriggerGameActionStatus DefaultTriggerStatus { get; set; } = TriggerGameActionStatus.Ok;
+
+    /// <summary>The message TriggerGameAction returns with its status.</summary>
+    public string TriggerMessage { get; set; } = "";
+
+    /// <summary>
+    /// When set, TriggerGameAction fails with this gRPC status after the passphrase check, as the game does with
+    /// PERMISSION_DENIED (7) while Game Telemetry Actions is off.
+    /// </summary>
+    public int? TriggerFailure { get; set; }
+
+    /// <summary>Every TriggerGameAction request that passed the passphrase check, in arrival order.</summary>
+    public List<TriggerGameActionRequest> Triggers { get; } = new();
+
+    /// <summary>ListTriggerableActions and TriggerGameAction calls of any outcome.</summary>
+    public int UnaryCalls { get; private set; }
+
+    private async Task HandleListAsync(HttpContext ctx)
+    {
+        if (await ReadUnaryAsync(ctx, ListTriggerableActionsRequest.Parser) is null) return;
+        var response = new ListTriggerableActionsResponse();
+        lock (_lock) response.Actions.AddRange(Actions);
+        await WriteUnaryAsync(ctx, response);
+    }
+
+    private async Task HandleTriggerAsync(HttpContext ctx)
+    {
+        if (await ReadUnaryAsync(ctx, TriggerGameActionRequest.Parser) is not { } request) return;
+        TriggerGameActionStatus status;
+        lock (_lock)
+        {
+            if (TriggerFailure is { } failure) { TrailersOnly(ctx, failure, "trigger actions disabled"); return; }
+            Triggers.Add(request);
+            status = TriggerStatuses.TryGetValue(request.ActionName, out var s) ? s : DefaultTriggerStatus;
+        }
+        await WriteUnaryAsync(ctx, new TriggerGameActionResponse { Status = status, Message = TriggerMessage });
+    }
+
+    /// <summary>Reads one framed request and applies the passphrase rules; null when refused (already answered).</summary>
+    private async Task<T?> ReadUnaryAsync<T>(HttpContext ctx, MessageParser<T> parser) where T : class, IMessage<T>
+    {
+        ctx.Response.ContentType = "application/grpc";
+        var auth = ctx.Request.Headers.Authorization.ToString();
+        string? passphrase;
+        lock (_lock)
+        {
+            LastAuthorization = auth;
+            UnaryCalls++;
+            passphrase = _passphrase;
+        }
+        using var body = new MemoryStream();
+        await ctx.Request.Body.CopyToAsync(body, ctx.RequestAborted);
+        if (NoPassphraseInGame) { TrailersOnly(ctx, 14, "no passphrase"); return null; }
+        if (LockedOut) { TrailersOnly(ctx, 8, "too many attempts"); return null; }
+        if (passphrase is not null && auth != "Bearer " + passphrase) { TrailersOnly(ctx, 16, "unauthenticated"); return null; }
+        var bytes = body.ToArray();
+        return parser.ParseFrom(bytes.AsSpan(5).ToArray());
+    }
+
+    private static async Task WriteUnaryAsync(HttpContext ctx, IMessage response)
+    {
+        var payload = response.ToByteArray();
+        var header = new byte[5];
+        BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(1), (uint)payload.Length);
+        await ctx.Response.Body.WriteAsync(header);
+        await ctx.Response.Body.WriteAsync(payload);
+        ctx.Response.AppendTrailer("grpc-status", "0");
     }
 
     private static void TrailersOnly(HttpContext ctx, int status, string message)

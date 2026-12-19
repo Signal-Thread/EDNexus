@@ -38,6 +38,8 @@ public static class StarCitizenStrings
     public static string CardParty => Get(nameof(CardParty));
     /// <summary>Card title: the merged event timeline.</summary>
     public static string CardTimeline => Get(nameof(CardTimeline));
+    /// <summary>Card title: buttons that press game actions (opt-in).</summary>
+    public static string CardActions => Get(nameof(CardActions));
 
     /// <summary>Default tab holding every card.</summary>
     public static string TabOverview => Get(nameof(TabOverview));

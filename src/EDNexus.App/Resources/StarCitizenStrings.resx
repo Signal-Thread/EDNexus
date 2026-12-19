@@ -82,6 +82,9 @@
   <data name="CardTimeline" xml:space="preserve">
     <value>TIMELINE</value>
   </data>
+  <data name="CardActions" xml:space="preserve">
+    <value>ACTION PAD</value>
+  </data>
   <data name="TabOverview" xml:space="preserve">
     <value>Overview</value>
   </data>

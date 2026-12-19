@@ -181,6 +181,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _telemetry = null;
         _tailer = null;
         _sample = null;
+        StopActions();
         TelemetryStatus = "Telemetry: off";
         TelemetryLive = false;
     }
@@ -227,6 +228,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         ShowShip(snap);
         ShowVitals(snap);
         ShowPerformance(snap);
+        ShowActions(snap);
     }
 
     private void ResetState()

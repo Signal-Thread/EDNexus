@@ -38,6 +38,7 @@ public sealed partial class StarCitizenViewModel
             new ScEarningsCard(this), new ScLocationCard(this), new ScContractsCard(this), new ScTradeCard(this),
             new ScSpecsCard(this), new ScHealthCard(this), new ScPartyCard(this), new ScTimelineCard(this),
             new ScPerformanceCard(this),
+            new ScActionPadCard(this),
         ];
         foreach (var card in _allCards)
         {
@@ -77,9 +78,9 @@ public sealed partial class StarCitizenViewModel
             [
                 Tab(OverviewTab, StarCitizenStrings.TabOverview,
                     "sc.pilot", "sc.vitals", "sc.flight", "sc.combat", "sc.earnings", "sc.location",
-                    "sc.contracts", "sc.trade", "sc.specs", "sc.health", "sc.party", "sc.timeline", "sc.performance"),
+                    "sc.contracts", "sc.trade", "sc.specs", "sc.health", "sc.party", "sc.timeline", "sc.performance", "sc.actions"),
                 Tab(FlightTab, StarCitizenStrings.TabFlight,
-                    "sc.flight", "sc.combat", "sc.vitals", "sc.location", "sc.specs", "sc.contracts", "sc.timeline"),
+                    "sc.flight", "sc.combat", "sc.vitals", "sc.location", "sc.specs", "sc.contracts", "sc.timeline", "sc.actions"),
                 Tab(FootTab, StarCitizenStrings.TabFoot,
                     "sc.pilot", "sc.vitals", "sc.location", "sc.contracts", "sc.health", "sc.party", "sc.timeline"),
                 Tab(TradeTab, StarCitizenStrings.TabTrade,

@@ -78,7 +78,11 @@ Notes from the raw frame dump:
   has once said "breathable". The alert for unbreathable air only fires on that change.
 - Vehicle levels (hull, shields, hydrogen, quantum fuel, boost) are 0..1 ratios per the official field catalog (`crates/sc-field-catalog/fields.toml`, kind `Ratio01`), shown ×100 as percent. They are clamped to 0..1; the old "a value above 1 is a percentage" guess is gone. Blood oxygen arrives as 0..1 over a max of 1, which the catalog also shows ×100, so its fraction is right as is.
 
-The service also has a `TriggerGameAction` RPC that presses in-game buttons. EDNexus never calls it.
+The service also has `ListTriggerableActions` and `TriggerGameAction`, which press in-game actions. EDNexus calls
+them only from the opt-in **Action pad** card (Settings > Game, off by default; the game's own **Game Telemetry
+Actions** option must be on too): one press per click on a button the player put on the pad, never from
+telemetry, alerts or timers. Only actions the running game lists are sent, and the same action within 200 ms is
+refused before it is sent. `GameActionsGuardTests` fails the build if any other code path calls `TriggerAsync`.
 
 ### 2. Game.log (events)
 
