@@ -202,7 +202,7 @@ public sealed partial class ShipCardViewModel : CardViewModel
 
         var ships = cache.Snapshot();
         FleetShips.Clear();
-        foreach (var ship in ships) FleetShips.Add(new FleetShipRowViewModel(ship));
+        foreach (var ship in ships) FleetShips.Add(new FleetShipRowViewModel(ship) { Owner = this });
         FleetHeader = Strings.FleetHeader(ships.Count, ships.Count(s => s.HasLoadout));
         HasFleet = ships.Count > 0;
     }
@@ -246,6 +246,12 @@ public sealed class FleetShipRowViewModel
         IsCurrent = ship.IsCurrent;
         LoadoutSeen = ship.LoadoutSeen is { } seen ? Strings.FleetLoadoutSeen(seen) : Strings.FleetFlyOnce;
     }
+
+    /// <summary>
+    /// The card that owns this row, for the row's export menu. A flyout opens in its own popup, outside
+    /// the card's visual tree, so its items can't reach the card with <c>$parent</c>; they bind through this.
+    /// </summary>
+    public ShipCardViewModel? Owner { get; init; }
 
     /// <summary>The game's ship id.</summary>
     public long ShipId { get; }

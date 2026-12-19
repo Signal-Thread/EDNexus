@@ -23,17 +23,14 @@ public static class ShipCardStrings
     /// <summary>"Copy Coriolis link"</summary>
     public static string CopyCoriolisLink => Get(nameof(CopyCoriolisLink));
 
+    /// <summary>"Export build ▾": the one button that holds the planner links and copies.</summary>
+    public static string ExportBuild => Get(nameof(ExportBuild));
+
     /// <summary>"Copy JSON"</summary>
     public static string CopyJson => Get(nameof(CopyJson));
 
     /// <summary>Tooltip for the Copy JSON buttons.</summary>
     public static string CopyJsonTip => Get(nameof(CopyJsonTip));
-
-    /// <summary>Planner name, for the per-ship buttons.</summary>
-    public static string Coriolis => Get(nameof(Coriolis));
-
-    /// <summary>Planner name, for the per-ship buttons.</summary>
-    public static string Edsy => Get(nameof(Edsy));
 
     /// <summary>"No ship loadout seen yet."</summary>
     public static string NoLoadoutYet => Get(nameof(NoLoadoutYet));

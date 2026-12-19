@@ -157,6 +157,50 @@
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="FontSize" Value="12" />
     </Style>
+    <!-- Declutter: a row or card shows its one or two main actions; everything else sits behind a "⋯"
+         button whose flyout lists each action as icon + text. Destructive items are red and last. -->
+    <Style Selector="Button.overflow">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="MinWidth" Value="26" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.overflow:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
+    </Style>
+    <Style Selector="MenuItem.danger">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
+    <!-- Clickable text: a system or station name that copies itself on click, in place of a Copy button. -->
+    <Style Selector="Button.copyText">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.copyText:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.copyText:pointerover TextBlock">
+      <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+    <!-- Row-level actions that only matter on the row under the pointer (e.g. remove a manual item). -->
+    <!-- Hidden buttons take no clicks, so a stray click on an empty row can't remove anything. -->
+    <Style Selector="Grid.hoverRow Button.hoverOnly">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.hoverRow:pointerover Button.hoverOnly, Grid.hoverRow Button.hoverOnly:focus-within">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="IsHitTestVisible" Value="True" />
+    </Style>
     <!-- Space Radio: the status badge picks its colour from the playback state, and the LIVE dot
          pulses while audio is actually playing. -->
     <Style Selector="TextBlock.radioStatus">
@@ -543,17 +587,24 @@
                   <TextBlock Classes="label" Text="{Binding PowerNote}" TextWrapping="Wrap" Margin="0,4,0,0"
                              Foreground="{StaticResource Warning}" IsVisible="{Binding HasPowerNote}" />
                   <!-- Build export for the ship in use. -->
-                  <WrapPanel Margin="0,14,0,0">
-                    <Button Content="{x:Static res:ShipCardStrings.OpenInCoriolis}" Margin="0,0,8,6"
-                            Command="{Binding OpenCoriolisBuildCommand}" />
-                    <Button Content="{x:Static res:ShipCardStrings.OpenInEdsy}" Margin="0,0,8,6"
-                            Command="{Binding OpenEdsyBuildCommand}" />
-                    <Button Content="{x:Static res:ShipCardStrings.CopyCoriolisLink}" Margin="0,0,8,6"
-                            Command="{Binding CopyCoriolisLinkCommand}" />
-                    <Button Content="{x:Static res:ShipCardStrings.CopyJson}" Margin="0,0,8,6"
-                            Command="{Binding CopyLoadoutJsonCommand}"
-                            ToolTip.Tip="{x:Static res:ShipCardStrings.CopyJsonTip}" />
-                  </WrapPanel>
+                  <!-- One button, four exports: the planners and copies sit in its menu. -->
+                  <Button Classes="mini" Content="{x:Static res:ShipCardStrings.ExportBuild}" Margin="0,14,0,6"
+                          HorizontalAlignment="Left">
+                    <Button.Flyout>
+                      <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                        <MenuItem Header="{x:Static res:ShipCardStrings.OpenInCoriolis}" Icon="↗"
+                                  Command="{Binding OpenCoriolisBuildCommand}" />
+                        <MenuItem Header="{x:Static res:ShipCardStrings.OpenInEdsy}" Icon="↗"
+                                  Command="{Binding OpenEdsyBuildCommand}" />
+                        <Separator />
+                        <MenuItem Header="{x:Static res:ShipCardStrings.CopyCoriolisLink}" Icon="⧉"
+                                  Command="{Binding CopyCoriolisLinkCommand}" />
+                        <MenuItem Header="{x:Static res:ShipCardStrings.CopyJson}" Icon="⧉"
+                                  Command="{Binding CopyLoadoutJsonCommand}"
+                                  ToolTip.Tip="{x:Static res:ShipCardStrings.CopyJsonTip}" />
+                      </MenuFlyout>
+                    </Button.Flyout>
+                  </Button>
                   <TextBlock Classes="label" Text="{Binding ExportStatus}" TextWrapping="Wrap" Margin="0,0,0,0" />
 
                   <!-- Fleet: every ship owned, with export for each one whose loadout has been seen. -->
@@ -581,19 +632,24 @@
                                 <TextBlock Classes="label" FontSize="11" Text="{Binding Location}" TextWrapping="Wrap" />
                                 <TextBlock Classes="label" FontSize="11" Text="{Binding LoadoutSeen}" />
                               </StackPanel>
-                              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                                          IsVisible="{Binding HasLoadout}">
-                                <Button Classes="mini" Content="{x:Static res:ShipCardStrings.Coriolis}"
-                                        Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).OpenFleetCoriolisCommand}"
-                                        CommandParameter="{Binding}" />
-                                <Button Classes="mini" Content="{x:Static res:ShipCardStrings.Edsy}" Margin="4,0,0,0"
-                                        Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).OpenFleetEdsyCommand}"
-                                        CommandParameter="{Binding}" />
-                                <Button Classes="mini" Content="{x:Static res:ShipCardStrings.CopyJson}" Margin="4,0,0,0"
-                                        Command="{Binding $parent[ItemsControl].((vm:ShipCardViewModel)DataContext).CopyFleetJsonCommand}"
-                                        CommandParameter="{Binding}"
-                                        ToolTip.Tip="{x:Static res:ShipCardStrings.CopyJsonTip}" />
-                              </StackPanel>
+                              <Button Grid.Column="1" Classes="overflow" Content="⋯" IsVisible="{Binding HasLoadout}"
+                                      ToolTip.Tip="{x:Static res:ShipCardStrings.ExportBuild}"
+                                      AutomationProperties.Name="{x:Static res:ShipCardStrings.ExportBuild}">
+                                <Button.Flyout>
+                                  <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="{x:Static res:ShipCardStrings.OpenInCoriolis}" Icon="↗"
+                                              Command="{Binding Owner.OpenFleetCoriolisCommand}"
+                                              CommandParameter="{Binding}" />
+                                    <MenuItem Header="{x:Static res:ShipCardStrings.OpenInEdsy}" Icon="↗"
+                                              Command="{Binding Owner.OpenFleetEdsyCommand}"
+                                              CommandParameter="{Binding}" />
+                                    <MenuItem Header="{x:Static res:ShipCardStrings.CopyJson}" Icon="⧉"
+                                              Command="{Binding Owner.CopyFleetJsonCommand}"
+                                              CommandParameter="{Binding}"
+                                              ToolTip.Tip="{x:Static res:ShipCardStrings.CopyJsonTip}" />
+                                  </MenuFlyout>
+                                </Button.Flyout>
+                              </Button>
                               <TextBlock Grid.Column="1" Classes="label" FontSize="11" VerticalAlignment="Center"
                                          Text="{x:Static res:ShipCardStrings.FleetFlyOnce}" IsVisible="{Binding !HasLoadout}"
                                          ToolTip.Tip="{x:Static res:ShipCardStrings.FleetFlyOnceTip}" />
@@ -849,17 +905,31 @@
                                          TextWrapping="Wrap" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="1" Text="{Binding Grades}" Foreground="{StaticResource AmberBrush}" FontSize="12"
                                          VerticalAlignment="Center" Margin="8,0" />
-                              <Button Grid.Column="2" Classes="mini" Content="✕" Padding="6,1" VerticalAlignment="Center"
-                                      Command="{Binding RemoveCommand}" ToolTip.Tip="Remove this goal" />
+                              <!-- Secondary actions: grades already done, copy the engineer's system, and Remove
+                                   (red, last, away from the rest). -->
+                              <Button Grid.Column="2" Classes="overflow" Content="⋯" ToolTip.Tip="More actions for this goal"
+                                      AutomationProperties.Name="More actions for this goal">
+                                <Button.Flyout>
+                                  <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Mark one more grade done" Icon="✓" Command="{Binding MoreDoneCommand}"
+                                              ToolTip.Tip="The module already has this grade, so don't shop for it" />
+                                    <MenuItem Header="Mark one grade fewer done" Icon="↶" Command="{Binding LessDoneCommand}"
+                                              ToolTip.Tip="One grade fewer already on the module" />
+                                    <MenuItem Header="Copy engineer's system" Icon="⧉" Command="{Binding CopySystemCommand}" />
+                                    <Separator />
+                                    <MenuItem Classes="danger" Header="Remove goal" Icon="✕" Command="{Binding RemoveCommand}" />
+                                  </MenuFlyout>
+                                </Button.Flyout>
+                              </Button>
                             </Grid>
-                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3,0,0">
-                              <TextBlock Grid.Column="0" Text="{Binding Engineer}" Classes="label" FontSize="11"
-                                         TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                         ToolTip.Tip="{Binding OtherEngineers}" />
-                              <Button Grid.Column="1" Classes="mini" Content="⧉" Padding="5,1" FontSize="11" Margin="4,0"
-                                      VerticalAlignment="Center" Command="{Binding CopySystemCommand}"
-                                      ToolTip.Tip="Copy the engineer's system to the clipboard" />
-                              <TextBlock Grid.Column="2" Text="{Binding EngineerStatus}" Classes="engPill"
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,3,0,0">
+                              <Button Grid.Column="0" Classes="copyText" Command="{Binding CopySystemCommand}"
+                                      ToolTip.Tip="{Binding EngineerTip}"
+                                      AutomationProperties.Name="Copy the engineer's system">
+                                <TextBlock Text="{Binding Engineer}" Classes="label" FontSize="11"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              </Button>
+                              <TextBlock Grid.Column="1" Text="{Binding EngineerStatus}" Classes="engPill"
                                          Classes.good="{Binding EngineerUnlocked}" Classes.blocked="{Binding !EngineerUnlocked}"
                                          VerticalAlignment="Center" ToolTip.Tip="{Binding NextStep}" />
                             </Grid>
@@ -870,13 +940,7 @@
                               <Button Classes="mini" Content="+" Padding="7,0" Command="{Binding MoreRollsCommand}"
                                       ToolTip.Tip="Shop for more rolls per grade — a good result rarely lands first try" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,3,0,0">
-                              <Button Classes="mini" Content="−" Padding="7,0" Command="{Binding LessDoneCommand}"
-                                      ToolTip.Tip="One grade fewer already on the module" />
-                              <TextBlock Text="{Binding Done}" Classes="label" FontSize="11" VerticalAlignment="Center" />
-                              <Button Classes="mini" Content="+" Padding="7,0" Command="{Binding MoreDoneCommand}"
-                                      ToolTip.Tip="The module already has this grade, so don't shop for it" />
-                            </StackPanel>
+                            <TextBlock Text="{Binding Done}" Classes="label" FontSize="11" Margin="0,3,0,0" />
                           </StackPanel>
                         </Border>
                       </DataTemplate>
@@ -1091,7 +1155,10 @@
                       <StackPanel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding BlackMarket.Station}" Classes="value" FontSize="13" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                          <TextBlock Text="{Binding BlackMarket.System}" Classes="label" FontSize="11" />
+                          <Button Classes="copyText" Command="{Binding CopySystemCommand}"
+                                  CommandParameter="{Binding BlackMarket.System}" ToolTip.Tip="Click to copy this system" AutomationProperties.Name="Click to copy this system">
+                            <TextBlock Text="{Binding BlackMarket.System}" Classes="label" FontSize="11" />
+                          </Button>
                           <TextBlock Text="{Binding BlackMarket.Detail}" Classes="label" FontSize="11"
                                      Foreground="{StaticResource InkDim}" />
                           <TextBlock Text="{Binding BlackMarket.Arrival}" Classes="label" FontSize="11"
@@ -1100,9 +1167,6 @@
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding BlackMarket.Distance}" Classes="value" FontSize="12"
                                  VerticalAlignment="Center" />
-                      <Button Grid.Column="2" Classes="mini" Content="Copy" Margin="8,0,0,0" VerticalAlignment="Center"
-                              Command="{Binding CopySystemCommand}" CommandParameter="{Binding BlackMarket.System}"
-                              ToolTip.Tip="Copy this system" />
                     </Grid>
                     <TextBlock Classes="label" Text="{Binding BlackMarketStatus}" TextWrapping="Wrap"
                                IsVisible="{Binding BlackMarketStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -1298,12 +1362,14 @@
                         <DataTemplate x:DataType="vm:BodyHitLine">
                           <Grid ColumnDefinitions="*,Auto" Margin="0,2">
                             <StackPanel Grid.Column="0">
-                              <TextBlock Text="{Binding Name}" Classes="value" FontSize="12" TextWrapping="Wrap" />
+                              <Button Classes="copyText"
+                                      Command="{Binding $parent[ItemsControl].((vm:RouteCardViewModel)DataContext).CopyBodySystemCommand}"
+                                      CommandParameter="{Binding System}" ToolTip.Tip="{x:Static res:RouteCardStrings.CopySystemTip}"
+                                      AutomationProperties.Name="{x:Static res:RouteCardStrings.CopySystemTip}">
+                                <TextBlock Text="{Binding Name}" Classes="value" FontSize="12" TextWrapping="Wrap" />
+                              </Button>
                               <TextBlock Text="{Binding Detail}" Classes="label" FontSize="11" TextWrapping="Wrap" />
                             </StackPanel>
-                            <Button Grid.Column="1" Classes="mini" Content="Copy" VerticalAlignment="Center" Margin="6,0,0,0"
-                                    Command="{Binding $parent[ItemsControl].((vm:RouteCardViewModel)DataContext).CopyBodySystemCommand}"
-                                    CommandParameter="{Binding System}" ToolTip.Tip="{x:Static res:RouteCardStrings.CopySystemTip}" />
                           </Grid>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
@@ -1380,11 +1446,15 @@
                         <ItemsControl ItemsSource="{Binding TradeResults}">
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:TradeResultLine">
-                              <Grid ColumnDefinitions="*,90,70,Auto" Margin="0,5">
+                              <Grid ColumnDefinitions="*,90,70" Margin="0,5">
                                 <StackPanel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
                                   <TextBlock Text="{Binding Station}" Classes="value" FontSize="13" TextWrapping="Wrap" />
                                   <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="{Binding System}" Classes="label" FontSize="11" />
+                                    <Button Classes="copyText" Command="{Binding $parent[ItemsControl].((vm:TradeCardViewModel)DataContext).CopySystemCommand}"
+                                            CommandParameter="{Binding System}" ToolTip.Tip="Click to copy this system"
+                                            AutomationProperties.Name="Copy this system">
+                                      <TextBlock Text="{Binding System}" Classes="label" FontSize="11" />
+                                    </Button>
                                     <TextBlock Text="{Binding Age}" Classes="label" FontSize="11"
                                                Foreground="{StaticResource InkDim}" />
                                   </StackPanel>
@@ -1396,9 +1466,6 @@
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="{Binding Distance}" Classes="value" FontSize="12"
                                            HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                <Button Grid.Column="3" Classes="mini" Content="Copy" Margin="8,0,0,0"
-                                        VerticalAlignment="Center" Command="{Binding $parent[ItemsControl].((vm:TradeCardViewModel)DataContext).CopySystemCommand}"
-                                        CommandParameter="{Binding System}" ToolTip.Tip="Copy this system" />
                               </Grid>
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
@@ -1562,7 +1629,11 @@
                                   </Border>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                  <TextBlock Text="{Binding System}" Classes="label" FontSize="11" />
+                                  <Button Classes="copyText" Command="{Binding $parent[ItemsControl].((vm:ServicesCardViewModel)DataContext).CopySystemCommand}"
+                                          CommandParameter="{Binding System}" ToolTip.Tip="Click to copy this system"
+                                          AutomationProperties.Name="Copy this system">
+                                    <TextBlock Text="{Binding System}" Classes="label" FontSize="11" />
+                                  </Button>
                                   <TextBlock Text="{Binding Detail}" Classes="label" FontSize="11"
                                              Foreground="{StaticResource InkDim}" />
                                   <TextBlock Text="{Binding Age}" Classes="label" FontSize="11"
@@ -1580,10 +1651,6 @@
                                          ToolTip.Tip="A long supercruise from the system entry point" />
                               <TextBlock Grid.Column="2" Text="{Binding Distance}" Classes="value" FontSize="12"
                                          HorizontalAlignment="Right" VerticalAlignment="Center" />
-                              <Button Grid.Column="3" Classes="mini" Content="Copy" Margin="8,0,0,0"
-                                      VerticalAlignment="Center"
-                                      Command="{Binding $parent[ItemsControl].((vm:ServicesCardViewModel)DataContext).CopySystemCommand}"
-                                      CommandParameter="{Binding System}" ToolTip.Tip="Copy this system" />
                             </Grid>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -1617,14 +1684,25 @@
                     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
                       <ComboBox Grid.Column="0" ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}"
                                 HorizontalAlignment="Stretch" />
-                      <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button Classes="mini" Content="Forget" Margin="8,0,0,0"
-                                IsVisible="{Binding CanForget}" Command="{Binding ForgetSelectedCommand}"
-                                ToolTip.Tip="Stop tracking this project (it returns if you dock at its depot again)" />
-                        <Button Classes="mini" Content="{x:Static res:ColonisationCardStrings.Unadopt}" Margin="8,0,0,0"
-                                IsVisible="{Binding CanUnadopt}" Command="{Binding UnadoptCommand}"
-                                ToolTip.Tip="{x:Static res:ColonisationCardStrings.UnadoptTip}" />
-                      </StackPanel>
+                      <Button Grid.Column="1" Classes="overflow" Content="⋯" Margin="6,0,0,0"
+                              ToolTip.Tip="More actions for this project" AutomationProperties.Name="More actions for this project">
+                        <Button.IsVisible>
+                          <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                            <Binding Path="CanForget" />
+                            <Binding Path="CanUnadopt" />
+                          </MultiBinding>
+                        </Button.IsVisible>
+                        <Button.Flyout>
+                          <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Classes="danger" Header="{x:Static res:ColonisationCardStrings.Unadopt}" Icon="⤺"
+                                      IsVisible="{Binding CanUnadopt}" Command="{Binding UnadoptCommand}"
+                                      ToolTip.Tip="{x:Static res:ColonisationCardStrings.UnadoptTip}" />
+                            <MenuItem Classes="danger" Header="Forget project" Icon="✕"
+                                      IsVisible="{Binding CanForget}" Command="{Binding ForgetSelectedCommand}"
+                                      ToolTip.Tip="Stop tracking this project (it returns if you dock at its depot again)" />
+                          </MenuFlyout>
+                        </Button.Flyout>
+                      </Button>
                     </Grid>
                     <CheckBox IsChecked="{Binding ShowCompleted}" Foreground="{StaticResource Ink}"
                               Content="Show completed projects" />
@@ -1793,11 +1871,10 @@
                              Text="All done — nothing left to buy." />
 
                   <StackPanel IsVisible="{Binding HasRows}">
-                    <Grid ColumnDefinitions="*,110,110,150,32" Margin="0,0,0,2">
+                    <Grid ColumnDefinitions="*,110,110,52,28" Margin="0,0,0,2">
                       <TextBlock Grid.Column="0" Classes="label" Text="NAME" />
                       <TextBlock Grid.Column="1" Classes="label" Text="HELD / NEEDED" HorizontalAlignment="Right" />
                       <TextBlock Grid.Column="2" Classes="label" Text="FROM" Margin="12,0,0,0" />
-                      <TextBlock Grid.Column="3" Classes="label" Text="ACTION" Margin="12,0,0,0" />
                     </Grid>
 
                     <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto"
@@ -1805,7 +1882,9 @@
                       <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:ShoppingRowViewModel">
-                            <Grid ColumnDefinitions="*,110,110,150,32" Margin="0,5">
+                            <!-- The trader/where-to-get hint moved under the name, so the action column is just
+                                 Find; the ✕ on manual items appears for the row under the pointer. -->
+                            <Grid Classes="hoverRow" Background="Transparent" ColumnDefinitions="*,110,110,52,28" Margin="0,5">
                               <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Name}" Classes="value" FontSize="13" TextTrimming="CharacterEllipsis" />
                                 <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="4"
@@ -1816,21 +1895,23 @@
                                            IsVisible="{Binding HasWhere}"
                                            Classes.forSale="{Binding ListedForSale}"
                                            ToolTip.Tip="Off-ship holdings. A carrier sell order can be bought by anyone — cancel it on your carrier's market to keep the stock." />
+                                <TextBlock Text="{Binding Hint}" Classes="label" FontSize="11" Margin="0,3,0,0"
+                                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                           IsVisible="{Binding !CanFind}" ToolTip.Tip="{Binding Hint}" />
                               </StackPanel>
                               <TextBlock Grid.Column="1" Text="{Binding HeldText}" Classes="value" FontSize="13"
                                          HorizontalAlignment="Right" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="2" Text="{Binding SourceText}" Classes="label"
                                          Margin="12,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center" />
-                              <Button Grid.Column="3" Classes="mini" Content="Find" Margin="12,0,0,0"
+                              <Button Grid.Column="3" Classes="mini" Content="Find" Margin="8,0,0,0"
                                       HorizontalAlignment="Left" VerticalAlignment="Center"
                                       IsVisible="{Binding CanFind}"
+                                      ToolTip.Tip="Find the nearest stations selling this"
                                       Command="{Binding $parent[ItemsControl].((vm:ShoppingListCardViewModel)DataContext).FindCommand}"
                                       CommandParameter="{Binding}" />
-                              <TextBlock Grid.Column="3" Classes="label" Text="{Binding Hint}" Margin="12,0,0,0"
-                                         TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
-                                         VerticalAlignment="Center" IsVisible="{Binding !CanFind}"
-                                         ToolTip.Tip="{Binding Hint}" />
-                              <Button Grid.Column="4" Classes="mini" Content="✕" Width="28" Margin="4,0,0,0" HorizontalAlignment="Left"
+                              <Button Grid.Column="4" Classes="mini hoverOnly" Content="✕" Width="26" Padding="0" Margin="2,0,0,0" HorizontalAlignment="Left"
+                                      HorizontalContentAlignment="Center" Foreground="{StaticResource Bad}"
+                                      AutomationProperties.Name="Remove this manual item"
                                       VerticalAlignment="Center" IsVisible="{Binding IsManual}"
                                       Command="{Binding $parent[ItemsControl].((vm:ShoppingListCardViewModel)DataContext).RemoveManualCommand}"
                                       CommandParameter="{Binding}"
@@ -2400,11 +2481,11 @@
                                   <TextBlock Text="{Binding Name}" Foreground="{StaticResource Ink}" FontSize="13"
                                              TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                 </Button>
-                                <TextBlock Grid.Column="1" Text="{Binding System}" Classes="label" FontSize="11"
-                                           VerticalAlignment="Center" Margin="6,0,4,0" />
-                                <Button Grid.Column="2" Classes="mini" Content="⧉" Padding="5,1" FontSize="11"
-                                        VerticalAlignment="Center" Margin="0,0,6,0"
-                                        Command="{Binding CopySystemCommand}" ToolTip.Tip="Copy the system to the clipboard" />
+                                <Button Grid.Column="1" Classes="copyText" VerticalAlignment="Center" Margin="6,0,10,0"
+                                        Command="{Binding CopySystemCommand}" ToolTip.Tip="Click to copy the system"
+                                        AutomationProperties.Name="Copy the system">
+                                  <TextBlock Text="{Binding System}" Classes="label" FontSize="11" />
+                                </Button>
                                 <Border Grid.Column="3" Background="{StaticResource SurfaceRaised}" CornerRadius="3" Padding="6,2"
                                         VerticalAlignment="Center" MinWidth="64">
                                   <TextBlock Text="{Binding Status}" Classes="engPill"
@@ -2704,13 +2785,21 @@
                   <Border IsVisible="{Binding HasSummary}" Background="{StaticResource AmberChipBg}" CornerRadius="4"
                           Padding="10,8" Margin="0,0,0,10">
                     <StackPanel>
-                      <TextBlock Text="{x:Static session:SessionStrings.SummaryHeading}" Foreground="{StaticResource AmberBrush}"
-                                 FontSize="11" FontWeight="SemiBold" LetterSpacing="1" Margin="0,0,0,4" />
+                      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+                        <TextBlock Text="{x:Static session:SessionStrings.SummaryHeading}" Foreground="{StaticResource AmberBrush}"
+                                   FontSize="11" FontWeight="SemiBold" LetterSpacing="1" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="overflow" Content="⋯" ToolTip.Tip="More actions for this summary"
+                                AutomationProperties.Name="More actions for this summary">
+                          <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                              <MenuItem Header="{x:Static session:SessionStrings.CopySummary}" Icon="⧉" Command="{Binding CopySummaryCommand}" />
+                              <Separator />
+                              <MenuItem Header="{x:Static session:SessionStrings.Dismiss}" Icon="✕" Command="{Binding DismissSummaryCommand}" />
+                            </MenuFlyout>
+                          </Button.Flyout>
+                        </Button>
+                      </Grid>
                       <TextBlock Text="{Binding SummaryText}" Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap" />
-                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                        <Button Classes="mini" Content="{x:Static session:SessionStrings.CopySummary}" Command="{Binding CopySummaryCommand}" />
-                        <Button Classes="mini" Content="{x:Static session:SessionStrings.Dismiss}" Command="{Binding DismissSummaryCommand}" />
-                      </StackPanel>
                     </StackPanel>
                   </Border>
 
@@ -3029,9 +3118,14 @@
                       <ItemsControl ItemsSource="{Binding Remaining}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:SurveySystemLine">
-                            <Grid ColumnDefinitions="*,Auto,70,Auto" Margin="0,3">
-                              <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="value" FontSize="12"
-                                         TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <Grid ColumnDefinitions="*,Auto,70" Margin="0,3">
+                              <Button Grid.Column="0" Classes="copyText" VerticalAlignment="Center"
+                                      ToolTip.Tip="{x:Static res:RegionSurveyStrings.CopyTip}"
+                                      AutomationProperties.Name="{x:Static res:RegionSurveyStrings.CopyTip}"
+                                      Command="{Binding $parent[ItemsControl].((vm:RegionSurveyCardViewModel)DataContext).CopySystemCommand}"
+                                      CommandParameter="{Binding Name}">
+                                <TextBlock Text="{Binding Name}" Classes="value" FontSize="12" TextTrimming="CharacterEllipsis" />
+                              </Button>
                               <Border Grid.Column="1" Background="{StaticResource AmberChipBg}" CornerRadius="3" Padding="5,1"
                                       Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Visited}"
                                       ToolTip.Tip="{x:Static res:RegionSurveyStrings.VisitedMarkTip}">
@@ -3040,10 +3134,6 @@
                               </Border>
                               <TextBlock Grid.Column="2" Text="{Binding Distance}" FontSize="12" HorizontalAlignment="Right"
                                          VerticalAlignment="Center" Foreground="{StaticResource Ink}" />
-                              <Button Grid.Column="3" Classes="mini" Margin="8,0,0,0" VerticalAlignment="Center"
-                                      Content="{x:Static res:RegionSurveyStrings.Copy}" ToolTip.Tip="{x:Static res:RegionSurveyStrings.CopyTip}"
-                                      Command="{Binding $parent[ItemsControl].((vm:RegionSurveyCardViewModel)DataContext).CopySystemCommand}"
-                                      CommandParameter="{Binding Name}" />
                             </Grid>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
