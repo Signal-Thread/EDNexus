@@ -150,6 +150,24 @@ public class StateTests
     }
 
     [Fact]
+    public void A_repeated_sequence_is_the_same_frame_and_is_not_merged_again()
+    {
+        var s = new ScTelemetryState();
+        var t = DateTimeOffset.Now;
+        var frame = TelemetryFixtures.Frame(7);
+        frame.Events = new EventsFrame { Events = { new GameEvent { Type = GameEvent.Types.GameEventType.ActorSpawn } } };
+        var first = s.Apply(frame, t);
+        var again = s.Apply(frame.Clone(), t.AddMilliseconds(50));
+        Assert.Same(first, again);
+        Assert.Equal(1, again.Frames);
+        Assert.Equal(1, again.EventCount);
+        Assert.Single(again.LastEvents);
+        var next = s.Apply(TelemetryFixtures.Frame(8), t.AddMilliseconds(100));
+        Assert.Equal(2, next.Frames);
+        Assert.Equal(1, next.EventCount);
+    }
+
+    [Fact]
     public void Death_clears_the_vehicle_and_events_are_bounded()
     {
         var s = new ScTelemetryState();

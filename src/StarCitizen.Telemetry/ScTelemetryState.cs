@@ -31,9 +31,14 @@ public sealed class ScTelemetryState
     /// <summary>The snapshot after the last <see cref="Apply"/> (Empty before the first).</summary>
     public ScTelemetrySnapshot Current { get; private set; } = ScTelemetrySnapshot.Empty;
 
-    /// <summary>Merges one frame received at <paramref name="now"/> and returns the new snapshot.</summary>
+    /// <summary>
+    /// Merges one frame received at <paramref name="now"/> and returns the new snapshot. A frame whose header
+    /// repeats the previous frame's sequence is the same frame sent again: it is not merged a second time
+    /// (its events are not counted twice) and <see cref="Current"/> is returned unchanged.
+    /// </summary>
     public ScTelemetrySnapshot Apply(TelemetryStreamResponse frame, DateTimeOffset now)
     {
+        if (frame.Header is { } repeat && _header is { } last && repeat.Sequence == last.Sequence) return Current;
         _frames++;
         var complete = frame.Header is not null;
         if (frame.Header is { } h) _header = ScTelemetryMapper.Map(h);
