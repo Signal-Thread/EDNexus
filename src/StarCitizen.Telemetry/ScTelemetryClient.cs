@@ -71,6 +71,12 @@ public sealed class ScTelemetryClient
     public event Action<ScTelemetryStatus>? StatusChanged;
 
     /// <summary>
+    /// Raised for every raw frame as received, before it is merged (for captures and diagnostics). The frame
+    /// belongs to the stream: do not change it.
+    /// </summary>
+    public event Action<TelemetryStreamResponse>? FrameReceived;
+
+    /// <summary>
     /// How long the frame header's sequence may stand still on an open stream before <see cref="IsStale"/> turns
     /// true (default <see cref="DefaultStaleAfter"/>). Set before <see cref="RunAsync"/>.
     /// </summary>
@@ -172,6 +178,7 @@ public sealed class ScTelemetryClient
             {
                 if (first) { LastError = null; SetStatus(ScTelemetryStatus.Connected); first = false; }
                 var frame = reader.Current;
+                FrameReceived?.Invoke(frame);
                 var now = DateTimeOffset.Now;
                 ScTelemetrySnapshot snapshot;
                 bool changed;

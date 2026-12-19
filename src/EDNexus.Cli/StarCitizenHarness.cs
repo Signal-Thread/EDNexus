@@ -8,6 +8,7 @@ namespace EDNexus.Cli;
 
 /// <summary>
 /// EXPERIMENTAL Star Citizen mode for the harness: <c>--sc [--sc-log &lt;Game.log&gt;] [--watch] [--events]</c>,
+/// <c>--sc --sc-telemetry [port] [s] [--dump &lt;file&gt;]</c> for the live telemetry stream,
 /// plus the community-data lookups <c>--sc --sc-ship &lt;name&gt;</c> and <c>--sc --sc-trade [scu] [budget]</c>.
 /// Replays a Game.log (auto-detected, or the given path / a logbackups file) into a
 /// <see cref="StarCitizenSession"/> and prints it; <c>--watch</c> then follows the live file.
@@ -88,14 +89,27 @@ internal static class StarCitizenHarness
     }
 
     /// <summary>
-    /// <c>--sc --sc-telemetry [port] [seconds] [--sc-passphrase p]</c>: probe 127.0.0.1:port (default 2942) for the game's gRPC
-    /// telemetry, then stream for a while (default 15 s) printing a summary each second. Exit 0 when the
-    /// game answered, 1 otherwise.
+    /// <c>--sc --sc-telemetry [port] [seconds] [--sc-passphrase p] [--dump file]</c>: probe 127.0.0.1:port (default 2942)
+    /// for the game's gRPC telemetry, then stream for a while (default 15 s) printing a summary each second. With
+    /// <c>--dump</c>, every raw frame is also written to the file as one proto3 JSON object per line (the format of
+    /// the test fixtures). The dump holds your handle, location and balance; it stays where you write it. Exit 0
+    /// when the game answered, 1 otherwise, 2 on a usage error.
     /// </summary>
     private static async Task<int> TelemetryAsync(string[] args, int at)
     {
         var port = at + 1 < args.Length && int.TryParse(args[at + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var p) ? p : ScTelemetryProbe.DefaultPort;
         var seconds = at + 2 < args.Length && int.TryParse(args[at + 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var sec) ? sec : 15;
+        string? dumpPath = null;
+        var di = Array.IndexOf(args, "--dump");
+        if (di >= 0)
+        {
+            if (di + 1 >= args.Length || args[di + 1].StartsWith("--", StringComparison.Ordinal))
+            {
+                Console.Error.WriteLine("Usage error: --dump needs a file path.");
+                return 2;
+            }
+            dumpPath = args[di + 1];
+        }
         var passphrase = CliPassphrase(args);
         Console.WriteLine($"Probing Star Citizen telemetry at {ScTelemetryProbe.DefaultHost}:{port} ({(passphrase is null ? "no passphrase" : "with passphrase")}) ...");
         var result = await ScTelemetryProbe.ProbeAsync(ScTelemetryProbe.DefaultHost, port, TimeSpan.FromSeconds(3), passphrase: passphrase);
@@ -106,6 +120,19 @@ internal static class StarCitizenHarness
 
         var client = new ScTelemetryClient(ScTelemetryProbe.DefaultHost, port, () => passphrase);
         client.StatusChanged += st => Console.WriteLine($"  status: {st}{(client.LastError is { } e ? " - " + e : "")}");
+        client.StaleChanged += stale => Console.WriteLine(stale ? "  STALE: the game stopped sending new frames" : "  live again");
+        await using var dump = dumpPath is null ? null : new StreamWriter(dumpPath, append: false);
+        var dumped = 0L;
+        if (dump is not null)
+        {
+            var formatter = new Google.Protobuf.JsonFormatter(Google.Protobuf.JsonFormatter.Settings.Default);
+            client.FrameReceived += frame =>
+            {
+                var line = formatter.Format(frame);
+                lock (dump) { dump.WriteLine(line); dumped++; }
+            };
+            Console.WriteLine($"  dumping frames to {Path.GetFullPath(dumpPath!)}");
+        }
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
         var run = client.RunAsync(cts.Token);
         var alerts = new ScAlertMonitor();
@@ -119,19 +146,39 @@ internal static class StarCitizenHarness
                 foreach (var alert in alerts.Update(s)) Console.WriteLine($"  ALERT {(alert.Critical ? "!" : " ")} {alert.Kind}: {alert.Text}");
                 if (s.Actor is { } act) earnings.ObserveBalance(act.Balance, s.ReceivedAt);
             }
-            var v = s.Vehicle;
-            var a = s.Actor;
-            Console.WriteLine($"  frames {s.Frames,6}  " +
-                (a is null ? "actor -  " : $"aUEC {a.Balance:N0} hp {a.Health?.Fraction:P0} o2 {a.Oxygen?.Fraction:P0} {a.Locomotion} ") +
-                (v is null ? "| no vehicle" : $"| {v.Name} ({v.ClassName}) hull {v.Health:P0} shd {v.Shields:P0} spd {v.Speed:N0} alt {v.Altitude:N0} hdg {v.Heading:0} H2 {v.HydrogenFuel:P0} QT {v.QuantumFuel:P0} {v.MasterMode}{(v.MasterModeSpooled == true ? " spooled" : "")} gear {v.Gear}{(v.PowerGroups?.Off() is { Count: > 0 } off ? " off: " + string.Join("/", off) : "")}") +
-                (s.LastEvents.Count > 0 ? $" | last event: {s.LastEvents[^1]}" : ""));
+            Console.WriteLine("  " + Summary(s));
         }
         await run;
+        if (dump is not null) lock (dump) Console.WriteLine($"  wrote {dumped} frames to {dumpPath}");
         if (earnings.StartBalance is { } start)
             Console.WriteLine($"  balance: {start.ToString("N0", CultureInfo.InvariantCulture)} -> {earnings.Balance!.Value.ToString("N0", CultureInfo.InvariantCulture)} aUEC " +
                               $"(net {earnings.Net.ToString("+#,0;-#,0;0", CultureInfo.InvariantCulture)})");
         if (alerts.Active.Count > 0) Console.WriteLine($"  active alerts: {string.Join(", ", alerts.Active.Select(a => a.Kind))}");
         return 0;
+    }
+
+    /// <summary>One line per second: frame count, game state, character, vehicle and quantum, last event.</summary>
+    private static string Summary(ScTelemetrySnapshot s)
+    {
+        var v = s.Vehicle;
+        var a = s.Actor;
+        var game = s.Game is { } g
+            ? $"{g.State}{(g.MenuOpen ? " (menu)" : "")}{(g.Debug is { } d ? $" {d.Fps:0} fps{(d.Network is { } n ? $" {n.PingMs:0} ms" : "")}{(d.ShardName is { } sh ? " " + sh : "")}" : "")} "
+            : "";
+        var actor = a is null ? "actor -  " :
+            $"aUEC {a.Balance:N0} hp {a.Health?.Fraction:P0} o2 {a.Oxygen?.Fraction:P0} {a.Locomotion}" +
+            (a.OperatorMode is { } op ? $" [{op}]" : "") +
+            (a.Location is { } loc ? $" @ {loc.Path}{(loc.Jurisdiction is { } j ? $" ({j.Name})" : "")}{(loc.ArmisticeZone ? " armistice" : "")}" : "") +
+            (a.CrimeStat > 0 ? $" CS{a.CrimeStat}" : "") +
+            (a.TrackedContract is { } c ? $" contract r{c.Revision}: {c.Details?.Title ?? "(details pending)"}" : "") + " ";
+        var vehicle = v is null ? "| no vehicle" :
+            $"| {v.Name} ({v.ClassName}) hull {v.Health:P0} shd {v.Shields:P0} spd {v.SpeedKmh:N0} km/h alt {v.Altitude:N0} hdg {v.Heading:0} H2 {v.HydrogenFuel:P0} QT {v.QuantumFuel:P0} {v.MasterMode}{(v.MasterModeSpooled == true ? " spooled" : "")} gear {v.Gear}{(v.PowerGroups?.Off() is { Count: > 0 } off ? " off: " + string.Join("/", off) : "")}" +
+            (v.QuantumTravel is { State: not (ScQuantumState.Unknown or ScQuantumState.Idle or ScQuantumState.Off) } q
+                ? $" | quantum {q.State}{(q.Destination is { } dest ? " to " + dest.Name : "")}{(q.EtaSeconds is { } eta ? $" eta {eta:0}s" : "")}"
+                : "") +
+            (v.Warnings.Count > 0 ? " | lights " + string.Join(",", v.Warnings.Keys) : "");
+        return string.Create(CultureInfo.InvariantCulture,
+            $"frames {s.Frames,6}{(s.IsStale ? " STALE" : "")}  {game}{actor}{vehicle}{(s.LastEvents.Count > 0 ? $" | last event: {s.LastEvents[^1]}" : "")}");
     }
 
     /// <summary>
