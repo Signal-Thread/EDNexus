@@ -17,7 +17,7 @@ public sealed partial class StarCitizenViewModel
     private void ShowJourney(ScTelemetrySnapshot? snap)
     {
         var live = TelemetryLive && snap is { Frames: > 0 };
-        // A stale stream keeps showing its last values (greyed by TelemetryLive); only the earnings clock needs fresh frames.
+        // A stale stream keeps showing its last values (the status bar says it is stale); only the earnings clock needs fresh frames.
         var stale = !live && snap is { Frames: > 0, IsStale: true } && _telemetry?.Status == ScTelemetryStatus.Connected;
         var current = live || stale ? snap : null;
         var now = Clock();
