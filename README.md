@@ -128,7 +128,7 @@ Override it with the `EDNEXUS_JOURNAL_DIR` environment variable.
 Run the unit tests with:
 
 ```sh
-dotnet test EDNexus.slnx
+dotnet test --solution EDNexus.slnx
 ```
 
 ## Privacy & crash reporting
