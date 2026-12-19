@@ -533,7 +533,11 @@ public partial class SettingsWindow : Window
 
     private void OnDiscordToggleChanged(object? sender, RoutedEventArgs e) => UpdateDiscordPrivacyEnabled();
 
-    /// <summary>The privacy toggles only mean something while presence itself is on; their values are kept either way.</summary>
+    /// <summary>
+    /// The privacy toggles only mean something while presence itself is on; their values are kept either way. The
+    /// Star Citizen opt-in is the exception: it is saved as off with presence off, so it is shown cleared too rather
+    /// than ticked behind a disabled checkbox, and must be ticked again deliberately.
+    /// </summary>
     private void UpdateDiscordPrivacyEnabled()
     {
         var enabled = DiscordToggle.IsChecked == true;
@@ -541,6 +545,7 @@ public partial class SettingsWindow : Window
         DiscordShowCommanderToggle.IsEnabled = enabled;
         DiscordShowEarningsToggle.IsEnabled = enabled;
         DiscordStarCitizenToggle.IsEnabled = enabled;
+        if (!enabled) DiscordStarCitizenToggle.IsChecked = false;
     }
 
     // Sharing deliveries talks to the same service as the lookup, so it only makes sense with the lookup on.
