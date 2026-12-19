@@ -34,9 +34,13 @@ public sealed class ScTelemetryClient
     /// </summary>
     public static readonly TimeSpan AuthRetry = TimeSpan.FromSeconds(3);
 
+    /// <summary>Default for <see cref="StaleAfter"/>: StarDeck's STALE threshold.</summary>
+    public static readonly TimeSpan DefaultStaleAfter = TimeSpan.FromSeconds(5);
+
     private readonly string _host;
     private readonly int _port;
     private readonly Func<ScTelemetryPassphrase?> _passphrase;
+    private readonly object _staleLock = new();
 
     /// <summary>
     /// Creates a client for <paramref name="host"/>:<paramref name="port"/>; nothing connects until <see cref="RunAsync"/>.
@@ -65,6 +69,25 @@ public sealed class ScTelemetryClient
 
     /// <summary>Raised when <see cref="Status"/> changes.</summary>
     public event Action<ScTelemetryStatus>? StatusChanged;
+
+    /// <summary>
+    /// How long the frame header's sequence may stand still on an open stream before <see cref="IsStale"/> turns
+    /// true (default <see cref="DefaultStaleAfter"/>). Set before <see cref="RunAsync"/>.
+    /// </summary>
+    public TimeSpan StaleAfter { get; init; } = DefaultStaleAfter;
+
+    /// <summary>
+    /// True while the stream is open and has delivered frames, but the game has built no new one for
+    /// <see cref="StaleAfter"/>: show the last values as stale (greyed), not live. False while not connected;
+    /// <see cref="Status"/> tells that story.
+    /// </summary>
+    public bool IsStale { get; private set; }
+
+    /// <summary>
+    /// Raised when <see cref="IsStale"/> changes. <see cref="SnapshotChanged"/> is raised too, with the same
+    /// snapshot marked <see cref="ScTelemetrySnapshot.IsStale"/> (or no longer marked).
+    /// </summary>
+    public event Action<bool>? StaleChanged;
 
     /// <summary>
     /// Streams until cancelled, reconnecting with back-off (1 s doubling to 30 s, with jitter). A refused
@@ -135,17 +158,67 @@ public sealed class ScTelemetryClient
         var client = new GameTelemetryService.GameTelemetryServiceClient(channel);
         using var call = client.TelemetryStream(new TelemetryStreamRequest(), headers: AuthHeaders(_passphrase()), cancellationToken: ct);
         var state = new ScTelemetryState();
+        var stale = new ScStaleDetector(StaleAfter);
         var reader = call.ResponseStream;
         var first = true;
         // Headers can lag until the first frame; treat the open call as connected once headers or a frame arrive.
         _ = call.ResponseHeadersAsync.ContinueWith(t => { if (t.IsCompletedSuccessfully) SetStatus(ScTelemetryStatus.Connected); },
             CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        while (await reader.MoveNext(ct).ConfigureAwait(false))
+        using var watchdogCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var watchdog = WatchStaleAsync(stale, watchdogCts.Token);
+        try
         {
-            if (first) { LastError = null; SetStatus(ScTelemetryStatus.Connected); first = false; }
-            Snapshot = state.Apply(reader.Current, DateTimeOffset.Now);
-            SnapshotChanged?.Invoke(Snapshot);
+            while (await reader.MoveNext(ct).ConfigureAwait(false))
+            {
+                if (first) { LastError = null; SetStatus(ScTelemetryStatus.Connected); first = false; }
+                var frame = reader.Current;
+                var now = DateTimeOffset.Now;
+                ScTelemetrySnapshot snapshot;
+                bool changed;
+                lock (_staleLock)
+                {
+                    stale.Observe(frame.Header?.Sequence, now);
+                    var isStale = stale.IsStale(now);
+                    changed = isStale != IsStale;
+                    IsStale = isStale;
+                    Snapshot = snapshot = state.Apply(frame, now) with { IsStale = isStale };
+                }
+                if (changed) StaleChanged?.Invoke(snapshot.IsStale);
+                SnapshotChanged?.Invoke(snapshot);
+            }
         }
+        finally
+        {
+            watchdogCts.Cancel();
+            try { await watchdog.ConfigureAwait(false); } catch (OperationCanceledException) { }
+            UpdateStale(false);
+        }
+    }
+
+    /// <summary>Checks for a stalled sequence a few times per <see cref="StaleAfter"/> while the stream is open.</summary>
+    private async Task WatchStaleAsync(ScStaleDetector stale, CancellationToken ct)
+    {
+        var tick = TimeSpan.FromMilliseconds(Math.Clamp(StaleAfter.TotalMilliseconds / 5, 20, 1000));
+        while (!ct.IsCancellationRequested)
+        {
+            await Task.Delay(tick, ct).ConfigureAwait(false);
+            bool isStale;
+            lock (_staleLock) isStale = stale.IsStale(DateTimeOffset.Now);
+            UpdateStale(isStale);
+        }
+    }
+
+    private void UpdateStale(bool isStale)
+    {
+        ScTelemetrySnapshot snapshot;
+        lock (_staleLock)
+        {
+            if (IsStale == isStale) return;
+            IsStale = isStale;
+            Snapshot = snapshot = Snapshot with { IsStale = isStale };
+        }
+        StaleChanged?.Invoke(isStale);
+        SnapshotChanged?.Invoke(snapshot);
     }
 
     /// <summary>The call metadata for <paramref name="passphrase"/>: <c>authorization: Bearer ...</c>, or none.</summary>

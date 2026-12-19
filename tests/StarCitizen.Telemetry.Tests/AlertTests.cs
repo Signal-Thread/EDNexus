@@ -124,8 +124,8 @@ public class VehicleMappingTests
         }, DateTimeOffset.Now);
         var v = s.Current.Vehicle!;
         Assert.Equal(271.5f, v.Heading);
-        Assert.Equal(0.8f, v.Health, 3);
-        Assert.Equal(0.4f, v.QuantumFuel, 3);
+        Assert.Equal(0.8f, v.Health!.Value, 3);
+        Assert.Equal(0.4f, v.QuantumFuel!.Value, 3);
         Assert.NotNull(v.PowerGroups);
         Assert.Contains("Weapons", v.PowerGroups!.Off());
         Assert.DoesNotContain("Engines", v.PowerGroups.Off());

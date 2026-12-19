@@ -59,10 +59,10 @@ public static class ScOverlayContent
 
     private static void AddShip(List<OverlayPanelRow> rows, ScVehicle v, ScWeapons? weapons)
     {
-        rows.Add(Gauge("HULL", v.Health));
+        if (v.Health is { } hull) rows.Add(Gauge("HULL", hull));
         if (v.Shields is { } shields) rows.Add(Gauge("SHIELDS", shields));
         rows.Add(Gauge("H2", v.HydrogenFuel, warnBelow: 0.3, badBelow: 0.15));
-        rows.Add(Gauge("QT", v.QuantumFuel, warnBelow: 0.3, badBelow: 0.15));
+        if (v.QuantumFuel is { } qt) rows.Add(Gauge("QT", qt, warnBelow: 0.3, badBelow: 0.15));
 
         var flight = new List<string>(3);
         flight.Add(v.IsLanded ? "Landed" : $"{Finite(v.Speed).ToString("N0", Inv)} m/s");
