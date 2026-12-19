@@ -4,6 +4,9 @@ Off by default; turn it on in Settings > Game.
 
 EDNexus is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
 
+The two readers below are standalone libraries, packed for NuGet as well: see [sc-libraries.md](sc-libraries.md)
+for the packages, their licences and what applications built on them must do.
+
 ## Where the data comes from
 
 EDNexus reads two local, read-only sources. Neither involves memory reads, injection, hooks or packet capture,

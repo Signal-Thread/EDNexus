@@ -68,7 +68,23 @@ public sealed record PrivatePropertyChanged(DateTimeOffset Timestamp, bool Insid
 // ---------------------------------------------------------------- contracts
 
 /// <summary>What happened to a contract, from the HUD notification.</summary>
-public enum ContractChange { Offered, Shared, Accepted, Completed, Failed, Abandoned, Withdrawn }
+public enum ContractChange
+{
+    /// <summary>A contract was offered to the player.</summary>
+    Offered,
+    /// <summary>A party member shared a contract.</summary>
+    Shared,
+    /// <summary>The player accepted the contract.</summary>
+    Accepted,
+    /// <summary>The contract was completed.</summary>
+    Completed,
+    /// <summary>The contract failed.</summary>
+    Failed,
+    /// <summary>The player abandoned the contract.</summary>
+    Abandoned,
+    /// <summary>The contract was withdrawn before it was finished.</summary>
+    Withdrawn,
+}
 
 /// <summary>A contract notification. <paramref name="MissionId"/> is set when the notification carried one.</summary>
 public sealed record ContractUpdated(DateTimeOffset Timestamp, ContractChange Change, string Title, string? MissionId) : GameLogEvent(Timestamp);

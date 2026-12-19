@@ -1,0 +1,90 @@
+name: Star Citizen libraries
+
+# Packs the Star Citizen NuGet packages (src/StarCitizen.Telemetry, src/StarCitizen.GameLog), #372.
+# Separate from the app's release (tags v*): these version independently.
+on:
+  push:
+    tags: ['sc-lib-v*']     # e.g. git tag sc-lib-v0.1.0-preview.1 && git push origin sc-lib-v0.1.0-preview.1
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version, e.g. 0.1.0-preview.1 (defaults to the tag, or 0.1.0-ci.<run> on a branch)'
+        required: false
+
+# Publishing needs the NUGET_API_KEY Actions secret (Settings → Secrets and variables → Actions), a
+# nuget.org API key scoped to push the SignalThread.Verse.* ids. Without it the packages are built and
+# uploaded as an artifact, and the push step is skipped.
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - id: v
+        shell: bash
+        # The dispatch input is attacker-influenced text: passed through env (never interpolated into the
+        # script) and validated before any later step can see it.
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [[ -n "$INPUT_VERSION" ]]; then
+            VERSION="$INPUT_VERSION"
+          elif [[ "$REF_TYPE" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#sc-lib-v}"
+          else
+            VERSION="0.1.0-ci.$RUN_NUMBER"
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid version '$VERSION' (expected e.g. 0.1.0 or 0.1.0-preview.1)"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      # Packages only ship from a commit whose library tests pass.
+      - name: Test
+        run: |
+          dotnet test tests/StarCitizen.Telemetry.Tests --configuration Release
+          dotnet test tests/StarCitizen.GameLog.Tests --configuration Release
+
+      # GITHUB_ACTIONS=true turns on ContinuousIntegrationBuild (src/StarCitizen.Packaging.props), so the
+      # packages are deterministic and SourceLink points at this commit.
+      - name: Pack
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          dotnet pack src/StarCitizen.Telemetry --configuration Release --output artifacts -p:Version="$VERSION"
+          dotnet pack src/StarCitizen.GameLog --configuration Release --output artifacts -p:Version="$VERSION"
+          ls -l artifacts
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sc-libraries-${{ steps.v.outputs.version }}
+          path: |
+            artifacts/*.nupkg
+            artifacts/*.snupkg
+          if-no-files-found: error
+
+      # Secrets can't be tested in an `if:` directly; expose whether it is set through env instead.
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        shell: bash
+        run: |
+          if [[ -z "$NUGET_API_KEY" ]]; then
+            echo "::notice::NUGET_API_KEY is not set; packages were built and uploaded as an artifact only."
+            exit 0
+          fi
+          # Pushes each .nupkg and its .snupkg (symbols) beside it.
+          dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json --skip-duplicate
