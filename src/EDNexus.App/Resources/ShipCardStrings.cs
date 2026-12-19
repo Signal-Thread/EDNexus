@@ -23,6 +23,9 @@ public static class ShipCardStrings
     /// <summary>"Copy Coriolis link"</summary>
     public static string CopyCoriolisLink => Get(nameof(CopyCoriolisLink));
 
+    /// <summary>"Export build ▾": the one button that holds the planner links and copies.</summary>
+    public static string ExportBuild => Get(nameof(ExportBuild));
+
     /// <summary>"Copy JSON"</summary>
     public static string CopyJson => Get(nameof(CopyJson));
 

@@ -57,6 +57,9 @@
   <data name="CopyJson" xml:space="preserve">
     <value>Copy JSON</value>
   </data>
+  <data name="ExportBuild" xml:space="preserve">
+    <value>Export build ▾</value>
+  </data>
   <data name="CopyJsonTip" xml:space="preserve">
     <value>Copies the journal's Loadout for this ship as it was written, for Inara's ship import or any other planner. Works offline.</value>
   </data>
