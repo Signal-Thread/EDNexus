@@ -199,6 +199,9 @@ that is not listed here.
 | Faction influence & BGS states (read) | EliteBGS (elitebgs.app) | Not yet wired into the app. Will be **opt-in, default off** once the Settings toggle lands (#95); only when a faction or system is looked up | The faction or system name being looked up, plus a `User-Agent` with the software name and version. Replies are cached briefly in memory |
 | News | Galnet | When the Galnet card refreshes | A plain request for the public RSS feed |
 | Update check | GitHub (api.github.com / github.com) | Only if **Automatically download updates on startup** is on, or you press **Check for updates now** | A request for the latest release; no identifying data and no token is sent |
+| Star Citizen ship specs (read) | Star Citizen Wiki API (`api.star-citizen.wiki`) | Star Citizen mode only, **opt-in, default off** (Settings → Game), when you board a ship | The ship's class name (e.g. `DRAK_Cutlass_Black`). Cached in memory for 24 h |
+| Star Citizen commodity prices (read) | UEX Corp (`api.uexcorp.uk`) | Star Citizen mode only, **opt-in, default off**, when you press Find trade routes | Nothing about you: every price is downloaded and filtered on your PC. Cached in memory for 10 min |
+| Star Citizen Discord presence | Your own Discord client (local IPC) | Star Citizen mode only, **opt-in, default off**, on top of the Discord switch | See [Star Citizen mode](#star-citizen-mode-experimental) |
 
 Replaying an old journal (e.g. the CLI `--once` harness) never uploads anything.
 
@@ -239,6 +242,39 @@ to that carrier on [Raven Colonial](https://ravencolonial.com), so your squadron
 
 Only live movements are sent (never a replayed journal, never developer-mode data), and a failed send is logged
 and not queued for a later re-send.
+
+## Star Citizen mode (experimental)
+
+EDNexus also works with Star Citizen. **This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.**
+
+**What it does.** Turned on in Settings → Game (or from the bar EDNexus shows when the game's telemetry
+answers), it replaces the Elite dashboard with a Star Citizen one: pilot, vitals, ship, location, contracts,
+earnings, alerts and voice callouts. Details in [docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md).
+
+**Limits.** Experimental; it only shows what the game's local telemetry service and its `Game.log` report, and
+the log changes between patches. It reads the game and never sends game commands on its own. It needs Game
+Telemetry turned on in the game (5.0 asks for a passphrase, which EDNexus reads from your profile or takes
+from Settings). The overlay and voice callouts are Windows-only.
+
+**What data is used and where it goes.**
+- The game's telemetry (`127.0.0.1:2942`) and `Game.log` are read **on your PC and stay there**: nothing is
+  pooled across players, and nothing is used for tracking or profiling.
+- **Online lookups** (opt-in, default off): the ship's class name to the Star Citizen Wiki API for specs; a
+  plain download of every UEX Corp price for trade routes. Never your position, balance or handle.
+- **Discord presence** (opt-in, default off, separate from the Elite presence): the ship, flying / landed / on
+  foot / in quantum, party size and session start; the location, jurisdiction and quantum destination only with
+  *Show current star system name*; your RSI handle (as a profile link) only with *Show commander identity*.
+  Never your aUEC balance. EDNexus hands it to the Discord app on your PC; Discord shows it to your friends.
+- **Twitch**: the stream card and the EBS never receive Star Citizen data (a test enforces this).
+- Crash reports and usage statistics follow their own opt-ins above and carry no telemetry; the telemetry
+  passphrase is removed from crash reports.
+- Settings (including a pasted passphrase) stay in your settings file on this PC. EDNexus keeps no telemetry
+  history on disk (its own log records errors only) and runs no server that receives Star Citizen data, so there is nothing to retain or delete.
+
+**Support and privacy contact:** [support@signal-and-thread.com](mailto:support@signal-and-thread.com).
+
+The official telemetry schemas EDNexus uses are vendored unmodified under the Star Citizen Developer Terms
+(see `src/StarCitizen.Telemetry/Protos/`); they are not covered by EDNexus's MIT licence.
 
 ## Data reporting (EDDN & Inara)
 
@@ -338,3 +374,6 @@ licence; see the data-source table above.
 
 Elite Dangerous is a trademark of Frontier Developments plc. EDNexus is not affiliated with or endorsed by
 Frontier Developments.
+
+Star Citizen, Roberts Space Industries and Cloud Imperium are trademarks of Cloud Imperium.
+This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.

@@ -153,6 +153,16 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>
+    /// Persist the Star Citizen Discord presence opt-in. Applied live by the next
+    /// <see cref="ApplyDiscordChoice"/> (Settings saves this first), whose event the SC presence listens to.
+    /// </summary>
+    public void ApplyStarCitizenDiscordPresence(bool enabled)
+    {
+        Settings.StarCitizen.DiscordPresence = enabled;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist whether Star Citizen alerts are spoken.</summary>
     public void ApplyStarCitizenSpeakAlerts(bool enabled)
     {

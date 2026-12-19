@@ -2,7 +2,30 @@
 
 Off by default; turn it on in Settings > Game.
 
-EDNexus is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
+This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
+
+## Data use
+
+The Star Citizen Developer Terms (§5) keep telemetry on the player's device unless the documentation allows a
+specific transfer and the player turns it on. EDNexus's defaults follow that:
+
+| Data | Purpose | Recipient | Default | Retention |
+|---|---|---|---|---|
+| Telemetry stream and `Game.log` | The dashboard, overlay, alerts and voice callouts | Nobody: read and shown on this PC | Read while Star Citizen mode is on | In memory for the session; no telemetry history is written to disk (the app's own log records errors only) |
+| Ship class name (e.g. `DRAK_Cutlass_Black`) | Ship specs card | Star Citizen Wiki API (`api.star-citizen.wiki`) | **Off** (Settings → Game → online lookups) | Answers cached in memory for 24 h. The Wiki API's own terms: non-commercial use, credit the site |
+| Nothing (plain download of every price) | Trade routes card | UEX Corp (`api.uexcorp.uk`) | **Off** (same setting), and only when you press Find trade routes | Prices cached in memory for 10 min; your cargo size and balance are used on this PC only |
+| Ship, activity, party size, session start; location/jurisdiction/quantum destination with *Show current star system name*; RSI handle (profile link) with *Show commander identity*; never the aUEC balance | Discord Rich Presence | Your Discord client on this PC (local IPC), which shows it to your Discord friends and servers | **Off** (Settings → Discord presence → *Also show Star Citizen activity*), on top of the Discord switch | Discord's; EDNexus clears it when you turn it off, leave Star Citizen mode or close the app |
+| Telemetry passphrase | Authenticating to the local telemetry service | Nobody: sent only to the game on `127.0.0.1` | Read from the game's profile, or pasted in Settings | In the settings file on this PC; removed from crash reports |
+
+Never: pooling data across players, tracking or profiling, sending telemetry to the Twitch stream card or the EBS
+(a guard test checks the Twitch and EBS code cannot reference Star Citizen types), or triggering game actions
+from telemetry. Crash reports and usage statistics have their own opt-ins and carry no telemetry.
+
+Both opt-ins are saved under keys added in this release (`CommunityDataOptIn`, `DiscordPresence` in the
+`StarCitizen` section of `settings.json`). The older `UseCommunityData` key defaulted to on and was written whether
+or not the player chose, so it is ignored: every existing install starts with online lookups off.
+
+Support and privacy contact: [support@signal-and-thread.com](mailto:support@signal-and-thread.com).
 
 The two readers below are standalone libraries, packed for NuGet as well: see [sc-libraries.md](sc-libraries.md)
 for the packages, their licences and what applications built on them must do.
@@ -95,8 +118,11 @@ Not available from either source: cargo, coordinates, the star system for every 
 
 ## What the app shows
 
-- **Settings → Game**: Elite Dangerous / Star Citizen (experimental), "Offer Star Citizen mode when its telemetry
-  is detected" (on by default) and "Speak Star Citizen alerts" (on by default; needs voice callouts on).
+- **Settings → Game**: Elite Dangerous / Star Citizen (experimental) with the data-use summary and the
+  independence disclaimer, "Offer Star Citizen mode when its telemetry is detected" (on by default), "Look up ship
+  specs and trade prices online" (off by default) and "Speak Star Citizen alerts" (on by default; needs voice
+  callouts on).
+- **Settings → Discord presence**: "Also show Star Citizen activity" (off by default; needs the Discord switch on).
 - **Detection**: in Elite mode the app probes `127.0.0.1:<port>` every 15 s (TCP connect, then an HTTP/2 SETTINGS
   handshake, then one `TelemetryStream` call, so another program on the port is not mistaken for the game). When the
   game answers, a bar at the bottom offers **Switch to Star Citizen** / **Dismiss** (dismissed until restart).
@@ -169,4 +195,5 @@ Set `STARCITIZEN_GAMELOG` to a Game.log (or its folder) to skip detection.
 1. Capture telemetry while flying (hull, shields, fuels, spool, power groups) and during a quantum jump; check units.
 2. Confirm the contract, crime, injury and party log lines in a real session.
 3. A location/ship name data set (e.g. a community API such as UEX Corp or the Star Citizen Wiki) instead of the `ScNames` heuristics.
-4. Twitch card for SC.
+4. Twitch card for SC: only if RSI confirms it is a permitted transfer and the player opts in (#384). Until then the
+   Twitch card and the EBS stay Elite-only.

@@ -53,5 +53,20 @@ public static class StarCitizenStrings
     /// <summary>Tooltip on a card's collapse toggle.</summary>
     public static string CollapseTip => Get(nameof(CollapseTip));
 
+    /// <summary>
+    /// The independence disclaimer the Star Citizen Developer Terms require on every release. Exact wording:
+    /// keep it in step with the README and docs/STAR_CITIZEN.md.
+    /// </summary>
+    public static string Disclaimer => Get(nameof(Disclaimer));
+    /// <summary>
+    /// What Star Citizen mode does with data, shown where the mode is switched on (Settings, the detection bar):
+    /// local only, the two opt-ins, and the support/privacy contact.
+    /// </summary>
+    public static string ModeDisclosure => Get(nameof(ModeDisclosure));
+    /// <summary>The About notice (Settings and the open-source window): compatibility statement plus disclaimer.</summary>
+    public static string AboutNotice => Get(nameof(AboutNotice));
+    /// <summary>Support and privacy contact address.</summary>
+    public const string SupportContact = "support@signal-and-thread.com";
+
     private static string Get(string key) => Resources.GetString(key, CultureInfo.CurrentUICulture) ?? key;
 }
