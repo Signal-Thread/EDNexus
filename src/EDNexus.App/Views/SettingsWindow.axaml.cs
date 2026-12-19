@@ -193,6 +193,7 @@ public partial class SettingsWindow : Window
         DetectStarCitizenToggle.IsChecked = boot.Settings.StarCitizen.DetectTelemetry;
         SpeakStarCitizenAlertsToggle.IsChecked = boot.Settings.StarCitizen.SpeakAlerts;
         StarCitizenCommunityDataToggle.IsChecked = boot.Settings.StarCitizen.UseCommunityData;
+        StarCitizenGameActionsToggle.IsChecked = boot.Settings.StarCitizen.GameActionsEnabled;
         KeybindBackupToggle.IsChecked = boot.Settings.KeybindBackup.Enabled;
         KeybindBackupFolderBox.Text = boot.Settings.KeybindBackup.Folder;
         KeybindBackupFolderBox.PlaceholderText = EDNexus.Core.Backup.OneDrivePaths.BackupFolder(null)
@@ -432,6 +433,7 @@ public partial class SettingsWindow : Window
             _boot.ApplyStarCitizenTabFollow(ScFollowToggles().Where(t => t.Toggle.IsChecked != true).Select(t => t.Activity),
                 (int)(ScFollowDelayBox.Value ?? 0));
             _boot.ApplyStarCitizenCommunityData(StarCitizenCommunityDataToggle.IsChecked == true);
+            _boot.ApplyStarCitizenGameActions(StarCitizenGameActionsToggle.IsChecked == true);
             _boot.ApplyStarCitizenPassphrase(ReadScPassphraseToggle.IsChecked == true, ScPassphraseBox.Text);
             _boot.ApplyStarCitizenMode(GameStarCitizenRadio.IsChecked == true);
             _boot.ApplyKeybindBackup(KeybindBackupToggle.IsChecked == true, KeybindBackupFolderBox.Text);
@@ -531,7 +533,11 @@ public partial class SettingsWindow : Window
 
     private void OnDiscordToggleChanged(object? sender, RoutedEventArgs e) => UpdateDiscordPrivacyEnabled();
 
-    /// <summary>The privacy toggles only mean something while presence itself is on; their values are kept either way.</summary>
+    /// <summary>
+    /// The privacy toggles only mean something while presence itself is on; their values are kept either way. The
+    /// Star Citizen opt-in is the exception: it is saved as off with presence off, so it is shown cleared too rather
+    /// than ticked behind a disabled checkbox, and must be ticked again deliberately.
+    /// </summary>
     private void UpdateDiscordPrivacyEnabled()
     {
         var enabled = DiscordToggle.IsChecked == true;
@@ -539,6 +545,7 @@ public partial class SettingsWindow : Window
         DiscordShowCommanderToggle.IsEnabled = enabled;
         DiscordShowEarningsToggle.IsEnabled = enabled;
         DiscordStarCitizenToggle.IsEnabled = enabled;
+        if (!enabled) DiscordStarCitizenToggle.IsChecked = false;
     }
 
     // Sharing deliveries talks to the same service as the lookup, so it only makes sense with the lookup on.

@@ -75,7 +75,7 @@ public sealed class ScSampleFeed
         DateTimeOffset Next(int minSeconds = 30, int maxSeconds = 240) => t = t.AddSeconds(_rng.Next(minSeconds, maxSeconds));
 
         events.Add(new LogStarted(t));
-        events.Add(new GameVersionDetected(t, "4.10.201.48085"));
+        events.Add(new GameVersionDetected(t, "5.0.0.0"));
         events.Add(new ChannelDetected(t, "LIVE"));
         events.Add(new PlayerLoggedIn(Next(), "DevPilot"));
         events.Add(new JoinedShard(Next(), "pub_use1b_00000000_000"));

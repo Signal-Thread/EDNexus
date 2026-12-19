@@ -7,7 +7,7 @@ namespace StarCitizen.Telemetry;
 /// <summary>Coarse game session state (<c>GameFrame.state</c>).</summary>
 public enum ScGameState
 {
-    /// <summary>Not reported (or a pre-5.0 build, which has no game frame).</summary>
+    /// <summary>Not reported.</summary>
     Unknown,
     /// <summary>Main menu, or no game session running.</summary>
     FrontEnd,

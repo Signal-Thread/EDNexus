@@ -3,8 +3,9 @@
   <!--
     EXPERIMENTAL. Client for Star Citizen's local game telemetry service: plaintext gRPC
     (sc.game.telemetry.v1.GameTelemetryService) that the game client serves on 127.0.0.1:2942 when
-    telemetry is on. No EDNexus dependency. Read-only: it only calls TelemetryStream, never the
-    5.0 TriggerGameAction RPC (which can press buttons in the game). See docs/STAR_CITIZEN.md.
+    telemetry is on. No EDNexus dependency. ScTelemetryClient only reads (TelemetryStream); game actions
+    (ListTriggerableActions / TriggerGameAction) live apart in ScGameActions, for player-initiated presses
+    only. See docs/STAR_CITIZEN.md.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -13,7 +14,7 @@
 
     <!-- NuGet package (#372). Working name; the maintainer picks the final id. One line to change. -->
     <ScPackageId>SignalThread.Verse.Telemetry</ScPackageId>
-    <Description>Unofficial .NET client for the local game telemetry service (sc.game.telemetry.v1 gRPC) that the game client serves, for Star Citizen. Passphrase authentication, profile passphrase discovery, reconnect with back-off and a merged snapshot. Read-only: never calls TriggerGameAction. Not endorsed or supported by Roberts Space Industries or Cloud Imperium Games.</Description>
+    <Description>Unofficial .NET client for the local game telemetry service (sc.game.telemetry.v1 gRPC) that the game client serves, for Star Citizen. Passphrase authentication, profile passphrase discovery, reconnect with back-off and a merged snapshot. Optional player-initiated game actions (ScGameActions) with an allowlist and repeat guard. Not endorsed or supported by Roberts Space Industries or Cloud Imperium Games.</Description>
     <PackageTags>star-citizen;telemetry;grpc;game-telemetry;sc-game-telemetry-v1;unofficial</PackageTags>
     <!--
       Two licences in one assembly: our code is MIT, the vendored .proto files and the C# generated from them

@@ -30,7 +30,7 @@ public sealed class StarCitizenLayoutTests
         Assert.True(vm.WorkspaceTabs.Tabs[0].IsActive);
         Assert.Equal(vm.AllCards.Count, vm.Cards.Count);
         Assert.Equal(vm.AllCards.Select(c => c.Id).OrderBy(x => x), vm.Cards.Select(c => c.Id).OrderBy(x => x));
-        Assert.Equal(12, vm.AllCards.Select(c => c.Id).Distinct().Count());
+        Assert.Equal(14, vm.AllCards.Select(c => c.Id).Distinct().Count());
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class StarCitizenLayoutTests
 
         vm.SelectTabCommand.Execute(StarCitizenViewModel.FlightTab);
 
-        Assert.Equal(["sc.flight", "sc.combat", "sc.vitals", "sc.location", "sc.specs", "sc.contracts", "sc.timeline"], vm.Cards.Select(c => c.Id));
+        Assert.Equal(["sc.flight", "sc.combat", "sc.vitals", "sc.location", "sc.specs", "sc.contracts", "sc.timeline", "sc.actions"], vm.Cards.Select(c => c.Id));
         Assert.True(vm.WorkspaceTabs.Tabs.Single(t => t.Id == StarCitizenViewModel.FlightTab).IsActive);
     }
 

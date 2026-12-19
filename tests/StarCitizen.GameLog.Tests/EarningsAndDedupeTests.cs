@@ -2,7 +2,7 @@ using StarCitizen.GameLog;
 
 namespace StarCitizen.GameLog.Tests;
 
-/// <summary>Lines shaped like a real 4.10 LIVE Game.log (ids and addresses replaced) that used to give duplicate events.</summary>
+/// <summary>Lines shaped like a real LIVE Game.log (ids and addresses replaced) that used to give duplicate events.</summary>
 public class ParserDedupeTests
 {
     private static List<GameLogEvent> Feed(params string[] lines)

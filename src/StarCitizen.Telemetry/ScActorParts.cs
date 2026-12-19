@@ -30,7 +30,7 @@ public sealed record ScLocation(IReadOnlyList<ScLocationName> Hierarchy, ScLocat
 
 /// <summary>Details of the tracked contract (<c>ContractDetails</c>), as the HUD shows them.</summary>
 /// <param name="ContractId">Contract definition id, stable across accepts; null when the contract has none.</param>
-/// <param name="Title">Localised title, without HUD markup.</param>
+/// <param name="Title">Localised title, without HUD markup; null when the game sent none.</param>
 /// <param name="GiverName">Localised contract giver; null when the contract has none.</param>
 /// <param name="CurrentObjective">Top objective of the HUD list; null while no active objective is visible.</param>
 /// <param name="ObjectivesCompleted">Visible objectives completed.</param>
@@ -38,7 +38,7 @@ public sealed record ScLocation(IReadOnlyList<ScLocationName> Hierarchy, ScLocat
 /// <param name="EndsAt">When the contract times out (UTC); null when it has no time limit.</param>
 public sealed record ScContractDetails(
     string? ContractId,
-    string Title,
+    string? Title,
     string? GiverName,
     string? CurrentObjective,
     uint ObjectivesCompleted,

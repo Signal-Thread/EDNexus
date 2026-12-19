@@ -8,7 +8,7 @@ public abstract record GameLogEvent(DateTimeOffset Timestamp);
 /// <summary>A new Game.log began (the game rewrites the file on every launch).</summary>
 public sealed record LogStarted(DateTimeOffset Timestamp) : GameLogEvent(Timestamp);
 
-/// <summary>The client's build, from <c>FileVersion:</c> (e.g. <c>4.10.193.11644</c>).</summary>
+/// <summary>The client's build, from <c>FileVersion:</c> (e.g. <c>5.0.0.12345</c>).</summary>
 public sealed record GameVersionDetected(DateTimeOffset Timestamp, string Version) : GameLogEvent(Timestamp);
 
 /// <summary>The release channel the executable runs from (LIVE, PTU, EPTU, TECH-PREVIEW, HOTFIX).</summary>
@@ -125,12 +125,6 @@ public sealed record MedBedHealed(DateTimeOffset Timestamp, string? Vehicle) : G
 
 /// <summary>The player's character died. <paramref name="Zone"/> is where, when the line says.</summary>
 public sealed record PlayerDied(DateTimeOffset Timestamp, string Actor, string? Zone) : GameLogEvent(Timestamp);
-
-/// <summary>
-/// A kill involving the client player (Game.log 4.0.2-4.3 only; later builds keep combat server-side).
-/// Names are internal (NPCs have long generated names).
-/// </summary>
-public sealed record ActorKilled(DateTimeOffset Timestamp, string Victim, string Zone, string Killer, string Weapon, string DamageType) : GameLogEvent(Timestamp);
 
 // ---------------------------------------------------------------- social
 

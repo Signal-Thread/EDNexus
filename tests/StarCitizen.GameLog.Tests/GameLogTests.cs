@@ -122,16 +122,6 @@ public class GameLogParserTests
         Assert.Equal("127.0.0.1:2942", Assert.IsType<TelemetryServiceListening>(Assert.Single(ev)).Address);
     }
 
-    [Fact]
-    public void Parses_legacy_kill_line()
-    {
-        var p = new GameLogParser();
-        var ev = p.Feed("<2025-01-01T00:00:00.000Z> [Notice] <Actor Death> CActor::Kill: 'PU_Pilots-Human-Criminal-Gunner_Light_123' [123] in zone 'ANVL_Arrow_456' killed by 'TestPilot' [789] using 'KLWE_LaserRepeater_S2_111' [Class KLWE_LaserRepeater_S2] with damage type 'VehicleDestruction' from direction x: 0, y: 0, z: 0 [Team_ActorTech][Actor]");
-        var k = Assert.IsType<ActorKilled>(Assert.Single(ev));
-        Assert.Equal("TestPilot", k.Killer);
-        Assert.Equal("VehicleDestruction", k.DamageType);
-    }
-
     [Theory]
     [InlineData("Entered Monitored Space", typeof(MonitoredSpaceChanged))]
     [InlineData("Contract Failed: Delivery Run", typeof(ContractUpdated))]
@@ -190,15 +180,13 @@ public class StarCitizenSessionTests
     }
 
     [Fact]
-    public void Only_counts_the_players_own_kills()
+    public void Counts_only_the_players_own_deaths()
     {
         var s = new StarCitizenSession();
         var t = DateTimeOffset.UnixEpoch;
         s.Apply(new PlayerLoggedIn(t, "Me"));
-        s.Apply(new ActorKilled(t, "npc_1", "z", "Me", "gun", "Bullet"));
-        s.Apply(new ActorKilled(t, "Me", "z", "npc_2", "gun", "Bullet"));
         s.Apply(new PlayerDied(t, "SomeoneElse", null));
-        Assert.Equal(1, s.Kills);
+        s.Apply(new PlayerDied(t, "Me", null));
         Assert.Equal(1, s.Deaths);
     }
 }

@@ -108,12 +108,14 @@ public class ProbeTests
     [Fact]
     public async Task Client_streams_and_merges_frames()
     {
-        var actorOnly = new TelemetryStreamResponse
+        // Every frame is complete, so the second one carries the ship again; the actor's health is not resent.
+        var seated = new TelemetryStreamResponse
         {
+            Vehicle = ShipFrame().Vehicle,
             Actor = new ActorFrame { State = new ActorState { Locomotion = ActorLocomotionState.Seated, UecBalance = 2_000_000 } },
             Events = new EventsFrame { Events = { new GameEvent { Type = GameEvent.Types.GameEventType.ActorEnterSeat } } },
         };
-        await using var server = await FakeTelemetryServer.StartAsync([ShipFrame(), actorOnly], holdOpen: true);
+        await using var server = await FakeTelemetryServer.StartAsync([ShipFrame(), seated], holdOpen: true);
         var client = new ScTelemetryClient("127.0.0.1", server.Port);
         var got = new TaskCompletionSource<ScTelemetrySnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
         client.SnapshotChanged += s => { if (s.Frames >= 2) got.TrySetResult(s); };
@@ -147,6 +149,24 @@ public class StateTests
         Assert.NotNull(s.Current.Vehicle);
         s.Apply(new TelemetryStreamResponse { Vehicle = new VehicleFrame() }, DateTimeOffset.Now);
         Assert.Null(s.Current.Vehicle);
+    }
+
+    [Fact]
+    public void A_repeated_sequence_is_the_same_frame_and_is_not_merged_again()
+    {
+        var s = new ScTelemetryState();
+        var t = DateTimeOffset.Now;
+        var frame = TelemetryFixtures.Frame(7);
+        frame.Events = new EventsFrame { Events = { new GameEvent { Type = GameEvent.Types.GameEventType.ActorSpawn } } };
+        var first = s.Apply(frame, t);
+        var again = s.Apply(frame.Clone(), t.AddMilliseconds(50));
+        Assert.Same(first, again);
+        Assert.Equal(1, again.Frames);
+        Assert.Equal(1, again.EventCount);
+        Assert.Single(again.LastEvents);
+        var next = s.Apply(TelemetryFixtures.Frame(8), t.AddMilliseconds(100));
+        Assert.Equal(2, next.Frames);
+        Assert.Equal(1, next.EventCount);
     }
 
     [Fact]

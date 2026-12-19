@@ -238,6 +238,53 @@ public class PresenceTests
     }
 
     [Fact]
+    public void Without_flight_instruments_fuel_and_radar_altitude_are_null()
+    {
+        var v = One(new TelemetryStreamResponse
+        {
+            Header = new FrameHeader { Sequence = 1 },
+            Vehicle = new VehicleFrame { State = new VehicleState { ClassName = "X" } },
+        }).Vehicle!;
+        Assert.Null(v.HydrogenFuel);
+        Assert.Null(v.RadarAltitude);
+    }
+
+    [Theory]
+    [InlineData(float.MaxValue)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NaN)]
+    [InlineData(1_000_000f)]
+    [InlineData(-2_000_000f)]
+    public void The_space_altitude_sentinel_reads_as_in_space(float sentinel)
+    {
+        var v = One(new TelemetryStreamResponse
+        {
+            Header = new FrameHeader { Sequence = 1 },
+            Vehicle = new VehicleFrame { State = new VehicleState { ClassName = "X", Flight = new VehicleFlight
+            {
+                Instruments = new VehicleFlightInstruments { Altitude = sentinel, RadarAltitude = sentinel },
+            } } },
+        }).Vehicle!;
+        Assert.Null(v.Altitude);
+        Assert.Null(v.RadarAltitude);
+    }
+
+    [Fact]
+    public void A_real_altitude_is_kept()
+    {
+        var v = One(new TelemetryStreamResponse
+        {
+            Header = new FrameHeader { Sequence = 1 },
+            Vehicle = new VehicleFrame { State = new VehicleState { ClassName = "X", Flight = new VehicleFlight
+            {
+                Instruments = new VehicleFlightInstruments { Altitude = 999_999f, RadarAltitude = 0f },
+            } } },
+        }).Vehicle!;
+        Assert.Equal(999_999f, v.Altitude);
+        Assert.Equal(0f, v.RadarAltitude);
+    }
+
+    [Fact]
     public void Zero_sentinels_read_as_unknown()
     {
         var s = One(new TelemetryStreamResponse
@@ -269,7 +316,7 @@ public class PresenceTests
     }
 
     [Fact]
-    public void Official_frames_are_complete_legacy_frames_merge()
+    public void Frames_are_complete_and_missing_parts_clear()
     {
         var vehicle = new VehicleFrame { State = new VehicleState { ClassName = "X" } };
         var official = new ScTelemetryState();
@@ -284,10 +331,6 @@ public class PresenceTests
         Assert.Null(next.ForceFeedback);
         // The game frame is kept until replaced.
         Assert.Equal(ScGameState.InGame, official.Apply(new TelemetryStreamResponse { Header = new FrameHeader { Sequence = 3 } }, DateTimeOffset.Now).Game!.State);
-
-        var legacy = new ScTelemetryState();
-        legacy.Apply(new TelemetryStreamResponse { Vehicle = vehicle }, DateTimeOffset.Now);
-        Assert.NotNull(legacy.Apply(new TelemetryStreamResponse(), DateTimeOffset.Now).Vehicle);
     }
 
     [Fact]

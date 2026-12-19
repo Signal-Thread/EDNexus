@@ -56,29 +56,34 @@ wrong passphrase with `UNAUTHENTICATED` (EDNexus shows how to fix it and retries
 stay clear of the game's lockout after a burst of wrong ones) and `UNAVAILABLE` while it has none yet. The CLI
 takes `--sc-passphrase <p>` or `STARCITIZEN_TELEMETRY_PASSPHRASE`.
 
-4.10 builds served the same service without a passphrase, switched on with the user environment variable
-`GRPC_CLIENT_SERVER_ENABLED=true`. Game.log confirms the service: `Service 'sc.game.telemetry.v1.GameTelemetryService' registered ... 127.0.0.1:2942 [Insecure]`,
+Only 5.0 and later builds are supported. Game.log confirms the service: `Service 'sc.game.telemetry.v1.GameTelemetryService' registered ... 127.0.0.1:2942`,
 then `<GameTelemetry> Client connected (id=N ...)` for each client.
 
-`TelemetryStream` sends roughly 17 frames a second once the player has spawned. Checked live on
-4.10.201.48085 (LIVE) on 2026-12-15, on foot:
+`TelemetryStream` sends roughly 17 frames a second once the player has spawned. Every frame carries a
+`FrameHeader` (sequence, game time) and is complete: a part (vehicle, weapons, turret, force feedback, actor) is
+present only while it applies, so a missing part means "none now". A frame repeating the last sequence is the same
+frame resent and is not merged twice; a sequence that stops rising for a few seconds marks the stream stale.
 
-| Part | Fields | Live check |
-|---|---|---|
-| Actor vitals | health, oxygen, hunger, thirst, body temperature (each current/max), heart rate, gravity | yes |
-| Actor state | locomotion (on foot / EVA / seated), crew role, seat name, **aUEC balance** | yes |
-| Environment | outside temperature, breathable atmosphere | yes |
-| Vehicle | name, class, manufacturer, type, hull, shields, speed, altitude, heading, hydrogen and quantum fuel, landed, gear, lights, master mode + quantum spool, power groups | **not yet** (needs a run while seated in a ship) |
-| Events | spawn, death, downed, respawn, enter/leave seat | not yet seen |
+| Part | Fields |
+|---|---|
+| Game | front end / loading / in game, menu, game mode, debug stats (FPS, ping, shard) when Debug Info is on |
+| Actor | vitals (health, oxygen, hunger, thirst, body temperature, heart rate, pressure, radiation, intoxication), locomotion, crew role, operator mode, seat, **aUEC balance**, location, jurisdiction, CrimeStat, armistice, the tracked contract |
+| Vehicle | name, class, hull, shields, speed, altitude, heading, hydrogen and quantum fuel, landed, gear, lights, master mode, quantum drive, power groups, IFCS switches, warning lights |
+| Weapons / turret | weapon groups, ready/powered weapons, countermeasures, turret state |
+| Events | spawn, death, downed, respawn, enter/leave seat and others |
 
-Notes from the raw frame dump:
+Notes on units:
 - Oxygen came through as current 1 / max 1 (a fraction), the other vitals as 0..100, body temperature as °C over a max of 100.
-- Actor vitals carry one more float the proto does not declare (field 9, value 1.0); possibly stamina. It is ignored.
+- Actor vitals field 9 (value 1.0) turned out to be air pressure in atmospheres (official `ActorVitals.pressure`); the Vitals card shows it in hPa, as the official field catalog does.
 - Proto3 leaves zero/false values out of a frame, so "not breathable" looks the same as "not sent" until the stream
   has once said "breathable". The alert for unbreathable air only fires on that change.
-- Vehicle levels are documented as 0..1 fractions; `ScTelemetryState` reads a value above 1 as a percentage, in case a build sends 0..100.
+- Vehicle levels (hull, shields, hydrogen, quantum fuel, boost) are 0..1 ratios per the official field catalog (`crates/sc-field-catalog/fields.toml`, kind `Ratio01`), shown ×100 as percent. They are clamped to 0..1; the old "a value above 1 is a percentage" guess is gone. Blood oxygen arrives as 0..1 over a max of 1, which the catalog also shows ×100, so its fraction is right as is.
 
-The service also has a `TriggerGameAction` RPC that presses in-game buttons. EDNexus never calls it.
+The service also has `ListTriggerableActions` and `TriggerGameAction`, which press in-game actions. EDNexus calls
+them only from the opt-in **Action pad** card (Settings > Game, off by default; the game's own **Game Telemetry
+Actions** option must be on too): one press per click on a button the player put on the pad, never from
+telemetry, alerts or timers. Only actions the running game lists are sent, and the same action within 200 ms is
+refused before it is sent. `GameActionsGuardTests` fails the build if any other code path calls `TriggerAsync`.
 
 ### 2. Game.log (events)
 
@@ -88,9 +93,8 @@ The service also has a `TriggerGameAction` RPC that presses in-game buttons. EDN
 ```
 
 - The game **rewrites `Game.log` on every launch** (the old one goes to `logbackups`).
-- It is a debug log, not a contract: CIG adds and removes lines between patches. Kill/death lines
-  (`<Actor Death>`) were only present in 4.0.2-4.3; later builds keep combat server-side and no longer write kills
-  or the aUEC balance (telemetry has the balance). HUD notifications (`SHUDEvent_OnNotification`) are the richest source.
+- It is a debug log, not a contract: CIG adds and removes lines between patches. It has no kills and no aUEC
+  balance (telemetry has the balance). HUD notifications (`SHUDEvent_OnNotification`) are the richest source.
 - Reading the text file is what every community tool does (StarLogs, all-slain, sc-log-tracker, VerseWatcher).
 
 `src/StarCitizen.GameLog` is a standalone library (no EDNexus dependency). `GameLogTailer` follows the file by
@@ -104,7 +108,7 @@ polling and restarts when the game starts a new log; `GameLogParser` turns lines
 | Travel | quantum target selected, quantum arrival, ship controls taken/released (ship class) |
 | Contracts | offered/shared/accepted/completed/failed/abandoned, objectives new/complete, server `EndMission`, blueprints received |
 | Money | aUEC sent to you by players, shop kiosk purchases (request + result) |
-| Crime/health | crime committed, CrimeStat up/down/cleared, injuries (part, severity, tier), med bed treatment, player death, legacy kills |
+| Crime/health | crime committed, CrimeStat up/down/cleared, injuries (part, severity, tier), med bed treatment, player death |
 | Social | party members connected/disconnected (with times) |
 | Other | every other HUD notification, verbatim |
 
@@ -148,12 +152,14 @@ Cards:
 |---|---|
 | Alerts (strip, only while something holds) | telemetry via `ScAlertMonitor` |
 | Pilot: handle, aUEC, activity (with operator mode), seat, CrimeStat pips, armistice badge | telemetry (log fallback for the handle) |
-| Vitals: health, O2, hunger, thirst, body temp, heart rate, gravity, outside temp/air | telemetry |
-| Flight: ship, hull, shields, speed, altitude, heading, fuels, landed/gear/lights, master mode, power groups off; quantum drive state, spool/calibration bars, destination, ETA countdown and distance (HUD units m, km, Mm, Gm) | telemetry (log fallback for the ship name) |
+| Vitals: health, O2, hunger, thirst, body temp, heart rate, gravity, outside temp/air, pressure (hPa), radiation (with the catalog's bands), intoxication | telemetry |
+| Flight: ship, hull, shields, speed, altitude, heading, fuels, landed/gear/lights, master mode, power groups off, boost bar, G load and peak, VTOL/doors, the installed IFCS switches (decoupled and G-safe off in amber), the ten-light warning panel (flashing lights blink); quantum drive state, spool/calibration bars, destination, ETA countdown and distance (HUD units m, km, Mm, Gm) | telemetry (log fallback for the ship name) |
+| Combat: weapon group, ready/powered counts and each weapon, countermeasures (amber when low), turret | telemetry |
+| Session & performance: shard (telemetry, log fallback), ping, packet loss, server FPS and hitches with a "server struggling" hint, client FPS, frame time with a one-minute sparkline, GPU time, VRAM bar; a one-line hint when Game Telemetry Debug Info is off; a checkbox adds ping and server FPS to the overlay HUD | telemetry `GameFrame.debug` |
 | Earnings: net aUEC, aUEC/h, earned/spent, per source with its own rate; time and aUEC per activity (operator mode) | telemetry balance + log via `ScEarningsTracker`, `ScActivityLedger` |
 | Location: breadcrumb (system › planet › place), jurisdiction, zones, quantum, shard | telemetry `ActorState.location` first; log fallback, and monitored space / private property only from the log |
 | Contracts: the tracked contract (giver, current objective, n/m objectives, time left, last payout) on top; log contracts with time since accepted, objectives below | telemetry (tracked) + log |
-| Health & crime: injuries, crimes/CrimeStat, deaths/downed/respawns/kills, aUEC flow, CrimeStat history | log + telemetry |
+| Health & crime: injuries, crimes/CrimeStat, deaths/downed/respawns, aUEC flow, CrimeStat history | log + telemetry |
 | Party: online members with join time, who left | log |
 | Timeline: newest 30 of both feeds, merged and de-duplicated, plus raised alerts | log + telemetry |
 
@@ -164,7 +170,11 @@ while on foot/EVA, downed, hull < 30 %, shields collapsing, hydrogen < 15 %, qua
 destination when the vehicle reports one, else the Game.log's). Journey alerts: quantum arrival (travel ended within
 15 s of its ETA), a tracked-contract objective completed, 5 minutes and 1 minute left on the tracked contract,
 CrimeStat raised (held while above zero) or cleared (only within the same jurisdiction), entering or leaving an
-armistice zone. The first reading after connecting sets the baseline and is not announced. With voice callouts on
+armistice zone. The first reading after connecting sets the baseline and is not announced. Ship and body: the MISL, PROX and HIT
+warning lights going major (missile, collision, taking hits; PROX and HIT re-arm after 10 s without the light, as
+they blink with each hit), decoys or noise dropping to 2 or fewer (only after the ship had more), ambient
+radiation ≥ 0.3 (the field catalog's warning level), intoxicated or overdosed (coming down from an overdose is not
+announced again), and air pressure < 0.5 atm on foot (only once the stream has sent a real pressure). With voice callouts on
 and Settings → Game → "Speak Star Citizen alerts" on (default), each alert is spoken; one kind can be silenced
 by adding `Sc<Kind>` (e.g. `ScHungry`) to the voice `DisabledCallouts` in settings.json.
 
@@ -185,24 +195,40 @@ dotnet run --project src/EDNexus.Cli -- --sc
 dotnet run --project src/EDNexus.Cli -- --sc --sc-log "D:\RSI\StarCitizen\LIVE\Game.log" --events
 # Follow the live log while playing
 dotnet run --project src/EDNexus.Cli -- --sc --watch
-# Probe the telemetry service and stream for 20 s (port, seconds); prints alerts and the balance change
+# Probe the telemetry service and stream for 20 s (port, seconds); prints alerts and the balance change.
+# The passphrase comes from the game's profile, --sc-passphrase or STARCITIZEN_TELEMETRY_PASSPHRASE.
 dotnet run --project src/EDNexus.Cli -- --sc --sc-telemetry 2942 20
+# Also write every raw frame as one JSON object per line (replayable with ScTelemetryState)
+dotnet run --project src/EDNexus.Cli -- --sc --sc-telemetry 2942 20 --dump frames.jsonl
 ```
 
 Set `STARCITIZEN_GAMELOG` to a Game.log (or its folder) to skip detection.
 
+## Troubleshooting
+
+| What EDNexus shows | Why | Fix |
+|---|---|---|
+| Not detected / connection refused | Game Telemetry is off, or the game is not running | Options > Comms, FOIP, VR & Head Tracking > Game Telemetry: Yes |
+| Passphrase rejected (`UNAUTHENTICATED`) | The pasted passphrase is wrong, or the game made a new one | Clear the pasted passphrase so EDNexus reads the game's profile, or paste the new one |
+| Locked out (`RESOURCE_EXHAUSTED`) | Too many wrong passphrases in a row | Wait; EDNexus retries slowly on its own |
+| Waiting for the game's passphrase (`UNAVAILABLE`) | Game Telemetry was just turned on | Wait for the game to save it, or restart the game |
+| Session card says Debug Info is off | No FPS, ping or shard in the stream | Options > Game Telemetry Debug Info: Yes |
+| Action pad buttons do nothing | The game's actions switch is off | Options > Game Telemetry Actions: Yes (and the Action pad on in Settings > Game) |
+| Stream marked stale | The game stopped building frames (loading, alt-tabbed, frozen) | Nothing; it clears when frames move again |
+
 ## Validation status
 
-- Telemetry: actor part checked live (above). Vehicle part and events still to check in a ship / in combat.
-- Game.log: checked against a real 4.10.201.48085 LIVE log (login, shard, location, jurisdiction, armistice,
+- Telemetry: the model follows the official 5.0 schema and field catalog; a live 5.0 capture (actor, ship,
+  quantum) is still to check units and the tracked contract.
+- Game.log: checked against a real LIVE log (login, shard, location, jurisdiction, armistice,
   monitored space). Contracts, crime, injuries, quantum, party and shop formats come from public parsers
   (MIT: DimmaDont/all-slain, DefaultHahn/sc-log-tracker) and the synthetic fixture
-  (`tests/StarCitizen.GameLog.Tests/Fixtures/session.log`); confirm them in play.
+  (`tests/StarCitizen.GameLog.Tests/Fixtures/session.log`); confirm them in play on 5.0.
 
 ## Next steps
 
-1. Capture telemetry while flying (hull, shields, fuels, spool, power groups) and during a quantum jump; check units.
-2. Confirm the contract, crime, injury and party log lines in a real session.
+1. Capture 5.0 telemetry while flying (hull, shields, fuels, spool, power groups) and during a quantum jump; check units.
+2. Confirm the contract, crime, injury and party log lines in a real 5.0 session.
 3. A location/ship name data set (e.g. a community API such as UEX Corp or the Star Citizen Wiki) instead of the `ScNames` heuristics.
 4. Twitch card for SC: only if RSI confirms it is a permitted transfer and the player opts in (#384). Until then the
    Twitch card and the EBS stay Elite-only.

@@ -32,6 +32,69 @@
       <Setter Property="Margin" Value="8" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
+    <!-- Ship view (#380): warning panel lamps and IFCS switch chips. -->
+    <Style Selector="TextBlock.scvalue.warn">
+      <Setter Property="Foreground" Value="{StaticResource Warning}" />
+    </Style>
+    <Style Selector="Border.lamp">
+      <Setter Property="BorderBrush" Value="{StaticResource Good}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Padding" Value="5,1" />
+      <Setter Property="Margin" Value="0,0,4,4" />
+    </Style>
+    <Style Selector="Border.lamp TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Good}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.lamp.off">
+      <Setter Property="BorderBrush" Value="{StaticResource InkDim}" />
+    </Style>
+    <Style Selector="Border.lamp.off TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    </Style>
+    <Style Selector="Border.lamp.minor">
+      <Setter Property="BorderBrush" Value="{StaticResource Warning}" />
+      <Setter Property="Background" Value="{StaticResource Warning}" />
+    </Style>
+    <Style Selector="Border.lamp.major">
+      <Setter Property="BorderBrush" Value="{StaticResource Bad}" />
+      <Setter Property="Background" Value="{StaticResource Bad}" />
+    </Style>
+    <Style Selector="Border.lamp.minor TextBlock, Border.lamp.major TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource CardBg}" />
+    </Style>
+    <Style Selector="Border.lamp.flashing">
+      <Style.Animations>
+        <Animation Duration="0:0:1" IterationCount="Infinite">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+          <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+    <Style Selector="TextBlock.ifcs">
+      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,0,10,2" />
+    </Style>
+    <Style Selector="TextBlock.ifcs.on">
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    </Style>
+    <Style Selector="TextBlock.ifcs.attention">
+      <Setter Property="Foreground" Value="{StaticResource Warning}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="ProgressBar.scBar">
+      <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
+      <Setter Property="MinHeight" Value="6" />
+      <Setter Property="Height" Value="6" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ProgressBar.scBar.bad">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
   </UserControl.Styles>
 
     <DockPanel>
@@ -171,7 +234,7 @@
                 </DataTemplate>
                 <DataTemplate DataType="vm:ScVitalsCard">
                   <StackPanel>
-                                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
                       <TextBlock Grid.Row="0" Classes="label" Text="Health" VerticalAlignment="Center" />
                       <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Health}" />
                       <TextBlock Grid.Row="1" Classes="label" Text="Oxygen" VerticalAlignment="Center" />
@@ -188,6 +251,14 @@
                       <TextBlock Grid.Row="6" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Gravity}" />
                       <TextBlock Grid.Row="7" Classes="label" Text="Outside" VerticalAlignment="Center" />
                       <TextBlock Grid.Row="7" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Outside}" />
+                      <TextBlock Grid.Row="8" Classes="label" Text="Pressure" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="8" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Pressure}" />
+                      <TextBlock Grid.Row="9" Classes="label" Text="Radiation" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="9" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Radiation}"
+                                 Classes.warn="{Binding Sc.RadiationWarning}" />
+                      <TextBlock Grid.Row="10" Classes="label" Text="Intoxication" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="10" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Intoxication}"
+                                 Classes.warn="{Binding Sc.IntoxicationWarning}" />
                     </Grid>
 
                   </StackPanel>
@@ -219,6 +290,47 @@
                       <TextBlock Grid.Row="9" Classes="label" Text="Systems" VerticalAlignment="Center" />
                       <TextBlock Grid.Row="9" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Systems}" />
                     </Grid>
+                    <!-- Ship view (#380): boost, g-meter, VTOL/doors, IFCS switches and the warning panel. -->
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" Margin="0,6,0,0">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Boost" VerticalAlignment="Center" IsVisible="{Binding Sc.HasBoost}" />
+                      <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2" IsVisible="{Binding Sc.HasBoost}">
+                        <TextBlock Classes="scvalue" Text="{Binding Sc.Boost}" />
+                        <ProgressBar Classes="scBar" Classes.bad="{Binding Sc.BoostCritical}" Minimum="0" Maximum="1"
+                                     Value="{Binding Sc.BoostFraction}" AutomationProperties.Name="Boost reserves" />
+                      </StackPanel>
+                      <TextBlock Grid.Row="1" Classes="label" Text="G load" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.GLoad}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="VTOL / doors" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.VtolAndDoors}" />
+                    </Grid>
+                    <StackPanel IsVisible="{Binding Sc.HasIfcs}" Margin="0,10,0,0">
+                      <TextBlock Classes="label" Text="IFCS" Margin="0,0,0,4" />
+                      <ItemsControl ItemsSource="{Binding Sc.IfcsSwitches}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ScIfcsSwitch">
+                            <TextBlock Classes="ifcs" Classes.on="{Binding IsOn}" Classes.attention="{Binding NeedsAttention}"
+                                       Text="{Binding Name}" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Sc.AnnunciatorLamps}" IsVisible="{Binding Sc.HasAnnunciators}" Margin="0,10,0,0">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScAnnunciatorLamp">
+                          <Border Classes="lamp" Classes.major="{Binding IsMajor}" Classes.minor="{Binding IsMinor}"
+                                  Classes.off="{Binding IsOff}" Classes.flashing="{Binding IsFlashing}"
+                                  ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
+                            <TextBlock Text="{Binding Label}" />
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     </StackPanel>
                     <!-- Quantum drive (#376): state, spool / calibration, destination, ETA and distance in HUD units. -->
                     <StackPanel IsVisible="{Binding Sc.HasQuantumDrive}" Margin="0,12,0,0" Spacing="6">
@@ -246,14 +358,19 @@
                 </DataTemplate>
                 <DataTemplate DataType="vm:ScCombatCard">
                   <StackPanel>
-                                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" Margin="0,0,0,8">
+                      <TextBlock Grid.Row="3" Classes="label" Text="Weapons" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.WeaponsReady}" />
                       <TextBlock Grid.Row="0" Classes="label" Text="Weapon group" VerticalAlignment="Center" />
                       <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.WeaponGroup}" />
                       <TextBlock Grid.Row="1" Classes="label" Text="Counters" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Countermeasures}" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Countermeasures}"
+                                 Classes.warn="{Binding Sc.CountermeasuresLow}" />
                       <TextBlock Grid.Row="2" Classes="label" Text="Assists" VerticalAlignment="Center" />
                       <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Assists}" TextWrapping="Wrap" />
                     </Grid>
+                    <TextBlock Classes="label" Text="{Binding Sc.Turret}" Margin="0,0,0,6"
+                               IsVisible="{Binding Sc.Turret, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <ItemsControl ItemsSource="{Binding Sc.CombatLines}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="x:String">
@@ -410,6 +527,44 @@
 
                   </StackPanel>
                 </DataTemplate>
+                <DataTemplate DataType="vm:ScPerformanceCard">
+                  <StackPanel>
+                    <TextBlock Classes="label" Text="{Binding Sc.DebugHint}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               IsVisible="{Binding Sc.DebugHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Shard" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.SessionShard}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Ping" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Ping}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="Packet loss" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.PacketLoss}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="Server" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.ServerFps}" />
+                    </Grid>
+                    <TextBlock Classes="scvalue" Text="{Binding Sc.ServerHint}" Foreground="{StaticResource Warning}" Margin="0,4,0,0"
+                               IsVisible="{Binding Sc.ServerHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" Margin="0,8,0,0"
+                          IsVisible="{Binding Sc.HasDebugInfo}">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Client" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.ClientFps}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Frame time" VerticalAlignment="Center" />
+                      <StackPanel Grid.Row="1" Grid.Column="1">
+                        <TextBlock Classes="scvalue" Text="{Binding Sc.FrameTime}" />
+                        <TextBlock Classes="label" Text="{Binding Sc.FrameTimeSparkline}" AutomationProperties.Name="Frame time, last minute" />
+                      </StackPanel>
+                      <TextBlock Grid.Row="2" Classes="label" Text="GPU" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.GpuTime}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="VRAM" VerticalAlignment="Center" />
+                      <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
+                        <TextBlock Classes="scvalue" Text="{Binding Sc.Vram}" />
+                        <ProgressBar Classes="scBar" Minimum="0" Maximum="1" Value="{Binding Sc.VramFraction}"
+                                     IsVisible="{Binding Sc.HasVram}" AutomationProperties.Name="Video memory used" />
+                      </StackPanel>
+                    </Grid>
+                    <CheckBox Content="Show ping and server FPS on the overlay" Margin="0,10,0,0"
+                              IsChecked="{Binding Sc.OverlayShowsNetwork}" />
+                  </StackPanel>
+                </DataTemplate>
                 <DataTemplate DataType="vm:ScTimelineCard">
                   <StackPanel>
                                 <ItemsControl ItemsSource="{Binding Sc.EventLines}">
@@ -420,6 +575,51 @@
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScActionPadCard">
+                  <!-- Opt-in (#383). Each button sends its action once, only when clicked; telemetry only updates the state text. -->
+                  <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Sc.PadButtons}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScActionButton">
+                          <Button Classes="mini" Margin="0,0,8,8" MinWidth="110" IsEnabled="{Binding IsAvailable}"
+                                  Command="{Binding $parent[ItemsControl].((vm:ScActionPadCard)DataContext).Sc.PressActionCommand}"
+                                  CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}"
+                                  ToolTip.Tip="{Binding Name}">
+                            <StackPanel>
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse Width="8" Height="8" Fill="{StaticResource Good}" IsVisible="{Binding IsLit}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                              </StackPanel>
+                              <TextBlock Classes="label" FontSize="11" Text="{Binding StateText}" IsVisible="{Binding HasState}" />
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="label" Text="{Binding Sc.ActionStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Button Classes="mini" Content="Edit" Command="{Binding Sc.ToggleEditPadCommand}"
+                              ToolTip.Tip="Pick which of the game's actions get a button" />
+                      <Button Classes="mini" Content="Reload list" Command="{Binding Sc.ReloadActionsCommand}"
+                              ToolTip.Tip="Ask the game again which actions it allows" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Sc.ActionChoices}" IsVisible="{Binding Sc.IsEditingPad}" Margin="0,8,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScActionChoice">
+                          <CheckBox IsChecked="{Binding IsPinned}" Foreground="{StaticResource Ink}" Margin="0,2">
+                            <StackPanel>
+                              <TextBlock Text="{Binding Label}" />
+                              <TextBlock Classes="label" FontSize="11" Text="{Binding Detail}" />
+                            </StackPanel>
+                          </CheckBox>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                   </StackPanel>
                 </DataTemplate>
             </ItemsControl.DataTemplates>

@@ -63,7 +63,7 @@ public sealed partial class StarCitizenViewModel
             // A contract tracked with every objective already done is not news.
             _trackedCompletionNoted = d.ObjectivesTotal > 0 && d.ObjectivesCompleted >= d.ObjectivesTotal;
         }
-        TrackedTitle = d.Title.Length > 0 ? d.Title : "Tracked contract";
+        TrackedTitle = d.Title ?? "Tracked contract";
         TrackedGiver = d.GiverName ?? None;
         TrackedObjective = d.CurrentObjective ?? (d.ObjectivesTotal > 0 && d.ObjectivesCompleted >= d.ObjectivesTotal ? "All objectives complete" : None);
         TrackedProgress = d.ObjectivesTotal > 0 ? $"{d.ObjectivesCompleted} of {d.ObjectivesTotal} objectives" : None;
@@ -85,12 +85,13 @@ public sealed partial class StarCitizenViewModel
     /// </summary>
     private void NoteTrackedCompletion(ScContractDetails d, DateTimeOffset at)
     {
-        var completed = new ContractUpdated(at, ContractChange.Completed, d.Title, d.ContractId);
+        var title = d.Title ?? "Tracked contract";
+        var completed = new ContractUpdated(at, ContractChange.Completed, title, d.ContractId);
         var kind = TimelineKind(completed);
         var logHadIt = _timelineKinds.Any(k => k.Kind == kind && !k.FromTelemetry && (k.At - at).Duration() < SameMomentWindow);
         if (!logHadIt) _earnings.Apply(completed); // the log line already gave the tracker this cause
-        AddTimelineOnce(kind, at, "Contract completed: " + d.Title, fromTelemetry: true);
-        _payoutTitle = d.Title;
+        AddTimelineOnce(kind, at, "Contract completed: " + title, fromTelemetry: true);
+        _payoutTitle = title;
         _payoutNotedAt = at;
     }
 
