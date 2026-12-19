@@ -146,7 +146,10 @@ public sealed class ScGameActions : IScGameActions, IDisposable
     }
 
     /// <inheritdoc />
-    /// <remarks>Never throws (cancellation aside). A failed call keeps the list from the last successful one.</remarks>
+    /// <remarks>
+    /// Never throws (cancellation aside). A failed call forgets the last list, so nothing is sent until the running
+    /// game lists its actions again (it may be another run of the game on the same port).
+    /// </remarks>
     public async Task<ScActionList> ListAsync(CancellationToken ct = default)
     {
         try
@@ -163,6 +166,7 @@ public sealed class ScGameActions : IScGameActions, IDisposable
         }
         catch (Exception ex) when (Failure(ex, ct) is { } outcome)
         {
+            lock (_lock) _allowed = null;
             return new ScActionList(outcome, [], Describe(outcome, null));
         }
     }

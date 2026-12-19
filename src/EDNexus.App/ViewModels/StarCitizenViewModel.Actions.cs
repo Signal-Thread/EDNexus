@@ -26,6 +26,8 @@ public sealed partial class StarCitizenViewModel
     private IScGameActions? _gameActions;
     private bool _gameActionsDev;
     private bool _actionListAsked;
+    /// <summary>The running game's list was read on this connection (it may be empty).</summary>
+    private bool _actionListLoaded;
     private Task? _actionListTask;
     private Dictionary<string, ScTriggerableAction> _triggerable = new(StringComparer.Ordinal);
 
@@ -65,7 +67,12 @@ public sealed partial class StarCitizenViewModel
         if (_gameActions is not null && _gameActionsDev != _runningDev) StopActions();
 
         var connected = _runningDev || _telemetry?.Status == ScTelemetryStatus.Connected;
-        if (!connected) _actionListAsked = false; // ask again after the next connection (the game may have changed)
+        if (!connected)
+        {
+            // The next connection may be another game run: forget this one's list and client, and ask again.
+            if (_gameActions is not null || _actionListLoaded) StopActions();
+            _actionListAsked = false;
+        }
         else if (!_actionListAsked)
         {
             _actionListAsked = true;
@@ -96,9 +103,15 @@ public sealed partial class StarCitizenViewModel
     [RelayCommand]
     private async Task PressActionAsync(ScActionButton? button)
     {
-        if (button is null || !ActionsEnabled) return;
-        if (_triggerable.Count == 0) await LoadActionListAsync().ConfigureAwait(true);
-        if (_triggerable.Count == 0) return; // the list could not be read; the status line says why
+        // The live setting, not the last refresh's copy: a click right after turning it off sends nothing.
+        if (button is null || !GameActionsAllowed) return;
+        if (!_actionListLoaded) await LoadActionListAsync().ConfigureAwait(true);
+        if (!GameActionsAllowed || !_actionListLoaded) return; // turned off meanwhile, or the list could not be read (the status line says why)
+        if (!_triggerable.ContainsKey(button.Name))
+        {
+            ActionStatus = $"{button.Label}: the running game does not offer this action. Reload the list.";
+            return;
+        }
         var result = await EnsureGameActions().TriggerAsync(button.Name).ConfigureAwait(true);
         ActionStatus = $"{DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture)}  {button.Label}: {result.Message}";
     }
@@ -110,8 +123,12 @@ public sealed partial class StarCitizenViewModel
         if (list.Outcome != ScActionOutcome.Ok)
         {
             ActionStatus = "Could not read the game's actions: " + list.Message;
+            _actionListLoaded = false;
+            _triggerable = new Dictionary<string, ScTriggerableAction>(StringComparer.Ordinal);
+            SyncPadButtons();
             return;
         }
+        _actionListLoaded = true;
         _triggerable = list.Actions.ToDictionary(a => a.Name, StringComparer.Ordinal);
         SyncChoices(list.Actions);
         SyncPadButtons();
@@ -137,6 +154,7 @@ public sealed partial class StarCitizenViewModel
         (_gameActions as IDisposable)?.Dispose();
         _gameActions = null;
         _actionListAsked = false;
+        _actionListLoaded = false;
         _triggerable = new Dictionary<string, ScTriggerableAction>(StringComparer.Ordinal);
         ActionChoices.Clear();
         SyncPadButtons();
@@ -171,7 +189,7 @@ public sealed partial class StarCitizenViewModel
                 PadButtons.Add(existing.TryGetValue(name, out var b) ? b : new ScActionButton(name));
         }
         foreach (var b in PadButtons)
-            b.IsAvailable = _triggerable.Count == 0 || _triggerable.ContainsKey(b.Name);
+            b.IsAvailable = !_actionListLoaded || _triggerable.ContainsKey(b.Name); // before a list: pressing loads it
     }
 }
 

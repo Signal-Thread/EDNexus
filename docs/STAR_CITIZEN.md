@@ -209,7 +209,7 @@ Set `STARCITIZEN_GAMELOG` to a Game.log (or its folder) to skip detection.
 | What EDNexus shows | Why | Fix |
 |---|---|---|
 | Not detected / connection refused | Game Telemetry is off, or the game is not running | Options > Comms, FOIP, VR & Head Tracking > Game Telemetry: Yes |
-| Passphrase rejected (`UNAUTHENTICATED`) | The pasted passphrase is wrong, or the game made a new one | Clear the pasted passphrase so EDNexus reads the game's profile, or paste the new one |
+| Passphrase rejected (`UNAUTHENTICATED`) | The pasted passphrase is wrong, or the game made a new one | Turn on *Read the telemetry passphrase from the game* in Settings > Game and clear the pasted one, or paste the new one |
 | Locked out (`RESOURCE_EXHAUSTED`) | Too many wrong passphrases in a row | Wait; EDNexus retries slowly on its own |
 | Waiting for the game's passphrase (`UNAVAILABLE`) | Game Telemetry was just turned on | Wait for the game to save it, or restart the game |
 | Session card says Debug Info is off | No FPS, ping or shard in the stream | Options > Game Telemetry Debug Info: Yes |

@@ -56,7 +56,7 @@ public sealed partial class StarCitizenViewModel
         }
         _trackedDetails = d;
 
-        var key = d.ContractId ?? d.Title;
+        var key = d.ContractId ?? d.Title ?? ""; // "" (not null) for an unnamed contract: null means none seen yet
         if (key != _trackedKey)
         {
             _trackedKey = key;

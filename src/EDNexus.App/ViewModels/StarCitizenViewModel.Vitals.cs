@@ -18,7 +18,13 @@ public sealed partial class StarCitizenViewModel
 
     private void ShowVitals(ScTelemetrySnapshot? snap)
     {
-        if (snap?.Actor is not { } a) return;
+        if (snap?.Actor is not { } a)
+        {
+            // No actor part (not spawned, or back from developer mode's sample data): nothing to show.
+            Pressure = Radiation = Intoxication = None;
+            RadiationWarning = IntoxicationWarning = false;
+            return;
+        }
         Pressure = PressureText(a.Pressure);
         Radiation = RadiationText(a.Radiation);
         RadiationWarning = float.IsFinite(a.Radiation) && a.Radiation >= 0.3f;

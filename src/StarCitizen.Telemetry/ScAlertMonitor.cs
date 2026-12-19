@@ -218,6 +218,7 @@ public sealed partial class ScAlertMonitor
             HeldLight(ScAlertKind.CollisionWarning, IsMajor(v, "PROX"), snapshot.ReceivedAt, "Collision warning", raised);
             HeldLight(ScAlertKind.HitWarning, IsMajor(v, "HIT"), snapshot.ReceivedAt, "Taking hits", raised);
             if (snapshot.Weapons is { } w) Countermeasures(w, raised);
+            else Clear(ScAlertKind.CountermeasuresLow); // no weapon controls now: the counts are gone too
 
             var destination = JumpDestination(v, pendingQuantumDestination);
             if (destination is not null && v.QuantumFuel < t.QuantumJumpReserve)
@@ -302,9 +303,11 @@ public sealed partial class ScAlertMonitor
         if (decoysLow || noiseLow)
         {
             var which = decoysLow && noiseLow ? "Countermeasures low" : decoysLow ? "Decoys low" : "Noise countermeasures low";
-            Raise(ScAlertKind.CountermeasuresLow, which, false, raised);
+            // Already showing: keep it quiet but name the countermeasure that is low now.
+            if (_active.TryGetValue(ScAlertKind.CountermeasuresLow, out var shown)) _active[ScAlertKind.CountermeasuresLow] = shown with { Text = which };
+            else Raise(ScAlertKind.CountermeasuresLow, which, false, raised);
         }
-        else if (w.Decoys is not null || w.Noise is not null) Clear(ScAlertKind.CountermeasuresLow);
+        else Clear(ScAlertKind.CountermeasuresLow);
     }
 
     /// <summary>Intoxicated (2) or overdosed (3). Coming down from an overdose to intoxicated is not announced again.</summary>

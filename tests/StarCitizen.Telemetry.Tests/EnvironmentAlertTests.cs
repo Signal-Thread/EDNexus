@@ -98,9 +98,12 @@ public class EnvironmentAlertTests
         Assert.Equal(ScAlertKind.CountermeasuresLow, a.Kind);
         Assert.Equal("Decoys low", a.Text);
         Assert.Empty(m.Update(Snap(v: Ship(), w: Counters(1, 0))));
-        Assert.Empty(m.Update(Snap(v: Ship())));                     // no weapons frame: unchanged
-        Assert.Single(m.Active);
-        m.Update(Snap(v: Ship(), w: Counters(12, 0)));               // rearmed
+        Assert.Empty(m.Update(Snap(v: Ship(), w: Counters(1, 8))));
+        Assert.Empty(m.Update(Snap(v: Ship(), w: Counters(8, 2))));  // the other one is low now: renamed, not announced
+        Assert.Equal("Noise countermeasures low", Assert.Single(m.Active).Text);
+        Assert.Empty(m.Update(Snap(v: Ship())));                     // no weapons frame: no counts, no alert
+        Assert.Empty(m.Active);
+        m.Update(Snap(v: Ship(), w: Counters(12, 12)));              // rearmed
         Assert.Empty(m.Active);
         m.Update(Snap(a: Actor()));                                  // left the ship
         Assert.Empty(m.Update(Snap(v: Ship(), w: Counters(1, 0))));  // a new ship starts over
