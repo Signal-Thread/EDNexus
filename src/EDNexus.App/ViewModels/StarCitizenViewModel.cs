@@ -405,7 +405,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             ShipHealth = Pct(v.Health);
             Shields = v.Shields is { } s ? Pct(s) : None;
             Speed = $"{v.Speed.ToString("N0", Inv)} m/s";
-            Altitude = v.IsLanded ? "Landed" : v.Altitude > 0 ? Distance(v.Altitude) : None;
+            Altitude = v.IsLanded ? "Landed" : v.Altitude is > 0 and var alt ? Distance(alt) : None;
             Heading = $"{((v.Heading % 360 + 360) % 360).ToString("000", Inv)}°";
             Hydrogen = Pct(v.HydrogenFuel);
             QuantumFuel = Pct(v.QuantumFuel);

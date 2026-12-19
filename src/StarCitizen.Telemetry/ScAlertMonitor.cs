@@ -111,6 +111,12 @@ public sealed class ScAlertMonitor
     public IReadOnlyList<ScAlert> Update(ScTelemetrySnapshot snapshot, string? pendingQuantumDestination = null)
     {
         var raised = new List<ScAlert>();
+        if (snapshot.Game?.IsLoadingOrMenu == true)
+        {
+            // Loading screens and the front end report placeholder vitals; hold every alert as it is until in game.
+            if (_eventsSeen >= 0) _eventsSeen = snapshot.EventCount;
+            return raised;
+        }
         var t = Thresholds;
         var h = t.Hysteresis;
 

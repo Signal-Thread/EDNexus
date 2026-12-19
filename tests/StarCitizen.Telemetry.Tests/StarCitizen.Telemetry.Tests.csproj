@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Synthetic frame fixtures, one JSON frame per line (the format the CLI's dump writes). -->
+    <None Include="Fixtures\*.jsonl" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\StarCitizen.Telemetry\StarCitizen.Telemetry.csproj" />
   </ItemGroup>
 

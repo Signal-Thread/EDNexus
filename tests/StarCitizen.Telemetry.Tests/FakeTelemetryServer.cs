@@ -10,69 +10,167 @@ using Sc.Game.Telemetry.V1;
 
 namespace StarCitizen.Telemetry.Tests;
 
+/// <summary>One thing a <see cref="FakeTelemetryServer"/> does on an open stream, in script order.</summary>
+internal abstract record FakeStep
+{
+    /// <summary>Sends a frame.</summary>
+    public static FakeStep Send(TelemetryStreamResponse frame) => new SendStep(frame);
+    /// <summary>Waits before the next step.</summary>
+    public static FakeStep Pause(TimeSpan duration) => new PauseStep(duration);
+    /// <summary>Ends the stream with a gRPC status (0 = OK: the game closed the stream cleanly).</summary>
+    public static FakeStep End(int grpcStatus = 0, string? message = null) => new EndStep(grpcStatus, message);
+    /// <summary>Keeps the stream open, sending nothing, until the client goes away or the passphrase is regenerated.</summary>
+    public static FakeStep Hold { get; } = new HoldStep();
+}
+
+internal sealed record SendStep(TelemetryStreamResponse Frame) : FakeStep;
+internal sealed record PauseStep(TimeSpan Duration) : FakeStep;
+internal sealed record EndStep(int GrpcStatus, string? Message) : FakeStep;
+internal sealed record HoldStep : FakeStep;
+
 /// <summary>
 /// A stand-in for the game: plaintext HTTP/2 on a random loopback port that answers
-/// /sc.game.telemetry.v1.GameTelemetryService/TelemetryStream with hand-framed gRPC messages.
-/// With <c>serveTelemetry: false</c> it is just some other HTTP/2 server (404 → Unimplemented).
+/// /sc.game.telemetry.v1.GameTelemetryService/TelemetryStream with hand-framed gRPC messages, played from a
+/// script per connection. It enforces the passphrase like the 5.0 game: none in game → UNAVAILABLE, missing or
+/// wrong → UNAUTHENTICATED, <see cref="LockedOut"/> → RESOURCE_EXHAUSTED, and <see cref="Regenerate"/> closes the
+/// open streams with UNAUTHENTICATED. With <c>serveTelemetry: false</c> it is just some other HTTP/2 server
+/// (404 → Unimplemented).
 /// </summary>
 internal sealed class FakeTelemetryServer : IAsyncDisposable
 {
     private readonly WebApplication _app;
+    private readonly object _lock = new();
+    private readonly Func<int, IReadOnlyList<FakeStep>> _script;
+    private CancellationTokenSource _regenerated = new();
+    private string? _passphrase;
+    private int _connections;
 
-    private FakeTelemetryServer(WebApplication app, int port, System.Runtime.CompilerServices.StrongBox<string?> auth) { _app = app; Port = port; _lastAuthorization = auth; }
+    private FakeTelemetryServer(WebApplication app, Func<int, IReadOnlyList<FakeStep>> script, string? passphrase)
+    {
+        _app = app;
+        _script = script;
+        _passphrase = passphrase;
+    }
 
-    public int Port { get; }
+    public int Port { get; private set; }
 
     /// <summary>The authorization header of the last TelemetryStream call ("" when none).</summary>
-    public string? LastAuthorization => _lastAuthorization.Value;
+    public string? LastAuthorization { get; private set; }
 
-    private readonly System.Runtime.CompilerServices.StrongBox<string?> _lastAuthorization;
+    /// <summary>TelemetryStream calls that got past the passphrase check (each runs one script).</summary>
+    public int Connections => Volatile.Read(ref _connections);
 
-    public static async Task<FakeTelemetryServer> StartAsync(IReadOnlyList<TelemetryStreamResponse> frames, bool serveTelemetry = true, bool holdOpen = false,
+    /// <summary>TelemetryStream calls of any outcome.</summary>
+    public int Calls { get; private set; }
+
+    /// <summary>While true every call fails with RESOURCE_EXHAUSTED (the game's lockout after wrong passphrases).</summary>
+    public bool LockedOut { get; set; }
+
+    /// <summary>While true every call fails with UNAVAILABLE (Game Telemetry never turned on: no passphrase yet).</summary>
+    public bool NoPassphraseInGame { get; set; }
+
+    /// <summary>
+    /// The player clicked Regenerate: the passphrase becomes <paramref name="newPassphrase"/> and every open stream
+    /// closes with UNAUTHENTICATED.
+    /// </summary>
+    public void Regenerate(string newPassphrase)
+    {
+        CancellationTokenSource old;
+        lock (_lock)
+        {
+            _passphrase = newPassphrase;
+            old = _regenerated;
+            _regenerated = new CancellationTokenSource();
+        }
+        old.Cancel();
+    }
+
+    /// <summary>Plays <paramref name="frames"/> on every connection, then ends the stream (or holds it open).</summary>
+    public static Task<FakeTelemetryServer> StartAsync(IReadOnlyList<TelemetryStreamResponse> frames, bool serveTelemetry = true, bool holdOpen = false,
+        string? passphrase = null, bool noPassphraseInGame = false)
+    {
+        var steps = frames.Select(FakeStep.Send).ToList();
+        if (holdOpen) steps.Add(FakeStep.Hold);
+        return StartAsync(_ => steps, serveTelemetry, passphrase, noPassphraseInGame);
+    }
+
+    /// <summary>
+    /// Plays <paramref name="script"/>(n) on the n-th accepted connection (0-based). A script that runs out
+    /// ends the stream with OK.
+    /// </summary>
+    public static async Task<FakeTelemetryServer> StartAsync(Func<int, IReadOnlyList<FakeStep>> script, bool serveTelemetry = true,
         string? passphrase = null, bool noPassphraseInGame = false)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, 0, o => o.Protocols = HttpProtocols.Http2));
         var app = builder.Build();
-        var auth = new System.Runtime.CompilerServices.StrongBox<string?>();
+        var server = new FakeTelemetryServer(app, script, passphrase) { NoPassphraseInGame = noPassphraseInGame };
         if (serveTelemetry)
-        {
-            app.MapPost("/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream", async (HttpContext ctx) =>
-            {
-                ctx.Response.ContentType = "application/grpc";
-                auth.Value = ctx.Request.Headers.Authorization.ToString();
-                // Like the 5.0 game: no passphrase in game -> UNAVAILABLE; wrong or missing -> UNAUTHENTICATED (trailers-only).
-                if (noPassphraseInGame || (passphrase is not null && auth.Value != "Bearer " + passphrase))
-                {
-                    ctx.Response.Headers["grpc-status"] = noPassphraseInGame ? "14" : "16";
-                    ctx.Response.Headers["grpc-message"] = noPassphraseInGame ? "no passphrase" : "unauthenticated";
-                    return;
-                }
-                ctx.Response.AppendTrailer("grpc-status", "0");
-                if (frames.Count == 0 && holdOpen)
-                {
-                    // Like the game before the player spawns: accept, send nothing, wait.
-                    try { await Task.Delay(Timeout.Infinite, ctx.RequestAborted); } catch (OperationCanceledException) { }
-                    return;
-                }
-                await ctx.Response.StartAsync();
-                foreach (var f in frames)
-                {
-                    var payload = f.ToByteArray();
-                    var header = new byte[5];
-                    BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(1), (uint)payload.Length);
-                    await ctx.Response.Body.WriteAsync(header);
-                    await ctx.Response.Body.WriteAsync(payload);
-                    await ctx.Response.Body.FlushAsync();
-                }
-                if (holdOpen)
-                    try { await Task.Delay(Timeout.Infinite, ctx.RequestAborted); } catch (OperationCanceledException) { }
-            });
-        }
+            app.MapPost("/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream", server.HandleAsync);
         await app.StartAsync();
-        var address = app.Urls.First();
-        return new FakeTelemetryServer(app, new Uri(address).Port, auth);
+        server.Port = new Uri(app.Urls.First()).Port;
+        return server;
+    }
+
+    private async Task HandleAsync(HttpContext ctx)
+    {
+        ctx.Response.ContentType = "application/grpc";
+        var auth = ctx.Request.Headers.Authorization.ToString();
+        string? passphrase;
+        CancellationToken regenerated;
+        lock (_lock)
+        {
+            LastAuthorization = auth;
+            Calls++;
+            passphrase = _passphrase;
+            regenerated = _regenerated.Token;
+        }
+        // Refusals are trailers-only responses, as the game sends them.
+        if (NoPassphraseInGame) { TrailersOnly(ctx, 14, "no passphrase"); return; }
+        if (LockedOut) { TrailersOnly(ctx, 8, "too many attempts"); return; }
+        if (passphrase is not null && auth != "Bearer " + passphrase) { TrailersOnly(ctx, 16, "unauthenticated"); return; }
+
+        var connection = Interlocked.Increment(ref _connections) - 1;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted, regenerated);
+        var ct = linked.Token;
+        var status = 0;
+        string? message = null;
+        try
+        {
+            await ctx.Response.StartAsync(ct);
+            foreach (var step in _script(connection))
+            {
+                if (step is EndStep end) { status = end.GrpcStatus; message = end.Message; break; }
+                if (step is PauseStep pause) await Task.Delay(pause.Duration, ct);
+                else if (step is HoldStep) await Task.Delay(Timeout.Infinite, ct);
+                else if (step is SendStep send) await WriteAsync(ctx, send.Frame, ct);
+            }
+        }
+        catch (OperationCanceledException) when (regenerated.IsCancellationRequested && !ctx.RequestAborted.IsCancellationRequested)
+        {
+            status = 16;
+            message = "passphrase regenerated";
+        }
+        catch (OperationCanceledException) { return; } // the client went away
+        ctx.Response.AppendTrailer("grpc-status", status.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (message is not null) ctx.Response.AppendTrailer("grpc-message", message);
+    }
+
+    private static void TrailersOnly(HttpContext ctx, int status, string message)
+    {
+        ctx.Response.Headers["grpc-status"] = status.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        ctx.Response.Headers["grpc-message"] = message;
+    }
+
+    private static async Task WriteAsync(HttpContext ctx, TelemetryStreamResponse frame, CancellationToken ct)
+    {
+        var payload = frame.ToByteArray();
+        var header = new byte[5];
+        BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(1), (uint)payload.Length);
+        await ctx.Response.Body.WriteAsync(header, ct);
+        await ctx.Response.Body.WriteAsync(payload, ct);
+        await ctx.Response.Body.FlushAsync(ct);
     }
 
     public async ValueTask DisposeAsync()
