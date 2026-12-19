@@ -18,7 +18,7 @@ public sealed class StarCitizenSettings
     /// </summary>
     public bool DetectTelemetry { get; set; } = true;
 
-    /// <summary>The game's <c>grpc.client.server.port</c>; 2942 unless changed in USER.cfg.</summary>
+    /// <summary>The game's <c>grpc.client.server.port</c>. Left at 2942, the value in the game's <c>user.cfg</c> is used when it sets one.</summary>
     public int TelemetryPort { get; set; } = 2942;
 
     /// <summary>

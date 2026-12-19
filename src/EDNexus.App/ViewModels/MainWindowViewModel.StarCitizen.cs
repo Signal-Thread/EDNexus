@@ -125,7 +125,7 @@ public sealed partial class MainWindowViewModel
             ScProbeResult result;
             try
             {
-                result = await ScTelemetryProbe.ProbeAsync(ScTelemetryProbe.DefaultHost, sc.TelemetryPort,
+                result = await ScTelemetryProbe.ProbeAsync(ScTelemetryProbe.DefaultHost, StarCitizenViewModel.TelemetryPortFor(sc),
                     TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { return; }
