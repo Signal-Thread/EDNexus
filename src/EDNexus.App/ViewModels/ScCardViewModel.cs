@@ -172,6 +172,10 @@ public sealed class ScHealthCard(StarCitizenViewModel sc) : ScCardViewModel(sc, 
 /// <summary>Party members.</summary>
 public sealed class ScPartyCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.party", Resources.StarCitizenStrings.CardParty);
 
+/// <summary>Shard, ping, packet loss, server and client FPS, frame time and VRAM from the game's debug statistics.</summary>
+public sealed class ScPerformanceCard(StarCitizenViewModel sc)
+    : ScCardViewModel(sc, "sc.performance", Resources.StarCitizenStrings.CardPerformance);
+
 /// <summary>Game.log and telemetry events, newest first. Two columns wide by default.</summary>
 public sealed class ScTimelineCard(StarCitizenViewModel sc)
     : ScCardViewModel(sc, "sc.timeline", Resources.StarCitizenStrings.CardTimeline, WideWidth);

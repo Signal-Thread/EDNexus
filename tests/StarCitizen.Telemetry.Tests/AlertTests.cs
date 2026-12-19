@@ -106,7 +106,7 @@ public class AlertTests
 public class VehicleMappingTests
 {
     [Fact]
-    public void Heading_power_groups_and_percent_levels_are_mapped()
+    public void Heading_power_groups_and_levels_are_mapped()
     {
         var s = new ScTelemetryState();
         s.Apply(new TelemetryStreamResponse
@@ -116,7 +116,7 @@ public class VehicleMappingTests
                 State = new VehicleState
                 {
                     ClassName = "DRAK_Cutlass_Black",
-                    Health = 80, // a build that sends percent instead of a fraction
+                    Health = 80, // out of range: the official schema says 0..1, so it is clamped, not read as percent
                     Flight = new VehicleFlight { Instruments = new VehicleFlightInstruments { Heading = 271.5f, QuantumFuel = 0.4f } },
                     Power = new VehiclePowerState { Powerplants = true, Engines = true, LifeSupport = true },
                 },
@@ -124,7 +124,7 @@ public class VehicleMappingTests
         }, DateTimeOffset.Now);
         var v = s.Current.Vehicle!;
         Assert.Equal(271.5f, v.Heading);
-        Assert.Equal(0.8f, v.Health!.Value, 3);
+        Assert.Equal(1f, v.Health!.Value, 3);
         Assert.Equal(0.4f, v.QuantumFuel!.Value, 3);
         Assert.NotNull(v.PowerGroups);
         Assert.Contains("Weapons", v.PowerGroups!.Off());

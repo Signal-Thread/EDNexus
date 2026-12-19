@@ -351,10 +351,10 @@ internal static class ScTelemetryMapper
     };
 
     /// <summary>
-    /// Vehicle levels are documented as 0..1 fractions; a value above 1 is taken as a percentage instead, so a
-    /// build that sends 0..100 still reads right. Clamped to 0..1.
+    /// A vehicle level (hull, shields, fuels), clamped to 0..1. The official field catalog types these as 0..1
+    /// ratios (shown ×100 as percent), so a value above 1 is no longer read as a percentage.
     /// </summary>
-    internal static float Frac(float v) => Math.Clamp(v > 1.0001f ? v / 100f : v, 0f, 1f);
+    internal static float Frac(float v) => float.IsFinite(v) ? Math.Clamp(v, 0f, 1f) : 0f;
 
     private static ScGauge? G(Gauge? g) => g is null ? null : new ScGauge(g.Current, g.Max);
 

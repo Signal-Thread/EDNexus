@@ -37,6 +37,7 @@ public sealed partial class StarCitizenViewModel
             new ScPilotCard(this), new ScVitalsCard(this), new ScFlightCard(this), new ScCombatCard(this),
             new ScEarningsCard(this), new ScLocationCard(this), new ScContractsCard(this), new ScTradeCard(this),
             new ScSpecsCard(this), new ScHealthCard(this), new ScPartyCard(this), new ScTimelineCard(this),
+            new ScPerformanceCard(this),
         ];
         foreach (var card in _allCards)
         {
@@ -76,7 +77,7 @@ public sealed partial class StarCitizenViewModel
             [
                 Tab(OverviewTab, StarCitizenStrings.TabOverview,
                     "sc.pilot", "sc.vitals", "sc.flight", "sc.combat", "sc.earnings", "sc.location",
-                    "sc.contracts", "sc.trade", "sc.specs", "sc.health", "sc.party", "sc.timeline"),
+                    "sc.contracts", "sc.trade", "sc.specs", "sc.health", "sc.party", "sc.timeline", "sc.performance"),
                 Tab(FlightTab, StarCitizenStrings.TabFlight,
                     "sc.flight", "sc.combat", "sc.vitals", "sc.location", "sc.specs", "sc.contracts", "sc.timeline"),
                 Tab(FootTab, StarCitizenStrings.TabFoot,
@@ -84,7 +85,7 @@ public sealed partial class StarCitizenViewModel
                 Tab(TradeTab, StarCitizenStrings.TabTrade,
                     "sc.trade", "sc.specs", "sc.earnings", "sc.contracts", "sc.location"),
                 Tab(SessionTab, StarCitizenStrings.TabSession,
-                    "sc.earnings", "sc.contracts", "sc.health", "sc.party", "sc.timeline"),
+                    "sc.performance", "sc.earnings", "sc.contracts", "sc.health", "sc.party", "sc.timeline"),
                 Tab(MiningTab, StarCitizenStrings.TabMining,
                     "sc.flight", "sc.location", "sc.earnings", "sc.contracts", "sc.vitals", "sc.timeline"),
                 Tab(SalvageTab, StarCitizenStrings.TabSalvage,
