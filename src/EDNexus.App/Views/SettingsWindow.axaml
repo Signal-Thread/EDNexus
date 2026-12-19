@@ -160,7 +160,7 @@
               <CheckBox x:Name="SpeakStarCitizenAlertsToggle" Content="Speak Star Citizen alerts"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Low health, oxygen, food or water, body temperature, unbreathable air, being downed, hull, shields, fuel, and low quantum fuel when you pick a jump. Uses the voice callouts, so turn those on too." />
+                         Text="Low health, oxygen, food or water, body temperature, unbreathable air, low air pressure, radiation, intoxication, being downed, hull, shields, fuel, low quantum fuel when you pick a jump, missile lock, collision and hit warnings, and low countermeasures. Uses the voice callouts, so turn those on too." />
             </StackPanel>
           </Border>
         </StackPanel>

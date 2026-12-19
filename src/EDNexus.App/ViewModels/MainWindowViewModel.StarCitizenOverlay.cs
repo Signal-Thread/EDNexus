@@ -42,7 +42,8 @@ public sealed partial class MainWindowViewModel
 
             if (!_boot.Settings.Overlay.Enabled) return;
             var sc = _starCitizen;
-            _boot.Overlay.Update(ScOverlayContent.Build(sc?.OverlaySnapshot, sc?.OverlaySession, _scOverlayAlerts.Current()));
+            _boot.Overlay.Update(ScOverlayContent.Build(sc?.OverlaySnapshot, sc?.OverlaySession, _scOverlayAlerts.Current(),
+                _boot.Settings.StarCitizen.OverlayShowsNetwork));
         }
         catch (Exception ex)
         {
