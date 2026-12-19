@@ -346,6 +346,51 @@
 
                   </StackPanel>
                 </DataTemplate>
+                <DataTemplate DataType="vm:ScActionPadCard">
+                  <!-- Opt-in (#383). Each button sends its action once, only when clicked; telemetry only updates the state text. -->
+                  <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Sc.PadButtons}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScActionButton">
+                          <Button Classes="mini" Margin="0,0,8,8" MinWidth="110" IsEnabled="{Binding IsAvailable}"
+                                  Command="{Binding $parent[ItemsControl].((vm:ScActionPadCard)DataContext).Sc.PressActionCommand}"
+                                  CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}"
+                                  ToolTip.Tip="{Binding Name}">
+                            <StackPanel>
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse Width="8" Height="8" Fill="{StaticResource Good}" IsVisible="{Binding IsLit}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                              </StackPanel>
+                              <TextBlock Classes="label" FontSize="11" Text="{Binding StateText}" IsVisible="{Binding HasState}" />
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="label" Text="{Binding Sc.ActionStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Button Classes="mini" Content="Edit" Command="{Binding Sc.ToggleEditPadCommand}"
+                              ToolTip.Tip="Pick which of the game's actions get a button" />
+                      <Button Classes="mini" Content="Reload list" Command="{Binding Sc.ReloadActionsCommand}"
+                              ToolTip.Tip="Ask the game again which actions it allows" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Sc.ActionChoices}" IsVisible="{Binding Sc.IsEditingPad}" Margin="0,8,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScActionChoice">
+                          <CheckBox IsChecked="{Binding IsPinned}" Foreground="{StaticResource Ink}" Margin="0,2">
+                            <StackPanel>
+                              <TextBlock Text="{Binding Label}" />
+                              <TextBlock Classes="label" FontSize="11" Text="{Binding Detail}" />
+                            </StackPanel>
+                          </CheckBox>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
             </ItemsControl.DataTemplates>
           </ItemsControl>
         </StackPanel>

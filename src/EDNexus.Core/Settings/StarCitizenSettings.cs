@@ -48,6 +48,16 @@ public sealed class StarCitizenSettings
     public bool UseCommunityData { get; set; } = true;
 
     /// <summary>
+    /// Show the Action pad card, whose buttons press game actions (lights, gear, doors...) through the game's
+    /// TriggerGameAction RPC, only when the player clicks one. Off by default. The game also needs
+    /// Game Telemetry Actions on in Options &gt; Comms, FOIP, VR &amp; Head Tracking (off there by default too).
+    /// </summary>
+    public bool GameActionsEnabled { get; set; }
+
+    /// <summary>The game action ids the player put on the Action pad, in button order.</summary>
+    public List<string> ActionPad { get; set; } = new();
+
+    /// <summary>
     /// The Star Citizen dashboard's own workspaces and card arrangement, kept apart from the Elite
     /// <see cref="DashboardSettings"/> so switching games never disturbs either. Empty until first changed.
     /// </summary>

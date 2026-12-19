@@ -7,7 +7,9 @@ Star Citizen (`sc.game.telemetry.v1`, plaintext gRPC on `127.0.0.1:2942`).
 - Finds the passphrase the game saved in the player's profile, re-read before every connection attempt
 - Reconnects with back-off, reports a player-readable status and last error
 - Merges the stream into a snapshot and raises an event per frame
-- **Read-only.** It calls `TelemetryStream` only. It never calls `TriggerGameAction`.
+- `ScTelemetryClient` is read-only: it calls `TelemetryStream` only.
+- `ScGameActions` (separate, opt-in): lists the actions the running game allows and presses one when the
+  player asks, with client-side guards (see [Game actions](#game-actions)).
 
 > This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space
 > Industries or Cloud Imperium Games.
@@ -42,6 +44,26 @@ client.SnapshotChanged += snapshot => Render(snapshot); // update your display o
 using var cts = new CancellationTokenSource();
 await client.RunAsync(cts.Token); // streams and reconnects until cancelled
 ```
+
+## Game actions
+
+`ScGameActions` calls `ListTriggerableActions` and `TriggerGameAction`. The game accepts them only while the
+player has **Game Telemetry Actions: Yes** in the same options tab (off by default; otherwise the call fails
+and the result is `ActionsDisabledInGame`).
+
+```csharp
+using var actions = new ScGameActions(passphrase: () => ScPassphraseLocator.Find(channels));
+var list = await actions.ListAsync();               // name, category, holdable
+// ...later, in the handler of a button the player clicked:
+var result = await actions.TriggerAsync("v_lights"); // result.Outcome, result.Message
+```
+
+Call `TriggerAsync` **only from a deliberate player input** (a click, a key the player bound): never from a
+telemetry update, an alert, a timer or a loop (Developer Terms §4). The client refuses, without sending:
+an action the running game did not list (`NotListed`), the same action again within 200 ms or while a hold
+of it is pending (`RateLimited`), and a hold on an action that is not holdable (`HoldNotAllowed`). Holds are
+clamped to 10 s. Every `TriggerGameActionStatus` and passphrase refusal maps to a `ScActionOutcome`.
+`ScActionMirror.For` reads the state an action toggles (lights, gear, doors...) from a snapshot, for display.
 
 `ScTelemetryProbe.ProbeAsync` checks once whether a telemetry service answers, without running the client. The schema types generated
 from the official `.proto` files are public in the `Sc.Game.Telemetry.V1` namespace if you need the raw

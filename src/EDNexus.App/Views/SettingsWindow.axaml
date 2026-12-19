@@ -155,6 +155,10 @@
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="Ship specs come from the Star Citizen Wiki API when you board a ship; commodity prices from UEX Corp, only when you press Find trade routes. Only ship and commodity names are sent." />
+              <CheckBox x:Name="StarCitizenGameActionsToggle" Content="Action pad: press game actions from EDNexus"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Adds an Action pad card with buttons you pick from the actions the game allows (lights, landing gear, doors...). An action is sent only when you click its button: never from telemetry, alerts or timers. The game must allow it too: turn on Game Telemetry Actions under Options > Comms, FOIP, VR &amp; Head Tracking (off by default). Anything that can reach the game with your passphrase can then press those actions, so keep Local Services Access on Local Only." />
               <CheckBox x:Name="SpeakStarCitizenAlertsToggle" Content="Speak Star Citizen alerts"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
