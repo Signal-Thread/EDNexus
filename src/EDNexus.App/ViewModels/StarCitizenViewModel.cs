@@ -347,10 +347,12 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
 
     private void ShowStatus(ScTelemetryStatus status, ScTelemetrySnapshot snap)
     {
-        TelemetryLive = status == ScTelemetryStatus.Connected;
+        // A stale stream (open, but the game has built no new frame for a few seconds) shows its last values greyed.
+        TelemetryLive = status == ScTelemetryStatus.Connected && !snap.IsStale;
         TelemetryStatus = status switch
         {
             ScTelemetryStatus.Connected when snap.Frames == 0 => "Telemetry: connected, waiting for you to spawn",
+            ScTelemetryStatus.Connected when snap.IsStale => "Telemetry: stale, the game has stopped sending new frames (last values shown)",
             ScTelemetryStatus.Connected => $"Telemetry: live ({snap.Frames.ToString("N0", Inv)} frames)",
             ScTelemetryStatus.Connecting => $"Telemetry: waiting for the game on port {_settings().TelemetryPort}",
             ScTelemetryStatus.Unauthenticated when LastPassphrase is null =>
@@ -414,7 +416,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             ShipHealth = Pct(v.Health);
             Shields = v.Shields is { } s ? Pct(s) : None;
             Speed = $"{v.Speed.ToString("N0", Inv)} m/s";
-            Altitude = v.IsLanded ? "Landed" : v.Altitude is > 0 and var alt ? Distance(alt) : None;
+            Altitude = v.IsLanded ? "Landed" : v.Altitude is { } alt ? Distance(alt) : "In space";
             Heading = $"{((v.Heading % 360 + 360) % 360).ToString("000", Inv)}°";
             Hydrogen = Pct(v.HydrogenFuel);
             QuantumFuel = Pct(v.QuantumFuel);
