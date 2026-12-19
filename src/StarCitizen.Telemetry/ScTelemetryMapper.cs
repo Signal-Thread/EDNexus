@@ -36,9 +36,9 @@ internal static class ScTelemetryMapper
             s.HasHealth ? Frac(s.Health) : null,
             s.Shields is { } sh ? Frac(sh.Level) : null,
             inst?.Speed ?? 0,
-            Frac(inst?.HydrogenFuel ?? 0),
+            inst is null ? null : Frac(inst.HydrogenFuel),
             inst is { HasQuantumFuel: true } ? Frac(inst.QuantumFuel) : null,
-            inst is { HasAltitude: true } ? inst.Altitude : null,
+            inst is { HasAltitude: true } ? Altitude(inst.Altitude) : null,
             state?.IsLanded ?? false,
             state is { HasGear: true } && Map(state.Gear) is not ScDeployment.Unknown ? Words(state.Gear.ToString(), "") : null,
             s.MasterMode is { } mm ? Words(mm.Mode.ToString(), "") : null,
@@ -55,7 +55,7 @@ internal static class ScTelemetryMapper
             BoostReserve = inst?.Boost?.Reserves,
             Boost = inst?.Boost is { } b ? new ScBoost(b.Engaged, b.Output, b.Reserves, b.Critical) : null,
             VerticalSpeed = inst?.VerticalSpeedIndicator ?? 0,
-            RadarAltitude = inst?.RadarAltitude ?? 0,
+            RadarAltitude = inst is null ? null : Altitude(inst.RadarAltitude),
             AtmosphericDensity = inst?.AtmosphericDensity ?? 0,
             GForce = inst?.GMeter?.Current,
             GMeter = inst?.GMeter is { } g ? new ScGauge(g.Current, g.Max) : null,
@@ -264,7 +264,7 @@ internal static class ScTelemetryMapper
     private static ScLocationName Map(LocationName n) => new(n.Id, n.DisplayName);
 
     public static ScContractDetails Map(ContractDetails d) => new(
-        Text(d.ContractId), d.Title, Text(d.GiverName),
+        Text(d.ContractId), Text(d.Title), Text(d.GiverName),
         d.CurrentObjective is { } o ? Text(o.Text) : null,
         d.ObjectivesCompleted, d.ObjectivesTotal,
         d.HasEndsAtUnixMs ? DateTimeOffset.FromUnixTimeMilliseconds(d.EndsAtUnixMs) : null);
@@ -355,6 +355,12 @@ internal static class ScTelemetryMapper
     /// ratios (shown ×100 as percent), so a value above 1 is no longer read as a percentage.
     /// </summary>
     internal static float Frac(float v) => float.IsFinite(v) ? Math.Clamp(v, 0f, 1f) : 0f;
+
+    /// <summary>
+    /// An altitude, m; null in space. The field catalog's sentinel: older builds sent FLT_MAX instead of leaving the
+    /// field unset, so a non-finite value or one at or beyond 1,000,000 m also reads as "in space".
+    /// </summary>
+    internal static float? Altitude(float v) => float.IsFinite(v) && Math.Abs(v) < 1_000_000f ? v : null;
 
     private static ScGauge? G(Gauge? g) => g is null ? null : new ScGauge(g.Current, g.Max);
 

@@ -79,7 +79,7 @@ public static class ScOverlayContent
     {
         if (v.Health is { } hull) rows.Add(Gauge("HULL", hull));
         if (v.Shields is { } shields) rows.Add(Gauge("SHIELDS", shields));
-        rows.Add(Gauge("H2", v.HydrogenFuel, warnBelow: 0.3, badBelow: 0.15));
+        if (v.HydrogenFuel is { } h2) rows.Add(Gauge("H2", h2, warnBelow: 0.3, badBelow: 0.15));
         if (v.QuantumFuel is { } qt) rows.Add(Gauge("QT", qt, warnBelow: 0.3, badBelow: 0.15));
 
         var flight = new List<string>(3);

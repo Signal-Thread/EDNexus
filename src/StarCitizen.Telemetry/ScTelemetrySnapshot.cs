@@ -43,8 +43,9 @@ public sealed record ScPowerGroups(
 /// <remarks>
 /// Units follow the official schema: levels (hull, shields, fuels, boost) are 0..1 fractions, speeds m/s
 /// (the in-game HUD shows km/h: <see cref="SpeedKmh"/>), distances and altitudes m. <see cref="Health"/>,
-/// <see cref="QuantumFuel"/> and <see cref="Altitude"/> are null when the game did not send them (no health
-/// source, no quantum fuel tank, in space). Text members are "" when unknown.
+/// <see cref="HydrogenFuel"/>, <see cref="QuantumFuel"/>, <see cref="Altitude"/> and <see cref="RadarAltitude"/>
+/// are null when the game did not send them (no health source, no flight data, no quantum fuel tank, in space).
+/// Text members are "" when unknown.
 /// </remarks>
 /// <param name="Name">Localised display name; falls back to the class name in game.</param>
 /// <param name="ClassName">Internal class name, e.g. "RSI_Aurora_MR".</param>
@@ -53,9 +54,9 @@ public sealed record ScPowerGroups(
 /// <param name="Health">Overall health 0..1 (1 = undamaged), or null when the game has no health source for it.</param>
 /// <param name="Shields">Overall shield level 0..1, or null without a shield controller.</param>
 /// <param name="Speed">Speed, m/s.</param>
-/// <param name="HydrogenFuel">Hydrogen fuel 0..1.</param>
+/// <param name="HydrogenFuel">Hydrogen fuel 0..1, or null when the frame carried no flight instruments.</param>
 /// <param name="QuantumFuel">Quantum fuel 0..1, or null when the vehicle has no quantum fuel capacity.</param>
-/// <param name="Altitude">Altitude above sea level, m; null away from a planet (in space).</param>
+/// <param name="Altitude">Altitude above sea level, m; null away from a planet (in space), including the field catalog's "space" sentinel (non-finite or 1,000,000 m and beyond).</param>
 /// <param name="IsLanded">Resting on a surface.</param>
 /// <param name="Gear">Landing gear as display text ("Deployed"...), or null when not sent; see <see cref="GearState"/>.</param>
 /// <param name="MasterMode">"NAV"/"SCM"/"Stealth" style text, or null; see <see cref="MasterModeKind"/>.</param>
@@ -70,7 +71,7 @@ public sealed record ScVehicle(
     float? Health,
     float? Shields,
     float Speed,
-    float HydrogenFuel,
+    float? HydrogenFuel,
     float? QuantumFuel,
     float? Altitude,
     bool IsLanded,
@@ -100,8 +101,11 @@ public sealed record ScVehicle(
     public ScPowerGroups? PowerGroups { get; init; }
     /// <summary>Vertical speed, m/s.</summary>
     public float VerticalSpeed { get; init; }
-    /// <summary>Altitude above the terrain directly below, m (0 in space).</summary>
-    public float RadarAltitude { get; init; }
+    /// <summary>
+    /// Altitude above the terrain directly below, m; null in space or when the frame carried no flight instruments
+    /// (a non-finite value or one at or beyond 1,000,000 m is the field catalog's "space" sentinel).
+    /// </summary>
+    public float? RadarAltitude { get; init; }
     /// <summary>Atmospheric density at the vehicle, kg/m³ (0 in vacuum).</summary>
     public float AtmosphericDensity { get; init; }
     /// <summary>Current G load, or null. Same as <see cref="GMeter"/>.Current.</summary>
