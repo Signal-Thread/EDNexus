@@ -222,6 +222,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         }
         ShowSession();
         ShowCombatAndCommunity(_sample?.Snapshot ?? _telemetry?.Snapshot);
+        ShowJourney(_sample?.Snapshot ?? _telemetry?.Snapshot);
     }
 
     private void ResetState()
@@ -234,6 +235,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _telemetryDeaths = _telemetryDowns = 0;
         _pendingLog = [];
         _tailTask = null;
+        ResetJourney();
     }
 
     private void PlaySample()
@@ -287,7 +289,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         }
         _session.Apply(e);
         _earnings.Apply(e);
-        if (Describe(e) is { } text) AddTimeline(e.Timestamp, text);
+        if (Describe(e) is { } text) AddTimelineOnce(TimelineKind(e), e.Timestamp, text, fromTelemetry: false);
     }
 
     private void AddTimeline(DateTimeOffset at, string text)
@@ -373,7 +375,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         {
             foreach (var alert in _alerts.Update(snap, _session.QuantumDestination))
             {
-                AddTimeline(snap.ReceivedAt, "⚠ " + alert.Text);
+                AddAlertTimeline(snap.ReceivedAt, alert);
                 try { _onAlert?.Invoke(alert); }
                 catch (Exception ex) { Trace.TraceWarning("Star Citizen: alert callout failed: " + ex.Message); }
             }

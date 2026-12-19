@@ -67,6 +67,18 @@ public sealed class StarCitizenSettings
     public bool DiscordPresence { get; set; }
 
     /// <summary>
+    /// Activities that do NOT switch the dashboard tab when the player starts them: any of "ship", "foot", "combat",
+    /// "mining", "salvage", "scan". Empty (the default): every activity switches, as long as an activity tab is shown.
+    /// </summary>
+    public List<string> TabFollowOff { get; set; } = new();
+
+    /// <summary>
+    /// Seconds an activity must last before the dashboard switches to its tab (0: at once), so a quick hop into
+    /// a turret or out of the seat does not flip tabs back and forth.
+    /// </summary>
+    public int TabFollowDelaySeconds { get; set; }
+
+    /// <summary>
     /// The Star Citizen dashboard's own workspaces and card arrangement, kept apart from the Elite
     /// <see cref="DashboardSettings"/> so switching games never disturbs either. Empty until first changed.
     /// </summary>

@@ -15,9 +15,6 @@ public sealed partial class StarCitizenViewModel
     internal const string OverviewTab = "sc-overview", FlightTab = "sc-flight", FootTab = "sc-foot", TradeTab = "sc-trade",
         SessionTab = "sc-session";
 
-    /// <summary>The activity tabs: while one is shown, the dashboard follows the player in and out of vehicles.</summary>
-    private static readonly (string Activity, string TabId)[] ActivityTabs = [("ship", FlightTab), ("foot", FootTab)];
-
     private List<ScCardViewModel> _allCards = null!;
     private WorkspaceSession _layoutSession = null!;
     private Action? _saveSettings;
@@ -60,8 +57,8 @@ public sealed partial class StarCitizenViewModel
     private IEnumerable<CardDefaults> CardDefaultsList() => _allCards.Select(c => new CardDefaults(c.Id, c.DefaultWidth));
 
     /// <summary>
-    /// The tabs a new install starts with: everything on Overview, plus Flight, On foot, Trading and Session
-    /// holding the cards for that kind of play. The commander can rename, rearrange or delete them like Elite tabs.
+    /// The tabs a new install starts with: everything on Overview, plus Flight, On foot, Trading, Session, Mining
+    /// and Salvage holding the cards for that kind of play. The commander can rename, rearrange or delete them like Elite tabs.
     /// </summary>
     internal static DashboardSettings DefaultDashboard()
     {
@@ -88,6 +85,10 @@ public sealed partial class StarCitizenViewModel
                     "sc.trade", "sc.specs", "sc.earnings", "sc.contracts", "sc.location"),
                 Tab(SessionTab, StarCitizenStrings.TabSession,
                     "sc.earnings", "sc.contracts", "sc.health", "sc.party", "sc.timeline"),
+                Tab(MiningTab, StarCitizenStrings.TabMining,
+                    "sc.flight", "sc.location", "sc.earnings", "sc.contracts", "sc.vitals", "sc.timeline"),
+                Tab(SalvageTab, StarCitizenStrings.TabSalvage,
+                    "sc.flight", "sc.location", "sc.earnings", "sc.contracts", "sc.vitals", "sc.timeline"),
             ],
         };
     }
@@ -151,21 +152,6 @@ public sealed partial class StarCitizenViewModel
     private void SelectTab(string? id)
     {
         if (id is not null) WorkspaceTabs.Select(id, remember: true);
-    }
-
-    /// <summary>
-    /// Tells the dashboard what the player is doing ("ship", "foot", or null when unknown). While the Flight or
-    /// On foot tab is shown it switches to the other as the player boards or leaves a vehicle, like the Elite
-    /// activity modes; a tab picked by hand stays put, and the switch is not remembered as the startup tab.
-    /// </summary>
-    public void FollowActivity(string? activity)
-    {
-        if (activity is null) return;
-        var active = WorkspaceTabs.ActiveId;
-        if (!ActivityTabs.Any(a => string.Equals(a.TabId, active, StringComparison.OrdinalIgnoreCase))) return;
-        var target = ActivityTabs.FirstOrDefault(a => a.Activity == activity).TabId;
-        if (target is null || string.Equals(target, active, StringComparison.OrdinalIgnoreCase) || !WorkspaceTabs.Exists(target)) return;
-        WorkspaceTabs.Select(target, remember: false);
     }
 
     /// <summary>Ctrl+1..9 while in Star Citizen mode.</summary>

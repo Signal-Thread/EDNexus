@@ -31,6 +31,22 @@ public enum ScAlertKind
     QuantumFuelLowForJump,
     /// <summary>The cockpit's missile warning light (MISL) went to a major state: a missile is locked or inbound.</summary>
     MissileWarning,
+    /// <summary>Quantum travel ended at its destination (a one-off notice).</summary>
+    QuantumArrived,
+    /// <summary>An objective of the tracked contract was completed (a one-off notice).</summary>
+    ContractObjectiveDone,
+    /// <summary>The tracked contract has five minutes left (a one-off notice).</summary>
+    ContractFiveMinutes,
+    /// <summary>The tracked contract has one minute left (a one-off notice).</summary>
+    ContractOneMinute,
+    /// <summary>The player has a CrimeStat in the current jurisdiction; raised again when it rises.</summary>
+    CrimeStatRaised,
+    /// <summary>The CrimeStat went back to zero in the same jurisdiction (a one-off notice).</summary>
+    CrimeStatCleared,
+    /// <summary>The player entered an armistice zone (a one-off notice).</summary>
+    ArmisticeEntered,
+    /// <summary>The player left an armistice zone (a one-off notice).</summary>
+    ArmisticeLeft,
 }
 
 /// <summary>One raised alert: what it is, a sentence to show or speak, and whether it is urgent.</summary>
@@ -76,7 +92,7 @@ public sealed record ScAlertThresholds
 /// The hunger/thirst bars are read as "full = fine" and body temperature as °C, which is how the game's
 /// own HUD presents them; the stream's documentation does not say so explicitly.
 /// </remarks>
-public sealed class ScAlertMonitor
+public sealed partial class ScAlertMonitor
 {
     private readonly Dictionary<ScAlertKind, ScAlert> _active = new();
     private long _eventsSeen = -1;
@@ -101,12 +117,14 @@ public sealed class ScAlertMonitor
         _sawBreathable = false;
         _shieldsWereUp = false;
         _jumpWarnedFor = null;
+        ResetJourney();
     }
 
     /// <summary>
     /// Takes the latest snapshot and returns the alerts that were raised by it, oldest condition first.
     /// <paramref name="pendingQuantumDestination"/> is the quantum destination selected and not yet reached
-    /// (from Game.log), or null; the jump-reserve check warns once per destination.
+    /// (from Game.log), or null; the jump-reserve check warns once per destination. When the vehicle reports its
+    /// quantum drive, the drive's own destination is used instead.
     /// </summary>
     public IReadOnlyList<ScAlert> Update(ScTelemetrySnapshot snapshot, string? pendingQuantumDestination = null)
     {
@@ -156,17 +174,18 @@ public sealed class ScAlertMonitor
                 Raise(ScAlertKind.MissileWarning, "Missile warning", true, raised);
             else Clear(ScAlertKind.MissileWarning);
 
-            if (pendingQuantumDestination is not null && v.QuantumFuel < t.QuantumJumpReserve)
+            var destination = JumpDestination(v, pendingQuantumDestination);
+            if (destination is not null && v.QuantumFuel < t.QuantumJumpReserve)
             {
-                if (_jumpWarnedFor != pendingQuantumDestination)
+                if (_jumpWarnedFor != destination)
                 {
-                    _jumpWarnedFor = pendingQuantumDestination;
+                    _jumpWarnedFor = destination;
                     _active.Remove(ScAlertKind.QuantumFuelLowForJump);
                     Raise(ScAlertKind.QuantumFuelLowForJump,
                         $"Quantum fuel at {v.QuantumFuel * 100:0} percent, check the route before you jump", true, raised);
                 }
             }
-            else if (pendingQuantumDestination is null)
+            else if (destination is null)
             {
                 _jumpWarnedFor = null;
                 Clear(ScAlertKind.QuantumFuelLowForJump);
@@ -192,6 +211,7 @@ public sealed class ScAlertMonitor
         _eventsSeen = snapshot.EventCount;
         if (_active.ContainsKey(ScAlertKind.Downed) && snapshot.Actor?.Health?.Fraction is > 0.5) Clear(ScAlertKind.Downed);
 
+        UpdateJourney(snapshot, raised);
         return raised;
     }
 

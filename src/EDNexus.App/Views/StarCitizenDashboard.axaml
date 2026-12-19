@@ -153,6 +153,19 @@
                       <TextBlock Grid.Row="2" Classes="label" Text="Seat" VerticalAlignment="Center" />
                       <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Seat}" />
                     </Grid>
+                    <!-- Law (#378): CrimeStat pips and the armistice badge, from telemetry. -->
+                    <Grid ColumnDefinitions="110,*" Margin="0,6,0,0">
+                      <TextBlock Classes="label" Text="CrimeStat" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                        <TextBlock Classes="scvalue" Text="{Binding Sc.CrimeStatPips}" Foreground="{StaticResource Bad}"
+                                   IsVisible="{Binding Sc.HasCrimeStat}" LetterSpacing="2" />
+                        <TextBlock Classes="scvalue" Text="Clean" IsVisible="{Binding !Sc.HasCrimeStat}" />
+                        <Border BorderBrush="{StaticResource Good}" BorderThickness="1" CornerRadius="4" Padding="6,1"
+                                IsVisible="{Binding Sc.InArmistice}" VerticalAlignment="Center">
+                          <TextBlock Text="ARMISTICE" Foreground="{StaticResource Good}" FontSize="11" LetterSpacing="1" />
+                        </Border>
+                      </StackPanel>
+                    </Grid>
 
                   </StackPanel>
                 </DataTemplate>
@@ -206,6 +219,27 @@
                       <TextBlock Grid.Row="9" Classes="label" Text="Systems" VerticalAlignment="Center" />
                       <TextBlock Grid.Row="9" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Systems}" />
                     </Grid>
+                    </StackPanel>
+                    <!-- Quantum drive (#376): state, spool / calibration, destination, ETA and distance in HUD units. -->
+                    <StackPanel IsVisible="{Binding Sc.HasQuantumDrive}" Margin="0,12,0,0" Spacing="6">
+                      <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                        <TextBlock Grid.Row="0" Classes="label" Text="Quantum" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.QuantumStatus}" />
+                        <TextBlock Grid.Row="1" Classes="label" Text="Destination" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.QuantumTarget}" />
+                        <TextBlock Grid.Row="2" Classes="label" Text="ETA" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.QuantumEta}" />
+                        <TextBlock Grid.Row="3" Classes="label" Text="Distance" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.QuantumDistance}" />
+                      </Grid>
+                      <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto" RowSpacing="6" IsVisible="{Binding Sc.QuantumAligning}">
+                        <TextBlock Grid.Row="0" Classes="label" Text="Spool" VerticalAlignment="Center" />
+                        <ProgressBar Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Sc.QuantumSpool}" Height="6"
+                                     Foreground="{StaticResource AmberBrush}" Background="{StaticResource SurfaceRaised}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Classes="label" Text="Calibration" VerticalAlignment="Center" />
+                        <ProgressBar Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Sc.QuantumCalibration}" Height="6"
+                                     Foreground="{StaticResource AmberBrush}" Background="{StaticResource SurfaceRaised}" VerticalAlignment="Center" />
+                      </Grid>
                     </StackPanel>
 
                   </StackPanel>
@@ -272,6 +306,14 @@
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- Time and aUEC by activity, from the operator mode (#379). -->
+                    <ItemsControl ItemsSource="{Binding Sc.ActivityEarningsLines}" Margin="0,8,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Classes="label" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <TextBlock Classes="label" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="11"
                                Text="Live balance from telemetry; each change is credited to the log event just before it (best guess)." />
 
@@ -296,6 +338,31 @@
                 </DataTemplate>
                 <DataTemplate DataType="vm:ScContractsCard">
                   <StackPanel>
+                    <!-- Tracked contract (#377) from telemetry; the Game.log contracts follow. -->
+                    <Border IsVisible="{Binding Sc.HasTrackedContract}" BorderBrush="{StaticResource CardBorder}" BorderThickness="0,0,0,1"
+                            Padding="0,0,0,10" Margin="0,0,0,10">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="label" Text="TRACKED" FontSize="11" LetterSpacing="1" />
+                        <TextBlock Text="{Binding Sc.TrackedTitle}" Foreground="{StaticResource Ink}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" Margin="0,4,0,0">
+                          <TextBlock Grid.Row="0" Classes="label" Text="Giver" VerticalAlignment="Center" />
+                          <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.TrackedGiver}" />
+                          <TextBlock Grid.Row="1" Classes="label" Text="Objective" VerticalAlignment="Center" />
+                          <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.TrackedObjective}" />
+                          <TextBlock Grid.Row="2" Classes="label" Text="Progress" VerticalAlignment="Center" />
+                          <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+                            <TextBlock Classes="scvalue" Text="{Binding Sc.TrackedProgress}" />
+                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Sc.TrackedProgressPercent}" Height="4"
+                                         Foreground="{StaticResource AmberBrush}" Background="{StaticResource SurfaceRaised}" />
+                          </StackPanel>
+                          <TextBlock Grid.Row="3" Classes="label" Text="Time left" VerticalAlignment="Center" />
+                          <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.TrackedTimeLeft}" />
+                        </Grid>
+                        <TextBlock Classes="label" FontSize="11" Text="Updating the contract details…" IsVisible="{Binding Sc.TrackedPending}" />
+                      </StackPanel>
+                    </Border>
+                    <TextBlock Classes="scvalue" Text="{Binding Sc.LastPayout}" Foreground="{StaticResource Good}" TextWrapping="Wrap"
+                               IsVisible="{Binding Sc.LastPayout, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,0,0,8" />
                                 <TextBlock Classes="label" Text="{Binding Sc.ContractSummary}" Margin="0,0,0,8" />
                     <ItemsControl ItemsSource="{Binding Sc.ContractLines}">
                       <ItemsControl.ItemTemplate>
@@ -319,6 +386,14 @@
                       <TextBlock Grid.Row="3" Classes="label" Text="aUEC flow" VerticalAlignment="Center" />
                       <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Money}" />
                     </Grid>
+                    <!-- CrimeStat changes from telemetry (#378). -->
+                    <ItemsControl ItemsSource="{Binding Sc.CrimeHistoryLines}" Margin="0,8,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Classes="label" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                   </StackPanel>
                 </DataTemplate>

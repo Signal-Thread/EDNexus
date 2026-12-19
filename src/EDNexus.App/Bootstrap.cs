@@ -153,6 +153,14 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>Persist which Star Citizen activities switch the dashboard tab, and after how long.</summary>
+    public void ApplyStarCitizenTabFollow(IEnumerable<string> off, int delaySeconds)
+    {
+        Settings.StarCitizen.TabFollowOff = off.Distinct(StringComparer.Ordinal).ToList();
+        Settings.StarCitizen.TabFollowDelaySeconds = Math.Clamp(delaySeconds, 0, 120);
+        Store.Save(Settings);
+    }
+
     /// <summary>
     /// Persist the Star Citizen Discord presence opt-in. Applied live by the next
     /// <see cref="ApplyDiscordChoice"/> (Settings saves this first), whose event the SC presence listens to.

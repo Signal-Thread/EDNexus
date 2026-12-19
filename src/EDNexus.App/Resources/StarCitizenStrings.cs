@@ -47,6 +47,14 @@ public static class StarCitizenStrings
     public static string TabTrade => Get(nameof(TabTrade));
     /// <summary>Default tab for the session: earnings, contracts, crime, party, timeline.</summary>
     public static string TabSession => Get(nameof(TabSession));
+    /// <summary>Default tab for mining.</summary>
+    public static string TabMining => Get(nameof(TabMining));
+    /// <summary>Default tab for salvage.</summary>
+    public static string TabSalvage => Get(nameof(TabSalvage));
+    /// <summary>Name a commander can give a tab to have combat switch to it.</summary>
+    public static string TabCombat => Get(nameof(TabCombat));
+    /// <summary>Name a commander can give a tab to have scanning switch to it.</summary>
+    public static string TabScan => Get(nameof(TabScan));
 
     /// <summary>Tooltip on a card's width toggle.</summary>
     public static string WidthTip => Get(nameof(WidthTip));
