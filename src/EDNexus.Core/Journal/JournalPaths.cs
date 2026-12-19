@@ -50,6 +50,19 @@ public static class JournalPaths
     }
 
     /// <summary>
+    /// The game's Windows user folder inside each Steam Proton prefix on Linux
+    /// (<c>.../pfx/drive_c/users/steamuser</c>); empty on other OSes. Paths may not exist.
+    /// </summary>
+    internal static IEnumerable<string> ProtonUserFolders()
+    {
+        if (!OperatingSystem.IsLinux()) yield break;
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var hostHome = HostHome(home, Environment.GetEnvironmentVariable("FLATPAK_ID"));
+        foreach (var steamRoot in SteamRoots(hostHome))
+            yield return Combine(steamRoot, "steamapps/compatdata/" + SteamAppId + "/pfx/drive_c/users/steamuser");
+    }
+
+    /// <summary>
     /// Resolves the real host home directory. Outside Flatpak this is just <paramref name="home"/>;
     /// inside a Flatpak sandbox <c>$HOME</c> is <c>&lt;real-home&gt;/.var/app/&lt;app-id&gt;</c>, so we
     /// strip that suffix to recover the host home.

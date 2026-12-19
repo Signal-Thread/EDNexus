@@ -164,6 +164,27 @@
         </StackPanel>
 
         <StackPanel Spacing="8">
+          <TextBlock Text="KEYBIND BACKUP" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <CheckBox x:Name="KeybindBackupToggle" Content="Back up my Elite Dangerous and Star Citizen keybinds"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Copies Elite's .binds files and Star Citizen's actionmaps.xml and exported layouts (every channel: LIVE, PTU...) into a dated folder when EDNexus starts and whenever they change. Leave the folder blank to use Backups\EDNexus\Keybinds in your OneDrive. The 20 newest snapshots per game are kept. Your game files are only read, never changed." />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox x:Name="KeybindBackupFolderBox" Foreground="{StaticResource Ink}" Background="{StaticResource CardBg}" />
+                <Button Grid.Column="1" Content="Browse…" Click="OnBrowseKeybindBackupFolder" Margin="10,0,0,0" Padding="10" />
+              </Grid>
+              <WrapPanel ItemSpacing="10" LineSpacing="6">
+                <Button Content="Back up now" Click="OnBackUpKeybindsNow" Padding="10" />
+                <Button Content="Open backup folder" Click="OnOpenKeybindBackupFolder" Padding="10" />
+              </WrapPanel>
+              <TextBlock x:Name="KeybindBackupStatus" Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Spacing="8">
           <TextBlock Text="WHEN YOU QUIT ELITE" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
             <StackPanel Spacing="10">
