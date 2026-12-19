@@ -4,6 +4,8 @@ namespace StarCitizen.Telemetry;
 
 /// <summary>
 /// Merges raw telemetry frames into <see cref="ScTelemetrySnapshot"/>s. Not thread-safe; one per stream.
+/// <see cref="ScTelemetryClient"/> uses one per connection; use one directly to replay captured frames
+/// (for example the JSON lines the CLI's <c>--dump</c> writes) or to drive sample data.
 /// </summary>
 /// <remarks>
 /// A 5.0 frame (one with a <c>FrameHeader</c>) is complete: a sub-frame is present only while its data applies,
@@ -11,7 +13,7 @@ namespace StarCitizen.Telemetry;
 /// carry only some parts, so a missing part keeps the last one. Either way the game frame (always present in
 /// 5.0) and the tracked contract's details (sent once per revision) are kept until replaced.
 /// </remarks>
-internal sealed class ScTelemetryState
+public sealed class ScTelemetryState
 {
     private const int EventLimit = 20;
     private readonly List<ScTelemetryEvent> _events = new();
@@ -26,8 +28,10 @@ internal sealed class ScTelemetryState
     private ScFrameHeader? _header;
     private long _frames;
 
+    /// <summary>The snapshot after the last <see cref="Apply"/> (Empty before the first).</summary>
     public ScTelemetrySnapshot Current { get; private set; } = ScTelemetrySnapshot.Empty;
 
+    /// <summary>Merges one frame received at <paramref name="now"/> and returns the new snapshot.</summary>
     public ScTelemetrySnapshot Apply(TelemetryStreamResponse frame, DateTimeOffset now)
     {
         _frames++;
