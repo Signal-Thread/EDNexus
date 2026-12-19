@@ -154,7 +154,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         }
 
         var settings = _settings();
-        _telemetry = new ScTelemetryClient(ScTelemetryProbe.DefaultHost, settings.TelemetryPort);
+        _telemetry = new ScTelemetryClient(ScTelemetryProbe.DefaultHost, settings.TelemetryPort, ResolvePassphrase);
         var client = _telemetry;
         var ct = _cts.Token;
         _ = Task.Run(() => client.RunAsync(ct));
@@ -300,6 +300,42 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         if (_timeline.Count > TimelineLimit) _timeline.RemoveRange(0, _timeline.Count - TimelineLimit);
     }
 
+    /// <summary>The passphrase last sent to the game, so crash reports can scrub it. Null: none.</summary>
+    internal static volatile string? LastPassphrase;
+
+    /// <summary>
+    /// Asked before every connection attempt (thread pool): the passphrase in the game profile when that is
+    /// on and found, else the one pasted in Settings. Re-reading the profile each time picks up a passphrase
+    /// the player regenerated in game.
+    /// </summary>
+    private ScTelemetryPassphrase? ResolvePassphrase()
+    {
+        var settings = _settings();
+        ScTelemetryPassphrase? found = null;
+        if (settings.ReadPassphraseFromGame)
+        {
+            try { found = ScPassphraseLocator.Find(ChannelRoots(settings)); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Star Citizen: reading the passphrase failed: " + ex.GetType().Name); }
+        }
+        found ??= ScTelemetryPassphrase.Parse(settings.TelemetryPassphrase);
+        LastPassphrase = found?.Value;
+        return found;
+    }
+
+    /// <summary>The channel folders (LIVE, PTU...) whose profiles may hold the passphrase: where Game.log lives.</summary>
+    private static IEnumerable<string> ChannelRoots(StarCitizenSettings settings)
+    {
+        var logs = new List<string>();
+        if (!string.IsNullOrWhiteSpace(settings.GameLogPath)) logs.Add(settings.GameLogPath);
+        if (GameLogPaths.Resolve() is { } resolved) logs.Add(resolved);
+        logs.AddRange(GameLogPaths.Candidates());
+        foreach (var log in logs)
+        {
+            var dir = Directory.Exists(log) ? log : Path.GetDirectoryName(log);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) yield return dir;
+        }
+    }
+
     private void ShowStatus(ScTelemetryStatus status, ScTelemetrySnapshot snap)
     {
         TelemetryLive = status == ScTelemetryStatus.Connected;
@@ -308,6 +344,10 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             ScTelemetryStatus.Connected when snap.Frames == 0 => "Telemetry: connected, waiting for you to spawn",
             ScTelemetryStatus.Connected => $"Telemetry: live ({snap.Frames.ToString("N0", Inv)} frames)",
             ScTelemetryStatus.Connecting => $"Telemetry: waiting for the game on port {_settings().TelemetryPort}",
+            ScTelemetryStatus.Unauthenticated when LastPassphrase is null =>
+                "Telemetry: the game wants its passphrase. Turn on Game Telemetry in the game, or paste the passphrase in Settings > Game",
+            ScTelemetryStatus.Unauthenticated => "Telemetry: " + (_telemetry?.LastError ?? ScTelemetryPassphrase.Hint) + " Paste it in Settings > Game",
+            ScTelemetryStatus.NoPassphraseInGame => "Telemetry: " + (_telemetry?.LastError ?? "the game has no passphrase yet"),
             _ => "Telemetry: off",
         };
     }

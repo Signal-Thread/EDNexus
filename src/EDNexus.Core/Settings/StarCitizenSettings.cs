@@ -19,6 +19,19 @@ public sealed class StarCitizenSettings
     /// <summary>The game's <c>grpc.client.server.port</c>; 2942 unless changed in USER.cfg.</summary>
     public int TelemetryPort { get; set; } = 2942;
 
+    /// <summary>
+    /// Read the telemetry passphrase from the game's player profile (where the game saves it when Game
+    /// Telemetry is turned on). On by default; <see cref="TelemetryPassphrase"/> is used when this is off
+    /// or the profile has none.
+    /// </summary>
+    public bool ReadPassphraseFromGame { get; set; } = true;
+
+    /// <summary>
+    /// The telemetry passphrase pasted from the game (Options &gt; Comms, FOIP, VR &amp; Head Tracking), kept in
+    /// the settings file on this machine like the Inara key and removed from crash reports. Null: none.
+    /// </summary>
+    public string? TelemetryPassphrase { get; set; }
+
     /// <summary>A Game.log to follow instead of the auto-detected one. Null: auto-detect.</summary>
     public string? GameLogPath { get; set; }
 

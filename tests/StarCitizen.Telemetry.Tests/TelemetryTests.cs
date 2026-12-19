@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
-using StarCitizen.Telemetry.Wire;
+using Sc.Game.Telemetry.V1;
 
 namespace StarCitizen.Telemetry.Tests;
 

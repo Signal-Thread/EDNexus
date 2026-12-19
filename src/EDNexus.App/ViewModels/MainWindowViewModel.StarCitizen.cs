@@ -134,7 +134,8 @@ public sealed partial class MainWindowViewModel
                 Trace.TraceWarning("Star Citizen: telemetry probe failed: " + ex.Message);
                 continue;
             }
-            var found = result == ScProbeResult.StarCitizen;
+            // 5.0 answers a call without the passphrase with UNAUTHENTICATED: the game is still there.
+            var found = result is ScProbeResult.StarCitizen or ScProbeResult.StarCitizenNeedsPassphrase;
             Dispatcher.UIThread.Post(() => StarCitizenDetected = found);
         } while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false));
     }

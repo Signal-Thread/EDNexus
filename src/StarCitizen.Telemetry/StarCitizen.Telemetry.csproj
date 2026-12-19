@@ -13,7 +13,7 @@
 
     <PackageId>StarCitizen.Telemetry</PackageId>
     <Description>A reusable .NET client for Star Citizen's local gRPC game telemetry stream (read-only).</Description>
-    <Authors>Signal &amp; Thread LLC</Authors>
+    <Authors>Signal &amp; Thread</Authors>
     <Version Condition="'$(Version)' == ''">0.0.1</Version>
   </PropertyGroup>
 
@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="Protos\game_telemetry.proto" GrpcServices="Client" />
+    <Protobuf Include="Protos\sc\game\telemetry\v1\*.proto" ProtoRoot="Protos" GrpcServices="Client" />
   </ItemGroup>
 
   <ItemGroup>

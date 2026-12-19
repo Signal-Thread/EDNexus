@@ -1,4 +1,4 @@
-using StarCitizen.Telemetry.Wire;
+using Sc.Game.Telemetry.V1;
 
 namespace StarCitizen.Telemetry.Tests;
 

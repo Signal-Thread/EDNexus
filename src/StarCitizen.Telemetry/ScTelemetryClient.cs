@@ -1,5 +1,5 @@
 using Grpc.Core;
-using StarCitizen.Telemetry.Wire;
+using Sc.Game.Telemetry.V1;
 
 namespace StarCitizen.Telemetry;
 
@@ -12,6 +12,10 @@ public enum ScTelemetryStatus
     Connecting,
     /// <summary>Stream open; frames arrive once the player has spawned.</summary>
     Connected,
+    /// <summary>The game answered but refused the passphrase (missing, wrong, or regenerated in game).</summary>
+    Unauthenticated,
+    /// <summary>The game answered but has no passphrase yet: Game Telemetry was never turned on in its options.</summary>
+    NoPassphraseInGame,
 }
 
 /// <summary>
@@ -20,15 +24,35 @@ public enum ScTelemetryStatus
 /// </summary>
 public sealed class ScTelemetryClient
 {
+    /// <summary>Shortest wait between two connection attempts.</summary>
+    public static readonly TimeSpan BackoffMin = TimeSpan.FromSeconds(1);
+    /// <summary>Longest wait between two connection attempts.</summary>
+    public static readonly TimeSpan BackoffMax = TimeSpan.FromSeconds(30);
+    /// <summary>
+    /// Wait after the game refused the passphrase. Long enough that retries never add up to the burst of
+    /// wrong passphrases that locks every client out (RESOURCE_EXHAUSTED).
+    /// </summary>
+    public static readonly TimeSpan AuthRetry = TimeSpan.FromSeconds(3);
+
     private readonly string _host;
     private readonly int _port;
+    private readonly Func<ScTelemetryPassphrase?> _passphrase;
 
-    /// <summary>Creates a client for <paramref name="host"/>:<paramref name="port"/>; nothing connects until <see cref="RunAsync"/>.</summary>
-    public ScTelemetryClient(string host = ScTelemetryProbe.DefaultHost, int port = ScTelemetryProbe.DefaultPort)
+    /// <summary>
+    /// Creates a client for <paramref name="host"/>:<paramref name="port"/>; nothing connects until <see cref="RunAsync"/>.
+    /// <paramref name="passphrase"/> is asked before every connection attempt (so a passphrase regenerated in
+    /// game is picked up from the profile on the next try); null or a null result sends no passphrase.
+    /// </summary>
+    public ScTelemetryClient(string host = ScTelemetryProbe.DefaultHost, int port = ScTelemetryProbe.DefaultPort,
+        Func<ScTelemetryPassphrase?>? passphrase = null)
     {
         _host = host;
         _port = port;
+        _passphrase = passphrase ?? (static () => null);
     }
+
+    /// <summary>Why the last attempt failed, in words for the player; null while connected or not yet tried.</summary>
+    public string? LastError { get; private set; }
 
     /// <summary>Current connection state.</summary>
     public ScTelemetryStatus Status { get; private set; } = ScTelemetryStatus.Stopped;
@@ -42,28 +66,60 @@ public sealed class ScTelemetryClient
     /// <summary>Raised when <see cref="Status"/> changes.</summary>
     public event Action<ScTelemetryStatus>? StatusChanged;
 
-    /// <summary>Streams until cancelled, reconnecting with back-off (1 s doubling to 15 s).</summary>
+    /// <summary>
+    /// Streams until cancelled, reconnecting with back-off (1 s doubling to 30 s, with jitter). A refused
+    /// passphrase is retried every <see cref="AuthRetry"/> with whatever the passphrase source then returns.
+    /// </summary>
     public async Task RunAsync(CancellationToken ct)
     {
-        var delay = TimeSpan.FromSeconds(1);
+        var delay = BackoffMin;
         try
         {
             while (!ct.IsCancellationRequested)
             {
-                SetStatus(ScTelemetryStatus.Connecting);
+                if (Status is not (ScTelemetryStatus.Unauthenticated or ScTelemetryStatus.NoPassphraseInGame))
+                    SetStatus(ScTelemetryStatus.Connecting);
+                var wait = delay;
                 try
                 {
                     await StreamOnceAsync(ct).ConfigureAwait(false);
-                    delay = TimeSpan.FromSeconds(1); // a clean end: the game closed the stream
+                    delay = BackoffMin; // a clean end: the game closed the stream
+                    wait = BackoffMin;
+                    LastError = null;
+                    SetStatus(ScTelemetryStatus.Connecting);
                 }
-                catch (RpcException) when (!ct.IsCancellationRequested) { }
-                catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled) { break; }
-                catch (HttpRequestException) when (!ct.IsCancellationRequested) { }
-                catch (IOException) when (!ct.IsCancellationRequested) { }
+                catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled && ct.IsCancellationRequested) { break; }
+                catch (RpcException ex) when (!ct.IsCancellationRequested)
+                {
+                    switch (Classify(ex))
+                    {
+                        case Refusal.Unauthenticated:
+                            LastError = ScTelemetryPassphrase.Hint;
+                            SetStatus(ScTelemetryStatus.Unauthenticated);
+                            wait = AuthRetry;
+                            delay = BackoffMin;
+                            break;
+                        case Refusal.LockedOut:
+                            LastError = "Too many wrong passphrases; the game is refusing every client for a moment.";
+                            SetStatus(ScTelemetryStatus.Unauthenticated);
+                            wait = AuthRetry;
+                            break;
+                        case Refusal.NoPassphraseInGame:
+                            LastError = "The game has no telemetry passphrase yet. Turn on Game Telemetry in Options > Comms, FOIP, VR & Head Tracking.";
+                            SetStatus(ScTelemetryStatus.NoPassphraseInGame);
+                            wait = AuthRetry;
+                            break;
+                        default:
+                            LastError = null;
+                            SetStatus(ScTelemetryStatus.Connecting);
+                            break;
+                    }
+                }
+                catch (HttpRequestException) when (!ct.IsCancellationRequested) { SetStatus(ScTelemetryStatus.Connecting); }
+                catch (IOException) when (!ct.IsCancellationRequested) { SetStatus(ScTelemetryStatus.Connecting); }
 
-                SetStatus(ScTelemetryStatus.Connecting);
-                await Task.Delay(delay, ct).ConfigureAwait(false);
-                delay = TimeSpan.FromSeconds(Math.Min(15, delay.TotalSeconds * 2));
+                await Task.Delay(Jitter(wait), ct).ConfigureAwait(false);
+                if (wait == delay) delay = TimeSpan.FromSeconds(Math.Min(BackoffMax.TotalSeconds, delay.TotalSeconds * 2));
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
@@ -77,7 +133,7 @@ public sealed class ScTelemetryClient
     {
         using var channel = ScTelemetryProbe.CreateChannel(_host, _port);
         var client = new GameTelemetryService.GameTelemetryServiceClient(channel);
-        using var call = client.TelemetryStream(new TelemetryStreamRequest(), cancellationToken: ct);
+        using var call = client.TelemetryStream(new TelemetryStreamRequest(), headers: AuthHeaders(_passphrase()), cancellationToken: ct);
         var state = new ScTelemetryState();
         var reader = call.ResponseStream;
         var first = true;
@@ -86,11 +142,31 @@ public sealed class ScTelemetryClient
             CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         while (await reader.MoveNext(ct).ConfigureAwait(false))
         {
-            if (first) { SetStatus(ScTelemetryStatus.Connected); first = false; }
+            if (first) { LastError = null; SetStatus(ScTelemetryStatus.Connected); first = false; }
             Snapshot = state.Apply(reader.Current, DateTimeOffset.Now);
             SnapshotChanged?.Invoke(Snapshot);
         }
     }
+
+    /// <summary>The call metadata for <paramref name="passphrase"/>: <c>authorization: Bearer ...</c>, or none.</summary>
+    internal static Metadata? AuthHeaders(ScTelemetryPassphrase? passphrase)
+        => passphrase is null ? null : new Metadata { { "authorization", passphrase.AuthorizationHeader } };
+
+    internal enum Refusal { Other, Unauthenticated, LockedOut, NoPassphraseInGame }
+
+    /// <summary>
+    /// Sorts a failed call. UNAVAILABLE counts as "no passphrase in game" only when the server itself
+    /// answered (no transport exception); a refused connection is UNAVAILABLE too.
+    /// </summary>
+    internal static Refusal Classify(RpcException ex) => ex.StatusCode switch
+    {
+        StatusCode.Unauthenticated => Refusal.Unauthenticated,
+        StatusCode.ResourceExhausted => Refusal.LockedOut,
+        StatusCode.Unavailable when ex.Status.DebugException is null => Refusal.NoPassphraseInGame,
+        _ => Refusal.Other,
+    };
+
+    private static TimeSpan Jitter(TimeSpan t) => t * (0.8 + Random.Shared.NextDouble() * 0.4);
 
     private void SetStatus(ScTelemetryStatus s)
     {
