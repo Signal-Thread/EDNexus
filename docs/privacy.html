@@ -37,10 +37,12 @@
   <p>The extension shows a commander card for the channel you are watching. It:</p>
   <ul>
     <li>does <strong>not</strong> ask for your Twitch identity, does not use identity linking, and sets no cookies;</li>
-    <li>stores one value in your browser's local storage: whether you left the card open or closed;</li>
+    <li>stores two small values in your browser's local storage, which never leave your browser: whether you left the
+      card open or closed, and where you moved it on the video;</li>
     <li>makes requests only to Twitch's own extension script and to the extension backend. The backend, like any
-      web server, sees your IP address and the channel you are watching. It does not store your IP address;
-      it is used only in the moment, to apply rate limits. Our hosting provider, Cloudflare, processes
+      web server, sees your IP address and the channel you are watching. Viewing a card never stores your
+      IP address. The one exception: a rejected attempt to publish or clear a card (one that fails sign-in) is
+      rate-limited by IP address, and that counter is deleted within about 75 minutes. Our hosting provider, Cloudflare, processes
       requests under its own <a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a>.</li>
   </ul>
 
@@ -61,8 +63,9 @@
   carrier's name and any booked jump.</p>
   <p><strong>How long it is kept.</strong> The card is deleted when you switch it off, sign out, or close the app or
   the game. If none of those reach the backend (for example, your PC loses power), it is treated as gone after
-  24 hours and deleted shortly after. Signing out also deletes your stored tokens and revokes the grant with
-  Twitch. You can also remove EDNexus at any time from your Twitch account's Connections page.</p>
+  24 hours and deleted shortly after. Signing out also deletes your stored tokens and asks Twitch to revoke
+  the grant. To be sure access is removed, or to remove it without the app, disconnect EDNexus on your Twitch
+  account's Connections page.</p>
 
   <h2>Desktop app</h2>
   <p>The app reads Elite Dangerous journal files on your computer and does its work locally. It sends data only to the
