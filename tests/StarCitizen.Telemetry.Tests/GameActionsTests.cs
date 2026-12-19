@@ -139,6 +139,39 @@ public class GameActionsTests
     }
 
     [Fact]
+    public async Task A_hold_the_game_refused_does_not_block_the_next_press()
+    {
+        await using var server = await Game();
+        var clock = new ManualClock();
+        using var actions = Client(server, clock: clock);
+        var ct = TestContext.Current.CancellationToken;
+        await actions.ListAsync(ct);
+
+        server.DefaultTriggerStatus = TriggerGameActionStatus.MapInactive;
+        var refused = await actions.TriggerAsync("v_invoke_ping", holdMs: 10_000, ct: ct);
+        server.DefaultTriggerStatus = TriggerGameActionStatus.Ok;
+        clock.Advance(TimeSpan.FromMilliseconds(250));                   // past the repeat guard, well inside the hold
+        var retry = await actions.TriggerAsync("v_invoke_ping", ct: ct);
+
+        Assert.Equal(ScActionOutcome.MapInactive, refused.Outcome);
+        Assert.Equal(ScActionOutcome.Ok, retry.Outcome);
+    }
+
+    [Fact]
+    public async Task A_failed_list_forgets_the_last_one()
+    {
+        await using var server = await Game();
+        using var actions = Client(server);
+        var ct = TestContext.Current.CancellationToken;
+        await actions.ListAsync(ct);
+        await server.DisposeAsync();                                      // the game went away
+
+        Assert.NotEqual(ScActionOutcome.Ok, (await actions.ListAsync(ct)).Outcome);
+        Assert.Null(actions.Allowed);
+        Assert.Equal(ScActionOutcome.NotListed, (await actions.TriggerAsync("v_lights", ct: ct)).Outcome);
+    }
+
+    [Fact]
     public async Task Actions_off_in_game_is_reported_as_such()
     {
         await using var server = await Game();

@@ -29,6 +29,9 @@ public sealed partial class StarCitizenViewModel
     /// <summary>The running game's list was read on this connection (it may be empty).</summary>
     private bool _actionListLoaded;
     private Task? _actionListTask;
+    /// <summary>Bumped by <see cref="StopActions"/>: a list request from an earlier client is not applied.</summary>
+    private int _actionsGeneration;
+    private int _actionListGeneration;
     private Dictionary<string, ScTriggerableAction> _triggerable = new(StringComparer.Ordinal);
 
     /// <summary>The Action pad is turned on in Settings (mirrors <see cref="StarCitizenSettings.GameActionsEnabled"/>).</summary>
@@ -76,7 +79,7 @@ public sealed partial class StarCitizenViewModel
         else if (!_actionListAsked)
         {
             _actionListAsked = true;
-            _actionListTask = LoadActionListAsync();
+            _ = LoadActionListAsync();
         }
 
         SyncPadButtons();
@@ -118,8 +121,21 @@ public sealed partial class StarCitizenViewModel
 
     private async Task LoadActionListAsync()
     {
-        if (_actionListTask is { IsCompleted: false } running) { await running.ConfigureAwait(true); return; }
+        if (_actionListTask is { IsCompleted: false } running && _actionListGeneration == _actionsGeneration)
+        {
+            await running.ConfigureAwait(true);
+            return;
+        }
+        var task = FetchAndApplyActionListAsync();
+        _actionListTask = task;
+        await task.ConfigureAwait(true);
+    }
+
+    private async Task FetchAndApplyActionListAsync()
+    {
+        var generation = _actionListGeneration = _actionsGeneration;
         var list = await EnsureGameActions().ListAsync().ConfigureAwait(true);
+        if (generation != _actionsGeneration) return; // the client was dropped meanwhile; its answer is stale
         if (list.Outcome != ScActionOutcome.Ok)
         {
             ActionStatus = "Could not read the game's actions: " + list.Message;
@@ -153,6 +169,7 @@ public sealed partial class StarCitizenViewModel
     {
         (_gameActions as IDisposable)?.Dispose();
         _gameActions = null;
+        _actionsGeneration++;
         _actionListAsked = false;
         _actionListLoaded = false;
         _triggerable = new Dictionary<string, ScTriggerableAction>(StringComparer.Ordinal);

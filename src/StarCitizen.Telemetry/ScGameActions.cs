@@ -180,6 +180,7 @@ public sealed class ScGameActions : IScGameActions, IDisposable
     {
         ArgumentNullException.ThrowIfNull(actionName);
         var hold = holdMs is > 0 ? Math.Min(holdMs.Value, MaxHoldMs) : (uint?)null;
+        long pressedAt;
 
         lock (_lock)
         {
@@ -193,6 +194,7 @@ public sealed class ScGameActions : IScGameActions, IDisposable
                 return Result(actionName, ScActionOutcome.RateLimited, null);
             var busyUntil = hold is { } ms ? now + (long)(ms / 1000.0 * _time.TimestampFrequency) : now;
             _recent[actionName] = (now, busyUntil);
+            pressedAt = now;
         }
 
         try
@@ -201,11 +203,30 @@ public sealed class ScGameActions : IScGameActions, IDisposable
             if (hold is { } h) request.HoldMs = h;
             var response = await Client().TriggerGameActionAsync(request,
                 headers: ScTelemetryClient.AuthHeaders(_passphrase()), deadline: Deadline(), cancellationToken: ct).ConfigureAwait(false);
-            return Result(actionName, Map(response.Status), response.Message);
+            var outcome = Map(response.Status);
+            ReleaseHoldIfRefused(actionName, pressedAt, outcome);
+            return Result(actionName, outcome, response.Message);
         }
         catch (Exception ex) when (Failure(ex, ct) is { } outcome)
         {
+            ReleaseHoldIfRefused(actionName, pressedAt, outcome);
             return Result(actionName, outcome, null);
+        }
+    }
+
+    /// <summary>
+    /// The game said no press happened: drop the hold reservation so a corrected retry is not refused until the hold
+    /// would have ended (the <see cref="MinRepeat"/> guard still applies). Ambiguous outcomes (a transport failure,
+    /// <c>Failed</c>, no status) keep it, as the press may have happened.
+    /// </summary>
+    private void ReleaseHoldIfRefused(string actionName, long pressedAt, ScActionOutcome outcome)
+    {
+        if (outcome is not (ScActionOutcome.UnknownAction or ScActionOutcome.MapInactive or ScActionOutcome.RateLimited
+            or ScActionOutcome.HoldNotAllowed or ScActionOutcome.Filtered or ScActionOutcome.ActionsDisabledInGame
+            or ScActionOutcome.Unauthenticated or ScActionOutcome.LockedOut or ScActionOutcome.NoPassphraseInGame)) return;
+        lock (_lock)
+        {
+            if (_recent.TryGetValue(actionName, out var entry) && entry.At == pressedAt) _recent[actionName] = (pressedAt, pressedAt);
         }
     }
 
