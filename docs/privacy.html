@@ -65,16 +65,43 @@
   Twitch. You can also remove EDNexus at any time from your Twitch account's Connections page.</p>
 
   <h2>Desktop app</h2>
-  <p>The app reads Elite Dangerous journal files on your computer. Everything it sends over the network is optional
-  or happens only when you use a feature, and is listed in full, service by service, in
-  <a href="https://github.com/Signal-Thread/EDNexus#everything-ednexus-sends-over-the-network">the README</a>.
-  In short:</p>
+  <p>The app reads Elite Dangerous journal files on your computer and does its work locally. It sends data only to the
+  services below, and each one handles what it receives under its own privacy policy and terms. The full detail,
+  feature by feature, is in <a href="https://github.com/Signal-Thread/EDNexus#everything-ednexus-sends-over-the-network">the
+  README's network table</a>.</p>
   <ul>
-    <li><strong>Crash reports and usage statistics</strong> (via Sentry) are separate opt-ins, off until you agree.
-      They carry a random install id, never your commander name, journal contents or file paths.</li>
-    <li><strong>Community services</strong> such as EDDN, Inara, Spansh, EDSM and Raven Colonial receive data only when
-      you turn them on or run a search, and each handles it under its own terms.</li>
+    <li><strong>Sentry: crash reports and usage statistics.</strong> Two separate opt-ins, off until you agree, and
+      changeable any time in Settings. Crash reports carry the app version, operating system, the error and a random
+      install id. Usage statistics carry which features are on and simple usage counts, with the same install id. Your
+      commander name, journal contents, searches, API keys and file paths containing your user name are never sent.</li>
+    <li><strong>EDDN</strong> (opt-in): anonymized market, scan and travel data, as other community tools send.</li>
+    <li><strong>Inara</strong> (opt-in, with your own Inara API key): your commander identity, credits, ranks and travel.</li>
+    <li><strong>Raven Colonial</strong>: when you dock at a colonisation depot, its system name and market id, unless
+      switched off. Optional and off by default: your commander name with your deliveries, and, with your own API key,
+      cargo changes in your own fleet carrier.</li>
+    <li><strong>Spansh and EDSM</strong>: the systems, ranges and filters of searches and routes you run, and a system's id
+      when you arrive there (switchable off).</li>
+    <li><strong>EliteBGS and EDAstro</strong>: not active yet. When added, they will be opt-in and receive only the public
+      lookup being made.</li>
+    <li><strong>Galnet</strong>: a plain request for the public news feed.</li>
+    <li><strong>Internet radio</strong> (SomaFM, Radio Sidewinder, Simulator Radio and similar stations): a normal stream
+      request, only while you play a station.</li>
+    <li><strong>GitHub</strong>: a check for the latest release, only if automatic updates are on or you press Check for updates.</li>
+    <li><strong>Discord</strong>: Rich Presence goes to the Discord app on your own computer, not uploaded by EDNexus;
+      options hide the system and your commander name.</li>
+    <li><strong>The extension backend</strong>: the stream card, as described under Broadcasters above.</li>
   </ul>
+  <p><strong>Data on your computer.</strong> Settings (including any API keys you enter), logs, caches and downloaded
+  updates are stored in your user profile: <code>%LOCALAPPDATA%\EDNexus</code> on Windows, or the standard per-user data
+  folders on Linux. They stay on your computer. The Windows uninstaller offers to delete them.</p>
+
+  <h2>This website</h2>
+  <p>This site is hosted on GitHub Pages. It uses no analytics, no cookies and no third-party scripts. GitHub, as the
+  host, sees visitors' IP addresses under its own
+  <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.</p>
+
+  <h2>Children</h2>
+  <p>EDNexus is not directed at children under 13, and we don't knowingly collect personal data from them.</p>
 
   <h2>What we don't do</h2>
   <ul>

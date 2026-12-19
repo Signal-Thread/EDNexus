@@ -133,6 +133,10 @@ dotnet test EDNexus.slnx
 
 ## Privacy & crash reporting
 
+The full privacy policy, covering the app, the Twitch extension and its backend, is at
+<https://signal-thread.github.io/EDNexus/privacy.html> (terms: <https://signal-thread.github.io/EDNexus/terms.html>).
+That page is the authoritative version; this section summarises the crash and usage reporting.
+
 EDNexus can send **anonymized** crash and error reports (via [Sentry](https://sentry.io)) so bugs
 get found and fixed. It is **opt-in**: nothing is sent until you agree to the first-run prompt, and
 you can change your mind any time in **Settings**.
