@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:svc="using:EDNexus.App.Services"
+        xmlns:res="clr-namespace:EDNexus.App.Resources"
         x:Class="EDNexus.App.Views.OpenSourceWindow"
         Title="Open Source Contributions" Icon="/Assets/ednexus.png"
         Width="720" Height="620" MinWidth="480" MinHeight="360"
@@ -10,6 +11,8 @@
       <TextBlock Text="Open Source Contributions" Foreground="{StaticResource AmberBrush}" FontSize="17" FontWeight="SemiBold" />
       <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                  Text="EDNexus is built on the open-source libraries and community data services below. Thank you to everyone who maintains them. Elite Dangerous is a trademark of Frontier Developments plc; EDNexus is not affiliated with or endorsed by Frontier." />
+      <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                 Text="{x:Static res:StarCitizenStrings.AboutNotice}" />
     </StackPanel>
 
     <TextBox Grid.Row="1" x:Name="FilterBox" Margin="0,12,0,8" PlaceholderText="Filter by name or licence" />

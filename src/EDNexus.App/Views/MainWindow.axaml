@@ -411,8 +411,12 @@
     <Border DockPanel.Dock="Bottom" Background="{StaticResource UpdateBarBg}" BorderBrush="{StaticResource CardBorder}"
             BorderThickness="0,0,0,1" Padding="12" IsVisible="{Binding ShowStarCitizenBanner}">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="Star Citizen is running with telemetry on. Switch EDNexus to Star Citizen mode (experimental)?"
-                   Foreground="{StaticResource Ink}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <StackPanel Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="Star Citizen is running with telemetry on. Switch EDNexus to Star Citizen mode (experimental)?"
+                     Foreground="{StaticResource Ink}" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Static res:StarCitizenStrings.ModeDisclosure}" Classes="label" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Static res:StarCitizenStrings.Disclaimer}" Classes="label" TextWrapping="Wrap" />
+        </StackPanel>
         <StackPanel Orientation="Horizontal" Grid.Column="1" Spacing="8" VerticalAlignment="Center">
           <Button Content="Dismiss" Command="{Binding DismissStarCitizenBannerCommand}" Margin="8,0,0,0" />
           <Button Content="Switch to Star Citizen" Command="{Binding SwitchToStarCitizenCommand}" Classes="action" />

@@ -148,3 +148,9 @@ jobs:
         with:
           files: artifacts/**/*
           generate_release_notes: true
+          # Star Citizen Developer Terms: every release carries the independence disclaimer (#371).
+          # The generated notes follow this text.
+          body: |
+            EDNexus is a free companion app for Elite Dangerous with an experimental Star Citizen mode.
+
+            This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.

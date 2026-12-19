@@ -155,6 +155,7 @@ public partial class SettingsWindow : Window
         DiscordShowSystemToggle.IsChecked = boot.Settings.Discord.ShowSystem;
         DiscordShowCommanderToggle.IsChecked = boot.Settings.Discord.ShowCommander;
         DiscordShowEarningsToggle.IsChecked = boot.Settings.Discord.ShowSessionEarnings;
+        DiscordStarCitizenToggle.IsChecked = boot.Settings.StarCitizen.DiscordPresence;
         UpdateDiscordPrivacyEnabled();
 
         WatchPlugins(boot.Plugins);
@@ -384,6 +385,9 @@ public partial class SettingsWindow : Window
             // see without touching the commander picture, so the publisher has nothing to react to —
             // and with the game closed no journal event is coming to nudge it. Ask directly.
             _dashboard?.TwitchCard?.RequestPublish();
+            // Saved first: ApplyDiscordChoice's event is what applies it to the live SC presence.
+            // An opt-in to send data is never kept alive behind a disabled checkbox.
+            _boot.ApplyStarCitizenDiscordPresence(DiscordToggle.IsChecked == true && DiscordStarCitizenToggle.IsChecked == true);
             _boot.ApplyDiscordChoice(
                 DiscordToggle.IsChecked == true,
                 DiscordShowSystemToggle.IsChecked == true,
@@ -440,6 +444,7 @@ public partial class SettingsWindow : Window
         DiscordShowSystemToggle.IsEnabled = enabled;
         DiscordShowCommanderToggle.IsEnabled = enabled;
         DiscordShowEarningsToggle.IsEnabled = enabled;
+        DiscordStarCitizenToggle.IsEnabled = enabled;
     }
 
     // Sharing deliveries talks to the same service as the lookup, so it only makes sense with the lookup on.

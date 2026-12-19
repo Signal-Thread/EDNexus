@@ -140,7 +140,9 @@
               <RadioButton x:Name="GameEliteRadio" GroupName="Game" Content="Elite Dangerous" Foreground="{StaticResource Ink}" />
               <RadioButton x:Name="GameStarCitizenRadio" GroupName="Game" Content="Star Citizen (experimental)" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Star Citizen mode shows your pilot, ship, location and contracts from the game's own local telemetry (gRPC on 127.0.0.1) and its Game.log, in a blue theme. Nothing is sent anywhere." />
+                         Text="{x:Static res:StarCitizenStrings.ModeDisclosure}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="{x:Static res:StarCitizenStrings.Disclaimer}" />
               <CheckBox x:Name="DetectStarCitizenToggle" Content="Offer Star Citizen mode when its telemetry is detected"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
@@ -151,10 +153,10 @@
                        MaxLength="128" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="Star Citizen 5.0 asks every telemetry client for a passphrase. Turn on Game Telemetry in the game under Options > Comms, FOIP, VR &amp; Head Tracking; the game then saves a passphrase in your profile and EDNexus reads it from there. If that fails, copy it with the Game Telemetry Passphrase button and paste it above. It stays in your settings file on this PC and is removed from crash reports." />
-              <CheckBox x:Name="StarCitizenCommunityDataToggle" Content="Look up ship specs and trade prices online"
+              <CheckBox x:Name="StarCitizenCommunityDataToggle" Content="Look up ship specs and trade prices online (off by default)"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Ship specs come from the Star Citizen Wiki API when you board a ship; commodity prices from UEX Corp, only when you press Find trade routes. Only ship and commodity names are sent." />
+                         Text="Off by default. When on, the ship's class name (for example DRAK_Cutlass_Black) is sent to the Star Citizen Wiki API when you board a ship, and pressing Find trade routes downloads every UEX Corp price without sending anything about you; your position, balance and handle never leave this PC." />
               <CheckBox x:Name="SpeakStarCitizenAlertsToggle" Content="Speak Star Citizen alerts"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
@@ -196,6 +198,8 @@
                 <Button x:Name="CheckNowButton" Content="Check for updates now" Click="OnCheckNow" Padding="10" />
                 <Button x:Name="OpenSourceButton" Content="Open source contributions" Click="OnOpenSource" Padding="10" />
               </WrapPanel>
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="{x:Static res:StarCitizenStrings.AboutNotice}" />
             </StackPanel>
           </Border>
         </StackPanel>
@@ -443,7 +447,7 @@
               <CheckBox x:Name="DiscordToggle" Content="Enable Discord Rich Presence" Foreground="{StaticResource Ink}"
                         IsCheckedChanged="OnDiscordToggleChanged" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Shows your ship, location, and activity on your Discord profile while EDNexus is running. EDNexus hands this to the Discord app on this machine, and Discord shares it with your friends and servers like any other game status. Hidden while developer mode is on." />
+                         Text="Shows your ship, location, and activity on your Discord profile while EDNexus is running. EDNexus hands this to the Discord app on this machine, and Discord shares it with your friends and servers like any other game status. Hidden while developer mode is on. Star Citizen mode shares nothing unless you also tick the Star Citizen option below." />
 
               <CheckBox x:Name="DiscordShowSystemToggle" Content="Show current star system name" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
@@ -456,6 +460,12 @@
               <CheckBox x:Name="DiscordShowEarningsToggle" Content="{x:Static session:SessionStrings.Setting_DiscordSessionEarnings}" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="{x:Static session:SessionStrings.Setting_SessionEarningsHint}" />
+
+              <!-- Star Citizen: opt-in on its own (Developer Terms: telemetry stays on the PC unless the
+                   player enables a transfer). Off by default, also for settings saved before it existed. -->
+              <CheckBox x:Name="DiscordStarCitizenToggle" Content="Also show Star Citizen activity (off by default)" Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="In Star Citizen mode, Discord is sent the ship you are in, whether you are flying, landed, on foot or in quantum, the session start time and how many are in your party, plus your location, jurisdiction and quantum destination when &quot;Show current star system name&quot; is on and your RSI handle (as a profile link) when &quot;Show commander identity&quot; is on; never your aUEC balance." />
             </StackPanel>
           </Border>
         </StackPanel>
