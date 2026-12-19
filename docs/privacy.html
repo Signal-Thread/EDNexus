@@ -51,8 +51,8 @@
   The backend stores:</p>
   <ul>
     <li><strong>Your Twitch user id and login name</strong>, and the Twitch access and refresh tokens it needs to
-      publish to your channel. The tokens are encrypted at rest. The sign-in asks Twitch for the
-      <code>user:read:email</code> permission, but EDNexus never reads or stores your email address.</li>
+      publish to your channel. The tokens are encrypted at rest. The sign-in asks Twitch for no extra
+      permissions, and EDNexus never sees your email address.</li>
     <li><strong>The latest card you published</strong>: only the sections you switched on in Settings &rarr; Twitch
       (for example commander name and rank, ship, location, fleet carrier, exobiology, mining, missions, cargo,
       and optionally your credit balance and session earnings). Sections you leave off never leave your computer.</li>

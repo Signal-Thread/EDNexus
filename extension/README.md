@@ -503,10 +503,8 @@ From that, `js/state.js` flags a card as stale after **25 minutes** without an `
 heartbeats plus slack) and rechecks the EBS after **12 minutes** of silence. The constants
 (`HEARTBEAT_INTERVAL_MS`, `STALE_AFTER_MS`, `RECHECK_AFTER_MS`) live together at the top of the file.
 
-> **Needs the desktop app to match.** `TwitchStreamCardService.DefaultRefreshInterval` is currently six
-> hours, which predates this contract: until it is shortened to ten minutes or less, a docked, idle
-> commander's card will correctly turn amber after 25 minutes. The EBS's `Ebs__ChannelStateMaxAgeHours`
-> (default 24, minimum 12) is a separate backstop for a card whose clear never arrived.
+> The desktop side matches: `TwitchStreamCardService.DefaultRefreshInterval` is ten minutes. The EBS's
+> channel-state age limit (default 24 hours, minimum 12) is a separate backstop for a card whose clear never arrived.
 
 A viewer who opens the channel while the broadcaster is not publishing gets a 404 and shows nothing;
 the next heartbeat (at most ten minutes away) reaches them over PubSub.
