@@ -316,7 +316,7 @@ public class PresenceTests
     }
 
     [Fact]
-    public void Official_frames_are_complete_legacy_frames_merge()
+    public void Frames_are_complete_and_missing_parts_clear()
     {
         var vehicle = new VehicleFrame { State = new VehicleState { ClassName = "X" } };
         var official = new ScTelemetryState();
@@ -331,10 +331,6 @@ public class PresenceTests
         Assert.Null(next.ForceFeedback);
         // The game frame is kept until replaced.
         Assert.Equal(ScGameState.InGame, official.Apply(new TelemetryStreamResponse { Header = new FrameHeader { Sequence = 3 } }, DateTimeOffset.Now).Game!.State);
-
-        var legacy = new ScTelemetryState();
-        legacy.Apply(new TelemetryStreamResponse { Vehicle = vehicle }, DateTimeOffset.Now);
-        Assert.NotNull(legacy.Apply(new TelemetryStreamResponse(), DateTimeOffset.Now).Vehicle);
     }
 
     [Fact]

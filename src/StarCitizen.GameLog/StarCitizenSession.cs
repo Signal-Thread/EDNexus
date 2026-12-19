@@ -25,7 +25,7 @@ public sealed class StarCitizenSession
 
     /// <summary>RSI handle.</summary>
     public string? Handle { get; private set; }
-    /// <summary>Client build, e.g. 4.10.193.11644.</summary>
+    /// <summary>Client build from Game.log, e.g. 5.0.0.12345.</summary>
     public string? GameVersion { get; private set; }
     /// <summary>LIVE, PTU, ...</summary>
     public string? Channel { get; private set; }
@@ -83,8 +83,6 @@ public sealed class StarCitizenSession
     public Dictionary<string, string> Injuries { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Deaths this session.</summary>
     public int Deaths { get; private set; }
-    /// <summary>Kills by the player (only logged by 4.0.2-4.3 clients).</summary>
-    public int Kills { get; private set; }
 
     /// <summary>Party members currently connected.</summary>
     public HashSet<string> Party { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -180,11 +178,6 @@ public sealed class StarCitizenSession
                     QuantumDestination = null;
                 }
                 break;
-            case ActorKilled k:
-                if (Handle is not null && string.Equals(k.Killer, Handle, StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(k.Victim, Handle, StringComparison.OrdinalIgnoreCase)) Kills++;
-                else if (Handle is not null && string.Equals(k.Victim, Handle, StringComparison.OrdinalIgnoreCase)) Deaths++;
-                break;
 
             case PartyMemberChanged pm:
                 if (pm.Connected)
@@ -253,7 +246,7 @@ public sealed class StarCitizenSession
         CurrentShip = null; QuantumDestination = null; QuantumJumps = 0;
         ActiveContracts.Clear(); ContractsCompleted = 0; ContractsFailed = 0; Blueprints.Clear();
         FundsReceived = 0; ShopSpend = 0; Purchases.Clear(); _pendingPurchase = null;
-        Crimes.Clear(); CrimeStatDelta = 0; Injuries.Clear(); Deaths = 0; Kills = 0;
+        Crimes.Clear(); CrimeStatDelta = 0; Injuries.Clear(); Deaths = 0;
         Party.Clear(); PartyJoinedAt.Clear(); PartyLeftAt.Clear(); _recent.Clear();
     }
 }

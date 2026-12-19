@@ -35,8 +35,6 @@ public sealed class GameLogParser
     private static readonly Regex Disconnect = new(@"cause=(?<c>\d+) reason=""(?<r>[^""]*)"".*?isRemote=(?<remote>\d)", Opts);
     private static readonly Regex Quit = new(@"CSystem::Quit invoked with - cause=\d+, reason=(?<r>[^,]+)", Opts);
     private static readonly Regex TelemetryService = new(@"^\[sc\.game\.telemetry\.v1\.GameTelemetryService\]:\s*(?<addr>[\w.:\[\]-]+)", Opts);
-    private static readonly Regex Kill = new(
-        @"CActor::Kill: '(?<victim>[^']+)' \[\d+\] in zone '(?<zone>[^']*)' killed by '(?<killer>[^']+)' \[\d+\] using '(?<weapon>[^']*)' \[Class [^\]]*\] with damage type '(?<dmg>[^']*)'", Opts);
 
     // Notification text recognisers (text already has markup stripped and the trailing ": " removed).
     private static readonly Regex Jurisdiction = new(@"^Entered (?<j>.+?) Jurisdiction$", Opts);
@@ -88,7 +86,7 @@ public sealed class GameLogParser
     public void Reset() { _pending = null; _lastTs = DateTimeOffset.MinValue; _lastEmitted = null; _lastHandle = null; _lastVersion = null; _lastDisconnect = null; }
 
     /// <summary>
-    /// The live 4.10 log repeats some facts many times (the handle on every login/connection line, the
+    /// The live log repeats some facts many times (the handle on every login/connection line, the
     /// version in two header lines, a disconnect logged by several subsystems). Keep a handle or version
     /// only when it changes, and drop an event identical to the one just emitted (same time included).
     /// </summary>
@@ -206,11 +204,6 @@ public sealed class GameLogParser
             case "MED BED HEAL":
                 if (body.Contains("Success", StringComparison.Ordinal))
                     events.Add(new MedBedHealed(ts, MedBedVehicle.Match(body) is { Success: true } v ? v.Groups["v"].Value.Trim() : null));
-                return;
-            case "Actor Death":
-                if (Kill.Match(body) is { Success: true } k)
-                    events.Add(new ActorKilled(ts, k.Groups["victim"].Value, k.Groups["zone"].Value, k.Groups["killer"].Value,
-                        k.Groups["weapon"].Value, k.Groups["dmg"].Value));
                 return;
             case "Channel Disconnected":
                 // Each disconnect is logged once per channel (and again as a remote echo), a millisecond apart. Channels

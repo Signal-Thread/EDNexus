@@ -294,10 +294,10 @@ public sealed record ScTelemetrySnapshot(
     /// <summary>Ship weapons, or null when no weapons frame has arrived (or not in a vehicle).</summary>
     public ScWeapons? Weapons { get; init; }
 
-    /// <summary>The last frame's header (sequence, game time); null for pre-5.0 builds, which send none.</summary>
+    /// <summary>The last frame's header (sequence, game time); null before the first frame.</summary>
     public ScFrameHeader? Header { get; init; }
 
-    /// <summary>The game session (front end / loading / in game, menu, mode, debug stats); null before 5.0.</summary>
+    /// <summary>The game session (front end / loading / in game, menu, mode, debug stats); null before the first game frame.</summary>
     public ScGameInfo? Game { get; init; }
 
     /// <summary>Manned turret state, or null when the player is not operating one.</summary>

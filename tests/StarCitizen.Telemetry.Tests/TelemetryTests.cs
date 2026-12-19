@@ -108,12 +108,14 @@ public class ProbeTests
     [Fact]
     public async Task Client_streams_and_merges_frames()
     {
-        var actorOnly = new TelemetryStreamResponse
+        // Every frame is complete, so the second one carries the ship again; the actor's health is not resent.
+        var seated = new TelemetryStreamResponse
         {
+            Vehicle = ShipFrame().Vehicle,
             Actor = new ActorFrame { State = new ActorState { Locomotion = ActorLocomotionState.Seated, UecBalance = 2_000_000 } },
             Events = new EventsFrame { Events = { new GameEvent { Type = GameEvent.Types.GameEventType.ActorEnterSeat } } },
         };
-        await using var server = await FakeTelemetryServer.StartAsync([ShipFrame(), actorOnly], holdOpen: true);
+        await using var server = await FakeTelemetryServer.StartAsync([ShipFrame(), seated], holdOpen: true);
         var client = new ScTelemetryClient("127.0.0.1", server.Port);
         var got = new TaskCompletionSource<ScTelemetrySnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
         client.SnapshotChanged += s => { if (s.Frames >= 2) got.TrySetResult(s); };

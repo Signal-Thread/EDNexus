@@ -478,7 +478,6 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         var deaths = Math.Max(s.Deaths, _telemetryDeaths);
         var parts = new List<string> { $"{deaths} deaths" };
         if (_telemetryDowns > 0) parts.Add($"{_telemetryDowns} downed");
-        if (s.Kills > 0) parts.Add($"{s.Kills} kills");
         Deaths = string.Join(" · ", parts);
         Money = $"+{s.FundsReceived.ToString("N0", Inv)} received · −{s.ShopSpend.ToString("N0", Inv)} shops";
 
@@ -555,13 +554,12 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         MedBedHealed => "Treated in a med bed",
         PlayerDied => "Died",
         PlayerSpawned => "Spawned",
-        ActorKilled k => $"{k.Killer} killed {k.Victim}",
         PartyMemberChanged p => $"{p.Member} {(p.Connected ? "joined" : "left")} the party",
         JoinedShard s => "Joined shard " + ScNames.ShardRegion(s.Shard),
         EnteredUniverse => "Entered the universe",
         Disconnected d => "Disconnected: " + d.Reason,
         GameQuit => "Game closed",
-        // 4.10: "Medical Bed: The bed has restored your health and reset your BDL. Use the Treatment tab..." (injuries stay).
+        // Game.log: "Medical Bed: The bed has restored your health and reset your BDL. Use the Treatment tab..." (injuries stay).
         HudNotification n when n.Text.StartsWith("Medical Bed:", StringComparison.Ordinal) && n.Text.Contains("restored your health", StringComparison.Ordinal)
             => "Medical bed restored your health",
         HudNotification n => n.Text.Replace('\n', ' '),

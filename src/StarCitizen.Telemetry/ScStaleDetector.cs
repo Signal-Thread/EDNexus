@@ -2,8 +2,8 @@ namespace StarCitizen.Telemetry;
 
 /// <summary>
 /// Tells whether the game is still building frames: stale once the frame header's sequence has not risen for
-/// <see cref="Window"/>, whether frames stopped arriving or the same frame keeps being sent again. Frames without
-/// a header (pre-5.0 builds) count as progress each time one arrives. Not thread-safe; times are passed in, so
+/// <see cref="Window"/>, whether frames stopped arriving or the same frame keeps being sent again. A frame
+/// without a header (not sent by the game) counts as progress. Not thread-safe; times are passed in, so
 /// it is easy to test.
 /// </summary>
 public sealed class ScStaleDetector
