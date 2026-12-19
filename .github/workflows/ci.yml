@@ -33,4 +33,4 @@ jobs:
 
       # No SentryDsn / SENTRY_AUTH_TOKEN here, so this build embeds no DSN and uploads no symbols.
       - name: Test
-        run: dotnet test EDNexus.slnx --configuration Release --no-build --verbosity normal
+        run: dotnet test --solution EDNexus.slnx --configuration Release --no-build --verbosity normal

@@ -22,14 +22,20 @@ public class ModeCatalogTests
     [Fact]
     public void Default_cards_match_spec()
     {
-        Assert.Equal(new[] { "ship", "bounties", "missions", "factions", "session" }, ModeCatalog.Find(ModeIds.Combat)!.DefaultCards);
-        Assert.Equal(new[] { "market", "trade", "cargo", "route" }, ModeCatalog.Find(ModeIds.Trading)!.DefaultCards);
-        Assert.Equal(new[] { "colonisation", "shopping", "cargo", "carrier", "route" }, ModeCatalog.Find(ModeIds.Hauling)!.DefaultCards);
-        Assert.Equal(new[] { "exploration-session", "survey", "exobio", "route", "ship" }, ModeCatalog.Find(ModeIds.Exploration)!.DefaultCards);
-        Assert.Equal(new[] { "mining", "cargo", "market", "session" }, ModeCatalog.Find(ModeIds.Mining)!.DefaultCards);
-        Assert.Equal(new[] { "exobio", "exploration-session", "route" }, ModeCatalog.Find(ModeIds.Exobio)!.DefaultCards);
+        Assert.Equal(new[] { "ship", "bounties", "missions" }, ModeCatalog.Find(ModeIds.Combat)!.DefaultCards);
+        Assert.Equal(new[] { "market", "trade", "cargo" }, ModeCatalog.Find(ModeIds.Trading)!.DefaultCards);
+        Assert.Equal(new[] { "colonisation", "shopping", "cargo" }, ModeCatalog.Find(ModeIds.Hauling)!.DefaultCards);
+        Assert.Equal(new[] { "exploration-session", "survey", "route" }, ModeCatalog.Find(ModeIds.Exploration)!.DefaultCards);
+        Assert.Equal(new[] { "mining", "cargo", "market" }, ModeCatalog.Find(ModeIds.Mining)!.DefaultCards);
+        Assert.Equal(new[] { "exobio", "exploration-session" }, ModeCatalog.Find(ModeIds.Exobio)!.DefaultCards);
         Assert.Equal(new[] { "onfoot-materials", "missions", "ramtah" }, ModeCatalog.Find(ModeIds.OnFoot)!.DefaultCards);
-        Assert.Equal(new[] { "carrier", "cargo", "market", "colonisation" }, ModeCatalog.Find(ModeIds.Carrier)!.DefaultCards);
+        Assert.Equal(new[] { "carrier", "cargo", "market" }, ModeCatalog.Find(ModeIds.Carrier)!.DefaultCards);
+    }
+
+    [Fact]
+    public void Every_mode_starts_with_at_most_three_cards()
+    {
+        Assert.All(ModeCatalog.All, m => Assert.InRange(m.DefaultCards.Count, 1, 3));
     }
 
     [Fact]

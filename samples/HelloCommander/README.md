@@ -145,7 +145,7 @@ through `PluginHost` and `PluginBridge`, publishes real journal events and asser
 logs and saves:
 
 ```sh
-dotnet test tests/EDNexus.Samples.Tests
+dotnet test --project tests/EDNexus.Samples.Tests
 ```
 
 ## Using it as a template

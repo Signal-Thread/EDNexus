@@ -48,7 +48,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Test
-        run: dotnet test EDNexus.slnx --configuration Release
+        run: dotnet test --solution EDNexus.slnx --configuration Release
 
   windows:
     needs: [version, test]
@@ -144,7 +144,13 @@ jobs:
             sha256sum "$f" | cut -d' ' -f1 > "$f.sha256"
           done
       - name: Create GitHub release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: artifacts/**/*
           generate_release_notes: true
+          # Star Citizen Developer Terms: every release carries the independence disclaimer (#371).
+          # The generated notes follow this text.
+          body: |
+            EDNexus is a free companion app for Elite Dangerous with an experimental Star Citizen mode.
+
+            This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.

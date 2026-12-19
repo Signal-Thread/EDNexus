@@ -65,7 +65,7 @@ public class WorkspaceTabsTests
         var vm = rig.Tabs.Tabs.Single(t => t.Id == tab.Id);
         Assert.Equal("Combat", vm.Name);
         Assert.True(vm.IsMode);
-        Assert.Equal(new[] { "ship", "bounties", "missions", "session" }, tab.Cards.OrderBy(c => c.Order).Select(c => c.Id));
+        Assert.Equal(new[] { "ship", "bounties", "missions" }, tab.Cards.OrderBy(c => c.Order).Select(c => c.Id));
 
         Assert.True(rig.Tabs.Rename(tab.Id, "Pew"));
         Assert.Equal("Pew", rig.Tabs.Tabs.Single(t => t.Id == tab.Id).Name);
@@ -75,7 +75,7 @@ public class WorkspaceTabsTests
     public void Mode_default_cards_the_app_lacks_are_skipped()
     {
         var rig = new Rig(Page("main", "Main", "ship"));
-        var tab = rig.Tabs.EnsureModeTab(ModeIds.Trading);   // market, trade, cargo, route: only two exist here
+        var tab = rig.Tabs.EnsureModeTab(ModeIds.Trading);   // market, trade, cargo: only two exist here
 
         Assert.Equal(new[] { "market", "cargo" }, tab.Cards.OrderBy(c => c.Order).Select(c => c.Id));
     }
@@ -171,7 +171,7 @@ public class WorkspaceTabsTests
 
         Assert.True(rig.Tabs.ResetModeCards(tab.Id));
 
-        Assert.Equal(new[] { "ship", "bounties", "missions", "session" }, rig.Shown.OrderBy(c => c.Order).Select(c => c.Id));
+        Assert.Equal(new[] { "ship", "bounties", "missions" }, rig.Shown.OrderBy(c => c.Order).Select(c => c.Id));
         Assert.False(rig.Tabs.ResetModeCards("main"));   // not a mode tab
     }
 

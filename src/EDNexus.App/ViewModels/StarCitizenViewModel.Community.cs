@@ -11,7 +11,9 @@ namespace EDNexus.App.ViewModels;
 /// <summary>
 /// The combat card (warning lights, weapons, countermeasures, assists) and the two cards fed by community
 /// data: ship specs from the Star Citizen Wiki API (looked up when the ship changes) and trade routes from
-/// UEX Corp (only when the player asks). Both lookups are off when <c>UseCommunityData</c> is off.
+/// UEX Corp (only when the player asks). Both lookups are off when <c>UseCommunityData</c> is off, which is the
+/// default. The spec lookup sends only the ship class name; the price lookup sends nothing about the player
+/// (every price is downloaded and the cargo/balance filter runs here).
 /// </summary>
 public sealed partial class StarCitizenViewModel
 {
@@ -37,7 +39,7 @@ public sealed partial class StarCitizenViewModel
     public ObservableCollection<string> SpecLines { get; } = new();
 
     // --- trade
-    [ObservableProperty] private string _tradeStatus = "Uses your ship's cargo and your balance. Prices from UEX Corp.";
+    [ObservableProperty] private string _tradeStatus = "Uses your ship's cargo and your balance, which stay on this PC. Prices from UEX Corp.";
     [ObservableProperty] private bool _tradeBusy;
     /// <summary>The best buy → sell runs, most profitable first.</summary>
     public ObservableCollection<string> TradeLines { get; } = new();
@@ -66,7 +68,7 @@ public sealed partial class StarCitizenViewModel
         else { WeaponGroup = "—"; Countermeasures = "—"; }
         SyncLines(CombatLines, lines, ref _combatKey);
 
-        var ship = v is { ClassName.Length: > 0 } ? v.ClassName : v?.Name ?? _session.CurrentShip;
+        var ship = SpecLookupKey(v?.ClassName, _session.CurrentShip);
         if (ship != _specsFor)
         {
             _specsFor = ship;
@@ -78,6 +80,16 @@ public sealed partial class StarCitizenViewModel
             else LookUpSpecsAsync(ship).Forget("Star Citizen: ship specs");
         }
     }
+
+    /// <summary>
+    /// The only thing a spec lookup sends to the Wiki: a ship class name (telemetry's, else the Game.log's
+    /// piloted ship class), never the vehicle's display name, which the player may have chosen. Null: no
+    /// lookup. Star Citizen Developer Terms: only static identifiers leave the PC (#384).
+    /// </summary>
+    internal static string? SpecLookupKey(string? telemetryClassName, string? logShipClass) =>
+        !string.IsNullOrWhiteSpace(telemetryClassName) ? telemetryClassName.Trim()
+        : !string.IsNullOrWhiteSpace(logShipClass) ? logShipClass.Trim()
+        : null;
 
     private static string Count(uint? n) => n?.ToString(CultureInfo.InvariantCulture) ?? "?";
 

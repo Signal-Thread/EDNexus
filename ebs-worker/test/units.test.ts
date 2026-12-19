@@ -80,7 +80,7 @@ describe('configuration validation', () => {
       oauthCodeTtlSeconds: 60,
       tokenRefreshBufferMinutes: 60,
       channelStateMaxAgeHours: 24,
-      oauthScopes: ['user:read:email'],
+      oauthScopes: [],
       ownerUserId: null,
     });
   });

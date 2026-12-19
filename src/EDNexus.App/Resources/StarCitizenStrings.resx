@@ -112,4 +112,13 @@
   <data name="CollapseTip" xml:space="preserve">
     <value>Collapse or expand this card</value>
   </data>
+  <data name="Disclaimer" xml:space="preserve">
+    <value>This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.</value>
+  </data>
+  <data name="ModeDisclosure" xml:space="preserve">
+    <value>Star Citizen mode (experimental) shows your pilot, ship, location and contracts from the game's local telemetry (127.0.0.1) and its Game.log. That data stays on this PC: nothing is sent anywhere unless you turn on online lookups (ship class names to the Star Citizen Wiki, prices from UEX Corp) or Star Citizen activity on Discord, both off by default. It only reads the game; it never sends game commands on its own. Support and privacy: support@signal-and-thread.com</value>
+  </data>
+  <data name="AboutNotice" xml:space="preserve">
+    <value>EDNexus also works with Star Citizen (experimental mode). This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games. Support and privacy: support@signal-and-thread.com</value>
+  </data>
 </root>

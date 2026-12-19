@@ -82,6 +82,89 @@ public partial class SettingsWindow : Window
         manager.RefreshAsync().Forget("Plugins: list for Settings");
     }
 
+    /// <summary>The folder the backup would use with what is typed now (blank: OneDrive default), or null.</summary>
+    private string? KeybindBackupFolder()
+        => EDNexus.Core.Backup.OneDrivePaths.BackupFolder(KeybindBackupFolderBox.Text);
+
+    private void ShowKeybindBackupStatus()
+    {
+        if (_boot is null) return;
+        var monitor = _boot.KeybindBackup;
+        if (monitor.LastRun is not { } when)
+        {
+            KeybindBackupStatus.Text = KeybindBackupFolder() is null
+                ? "No OneDrive folder was found on this PC. Choose a folder to back up to."
+                : "";
+            return;
+        }
+        if (monitor.LastFolder is null)
+        {
+            KeybindBackupStatus.Text = "No OneDrive folder was found on this PC. Choose a folder to back up to.";
+            return;
+        }
+        var lines = monitor.LastResults.Select(r => r.Outcome switch
+        {
+            EDNexus.Core.Backup.KeybindBackupOutcome.NothingFound => $"{r.Game}: no keybind files found.",
+            EDNexus.Core.Backup.KeybindBackupOutcome.Unchanged => $"{r.Game}: up to date ({r.FileCount} files).",
+            EDNexus.Core.Backup.KeybindBackupOutcome.Saved => $"{r.Game}: saved {r.FileCount} files to {System.IO.Path.GetFileName(r.SnapshotFolder)}.",
+            _ => $"{r.Game}: failed ({r.Error}).",
+        });
+        KeybindBackupStatus.Text = $"Last checked {when:t}. " + string.Join(" ", lines);
+    }
+
+    private async void OnBackUpKeybindsNow(object? sender, RoutedEventArgs e)
+    {
+        if (_boot is null) return;
+        // Back up to what is typed now, so the button works before Save; Save then keeps it.
+        var saved = _boot.Settings.KeybindBackup.Folder;
+        _boot.Settings.KeybindBackup.Folder = string.IsNullOrWhiteSpace(KeybindBackupFolderBox.Text) ? null : KeybindBackupFolderBox.Text.Trim();
+        KeybindBackupStatus.Text = "Backing up…";
+        try
+        {
+            await _boot.KeybindBackup.RunAsync();
+        }
+        catch (Exception ex)
+        {
+            KeybindBackupStatus.Text = $"Backup failed: {ex.Message}";
+            return;
+        }
+        finally
+        {
+            _boot.Settings.KeybindBackup.Folder = saved;
+        }
+        ShowKeybindBackupStatus();
+    }
+
+    private async void OnBrowseKeybindBackupFolder(object? sender, RoutedEventArgs e)
+    {
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Back keybinds up to",
+            AllowMultiple = false,
+        });
+        if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
+            KeybindBackupFolderBox.Text = path;
+    }
+
+    private void OnOpenKeybindBackupFolder(object? sender, RoutedEventArgs e)
+    {
+        var folder = KeybindBackupFolder();
+        if (folder is null)
+        {
+            KeybindBackupStatus.Text = "No OneDrive folder was found on this PC. Choose a folder to back up to.";
+            return;
+        }
+        try
+        {
+            System.IO.Directory.CreateDirectory(folder);
+            OpenFolder(folder);
+        }
+        catch (Exception ex)
+        {
+            KeybindBackupStatus.Text = $"Could not open {folder}: {ex.Message}";
+        }
+    }
+
     // Same as "Open logs": hand the folder to the OS (Explorer, Finder, or xdg-open on Linux).
     private static void OpenFolder(string folder)
         => Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true })?.Dispose();
@@ -110,6 +193,11 @@ public partial class SettingsWindow : Window
         DetectStarCitizenToggle.IsChecked = boot.Settings.StarCitizen.DetectTelemetry;
         SpeakStarCitizenAlertsToggle.IsChecked = boot.Settings.StarCitizen.SpeakAlerts;
         StarCitizenCommunityDataToggle.IsChecked = boot.Settings.StarCitizen.UseCommunityData;
+        KeybindBackupToggle.IsChecked = boot.Settings.KeybindBackup.Enabled;
+        KeybindBackupFolderBox.Text = boot.Settings.KeybindBackup.Folder;
+        KeybindBackupFolderBox.PlaceholderText = EDNexus.Core.Backup.OneDrivePaths.BackupFolder(null)
+            ?? "OneDrive not found: choose a folder";
+        ShowKeybindBackupStatus();
         ReadScPassphraseToggle.IsChecked = boot.Settings.StarCitizen.ReadPassphraseFromGame;
         ScPassphraseBox.Text = boot.Settings.StarCitizen.TelemetryPassphrase;
         foreach (var (activity, toggle) in ScFollowToggles())
@@ -158,6 +246,7 @@ public partial class SettingsWindow : Window
         DiscordShowSystemToggle.IsChecked = boot.Settings.Discord.ShowSystem;
         DiscordShowCommanderToggle.IsChecked = boot.Settings.Discord.ShowCommander;
         DiscordShowEarningsToggle.IsChecked = boot.Settings.Discord.ShowSessionEarnings;
+        DiscordStarCitizenToggle.IsChecked = boot.Settings.StarCitizen.DiscordPresence;
         UpdateDiscordPrivacyEnabled();
 
         WatchPlugins(boot.Plugins);
@@ -345,6 +434,7 @@ public partial class SettingsWindow : Window
             _boot.ApplyStarCitizenCommunityData(StarCitizenCommunityDataToggle.IsChecked == true);
             _boot.ApplyStarCitizenPassphrase(ReadScPassphraseToggle.IsChecked == true, ScPassphraseBox.Text);
             _boot.ApplyStarCitizenMode(GameStarCitizenRadio.IsChecked == true);
+            _boot.ApplyKeybindBackup(KeybindBackupToggle.IsChecked == true, KeybindBackupFolderBox.Text);
             _boot.ApplySystemBodyLookup(SystemBodyLookupToggle.IsChecked == true);
             _boot.ApplyEliteBgsLookup(EliteBgsToggle.IsChecked == true);
             _boot.ApplySharedProjectLookup(RavenLookupToggle.IsChecked == true);
@@ -389,6 +479,9 @@ public partial class SettingsWindow : Window
             // see without touching the commander picture, so the publisher has nothing to react to —
             // and with the game closed no journal event is coming to nudge it. Ask directly.
             _dashboard?.TwitchCard?.RequestPublish();
+            // Saved first: ApplyDiscordChoice's event is what applies it to the live SC presence.
+            // An opt-in to send data is never kept alive behind a disabled checkbox.
+            _boot.ApplyStarCitizenDiscordPresence(DiscordToggle.IsChecked == true && DiscordStarCitizenToggle.IsChecked == true);
             _boot.ApplyDiscordChoice(
                 DiscordToggle.IsChecked == true,
                 DiscordShowSystemToggle.IsChecked == true,
@@ -445,6 +538,7 @@ public partial class SettingsWindow : Window
         DiscordShowSystemToggle.IsEnabled = enabled;
         DiscordShowCommanderToggle.IsEnabled = enabled;
         DiscordShowEarningsToggle.IsEnabled = enabled;
+        DiscordStarCitizenToggle.IsEnabled = enabled;
     }
 
     // Sharing deliveries talks to the same service as the lookup, so it only makes sense with the lookup on.

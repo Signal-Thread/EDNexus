@@ -85,6 +85,7 @@
                   <TextBlock Classes="label" Text="{Binding TelemetryStatus}" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Classes="label" Text="{Binding GameLogStatus}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="label" Text="{x:Static res:StarCitizenStrings.Disclaimer}" TextWrapping="Wrap" />
               </StackPanel>
               <Button Grid.Column="1" Classes="mini" Content="🎲 Shuffle sample" Command="{Binding ShuffleCommand}"
                       IsVisible="{Binding IsSampleData}" VerticalAlignment="Center"
