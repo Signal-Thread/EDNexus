@@ -50,10 +50,10 @@ then `<GameTelemetry> Client connected (id=N ...)` for each client.
 
 Notes from the raw frame dump:
 - Oxygen came through as current 1 / max 1 (a fraction), the other vitals as 0..100, body temperature as °C over a max of 100.
-- Actor vitals carry one more float the proto does not declare (field 9, value 1.0); possibly stamina. It is ignored.
+- Actor vitals field 9 (value 1.0) turned out to be air pressure in atmospheres (official `ActorVitals.pressure`); the Vitals card shows it in hPa, as the official field catalog does.
 - Proto3 leaves zero/false values out of a frame, so "not breathable" looks the same as "not sent" until the stream
   has once said "breathable". The alert for unbreathable air only fires on that change.
-- Vehicle levels are documented as 0..1 fractions; `ScTelemetryState` reads a value above 1 as a percentage, in case a build sends 0..100.
+- Vehicle levels (hull, shields, hydrogen, quantum fuel, boost) are 0..1 ratios per the official field catalog (`crates/sc-field-catalog/fields.toml`, kind `Ratio01`), shown ×100 as percent. They are clamped to 0..1; the old "a value above 1 is a percentage" guess is gone. Blood oxygen arrives as 0..1 over a max of 1, which the catalog also shows ×100, so its fraction is right as is.
 
 The service also has a `TriggerGameAction` RPC that presses in-game buttons. EDNexus never calls it.
 
@@ -117,8 +117,10 @@ Cards:
 |---|---|
 | Alerts (strip, only while something holds) | telemetry via `ScAlertMonitor` |
 | Pilot: handle, aUEC, activity, seat | telemetry + log |
-| Vitals: health, O2, hunger, thirst, body temp, heart rate, gravity, outside temp/air | telemetry |
-| Flight: ship, hull, shields, speed, altitude, heading, fuels, landed/gear/lights, master mode, power groups off | telemetry (log fallback for the ship name) |
+| Vitals: health, O2, hunger, thirst, body temp, heart rate, gravity, outside temp/air, pressure (hPa), radiation (with the catalog's bands), intoxication | telemetry |
+| Flight: ship, hull, shields, speed, altitude, heading, fuels, landed/gear/lights, master mode, power groups off, boost bar, G load and peak, VTOL/doors, the installed IFCS switches (decoupled and G-safe off in amber) and the ten-light warning panel (flashing lights blink) | telemetry (log fallback for the ship name) |
+| Combat: weapon group, ready/powered counts and each weapon, countermeasures (amber when low), turret | telemetry |
+| Session & performance: shard (telemetry, log fallback), ping, packet loss, server FPS and hitches with a "server struggling" hint, client FPS, frame time with a one-minute sparkline, GPU time, VRAM bar; a one-line hint when Game Telemetry Debug Info is off; a checkbox adds ping and server FPS to the overlay HUD | telemetry `GameFrame.debug` |
 | Earnings: net aUEC, aUEC/h, earned/spent, per activity with its own rate | telemetry balance + log via `ScEarningsTracker` |
 | Location: location, jurisdiction, zones, quantum, shard | log |
 | Contracts: active contracts with time since accepted, objectives | log |
@@ -129,7 +131,11 @@ Cards:
 **Alerts** (`ScAlertMonitor`, edge-triggered with hysteresis so a value at the line does not repeat): health
 < 30 %, oxygen < 25 %, hunger or thirst bar < 20 %, body temperature > 38.5 °C or < 35 °C, unbreathable air
 while on foot/EVA, downed, hull < 30 %, shields collapsing, hydrogen < 15 %, quantum fuel < 15 %, and
-**quantum fuel < 35 % when a quantum destination is selected** (once per destination). With voice callouts on
+**quantum fuel < 35 % when a quantum destination is selected** (once per destination), the MISL, PROX and HIT
+warning lights going major (missile, collision, taking hits; PROX and HIT re-arm after 10 s without the light, as
+they blink with each hit), decoys or noise dropping to 2 or fewer (only after the ship had more), ambient
+radiation ≥ 0.3 (the field catalog's warning level), intoxicated or overdosed (coming down from an overdose is not
+announced again), and air pressure < 0.5 atm on foot (only once the stream has sent a real pressure). With voice callouts on
 and Settings → Game → "Speak Star Citizen alerts" on (default), each alert is spoken; one kind can be silenced
 by adding `Sc<Kind>` (e.g. `ScHungry`) to the voice `DisabledCallouts` in settings.json.
 

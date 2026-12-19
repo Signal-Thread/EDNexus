@@ -55,6 +55,9 @@
   <data name="CardCombat" xml:space="preserve">
     <value>COMBAT</value>
   </data>
+  <data name="CardPerformance" xml:space="preserve">
+    <value>SESSION &amp; PERFORMANCE</value>
+  </data>
   <data name="CardSpecs" xml:space="preserve">
     <value>SHIP SPECS</value>
   </data>

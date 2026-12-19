@@ -51,8 +51,10 @@ public sealed partial class StarCitizenViewModel
         var lines = new List<string>();
         if (v is not null)
         {
-            foreach (var (name, w) in v.Warnings.OrderByDescending(kv => kv.Value >= ScWarning.MajorFlashing).ThenBy(kv => kv.Key, StringComparer.Ordinal))
-                lines.Add($"{(w >= ScWarning.MajorFlashing ? "▲" : "△")} {name} {(w is ScWarning.MajorFlashing or ScWarning.MinorFlashing ? "flashing" : "on")}");
+            // Lit warning lights, only when the ship sent no full panel (the Flight card draws that one).
+            if (v.Annunciators is null)
+                foreach (var (name, w) in v.Warnings.OrderByDescending(kv => kv.Value >= ScWarning.MajorFlashing).ThenBy(kv => kv.Key, StringComparer.Ordinal))
+                    lines.Add($"{(w >= ScWarning.MajorFlashing ? "▲" : "△")} {name} {(w is ScWarning.MajorFlashing or ScWarning.MinorFlashing ? "flashing" : "on")}");
             Assists = v.ActiveAssists.Count > 0 ? string.Join(", ", v.ActiveAssists) : "none";
         }
         else Assists = "—";

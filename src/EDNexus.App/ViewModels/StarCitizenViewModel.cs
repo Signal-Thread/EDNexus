@@ -221,7 +221,11 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             }
         }
         ShowSession();
-        ShowCombatAndCommunity(_sample?.Snapshot ?? _telemetry?.Snapshot);
+        var snap = _sample?.Snapshot ?? _telemetry?.Snapshot;
+        ShowCombatAndCommunity(snap);
+        ShowShip(snap);
+        ShowVitals(snap);
+        ShowPerformance(snap);
     }
 
     private void ResetState()
@@ -232,6 +236,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _timeline.Clear();
         _telemetryEventsSeen = -1;
         _telemetryDeaths = _telemetryDowns = 0;
+        ResetPerformance();
         _pendingLog = [];
         _tailTask = null;
     }

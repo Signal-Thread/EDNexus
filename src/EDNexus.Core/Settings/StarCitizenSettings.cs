@@ -48,6 +48,12 @@ public sealed class StarCitizenSettings
     public bool UseCommunityData { get; set; } = true;
 
     /// <summary>
+    /// Add ping and server FPS to the overlay HUD. Needs Game Telemetry Debug Info on in the game; the row
+    /// is left out while the game sends no debug statistics. Off by default.
+    /// </summary>
+    public bool OverlayShowsNetwork { get; set; }
+
+    /// <summary>
     /// The Star Citizen dashboard's own workspaces and card arrangement, kept apart from the Elite
     /// <see cref="DashboardSettings"/> so switching games never disturbs either. Empty until first changed.
     /// </summary>

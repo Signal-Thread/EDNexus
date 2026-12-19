@@ -31,6 +31,20 @@ public enum ScAlertKind
     QuantumFuelLowForJump,
     /// <summary>The cockpit's missile warning light (MISL) went to a major state: a missile is locked or inbound.</summary>
     MissileWarning,
+    /// <summary>The proximity warning light (PROX) went to a major state: a collision is close.</summary>
+    CollisionWarning,
+    /// <summary>The hit warning light (HIT) went to a major state: the vehicle is taking fire.</summary>
+    HitWarning,
+    /// <summary>Decoy or noise countermeasures dropped to the low level.</summary>
+    CountermeasuresLow,
+    /// <summary>Ambient radiation is above the safe band.</summary>
+    RadiationHigh,
+    /// <summary>The character is intoxicated (level 2 of 3).</summary>
+    Intoxicated,
+    /// <summary>The character has overdosed (level 3 of 3).</summary>
+    Overdosed,
+    /// <summary>On foot, the air pressure around the character is low.</summary>
+    PressureLow,
 }
 
 /// <summary>One raised alert: what it is, a sentence to show or speak, and whether it is urgent.</summary>
@@ -63,6 +77,20 @@ public sealed record ScAlertThresholds
     public double QuantumFuel { get; init; } = 0.15;
     /// <summary>Quantum fuel fraction a selected jump should have at least (<see cref="ScAlertKind.QuantumFuelLowForJump"/>).</summary>
     public double QuantumJumpReserve { get; init; } = 0.35;
+    /// <summary>
+    /// Ambient radiation rate above which <see cref="ScAlertKind.RadiationHigh"/> is raised: the field catalog's
+    /// warning level (it rates 0.7 as danger and 1.5 as critical). Clears <see cref="Hysteresis"/> below it.
+    /// </summary>
+    public double Radiation { get; init; } = 0.3;
+    /// <summary>Air pressure (atm) below which <see cref="ScAlertKind.PressureLow"/> is raised while on foot.</summary>
+    public double Pressure { get; init; } = 0.5;
+    /// <summary>Decoys or noise charges left at or below which <see cref="ScAlertKind.CountermeasuresLow"/> is raised.</summary>
+    public uint Countermeasures { get; init; } = 2;
+    /// <summary>
+    /// How long the PROX and HIT lights must stay below major before <see cref="ScAlertKind.CollisionWarning"/>
+    /// and <see cref="ScAlertKind.HitWarning"/> re-arm: they blink with every hit or near miss.
+    /// </summary>
+    public TimeSpan WarningLightHold { get; init; } = TimeSpan.FromSeconds(10);
     /// <summary>How far a value must recover past its level (fraction, or °C for temperatures) before the alert re-arms.</summary>
     public double Hysteresis { get; init; } = 0.05;
 }
@@ -83,6 +111,9 @@ public sealed class ScAlertMonitor
     private bool _sawBreathable;
     private bool _shieldsWereUp;
     private string? _jumpWarnedFor;
+    private bool _sawPressure;
+    private bool _decoysWereAbove, _noiseWasAbove;
+    private readonly Dictionary<ScAlertKind, DateTimeOffset> _lightQuietSince = new();
 
     /// <summary>Creates a monitor with the given levels, or the defaults.</summary>
     public ScAlertMonitor(ScAlertThresholds? thresholds = null) => Thresholds = thresholds ?? new ScAlertThresholds();
@@ -101,6 +132,9 @@ public sealed class ScAlertMonitor
         _sawBreathable = false;
         _shieldsWereUp = false;
         _jumpWarnedFor = null;
+        _sawPressure = false;
+        _decoysWereAbove = _noiseWasAbove = false;
+        _lightQuietSince.Clear();
     }
 
     /// <summary>
@@ -138,6 +172,15 @@ public sealed class ScAlertMonitor
             if (a.BreathableAtmosphere) { _sawBreathable = true; Clear(ScAlertKind.AirNotBreathable); }
             else if (_sawBreathable && outside) Raise(ScAlertKind.AirNotBreathable, "Air not breathable, on suit oxygen", true, raised);
             else if (!outside) Clear(ScAlertKind.AirNotBreathable);
+
+            High(ScAlertKind.RadiationHigh, a.Radiation, t.Radiation, h, "Radiation high", raised);
+            Intoxication(a.IntoxicationLevel, raised);
+
+            // As with breathable air, a pressure of 0 only counts once the stream has sent a real one.
+            if (a.Pressure > 0) _sawPressure = true;
+            var onFoot = a.LocomotionState == ScLocomotion.OnFoot || a.Locomotion == "On foot";
+            if (onFoot && _sawPressure) Low(ScAlertKind.PressureLow, a.Pressure, t.Pressure, h, "Air pressure low", false, raised);
+            else Clear(ScAlertKind.PressureLow);
         }
 
         if (snapshot.Vehicle is { } v)
@@ -152,9 +195,11 @@ public sealed class ScAlertMonitor
                 else if (sh <= 0.001 && _shieldsWereUp) { _shieldsWereUp = false; Raise(ScAlertKind.ShieldsDown, "Shields down", true, raised); }
             }
 
-            if (v.Warnings.TryGetValue("MISL", out var misl) && misl is ScWarning.Major or ScWarning.MajorFlashing)
-                Raise(ScAlertKind.MissileWarning, "Missile warning", true, raised);
+            if (IsMajor(v, "MISL")) Raise(ScAlertKind.MissileWarning, "Missile warning", true, raised);
             else Clear(ScAlertKind.MissileWarning);
+            HeldLight(ScAlertKind.CollisionWarning, IsMajor(v, "PROX"), snapshot.ReceivedAt, "Collision warning", raised);
+            HeldLight(ScAlertKind.HitWarning, IsMajor(v, "HIT"), snapshot.ReceivedAt, "Taking hits", raised);
+            if (snapshot.Weapons is { } w) Countermeasures(w, raised);
 
             if (pendingQuantumDestination is not null && v.QuantumFuel < t.QuantumJumpReserve)
             {
@@ -174,10 +219,11 @@ public sealed class ScAlertMonitor
         }
         else
         {
-            foreach (var k in new[] { ScAlertKind.HullLow, ScAlertKind.HydrogenLow, ScAlertKind.QuantumFuelLow, ScAlertKind.ShieldsDown, ScAlertKind.QuantumFuelLowForJump, ScAlertKind.MissileWarning })
-                Clear(k);
+            foreach (var k in VehicleAlerts) Clear(k);
             _shieldsWereUp = false;
             _jumpWarnedFor = null;
+            _decoysWereAbove = _noiseWasAbove = false;
+            _lightQuietSince.Clear();
         }
 
         // Downed is an event, not a level: raise it for each new one; it clears on respawn, or when health recovers.
@@ -193,6 +239,72 @@ public sealed class ScAlertMonitor
         if (_active.ContainsKey(ScAlertKind.Downed) && snapshot.Actor?.Health?.Fraction is > 0.5) Clear(ScAlertKind.Downed);
 
         return raised;
+    }
+
+    private static readonly ScAlertKind[] VehicleAlerts =
+    [
+        ScAlertKind.HullLow, ScAlertKind.HydrogenLow, ScAlertKind.QuantumFuelLow, ScAlertKind.ShieldsDown, ScAlertKind.QuantumFuelLowForJump,
+        ScAlertKind.MissileWarning, ScAlertKind.CollisionWarning, ScAlertKind.HitWarning, ScAlertKind.CountermeasuresLow,
+    ];
+
+    private static bool IsMajor(ScVehicle v, string light)
+        => v.Warnings.TryGetValue(light, out var w) && w is ScWarning.Major or ScWarning.MajorFlashing;
+
+    /// <summary>A warning light that blinks: raised when it goes major, re-armed only after <see cref="ScAlertThresholds.WarningLightHold"/> without it.</summary>
+    private void HeldLight(ScAlertKind kind, bool major, DateTimeOffset at, string text, List<ScAlert> raised)
+    {
+        if (major)
+        {
+            _lightQuietSince.Remove(kind);
+            Raise(kind, text, true, raised);
+            return;
+        }
+        if (!_active.ContainsKey(kind)) return;
+        if (!_lightQuietSince.TryGetValue(kind, out var since)) _lightQuietSince[kind] = since = at;
+        if (at - since >= Thresholds.WarningLightHold)
+        {
+            _lightQuietSince.Remove(kind);
+            Clear(kind);
+        }
+    }
+
+    /// <summary>
+    /// Low decoys or noise. Ships that carry none (or a count that started low) stay quiet: only a drop from
+    /// above the level counts, and the alert re-arms once both are back above it.
+    /// </summary>
+    private void Countermeasures(ScWeapons w, List<ScAlert> raised)
+    {
+        var level = Thresholds.Countermeasures;
+        if (w.Decoys > level) _decoysWereAbove = true;
+        if (w.Noise > level) _noiseWasAbove = true;
+        var decoysLow = _decoysWereAbove && w.Decoys is { } d && d <= level;
+        var noiseLow = _noiseWasAbove && w.Noise is { } n && n <= level;
+        if (decoysLow || noiseLow)
+        {
+            var which = decoysLow && noiseLow ? "Countermeasures low" : decoysLow ? "Decoys low" : "Noise countermeasures low";
+            Raise(ScAlertKind.CountermeasuresLow, which, false, raised);
+        }
+        else if (w.Decoys is not null || w.Noise is not null) Clear(ScAlertKind.CountermeasuresLow);
+    }
+
+    /// <summary>Intoxicated (2) or overdosed (3). Coming down from an overdose to intoxicated is not announced again.</summary>
+    private void Intoxication(ScIntoxication level, List<ScAlert> raised)
+    {
+        if (level >= ScIntoxication.Overdosed)
+        {
+            Clear(ScAlertKind.Intoxicated);
+            Raise(ScAlertKind.Overdosed, "You have overdosed", true, raised);
+        }
+        else if (level == ScIntoxication.Intoxicated)
+        {
+            if (_active.Remove(ScAlertKind.Overdosed)) _active[ScAlertKind.Intoxicated] = new ScAlert(ScAlertKind.Intoxicated, "You are intoxicated", false);
+            else Raise(ScAlertKind.Intoxicated, "You are intoxicated", false, raised);
+        }
+        else
+        {
+            Clear(ScAlertKind.Intoxicated);
+            Clear(ScAlertKind.Overdosed);
+        }
     }
 
     private void Low(ScAlertKind kind, double? value, double level, double hysteresis, string text, bool critical, List<ScAlert> raised)
