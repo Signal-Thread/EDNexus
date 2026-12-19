@@ -69,6 +69,50 @@ public class ClientHealthTests
     }
 
     [Fact]
+    public async Task Events_are_raised_one_at_a_time_in_order()
+    {
+        var gap = TimeSpan.FromMilliseconds(5);
+        var script = Frames(1, 20, gap)
+            .Concat(Enumerable.Range(0, 60).SelectMany(_ => new[] { FakeStep.Send(TelemetryFixtures.Frame(20)), FakeStep.Pause(gap) }))
+            .Concat(Frames(21, 40, gap))
+            .Append(FakeStep.Hold)
+            .ToArray();
+        await using var server = await FakeTelemetryServer.StartAsync(_ => script);
+        var client = new ScTelemetryClient("127.0.0.1", server.Port) { StaleAfter = TimeSpan.FromMilliseconds(100) };
+        var inside = 0;
+        var overlapped = false;
+        var lastStale = false;
+        var mismatches = 0;
+        var lastSequence = 0ul;
+        var outOfOrder = 0;
+        var repeats = 0;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Enter() { if (Interlocked.Increment(ref inside) > 1) overlapped = true; Thread.Sleep(1); }
+        void Leave() => Interlocked.Decrement(ref inside);
+        client.StaleChanged += s => { Enter(); lastStale = s; Leave(); };
+        client.SnapshotChanged += s =>
+        {
+            Enter();
+            if (s.IsStale != lastStale) mismatches++;
+            var seq = s.Header?.Sequence ?? 0;
+            if (seq < lastSequence) outOfOrder++;
+            if (seq == lastSequence && !s.IsStale && seq == 20) repeats++;
+            lastSequence = seq;
+            if (seq == 60) done.TrySetResult();
+            Leave();
+        };
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var run = client.RunAsync(cts.Token);
+        await done.Task.WaitAsync(cts.Token);
+        cts.Cancel();
+        await run;
+        Assert.False(overlapped);
+        Assert.Equal(0, mismatches);
+        Assert.Equal(0, outOfOrder);
+        Assert.True(repeats <= 1, $"{repeats} repeated frames were published as new snapshots");
+    }
+
+    [Fact]
     public async Task Goes_stale_when_frames_stop_and_clears_on_disconnect()
     {
         await using var server = await FakeTelemetryServer.StartAsync(_ => [.. Frames(1, 2, TimeSpan.FromMilliseconds(20)), FakeStep.Pause(TimeSpan.FromMilliseconds(600)), FakeStep.End()]);
