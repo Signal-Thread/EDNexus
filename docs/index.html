@@ -201,7 +201,6 @@
   }
   header.hero img.lockup { max-width: 440px; width: 100%; height: auto; }
   header.hero h1 { font-size: 1.9rem; line-height: 1.25; margin: 24px 0 0; }
-  header.hero h1 .accent { color: var(--accent); }
   header.hero p.tagline {
     color: var(--muted);
     font-size: 1.15rem;
@@ -233,19 +232,12 @@
   section { padding: 56px 0; border-bottom: 1px solid var(--border); }
   section:last-of-type { border-bottom: none; }
   h2 { font-size: 1.6rem; margin: 0 0 8px; }
-  h2 .accent { color: var(--accent); }
   .lead { color: var(--muted); margin: 0 0 28px; max-width: 720px; }
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 20px;
-  }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px 22px;
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    gap: 32px 48px;
   }
   .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
   .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
@@ -285,24 +277,22 @@
 
   .fine { color: var(--muted); font-size: 0.9rem; }
 
-  details.faq { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin: 0 0 12px; }
-  details.faq summary { cursor: pointer; padding: 14px 18px; font-weight: 600; list-style-position: inside; }
+  details.faq { border-bottom: 1px solid var(--border); }
+  details.faq summary { cursor: pointer; padding: 14px 0; font-weight: 600; list-style-position: inside; }
   details.faq summary:hover { color: var(--accent-bright); }
-  details.faq[open] summary { border-bottom: 1px solid var(--border); }
-  details.faq p { margin: 0; padding: 14px 18px; color: var(--muted); }
-  details.faq pre { margin: 14px 18px; }
+  details.faq p { margin: 0; padding: 0 0 16px; color: var(--muted); }
+  details.faq pre { margin: 0 0 16px; }
 
   figure.hero-shot { margin: 40px auto 0; max-width: 1100px; padding: 0 24px; }
   figure.hero-shot img, .shots img {
     display: block; width: 100%; height: auto;
     border: 1px solid var(--border); border-radius: 12px;
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
   }
   figure.hero-shot figcaption, .shots figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 10px; }
   .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 28px; align-items: start; }
   .shots figure { margin: 0; }
   .shots figure.wide { grid-column: 1 / -1; }
-  .shots img { box-shadow: none; border: none; border-radius: 0; }
+  .shots img { border: none; border-radius: 0; }
   .shots figcaption strong { color: var(--text); }
 
   footer {
@@ -318,18 +308,17 @@
 <header class="hero">
   <div class="wrap">
     <img class="lockup" src="assets/logo/ednexus-lockup.svg" width="880" height="280" alt="EDNexus logo">
-    <h1>Commander console for <span class="accent">Elite Dangerous</span></h1>
+    <h1>Swap your Elite Dangerous tool tabs for one app</h1>
     <p class="tagline">
-      A single, does-it-all commander console for <strong>Elite Dangerous</strong> — built to replace
-      the sprawl of separate market, route, exobiology, colonisation, and materials tools with one
-      app.
+      EDNexus reads the journal the game already writes on your computer and puts trade routes,
+      engineering, exobiology, colonisation and mining on one dashboard. Free, no account, nothing
+      hooked into the game.
     </p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/Signal-Thread/EDNexus/releases/latest">Download EDNexus</a>
       <a class="btn secondary" href="https://github.com/Signal-Thread/EDNexus">EDNexus on GitHub</a>
     </div>
     <nav class="sections" aria-label="Sections">
-      <a href="#how-it-works">How it works</a>
       <a href="#screenshots">Screenshots</a>
       <a href="#features">Features</a>
       <a href="#roadmap">Coming soon</a>
@@ -345,20 +334,9 @@
   </figure>
 </header>
 
-<section id="how-it-works">
-  <div class="wrap">
-    <h2>How it <span class="accent">works</span></h2>
-    <p class="lead">
-      EDNexus works from the files Elite Dangerous already writes on your own computer, so there is nothing to
-      hook into the game and no account to create. It follows what you do as you play and keeps one live picture
-      of your commander that every feature draws from.
-    </p>
-  </div>
-</section>
-
 <section id="screenshots">
   <div class="wrap">
-    <h2>See it in <span class="accent">action</span></h2>
+    <h2>Screenshots</h2>
     <p class="lead">
       Every feature is a card on one dashboard. Arrange, resize and collapse them to suit how you play.
       All screenshots use the app's demo mode, so the commander and numbers are made up.
@@ -400,7 +378,7 @@
 
 <section id="features">
   <div class="wrap">
-    <h2>What's <span class="accent">built</span> today</h2>
+    <h2>What's built today</h2>
     <p class="lead">
       Everything below is implemented and in the app. Features that talk to a third party are optional and
       say so in Settings; <span class="tag opt">opt-in</span> marks the ones that are off until you turn them on.
@@ -512,7 +490,7 @@
       </div>
 
       <div class="card">
-        <h3>Demo mode <span class="tag dev">built in</span></h3>
+        <h3>Demo mode</h3>
         <p>Try every card with sample data, no game running. Nothing generated this way is ever shared with anyone.</p>
       </div>
 
@@ -522,10 +500,10 @@
 
 <section id="roadmap">
   <div class="wrap">
-    <h2>Coming <span class="accent">soon</span></h2>
+    <h2>Coming soon</h2>
     <p class="lead">
-      EDNexus is growing quickly. Here is the direction we are heading in. Plans change as we hear from
-      commanders, so there are no dates and nothing here is a promise.
+      Where EDNexus is heading. Plans change as we hear from commanders, so there are no dates and
+      nothing here is a promise.
     </p>
 
     <div class="grid">
@@ -563,7 +541,7 @@
 
 <section id="data">
   <div class="wrap">
-    <h2>Your data, <span class="accent">your call</span></h2>
+    <h2>Your data, your call</h2>
     <p class="lead">
       EDNexus reads your own journal files locally. Anything that leaves your machine is off until you
       turn it on, apart from the lookups a feature needs to work, and the full list is in the
@@ -588,7 +566,7 @@
 
 <section id="faq">
   <div class="wrap">
-    <h2>Frequently asked <span class="accent">questions</span></h2>
+    <h2>Frequently asked questions</h2>
     <p class="lead">Quick answers about what EDNexus is and what it does.</p>
     <details class="faq"><summary>Is EDNexus free?</summary><p>Yes. EDNexus is free to download and use, there is no account to create, and the source code is on GitHub.</p></details>
     <details class="faq"><summary>Does it need an account or an API key?</summary><p>No. It reads the journal files Elite Dangerous writes on your own computer. Syncing to Inara needs your own Inara API key and is optional, as are EDDN contributions and crash reports.</p></details>
@@ -602,7 +580,7 @@
 
 <section id="install">
   <div class="wrap">
-    <h2>Get <span class="accent">started</span></h2>
+    <h2>Get started</h2>
     <p class="lead">Installers are self-contained — no separate .NET install needed.</p>
     <table>
       <thead><tr><th>Platform</th><th>How</th></tr></thead>
@@ -622,9 +600,6 @@ dotnet run --project src/EDNexus.Cli -- --once
 # Run the tests
 dotnet test EDNexus.slnx</code></pre>
     </details>
-    <div class="cta" style="justify-content:flex-start">
-      <a class="btn secondary" href="https://github.com/Signal-Thread/EDNexus">Follow EDNexus on GitHub</a>
-    </div>
   </div>
 </section>
 
@@ -633,6 +608,8 @@ dotnet test EDNexus.slnx</code></pre>
     EDNexus is an independent, fan-made tool and is not affiliated with Frontier Developments.
     <br>
     <a href="https://github.com/Signal-Thread/EDNexus">github.com/Signal-Thread/EDNexus</a>
+    &middot; <a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a>
+    &middot; <a href="mailto:support@signal-and-thread.com">support@signal-and-thread.com</a>
   </div>
 </footer>
 

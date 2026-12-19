@@ -145,6 +145,12 @@
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="While in Elite mode, EDNexus checks port 2942 on this PC every 15 seconds and shows a bar at the bottom when Star Citizen answers." />
+              <CheckBox x:Name="ReadScPassphraseToggle" Content="Read the telemetry passphrase from the game"
+                        Foreground="{StaticResource Ink}" />
+              <TextBox x:Name="ScPassphraseBox" PasswordChar="•" Watermark="Or paste the Game Telemetry Passphrase here"
+                       MaxLength="128" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Star Citizen 5.0 asks every telemetry client for a passphrase. Turn on Game Telemetry in the game under Options > Comms, FOIP, VR &amp; Head Tracking; the game then saves a passphrase in your profile and EDNexus reads it from there. If that fails, copy it with the Game Telemetry Passphrase button and paste it above. It stays in your settings file on this PC and is removed from crash reports." />
               <CheckBox x:Name="StarCitizenCommunityDataToggle" Content="Look up ship specs and trade prices online"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"

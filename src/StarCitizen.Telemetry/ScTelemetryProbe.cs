@@ -1,7 +1,7 @@
 using System.Net.Sockets;
 using Grpc.Core;
 using Grpc.Net.Client;
-using StarCitizen.Telemetry.Wire;
+using Sc.Game.Telemetry.V1;
 
 namespace StarCitizen.Telemetry;
 
@@ -14,6 +14,11 @@ public enum ScProbeResult
     NotStarCitizen,
     /// <summary>Star Citizen's GameTelemetryService accepted the stream.</summary>
     StarCitizen,
+    /// <summary>
+    /// Star Citizen's GameTelemetryService answered but refused the call: the passphrase is missing or
+    /// wrong, or the game has none yet. The game is there; the client needs the passphrase.
+    /// </summary>
+    StarCitizenNeedsPassphrase,
 }
 
 /// <summary>
@@ -39,7 +44,7 @@ public static class ScTelemetryProbe
 
     /// <summary>Probes <paramref name="host"/>:<paramref name="port"/>. Never throws (cancellation aside).</summary>
     public static async Task<ScProbeResult> ProbeAsync(string host = DefaultHost, int port = DefaultPort,
-        TimeSpan? timeout = null, CancellationToken ct = default)
+        TimeSpan? timeout = null, CancellationToken ct = default, ScTelemetryPassphrase? passphrase = null)
     {
         var budget = timeout ?? TimeSpan.FromSeconds(2);
         var h2 = await IsHttp2ServerAsync(host, port, budget, ct).ConfigureAwait(false);
@@ -51,7 +56,7 @@ public static class ScTelemetryProbe
         try
         {
             using var call = client.TelemetryStream(new TelemetryStreamRequest(),
-                deadline: DateTime.UtcNow + budget, cancellationToken: ct);
+                headers: ScTelemetryClient.AuthHeaders(passphrase), deadline: DateTime.UtcNow + budget, cancellationToken: ct);
             // A frame, or an open stream until the deadline, both mean the game. A clean empty end is not it.
             return await call.ResponseStream.MoveNext(ct).ConfigureAwait(false)
                 ? ScProbeResult.StarCitizen
@@ -64,6 +69,11 @@ public static class ScTelemetryProbe
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled && ct.IsCancellationRequested)
         {
             throw new OperationCanceledException(ct);
+        }
+        catch (RpcException ex) when (ScTelemetryClient.Classify(ex) is not ScTelemetryClient.Refusal.Other)
+        {
+            // 5.0+: the service exists and checks the passphrase. Another HTTP/2 server would answer 404 (Unimplemented).
+            return ScProbeResult.StarCitizenNeedsPassphrase;
         }
         catch (RpcException)
         {
