@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Nexus.Core.Voice;
 
-namespace EDNexus.App.Services.Voice;
+namespace Nexus.UI.Services.Voice;
 
 /// <summary>Picks the right <see cref="IVoice"/> implementation for the current OS.</summary>
 public static class VoiceFactory

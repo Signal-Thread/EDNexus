@@ -1,19 +1,25 @@
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using EDNexus.App.Services;
+using Nexus.UI.Services;
 
-namespace EDNexus.App.Views;
+namespace Nexus.UI.Views;
 
-/// <summary>Lists every library and data service EDNexus relies on, with its licence.</summary>
+/// <summary>Lists every library and data service the app relies on, with its licence, under the app's own notices.</summary>
 public partial class OpenSourceWindow : Window
 {
     private readonly IReadOnlyList<ThirdPartyLicense> _all;
 
-    public OpenSourceWindow()
+    /// <summary>For the XAML previewer only: an empty list.</summary>
+    public OpenSourceWindow() : this([]) { }
+
+    /// <summary>Show <paramref name="licenses"/> (the app's catalogue) under <paramref name="notices"/>, one paragraph each.</summary>
+    public OpenSourceWindow(IReadOnlyList<ThirdPartyLicense> licenses, params string[] notices)
     {
         InitializeComponent();
-        _all = ThirdPartyLicenseCatalog.LoadEmbedded();
+        AppWindows.UseAppIcon(this);
+        _all = licenses;
+        Notices.ItemsSource = notices;
         FilterBox.TextChanged += (_, _) => Apply();
         Apply();
     }

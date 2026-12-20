@@ -1,5 +1,6 @@
 using Nexus.UI.Views;
 using EDNexus.App.ViewModels;
+using Nexus.UI.Services;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -334,14 +335,14 @@ public partial class SettingsWindow : Window
         try
         {
             // If the updater has already downloaded an update, show the path; otherwise indicate not available.
-            var updatePath = EDNexus.App.Services.AutoUpdateService.LastDownloadedPath;
+            var updatePath = Nexus.UI.Services.AutoUpdateService.LastDownloadedPath;
             if (!string.IsNullOrEmpty(updatePath))
             {
                 UpdateLine.Text = "Downloaded and verified: " + Path.GetFileName(updatePath);
             }
             else
             {
-                UpdateLine.Text = EDNexus.App.Services.AutoUpdateService.LastMessage ?? "No update downloaded.";
+                UpdateLine.Text = Nexus.UI.Services.AutoUpdateService.LastMessage ?? "No update downloaded.";
             }
         }
         catch
@@ -580,7 +581,7 @@ public partial class SettingsWindow : Window
     {
         try
         {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EDNexus", "logs");
+            var dir = EDNexus.Core.EDNexusApp.Identity.LocalDataPath("logs");
             Directory.CreateDirectory(dir);
             var psi = new ProcessStartInfo
             {
@@ -595,7 +596,13 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void OnOpenSource(object? sender, RoutedEventArgs e) => new OpenSourceWindow().ShowDialog(this);
+    /// <summary>EDNexus's licence catalogue, embedded from Assets/third-party-licenses.json.</summary>
+    private static readonly Uri LicenseCatalog = new("avares://EDNexus.App/Assets/third-party-licenses.json");
+
+    private void OnOpenSource(object? sender, RoutedEventArgs e) => new OpenSourceWindow(
+        ThirdPartyLicenseCatalog.LoadEmbedded(LicenseCatalog),
+        "EDNexus is built on the open-source libraries and community data services below. Thank you to everyone who maintains them. Elite Dangerous is a trademark of Frontier Developments plc; EDNexus is not affiliated with or endorsed by Frontier.",
+        EDNexus.App.Resources.StarCitizenStrings.AboutNotice).ShowDialog(this);
 
     private async void OnCheckNow(object? sender, RoutedEventArgs e)
     {
@@ -604,7 +611,7 @@ public partial class SettingsWindow : Window
             CheckNowButton.IsEnabled = false;
             UpdateLine.Text = "Checking for updates...";
             System.Diagnostics.Trace.TraceInformation("Settings: user initiated update check");
-            var res = await EDNexus.App.Services.AutoUpdateService.CheckForUpdatesAsync();
+            var res = await Nexus.UI.Services.AutoUpdateService.CheckForUpdatesAsync();
             System.Diagnostics.Trace.TraceInformation($"Settings: update check result Found={res.Found}, Message={res.Message}, Verified={res.Verified}");
             // The message is self-describing: "Update v1 downloaded and verified", "Already up to date",
             // "Update v1 could not be verified ... It was not installed.", "Update v1 is available: update through Flatpak".

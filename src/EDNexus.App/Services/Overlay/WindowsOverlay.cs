@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using EDNexus.App.Views;
 using EDNexus.App.Views.Overlay;
 using EDNexus.Core.Overlay;
+using Nexus.UI.Overlay;
 using EDNexus.Core.Overlay.Widgets;
 using Nexus.Core.Settings;
 

@@ -1,12 +1,16 @@
-using EDNexus.Core.Backup;
-using EDNexus.Core.Settings;
-using StarCitizen.GameLog;
+using Nexus.Core;
 using Nexus.Core.Backup;
+using Nexus.Core.Settings;
 
-namespace EDNexus.App.Services;
+namespace Nexus.UI.Services;
+
+/// <summary>One game whose keybinds an app backs up: its name (the backup subfolder) and where its files are now.</summary>
+/// <param name="Game">Display name and backup subfolder, e.g. "Elite Dangerous".</param>
+/// <param name="Files">Finds the game's current keybind files; called on a worker thread at every run.</param>
+public sealed record KeybindBackupSource(string Game, Func<IReadOnlyList<KeybindFile>> Files);
 
 /// <summary>
-/// Backs the keybinds of Elite Dangerous and Star Citizen up while <see cref="KeybindBackupSettings.Enabled"/> is on:
+/// Backs the keybinds of the app's games up while <see cref="KeybindBackupSettings.Enabled"/> is on:
 /// once at start, then every <see cref="Interval"/> (a new snapshot is only written when the files changed), and
 /// on demand from Settings. Runs off the UI thread; one run at a time.
 /// </summary>
@@ -15,15 +19,25 @@ public sealed class KeybindBackupMonitor : IDisposable
     /// <summary>How often the keybind folders are checked for changes.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(2);
 
-    private readonly AppSettings _settings;
+    private readonly NexusSettings _settings;
+    private readonly AppIdentity _identity;
+    private readonly IReadOnlyList<KeybindBackupSource> _sources;
     private readonly Action<Exception> _onError;
     private readonly KeybindBackupService _service = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Timer? _timer;
 
-    public KeybindBackupMonitor(AppSettings settings, Action<Exception> onError)
+    /// <summary>Create the monitor; nothing runs until <see cref="Start"/> or <see cref="RunAsync"/>.</summary>
+    /// <param name="settings">The app's settings; the backup section is read at every run.</param>
+    /// <param name="identity">The app, whose name the default OneDrive folder carries.</param>
+    /// <param name="sources">The games to back up, in the order their results are reported.</param>
+    /// <param name="onError">Called with any failure of a periodic run.</param>
+    public KeybindBackupMonitor(NexusSettings settings, AppIdentity identity, IReadOnlyList<KeybindBackupSource> sources,
+        Action<Exception> onError)
     {
         _settings = settings;
+        _identity = identity;
+        _sources = sources;
         _onError = onError;
     }
 
@@ -68,7 +82,7 @@ public sealed class KeybindBackupMonitor : IDisposable
     private IReadOnlyList<KeybindBackupResult>? RunCore()
     {
         var cfg = _settings.KeybindBackup;
-        var folder = OneDrivePaths.BackupFolder(cfg.Folder, EDNexus.Core.EDNexusApp.Identity);
+        var folder = OneDrivePaths.BackupFolder(cfg.Folder, _identity);
         LastFolder = folder;
         if (folder is null)
         {
@@ -78,38 +92,14 @@ public sealed class KeybindBackupMonitor : IDisposable
             return null;
         }
 
-        var results = new[]
-        {
-            _service.Backup(folder, KeybindSources.EliteDangerous,
-                KeybindSources.EliteFiles(KeybindSources.EliteBindingFolders()), cfg.KeepSnapshots),
-            _service.Backup(folder, KeybindSources.StarCitizen,
-                KeybindSources.StarCitizenFiles(StarCitizenChannelFolders()), cfg.KeepSnapshots),
-        };
+        var results = _sources.Select(src => _service.Backup(folder, src.Game, src.Files(), cfg.KeepSnapshots)).ToArray();
         LastResults = results;
         LastRun = DateTime.Now;
         Ran?.Invoke();
         return results;
     }
 
-    /// <summary>
-    /// Star Citizen channel folders (LIVE, PTU, ...) that exist: those beside the Game.log chosen in settings,
-    /// and every channel the Game.log finder knows about (launcher log, common install folders).
-    /// </summary>
-    private IEnumerable<string> StarCitizenChannelFolders()
-    {
-        var dirs = new List<string>();
-        var configured = _settings.StarCitizen.GameLogPath;
-        if (!string.IsNullOrWhiteSpace(configured) && Path.GetDirectoryName(configured) is { } channel)
-        {
-            // Its siblings too: a Game.log under LIVE means PTU may sit next to it.
-            dirs.Add(channel);
-            if (Path.GetDirectoryName(channel) is { } root)
-                dirs.AddRange(GameLogPaths.Channels.Select(c => Path.Combine(root, c)));
-        }
-        dirs.AddRange(GameLogPaths.Candidates().Select(Path.GetDirectoryName).OfType<string>());
-        return dirs.Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists);
-    }
-
+    /// <summary>Stops the periodic check.</summary>
     public void Dispose()
     {
         _timer?.Dispose();

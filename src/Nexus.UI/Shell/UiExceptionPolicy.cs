@@ -1,4 +1,4 @@
-namespace EDNexus.App;
+namespace Nexus.UI.Shell;
 
 /// <summary>
 /// Decides which exceptions escaping onto the UI thread are survivable. A bad value in one card's

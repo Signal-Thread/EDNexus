@@ -1,6 +1,6 @@
-using EDNexus.App;
+using Nexus.UI.Shell;
 
-namespace EDNexus.App.Tests;
+namespace Nexus.UI.Tests;
 
 public sealed class UiExceptionPolicyTests
 {

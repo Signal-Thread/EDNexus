@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using EDNexus.App.ViewModels;
 using EDNexus.App.Views;
+using Nexus.UI.Views;
 
 namespace EDNexus.App;
 
@@ -65,11 +66,11 @@ public partial class App : Application
     private static async Task PromptConsentAsync(Window owner, Bootstrap boot)
     {
         if (boot.Settings.CrashReportingEnabled is null
-            && await new ConsentWindow(ConsentPrompt.CrashReports).ShowDialog<bool?>(owner) is bool crash)
+            && await new ConsentWindow(ConsentPrompts.CrashReports).ShowDialog<bool?>(owner) is bool crash)
             boot.ApplyCrashReportingChoice(crash);
 
         if (boot.Settings.UsageStatsEnabled is null
-            && await new ConsentWindow(ConsentPrompt.UsageStats).ShowDialog<bool?>(owner) is bool usage)
+            && await new ConsentWindow(ConsentPrompts.UsageStats).ShowDialog<bool?>(owner) is bool usage)
             boot.ApplyUsageStatsChoice(usage);
     }
 }

@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="EDNexus.App.Views.InfoWindow"
-        Title="Info" Icon="/Assets/ednexus.png"
+        x:Class="Nexus.UI.Views.InfoWindow"
+        Title="Info"
         Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanResize="False" Background="{StaticResource CardBg}">

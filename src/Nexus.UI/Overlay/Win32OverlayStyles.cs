@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
 
-namespace EDNexus.App.Services.Overlay;
+namespace Nexus.UI.Overlay;
 
 /// <summary>
 /// Win32 extended window styles shared by the overlay's text panel and its widget windows.
@@ -9,7 +9,7 @@ namespace EDNexus.App.Services.Overlay;
 /// taskbar and alt-tab list, and WS_EX_NOACTIVATE guarantees it never becomes the active window.
 /// Every call is best-effort and a no-op off Windows.
 /// </summary>
-internal static class Win32OverlayStyles
+public static class Win32OverlayStyles
 {
     private const int GwlExStyle = -20;
     private const int WsExLayered = 0x80000;

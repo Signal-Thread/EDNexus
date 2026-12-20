@@ -1,22 +1,30 @@
 using System.IO;
+using Nexus.Core;
 
-namespace EDNexus.App;
+namespace Nexus.UI.Shell;
 
 /// <summary>
-/// Keeps the per-launch trace logs from piling up: <c>Program.Main</c> starts a fresh
-/// <c>ednexus-&lt;timestamp&gt;.log</c> every launch, so without pruning the folder grows forever.
+/// Keeps the per-launch trace logs from piling up: an app starts a fresh
+/// <c>&lt;name&gt;-&lt;timestamp&gt;.log</c> (<see cref="LogFileName"/>) every launch, so without pruning the folder grows forever.
 /// </summary>
 public static class LogRetention
 {
     /// <summary>How many launch logs (the current one included) are kept.</summary>
     public const int DefaultKeep = 10;
 
+    /// <summary>The app's launch log for <paramref name="utcNow"/>: <c>ednexus-20260114_120000.log</c> for EDNexus.</summary>
+    public static string LogFileName(AppIdentity identity, DateTime utcNow)
+        => $"{identity.Name.ToLowerInvariant()}-{utcNow:yyyyMMdd_HHmmss}.log";
+
+    /// <summary>Matches the app's launch logs (<see cref="LogFileName"/>) and nothing else: <c>ednexus-*.log</c>.</summary>
+    public static string LogFilePattern(AppIdentity identity) => $"{identity.Name.ToLowerInvariant()}-*.log";
+
     /// <summary>
     /// Delete all but the newest <paramref name="keep"/> files matching <paramref name="pattern"/> in
     /// <paramref name="directory"/>. Best-effort: a log another running instance still holds open, or
     /// one the user has made read-only, is simply left behind. Returns how many files were removed.
     /// </summary>
-    public static int Prune(string directory, int keep = DefaultKeep, string pattern = "ednexus-*.log")
+    public static int Prune(string directory, string pattern, int keep = DefaultKeep)
     {
         if (keep < 1) keep = 1;
         var removed = 0;

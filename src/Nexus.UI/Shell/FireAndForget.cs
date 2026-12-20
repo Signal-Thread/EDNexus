@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Threading.Tasks;
 
-namespace EDNexus.App;
+namespace Nexus.UI.Shell;
 
 /// <summary>
 /// Observes a task nobody awaits. Discarding one (<c>_ = DoAsync()</c>) is fine until it throws: the

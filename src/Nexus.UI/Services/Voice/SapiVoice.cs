@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Nexus.Core.Voice;
 
-namespace EDNexus.App.Services.Voice;
+namespace Nexus.UI.Services.Voice;
 
 /// <summary>
 /// Windows text-to-speech via late-bound SAPI COM (<c>SAPI.SpVoice</c>). Late binding (rather than a

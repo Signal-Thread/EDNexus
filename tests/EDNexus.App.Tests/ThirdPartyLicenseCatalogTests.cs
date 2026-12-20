@@ -1,6 +1,6 @@
 using System.Text;
 using System.Xml.Linq;
-using EDNexus.App.Services;
+using Nexus.UI.Services;
 
 namespace EDNexus.App.Tests;
 

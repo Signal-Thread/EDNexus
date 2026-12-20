@@ -1,10 +1,12 @@
-using EDNexus.App;
+using Nexus.UI.Shell;
 
-namespace EDNexus.App.Tests;
+namespace Nexus.UI.Tests;
 
 public sealed class LogRetentionTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "ednexus-logtest-" + Guid.NewGuid().ToString("N"));
+
+    private static readonly string Pattern = LogRetention.LogFilePattern(new Nexus.Core.AppIdentity("EDNexus"));
 
     public LogRetentionTests() => Directory.CreateDirectory(_dir);
 
@@ -25,7 +27,7 @@ public sealed class LogRetentionTests : IDisposable
     {
         for (var day = 1; day <= 14; day++) Make($"ednexus-202601{day:00}_120000.log");
 
-        var removed = LogRetention.Prune(_dir, keep: 10);
+        var removed = LogRetention.Prune(_dir, Pattern, keep: 10);
 
         Assert.Equal(4, removed);
         var left = Directory.GetFiles(_dir).Select(Path.GetFileName).OrderBy(n => n).ToList();
@@ -40,7 +42,7 @@ public sealed class LogRetentionTests : IDisposable
         for (var day = 1; day <= 12; day++) Make($"ednexus-202601{day:00}_120000.log");
         var other = Make("last_crash.txt");
 
-        LogRetention.Prune(_dir, keep: 3);
+        LogRetention.Prune(_dir, Pattern, keep: 3);
 
         Assert.True(File.Exists(other));
     }
@@ -51,13 +53,13 @@ public sealed class LogRetentionTests : IDisposable
         Make("ednexus-20260101_000000.log");
         Make("ednexus-20260102_000000.log");
 
-        Assert.Equal(0, LogRetention.Prune(_dir, keep: 10));
+        Assert.Equal(0, LogRetention.Prune(_dir, Pattern, keep: 10));
         Assert.Equal(2, Directory.GetFiles(_dir).Length);
     }
 
     [Fact]
     public void Prune_MissingFolder_DoesNotThrow()
-        => Assert.Equal(0, LogRetention.Prune(Path.Combine(_dir, "nope")));
+        => Assert.Equal(0, LogRetention.Prune(Path.Combine(_dir, "nope"), Pattern));
 
     [Fact]
     public void Prune_FileHeldOpenByAnotherInstance_IsSkippedNotFatal()
@@ -69,7 +71,7 @@ public sealed class LogRetentionTests : IDisposable
         // Another running EDNexus holds its log open without FileShare.Delete.
         using var held = new FileStream(oldest, FileMode.Open, FileAccess.Read, FileShare.Read);
 
-        var removed = LogRetention.Prune(_dir, keep: 2);
+        var removed = LogRetention.Prune(_dir, Pattern, keep: 2);
 
         if (OperatingSystem.IsWindows())
         {
@@ -80,5 +82,14 @@ public sealed class LogRetentionTests : IDisposable
         {
             Assert.Equal(1, removed);   // POSIX lets an open file be unlinked
         }
+    }
+
+    [Fact]
+    public void The_launch_log_name_matches_the_pruning_pattern_and_sorts_by_time()
+    {
+        var id = new Nexus.Core.AppIdentity("EDNexus");
+        Assert.Equal("ednexus-20260114_120000.log", LogRetention.LogFileName(id, new DateTime(2026, 1, 14, 12, 0, 0, DateTimeKind.Utc)));
+        Assert.Equal("ednexus-*.log", LogRetention.LogFilePattern(id));
+        Assert.Equal("versenexus-*.log", LogRetention.LogFilePattern(new Nexus.Core.AppIdentity("VerseNexus")));
     }
 }

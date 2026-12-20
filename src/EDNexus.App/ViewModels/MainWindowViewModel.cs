@@ -140,7 +140,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         RefreshPrivacyStatus();
 
         // Listen for background updater notifications so the UI can show a bottom update bar.
-        EDNexus.App.Services.AutoUpdateService.UpdateDownloaded += path =>
+        Nexus.UI.Services.AutoUpdateService.UpdateDownloaded += path =>
         {
             // Marshal to the UI thread
             Dispatcher.UIThread.Post(() =>
@@ -810,7 +810,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (string.IsNullOrEmpty(UpdatePath)) return;
 
         // Only a download the updater verified against its published checksum is ever offered.
-        var verifiedSha = EDNexus.App.Services.AutoUpdateService.LastVerifiedSha256;
+        var verifiedSha = Nexus.UI.Services.AutoUpdateService.LastVerifiedSha256;
         var installerPath = UpdatePath;
         if (string.IsNullOrEmpty(verifiedSha))
         {
