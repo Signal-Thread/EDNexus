@@ -88,17 +88,15 @@ using EDNexus.Core.Voice;
 //               as --plugins, and exit 1 if any plugin is not Loaded, any handler/log error occurred,
 //               the event drain timed out, or a plugin failed to unload cleanly (for CI). May also be
 //               combined with --plugin <folder>.
-//   --sc [--sc-log <Game.log>] [--watch] [--events]
-//               EXPERIMENTAL Star Citizen mode: replay Star Citizen's Game.log (auto-detected, or the given
-//               file, e.g. one from logbackups) and print the derived session; --watch then follows the live
-//               file, --events prints every recognised event. Skips the Elite Dangerous pipeline entirely.
-//   --sc --sc-telemetry [port] [seconds]
-//               EXPERIMENTAL: probe Star Citizen's local gRPC telemetry (127.0.0.1:2942 by default) and
-//               stream it for a while (default 15 s), printing a summary each second.
 // Exit status: 0 ok; 1 journal not found or (strict) plugin problems; 2 usage error or the plugin
 // harness could not start.
 
-if (args.Contains("--sc")) return await EDNexus.Cli.StarCitizenHarness.RunAsync(args);
+if (args.Contains("--sc"))
+{
+    // The Star Citizen harness moved out of the Elite Dangerous CLI (#409).
+    Console.Error.WriteLine("Star Citizen mode moved: run `dotnet run --project src/VerseNexus.Cli -- <args>` (same flags, --sc optional).");
+    return 2;
+}
 
 string? dir = null;
 string? planId = null;

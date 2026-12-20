@@ -102,13 +102,13 @@ dotnet run --project src/EDNexus.Cli -- --once --plugins-strict --trust-plugins
 
 # EXPERIMENTAL (branch experimental/star-citizen-mode): replay Star Citizen's Game.log and print the
 # derived session; --watch follows the live file. See docs/STAR_CITIZEN.md.
-dotnet run --project src/EDNexus.Cli -- --sc [--sc-log <Game.log>] [--events] [--watch]
+dotnet run --project src/VerseNexus.Cli -- [--sc-log <Game.log>] [--events] [--watch]
 
 # EXPERIMENTAL: community data (network, in-memory cache only; see src/StarCitizen.Community/README.md).
 # Ship specs from the Star Citizen Wiki API (display or telemetry class name), and the top single-hop UEX
 # trade runs for a hold size and budget (default 96 SCU, 100000 aUEC; optional UEX_API_TOKEN).
-dotnet run --project src/EDNexus.Cli -- --sc --sc-ship DRAK_Cutlass_Black
-dotnet run --project src/EDNexus.Cli -- --sc --sc-trade 96 100000
+dotnet run --project src/VerseNexus.Cli -- --sc-ship DRAK_Cutlass_Black
+dotnet run --project src/VerseNexus.Cli -- --sc-trade 96 100000
 
 # Unit tests (xUnit v3 on Microsoft.Testing.Platform; global.json opts dotnet test into it, so the
 # solution/project goes after --solution/--project). Filter with xUnit's own options, e.g.
@@ -138,6 +138,7 @@ Journal.*.log + *.json  ──►  JournalWatcher  ──►  JournalEventBus  �
 | `src/EDNexus.Core` | Engine + feature services. No UI dependencies. |
 | `src/EDNexus.App` | Avalonia 12 desktop UI (MVVM via CommunityToolkit.Mvvm). |
 | `src/EDNexus.Cli` | Headless harness for validation. |
+| `src/VerseNexus.Cli` | EXPERIMENTAL. Headless Star Citizen harness (Game.log replay, telemetry probe, Wiki/UEX lookups); references only `StarCitizen.*`. |
 | `src/EDNexus.Ebs` | Twitch Extension Backend Service (ASP.NET): relays commander state to viewers. Being replaced by `ebs-worker/`; keep both in step until the cutover is done and this project is removed. |
 | `ebs-worker/` | The same EBS as a Cloudflare Worker (Hono + TypeScript + D1). Same HTTP contract. `cd ebs-worker && npm test`; see its README. Uses Wrangler (it has a Wrangler config). |
 | `extension/` | The Twitch extension frontend (vanilla HTML/CSS/JS, no build step). |

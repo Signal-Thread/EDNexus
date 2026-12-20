@@ -4,12 +4,13 @@ using StarCitizen.Community.Wiki;
 using StarCitizen.GameLog;
 using StarCitizen.Telemetry;
 
-namespace EDNexus.Cli;
+namespace VerseNexus.Cli;
 
 /// <summary>
-/// EXPERIMENTAL Star Citizen mode for the harness: <c>--sc [--sc-log &lt;Game.log&gt;] [--watch] [--events]</c>,
-/// <c>--sc --sc-telemetry [port] [s] [--dump &lt;file&gt;]</c> for the live telemetry stream,
-/// plus the community-data lookups <c>--sc --sc-ship &lt;name&gt;</c> and <c>--sc --sc-trade [scu] [budget]</c>.
+/// EXPERIMENTAL Star Citizen harness behind VerseNexus.Cli: <c>[--sc-log &lt;Game.log&gt;] [--watch] [--events]</c>,
+/// <c>--sc-telemetry [port] [s] [--dump &lt;file&gt;]</c> for the live telemetry stream,
+/// plus the community-data lookups <c>--sc-ship &lt;name&gt;</c> and <c>--sc-trade [scu] [budget]</c>.
+/// A leading <c>--sc</c> (from the old <c>EDNexus.Cli --sc</c> mode) is accepted and ignored.
 /// Replays a Game.log (auto-detected, or the given path / a logbackups file) into a
 /// <see cref="StarCitizenSession"/> and prints it; <c>--watch</c> then follows the live file.
 /// Read-only and offline: it opens the text file the game writes and nothing else.
@@ -89,7 +90,7 @@ internal static class StarCitizenHarness
     }
 
     /// <summary>
-    /// <c>--sc --sc-telemetry [port] [seconds] [--sc-passphrase p] [--dump file]</c>: probe 127.0.0.1:port (default 2942)
+    /// <c>--sc-telemetry [port] [seconds] [--sc-passphrase p] [--dump file]</c>: probe 127.0.0.1:port (default 2942)
     /// for the game's gRPC telemetry, then stream for a while (default 15 s) printing a summary each second. With
     /// <c>--dump</c>, every raw frame is also written to the file as one proto3 JSON object per line (the format of
     /// the test fixtures). The dump holds your handle, location and balance; it stays where you write it. Exit 0
@@ -182,7 +183,7 @@ internal static class StarCitizenHarness
     }
 
     /// <summary>
-    /// <c>--sc --sc-ship &lt;name or class&gt;</c>: look a vehicle up on the Star Citizen Wiki API and print its specs.
+    /// <c>--sc-ship &lt;name or class&gt;</c>: look a vehicle up on the Star Citizen Wiki API and print its specs.
     /// Accepts a display name ("Cutlass Black") or a telemetry class name ("DRAK_Cutlass_Black"). Network, one
     /// to three GETs. Exit 0 when found, 1 when not, 2 on a usage error.
     /// </summary>
@@ -225,7 +226,7 @@ internal static class StarCitizenHarness
     }
 
     /// <summary>
-    /// <c>--sc --sc-trade [scu] [budget]</c>: fetch every UEX commodity price (one GET) and print the most
+    /// <c>--sc-trade [scu] [budget]</c>: fetch every UEX commodity price (one GET) and print the most
     /// profitable single-hop buy-then-sell runs for that hold (default 96 SCU) and budget (default 100,000 aUEC).
     /// An optional UEX app token is read from <c>UEX_API_TOKEN</c>. Exit 0 with routes, 1 with none.
     /// </summary>

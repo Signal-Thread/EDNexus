@@ -195,16 +195,16 @@ through the real session/earnings/alert code, with a 🎲 button on the status b
 
 ```sh
 # Auto-detects the newest Game.log (launcher log, then common install folders on every fixed drive)
-dotnet run --project src/EDNexus.Cli -- --sc
+dotnet run --project src/VerseNexus.Cli
 # A specific file (e.g. from logbackups), printing every recognised event
-dotnet run --project src/EDNexus.Cli -- --sc --sc-log "D:\RSI\StarCitizen\LIVE\Game.log" --events
+dotnet run --project src/VerseNexus.Cli -- --sc-log "D:\RSI\StarCitizen\LIVE\Game.log" --events
 # Follow the live log while playing
-dotnet run --project src/EDNexus.Cli -- --sc --watch
+dotnet run --project src/VerseNexus.Cli -- --watch
 # Probe the telemetry service and stream for 20 s (port, seconds); prints alerts and the balance change.
 # The passphrase comes from the game's profile, --sc-passphrase or STARCITIZEN_TELEMETRY_PASSPHRASE.
-dotnet run --project src/EDNexus.Cli -- --sc --sc-telemetry 2942 20
+dotnet run --project src/VerseNexus.Cli -- --sc-telemetry 2942 20
 # Also write every raw frame as one JSON object per line (replayable with ScTelemetryState)
-dotnet run --project src/EDNexus.Cli -- --sc --sc-telemetry 2942 20 --dump frames.jsonl
+dotnet run --project src/VerseNexus.Cli -- --sc-telemetry 2942 20 --dump frames.jsonl
 ```
 
 Set `STARCITIZEN_GAMELOG` to a Game.log (or its folder) to skip detection.

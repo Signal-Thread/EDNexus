@@ -84,6 +84,6 @@ affiliated with Cloud Imperium Games.
 ## CLI
 
 ```sh
-dotnet run --project src/EDNexus.Cli -- --sc --sc-ship "Cutlass Black"      # or DRAK_Cutlass_Black
-dotnet run --project src/EDNexus.Cli -- --sc --sc-trade 96 100000          # hold SCU, budget aUEC
+dotnet run --project src/VerseNexus.Cli -- --sc-ship "Cutlass Black"   # or DRAK_Cutlass_Black
+dotnet run --project src/VerseNexus.Cli -- --sc-trade 96 100000       # hold SCU, budget aUEC
 ```
