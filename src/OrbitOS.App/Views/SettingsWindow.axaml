@@ -149,6 +149,18 @@
         </StackPanel>
 
         <StackPanel Spacing="8">
+          <TextBlock Text="DASHBOARD" Classes="section" />
+          <Border Classes="block">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="hint"
+                         Text="Right-click a tab to rename it, pick its cards, reset its cards or move it. This puts every tab and card back to how OrbitOS first set them up, and removes tabs you added." />
+              <Button x:Name="ResetTabsButton" Content="{x:Static res:WorkspaceStrings.MenuResetAll}" Click="OnResetAllTabs"
+                      Padding="10" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Spacing="8">
           <TextBlock Text="UPDATES" Classes="section" />
           <Border Classes="block">
             <StackPanel Spacing="10">

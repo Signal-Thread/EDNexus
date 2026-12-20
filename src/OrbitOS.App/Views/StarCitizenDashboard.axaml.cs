@@ -148,6 +148,17 @@ public partial class StarCitizenDashboard : UserControl
         await Dialogs.CardPickerAsync(owner, WorkspaceStrings.CardsTitle(tab.Name), vm.WorkspaceTabs.CardPicker(tab.Id));
     }
 
+    private void OnResetTabCards(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm && TabId(sender) is { } id) vm.ResetTabCards(id);
+    }
+
+    private async void OnResetAllTabs(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm || OwnerWindow is not { } owner) return;
+        if (await Dialogs.ConfirmAsync(owner, WorkspaceStrings.ConfirmResetAll)) vm.ResetAllTabs();
+    }
+
     private void OnMoveTabLeft(object? sender, RoutedEventArgs e)
     {
         if (Vm is { } vm && TabId(sender) is { } id) vm.WorkspaceTabs.MoveLeft(id);

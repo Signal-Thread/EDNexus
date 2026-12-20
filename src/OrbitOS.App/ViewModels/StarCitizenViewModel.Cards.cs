@@ -50,11 +50,54 @@ public sealed partial class StarCitizenViewModel
 
         var saved = _settings().Dashboard;
         var hasSaved = saved is not null && (saved.Workspaces.Count > 0 || saved.Cards.Count > 0);
-        _layoutSession = new WorkspaceSession(CardDefaultsList(), hasSaved ? saved : DefaultDashboard());
+        var offered = _settings().OfferedDefaultTabs;
+        if (hasSaved) AddNewDefaultTabs(saved!, offered);
+        foreach (var tab in DefaultDashboard().Workspaces)
+            if (!offered.Contains(tab.Id, StringComparer.Ordinal)) offered.Add(tab.Id);
+        // Not saved here: the added tabs and OfferedDefaultTabs go to disk with the next layout save. Until then a
+        // restart simply adds them again, and startup never rewrites the settings file behind another writer.
+        LoadLayout(hasSaved ? saved! : DefaultDashboard());
+    }
+
+    /// <summary>Show <paramref name="dashboard"/>: a fresh layout session and tab strip over it.</summary>
+    private void LoadLayout(DashboardSettings dashboard)
+    {
+        _layoutSession = new WorkspaceSession(CardDefaultsList(), dashboard);
         Rearrange(_layoutSession.Active.Cards);
         WorkspaceTabs = new WorkspaceTabs(_layoutSession,
             _allCards.Select(c => new WorkspaceCard(c.Id, c.Title, c.DefaultWidth)).ToList(),
             CurrentLayout, Rearrange, SaveLayout);
+        OnPropertyChanged(nameof(WorkspaceTabs));
+    }
+
+    /// <summary>
+    /// Tab menu "Reset cards": a built-in tab gets its default cards back; a tab the player made keeps its cards
+    /// but they go back to their default order and sizes. False when there is no such tab.
+    /// </summary>
+    public bool ResetTabCards(string id)
+    {
+        var builtIn = DefaultDashboard().Workspaces.FirstOrDefault(w => string.Equals(w.Id, id, StringComparison.Ordinal));
+        List<CardDefaults> defaults;
+        if (builtIn is not null)
+        {
+            var widths = _allCards.ToDictionary(c => c.Id, c => c.DefaultWidth, StringComparer.OrdinalIgnoreCase);
+            defaults = builtIn.Cards.Where(c => widths.ContainsKey(c.Id)).Select(c => new CardDefaults(c.Id, widths[c.Id])).ToList();
+        }
+        else if (_layoutSession.Find(id) is { } own)
+            // The player's own tab: the same cards, in the dashboard's default card order.
+            defaults = _allCards.Where(c => own.Cards.Any(m => string.Equals(m.Id, c.Id, StringComparison.OrdinalIgnoreCase)))
+                .Select(c => new CardDefaults(c.Id, c.DefaultWidth)).ToList();
+        else return false;
+        return WorkspaceTabs.ResetCards(id, defaults);
+    }
+
+    /// <summary>
+    /// "Reset tabs and cards": throw away the player's tabs and arrangement and start again from the built-in tabs.
+    /// </summary>
+    public void ResetAllTabs()
+    {
+        LoadLayout(DefaultDashboard());
+        SaveLayout();
     }
 
     private IEnumerable<CardDefaults> CardDefaultsList() => _allCards.Select(c => new CardDefaults(c.Id, c.DefaultWidth));
@@ -96,6 +139,39 @@ public sealed partial class StarCitizenViewModel
                     "sc.flight", "sc.location", "sc.earnings", "sc.contracts", "sc.vitals", "sc.timeline"),
             ],
         };
+    }
+
+    /// <summary>
+    /// Add to a saved layout each built-in tab it lacks and has not been given before (<paramref name="offered"/>),
+    /// next to the built-in tab that precedes it by default, so a layout from an older version or imported from
+    /// EDNexus gains tabs such as Combat. Tabs the player deleted after being given them are not brought back, and
+    /// a layout that kept none of the built-in tabs is not touched.
+    /// </summary>
+    /// <returns>True when a tab was added.</returns>
+    internal static bool AddNewDefaultTabs(DashboardSettings saved, IReadOnlyCollection<string> offered)
+    {
+        var defaults = DefaultDashboard().Workspaces;
+        // A layout with none of the built-in tabs left is the player's own design: leave it alone.
+        // Null entries are skipped here and dropped later by WorkspaceLayout.Resolve.
+        if (!saved.Workspaces.Any(w => w is not null && defaults.Any(d => string.Equals(d.Id, w.Id, StringComparison.Ordinal))))
+            return false;
+        var added = false;
+        for (var i = 0; i < defaults.Count; i++)
+        {
+            var tab = defaults[i];
+            if (offered.Contains(tab.Id) || saved.Workspaces.Any(w => w is not null && string.Equals(w.Id, tab.Id, StringComparison.Ordinal)))
+                continue;
+            // After the nearest earlier built-in tab the layout still has; at the front when there is none.
+            var at = 0;
+            for (var j = i - 1; j >= 0; j--)
+            {
+                var prev = saved.Workspaces.FindIndex(w => w is not null && string.Equals(w.Id, defaults[j].Id, StringComparison.Ordinal));
+                if (prev >= 0) { at = prev + 1; break; }
+            }
+            saved.Workspaces.Insert(at, tab);
+            added = true;
+        }
+        return added;
     }
 
     private void OnApplicabilityInputChanged(object? sender, PropertyChangedEventArgs e)

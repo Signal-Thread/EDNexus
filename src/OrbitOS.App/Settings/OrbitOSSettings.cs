@@ -104,6 +104,13 @@ public sealed class OrbitOSSettings : NexusSettings
     public DashboardSettings Dashboard { get; set; } = new();
 
     /// <summary>
+    /// Ids of the built-in tabs this install has already been given. A saved layout keeps its own tabs, so a
+    /// built-in tab added in a later version (or missing from a layout imported from EDNexus) is added once;
+    /// a tab the player then deletes stays deleted.
+    /// </summary>
+    public List<string> OfferedDefaultTabs { get; set; } = new();
+
+    /// <summary>
     /// When the Star Citizen settings were imported from EDNexus on the first run (#408); null: never. Once set,
     /// the import never runs again (see <see cref="EdNexusSettingsImporter"/>).
     /// </summary>
