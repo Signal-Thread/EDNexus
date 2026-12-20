@@ -1,0 +1,93 @@
+{
+  "CrashReportingEnabled": true,
+  "UsageStatsEnabled": false,
+  "AutoDownloadUpdates": true,
+  "CloseWhenGameExits": true,
+  "InstallId": "0123456789abcdef0123456789abcdef",
+  "Overlay": {
+    "Enabled": true,
+    "OnlyWhenGameFocused": false,
+    "ShowCreditsPerHour": true,
+    "Widgets": {
+      "credits": { "Enabled": true, "X": 10, "Y": 20 }
+    }
+  },
+  "Voice": {
+    "Enabled": true,
+    "VoiceName": "Microsoft Zira Desktop",
+    "Volume": 70,
+    "DisabledCallouts": [ "fuel-scoop", "sc.oxygen" ]
+  },
+  "Radio": {
+    "RadioEnabled": true,
+    "RadioLastStation": "Hutton Orbital Radio",
+    "RadioVolume": 40,
+    "RadioMute": false,
+    "RadioWasPlaying": true
+  },
+  "KeybindBackup": {
+    "Enabled": true,
+    "Folder": "D:\\OneDrive\\Games\\Binds",
+    "KeepSnapshots": 7
+  },
+  "Reporting": { "EddnEnabled": true, "InaraApiKey": "inara-secret" },
+  "Dashboard": {
+    "Cards": [ { "Id": "market", "Order": 0, "Column": -1, "Visible": true, "Width": 0, "Collapsed": false } ],
+    "Workspaces": [],
+    "ActiveWorkspaceId": null
+  },
+  "Discord": {
+    "Enabled": true,
+    "ShowSystem": false,
+    "ShowCommander": true,
+    "ShowSessionEarnings": false,
+    "ApplicationId": "1557985945393827911"
+  },
+  "Twitch": { "Token": "twitch-secret", "StreamCardEnabled": false },
+  "StarCitizen": {
+    "Enabled": true,
+    "DetectTelemetry": false,
+    "TelemetryPort": 3001,
+    "ReadPassphraseFromGame": false,
+    "TelemetryPassphrase": "hunter2-passphrase",
+    "GameLogPath": "C:\\Games\\StarCitizen\\LIVE\\Game.log",
+    "SpeakAlerts": false,
+    "CommunityDataOptIn": true,
+    "ShieldAdvice": true,
+    "DiscordPresence": true,
+    "TabFollowOff": [ "mining", "scan" ],
+    "TabFollowDelaySeconds": 5,
+    "OverlayShowsNetwork": true,
+    "GameActionsEnabled": true,
+    "ActionPad": [ "v_lights", "v_toggle_landing_system" ],
+    "Dashboard": {
+      "Cards": [
+        { "Id": "sc.pilot", "Order": 0, "Column": 0, "Visible": true, "Width": 360, "Collapsed": false },
+        { "Id": "sc.earnings", "Order": 1, "Column": 1, "Visible": true, "Width": 0, "Collapsed": true }
+      ],
+      "Workspaces": [
+        {
+          "Id": "sc-overview",
+          "Name": "Overview",
+          "Cards": [
+            { "Id": "sc.pilot", "Order": 0, "Column": 0, "Visible": true, "Width": 360, "Collapsed": false },
+            { "Id": "sc.earnings", "Order": 1, "Column": 1, "Visible": true, "Width": 0, "Collapsed": true }
+          ],
+          "ModeId": null,
+          "CustomName": false
+        },
+        {
+          "Id": "ws-mine",
+          "Name": "My hauling",
+          "Cards": [
+            { "Id": "sc.trade", "Order": 0, "Column": -1, "Visible": true, "Width": 0, "Collapsed": false }
+          ],
+          "ModeId": null,
+          "CustomName": true
+        }
+      ],
+      "ActiveWorkspaceId": "ws-mine"
+    }
+  },
+  "Plugins": { "DisabledIds": [], "Grants": {} }
+}

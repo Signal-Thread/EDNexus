@@ -11,10 +11,9 @@ internal static class Program
     public static Bootstrap Services { get; private set; } = null!;
 
     /// <summary>
-    /// Settings importers run on the first launch, before the settings are first saved. Empty for now: the
-    /// import of EDNexus's Star Citizen settings (#408) is added here.
+    /// Settings importers run on the first launch: the Star Citizen setup from EDNexus's Star Citizen mode (#408).
     /// </summary>
-    internal static IReadOnlyList<ISettingsImporter> FirstRunImporters { get; } = [];
+    internal static IReadOnlyList<ISettingsImporter> FirstRunImporters { get; } = [new EdNexusSettingsImporter()];
 
     /// <summary>Starts VerseNexus. <c>--sample</c> starts in developer mode (random sample data instead of the game).</summary>
     [STAThread]
