@@ -48,6 +48,15 @@ or captures network traffic. Details of every card and alert are in [STAR_CITIZE
 
 The full table (purpose, recipient, default, retention) is in [STAR_CITIZEN.md](STAR_CITIZEN.md#data-use).
 
+## Coming from EDNexus's Star Citizen mode
+
+On its first run VerseNexus copies the setup you had in EDNexus's Star Citizen mode: the telemetry port and
+passphrase choice, the Game.log path, online lookups, tab follow, shield advice, the Action pad, the dashboard's
+tabs and card layout, the overlay and voice choices, keybind backup (on/off, a folder you chose, snapshots kept)
+and Discord (on only if you had both Discord and its Star Citizen option on). It only reads EDNexus's
+`settings.json` and never changes it. Crash-report and usage-statistics consent are not copied: VerseNexus asks
+its own. The import runs once.
+
 ## Limits
 
 - Experimental. It only shows what the game's telemetry service and `Game.log` report, and the log format

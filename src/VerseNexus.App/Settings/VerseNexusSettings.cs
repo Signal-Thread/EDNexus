@@ -102,6 +102,12 @@ public sealed class VerseNexusSettings : NexusSettings
     /// The dashboard's workspaces and card arrangement. Empty until first changed (the default tabs are used).
     /// </summary>
     public DashboardSettings Dashboard { get; set; } = new();
+
+    /// <summary>
+    /// When the Star Citizen settings were imported from EDNexus on the first run (#408); null: never. Once set,
+    /// the import never runs again (see <see cref="EdNexusSettingsImporter"/>).
+    /// </summary>
+    public DateTimeOffset? ImportedFromEDNexus { get; set; }
 }
 
 /// <summary>
