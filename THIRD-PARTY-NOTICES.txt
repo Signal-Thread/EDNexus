@@ -22,6 +22,10 @@ Citizen Developer Terms and Licence, not under the EDNexus MIT licence. Recipien
 directly from Roberts Space Industries. The schemas are unmodified; the full licence text is in
 src/StarCitizen.Telemetry/Protos/LicenseRef-StarCitizen-Developer-Terms.txt.
 
+Star Citizen support is moving to a separate app, VerseNexus, which has its own notices file
+(packaging/notices/VerseNexus-THIRD-PARTY-NOTICES.txt in the source tree). This section stays here only
+while EDNexus still contains Star Citizen mode, and is removed when that mode leaves EDNexus.
+
 LGPL components (LibVLCSharp and LibVLC)
 -----------------------------------------
 LibVLCSharp and the LibVLC engine are licensed under the GNU Lesser General Public License v2.1 or

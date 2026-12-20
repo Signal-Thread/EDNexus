@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Privacy policy | EDNexus</title>
-<meta name="description" content="What the EDNexus desktop app, its Twitch extension and its extension backend collect, why, and how long it is kept.">
+<meta name="description" content="What the EDNexus and VerseNexus desktop apps, the EDNexus Twitch extension and its extension backend collect, why, and how long it is kept.">
 <link rel="canonical" href="https://signal-thread.github.io/EDNexus/privacy.html">
 <meta name="theme-color" content="#0E1013">
 <meta name="color-scheme" content="dark">
@@ -25,11 +25,12 @@
 <body>
 <main>
   <h1>Privacy policy</h1>
-  <p class="meta">EDNexus, by Signal &amp; Thread. Effective 18 December 2026.</p>
+  <p class="meta">EDNexus and VerseNexus, by Signal &amp; Thread. Effective 20 December 2026.</p>
 
-  <p>This policy covers three things: the <strong>EDNexus desktop app</strong>, the <strong>EDNexus Twitch
+  <p>This policy covers four things: the <strong>EDNexus desktop app</strong> (for Elite Dangerous), the
+  <strong>VerseNexus desktop app</strong> (for Star Citizen), the <strong>EDNexus Twitch
   extension</strong> that viewers see on a stream, and the <strong>extension backend</strong> at
-  <code>ednexus.signal-and-thread.com</code> that connects the two. EDNexus is free, open-source software;
+  <code>ednexus.signal-and-thread.com</code> that connects EDNexus to the extension. Both apps are free, open-source software;
   the code that does everything described here is public at
   <a href="https://github.com/Signal-Thread/EDNexus">github.com/Signal-Thread/EDNexus</a>.</p>
 
@@ -67,7 +68,7 @@
   the grant. To be sure access is removed, or to remove it without the app, disconnect EDNexus on your Twitch
   account's Connections page.</p>
 
-  <h2>Desktop app</h2>
+  <h2>EDNexus desktop app</h2>
   <p>The app reads Elite Dangerous journal files on your computer and does its work locally. It sends data only to the
   services below, and each one handles what it receives under its own privacy policy and terms. The full detail,
   feature by feature, is in <a href="https://github.com/Signal-Thread/EDNexus#everything-ednexus-sends-over-the-network">the
@@ -98,6 +99,22 @@
   updates are stored in your user profile: <code>%LOCALAPPDATA%\EDNexus</code> on Windows, or the standard per-user data
   folders on Linux. They stay on your computer. The Windows uninstaller offers to delete them.</p>
 
+  <h2>VerseNexus desktop app</h2>
+  <p>VerseNexus reads Star Citizen's local telemetry service (on <code>127.0.0.1</code>) and its <code>Game.log</code>
+  on your computer. That data stays on your computer unless you turn on one of the transfers below: it is not pooled
+  across players and not used for tracking or profiling. Until VerseNexus ships as its own app, the same features are
+  EDNexus's Star Citizen mode, and this section applies to that mode. The full detail is in
+  <a href="https://github.com/Signal-Thread/EDNexus/blob/main/docs/STAR_CITIZEN.md#data-use">the data-use table</a>.</p>
+  <ul>
+    <li><strong>Star Citizen Wiki API and UEX Corp</strong> (opt-in, off by default): the ship's class name for ship
+      specs, and a plain download of commodity prices. Never your position, balance or handle.</li>
+    <li><strong>Discord</strong> (opt-in, off by default): Rich Presence goes to the Discord app on your own computer;
+      options hide the location and your handle. Never your aUEC balance.</li>
+    <li><strong>Sentry</strong>: crash reports and usage statistics as described above, with their own opt-ins. They
+      carry no telemetry, and the telemetry passphrase is removed from crash reports.</li>
+    <li><strong>The Twitch extension and its backend never receive Star Citizen data.</strong></li>
+  </ul>
+
   <h2>This website</h2>
   <p>This site is hosted on GitHub Pages. It uses no analytics, no cookies and no third-party scripts. GitHub, as the
   host, sees visitors' IP addresses under its own
@@ -124,6 +141,7 @@
   <footer>
     <a href="./">EDNexus homepage</a> &middot; <a href="terms.html">Terms of service</a> &middot;
     EDNexus is an independent, fan-made tool and is not affiliated with Frontier Developments or Twitch.
+    This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
   </footer>
 </main>
 </body>
