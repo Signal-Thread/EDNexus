@@ -23,13 +23,6 @@
 #ifndef PublishDir
   #define PublishDir "publish\VerseNexus"
 #endif
-; TODO(#410): VerseNexus has no icon of its own yet; fall back to the EDNexus one until
-; assets\icons\versenexus.ico exists.
-#if FileExists(AddBackslash(SourcePath) + "..\..\assets\icons\versenexus.ico")
-  #define AppIcon "..\..\assets\icons\versenexus.ico"
-#else
-  #define AppIcon "..\..\assets\icons\ednexus.ico"
-#endif
 
 [Setup]
 ; Stable AppId from ADR 0001 — keep constant across versions so upgrades replace in place. Must never
@@ -46,7 +39,7 @@ DefaultDirName={autopf}\Signal & Thread\VerseNexus
 DefaultGroupName=VerseNexus
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#AppExe}
-SetupIconFile={#AppIcon}
+SetupIconFile=..\..\assets\icons\versenexus.ico
 OutputDir=out
 OutputBaseFilename=VerseNexus-{#AppVersion}-setup
 Compression=lzma2

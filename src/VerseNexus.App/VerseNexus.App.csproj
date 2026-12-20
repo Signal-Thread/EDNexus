@@ -16,6 +16,8 @@
     <Product>VerseNexus</Product>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Embeds the icon into VerseNexus.exe (used by the shortcut / taskbar). -->
+    <ApplicationIcon>..\..\assets\icons\versenexus.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- Overridable by CI: dotnet publish -p:Version=1.2.3 -->
     <Version Condition="'$(Version)' == ''">0.0.1</Version>
@@ -24,6 +26,8 @@
   <ItemGroup>
     <!-- The Open Source Contributions list: what VerseNexus ships and the community services it can talk to. -->
     <AvaloniaResource Include="Assets\third-party-licenses.json" />
+    <!-- The window/taskbar icon, addressable as avares://VerseNexus/Assets/versenexus.png -->
+    <AvaloniaResource Include="..\..\assets\icons\versenexus-256.png" Link="Assets\versenexus.png" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+# TEMPLATE: __VERSION__ (and __SHA256__ in the installer manifest) are filled in per release; see
+# packaging/winget/README.md. Releases after the first are submitted by the winget job in release.yml.
+
+PackageIdentifier: SignalThread.EDNexus
+PackageVersion: __VERSION__
+PackageLocale: en-US
+Publisher: Signal & Thread
+PublisherUrl: https://github.com/Signal-Thread
+PublisherSupportUrl: https://github.com/Signal-Thread/EDNexus/issues
+PackageName: EDNexus
+PackageUrl: https://github.com/Signal-Thread/EDNexus
+License: MIT
+LicenseUrl: https://github.com/Signal-Thread/EDNexus/blob/main/LICENSE
+Copyright: Copyright (c) 2026 Signal & Thread
+ShortDescription: "Companion app for Elite Dangerous: market, routes, exobiology and colonisation tools."
+Description: |-
+  EDNexus is a free companion app for Elite Dangerous. It reads the game's own journal files
+  (no memory reading, no injection) to drive market, trade-route, exobiology, materials and
+  colonisation tools in one dashboard.
+Moniker: ednexus
+Tags:
+  - elite-dangerous
+  - companion
+  - game-tools
+  - journal
+  - trading
+ReleaseNotesUrl: https://github.com/Signal-Thread/EDNexus/releases/tag/v__VERSION__
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0
