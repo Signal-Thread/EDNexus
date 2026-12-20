@@ -59,9 +59,8 @@ modules:
         path: io.github.Signal_Thread.VerseNexus.desktop
       - type: file
         path: io.github.Signal_Thread.VerseNexus.metainfo.xml
-      # TODO(#410): VerseNexus has no icon of its own yet; this ships the EDNexus artwork under the
-      # VerseNexus id until assets/icons/versenexus-256.png exists. For a Flathub submission, copy the
-      # icon in beside the manifest and change this to a plain `path:`.
+      # For a Flathub submission (separate repo), copy the icon in beside the manifest and
+      # change this to a plain `path:`.
       - type: file
-        path: ../../assets/icons/ednexus-256.png
+        path: ../../assets/icons/versenexus-256.png
         dest-filename: icon-256.png

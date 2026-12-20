@@ -4,6 +4,7 @@
         xmlns:controls="clr-namespace:Nexus.UI.Controls;assembly=Nexus.UI"
         x:Class="VerseNexus.App.Views.SettingsWindow"
         Title="VerseNexus — Settings"
+        Icon="/Assets/versenexus.png"
         Width="880" SizeToContent="Height"
         MinWidth="380" MinHeight="240"
         WindowStartupLocation="CenterOwner"

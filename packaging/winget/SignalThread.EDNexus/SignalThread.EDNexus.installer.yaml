@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+# TEMPLATE: __VERSION__ (and __SHA256__ in the installer manifest) are filled in per release; see
+# packaging/winget/README.md. Releases after the first are submitted by the winget job in release.yml.
+
+PackageIdentifier: SignalThread.EDNexus
+PackageVersion: __VERSION__
+MinimumOSVersion: 10.0.14393.0
+InstallerType: inno
+Scope: machine
+# The Inno script sets PrivilegesRequired=admin and installs to Program Files.
+ElevationRequirement: elevatesSelf
+UpgradeBehavior: install
+# Inno Setup registers the uninstall entry as "<AppId>_is1"; the AppId is fixed in installer/windows/ednexus.iss.
+ProductCode: '{7F3B2E14-9C6A-4D5E-B8A1-2F4C6E8A0D31}_is1'
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/Signal-Thread/EDNexus/releases/download/v__VERSION__/EDNexus-__VERSION__-setup.exe
+    InstallerSha256: __SHA256__
+ManifestType: installer
+ManifestVersion: 1.9.0

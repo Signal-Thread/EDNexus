@@ -5,6 +5,7 @@
         x:Class="VerseNexus.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="VerseNexus"
+        Icon="/Assets/versenexus.png"
         Width="1100" Height="720" MinWidth="720" MinHeight="480"
         Background="{StaticResource Surface0}">
 
