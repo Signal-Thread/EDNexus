@@ -1,4 +1,5 @@
 using Nexus.Core;
+using Nexus.Core.Dashboard;
 
 namespace VerseNexus.App;
 
@@ -11,6 +12,12 @@ public static class VerseNexusApp
     /// <see cref="AppIdentity.DefaultRepository"/>.
     /// </summary>
     public static AppIdentity Identity { get; } = new("VerseNexus");
+
+    /// <summary>
+    /// The dashboard layout export format (<c>versenexus.dashboard-layout</c>); another app's layout file is refused.
+    /// Ready for a layout import/export in VerseNexus's Settings, which the Star Citizen dashboard never had.
+    /// </summary>
+    public static DashboardLayoutFile LayoutFile { get; } = DashboardLayoutFile.For(Identity);
 
     /// <summary>
     /// The independence disclaimer the Star Citizen Developer Terms require (#371), as shown in About. The

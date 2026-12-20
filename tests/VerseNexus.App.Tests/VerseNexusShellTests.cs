@@ -21,6 +21,7 @@ public class VerseNexusShellTests
         Assert.Equal(
             "This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.",
             VerseNexusApp.Disclaimer);
+        Assert.Equal("versenexus.dashboard-layout", VerseNexusApp.LayoutFile.KindMarker);
     }
 
     [Fact]
