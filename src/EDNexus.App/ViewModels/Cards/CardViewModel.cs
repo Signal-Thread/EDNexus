@@ -13,6 +13,7 @@ using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using Routes = EDNexus.Core.Routes;
 using Nexus.Core.Dashboard;
+using Nexus.UI.Dashboard;
 
 namespace EDNexus.App.ViewModels;
 
@@ -184,68 +185,26 @@ public sealed class DashboardContext
 }
 
 /// <summary>
-/// A single dashboard card. Each card owns its own slice of the commander state and refreshes itself
+/// A single Elite dashboard card. Each card owns its own slice of the commander state and refreshes itself
 /// from a state snapshot on every tick, so the shell view model no longer has to know what any card
-/// contains. Identity (<see cref="Id"/>), placement (<see cref="Width"/>), and the show/collapse flags
-/// are the hooks the shell — and, later, a customisable layout — drive.
+/// contains. Identity, placement and the show/collapse flags come from the shared <see cref="DashboardCard"/>.
 /// </summary>
-public abstract partial class CardViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+public abstract partial class CardViewModel : DashboardCard
 {
     protected DashboardContext Context { get; }
 
     protected CardViewModel(DashboardContext context, string id, string title, double width)
+        : base(id, title, width)
     {
         Context = context;
-        Id = id;
-        _baseTitle = title;
-        _width = width;
-        DefaultWidth = width;
     }
-
-    /// <summary>The width this card ships with, so "reset layout" can restore it.</summary>
-    public double DefaultWidth { get; }
-
-    /// <summary>
-    /// Raised when the commander changes something the layout persists. The shell subscribes and
-    /// saves; the card itself has no idea a settings store exists.
-    /// </summary>
-    public event Action<CardViewModel>? LayoutChanged;
-
-    /// <summary>Apply a saved arrangement without raising <see cref="LayoutChanged"/>.</summary>
-    public void ApplyLayout(bool visible, double width, bool collapsed, int column = CardLayout.AutoColumn)
-    {
-        _applyingLayout = true;
-        try
-        {
-            IsVisible = visible;
-            Width = width > 0 ? width : DefaultWidth;
-            IsCollapsed = collapsed;
-            Column = column;
-        }
-        finally
-        {
-            _applyingLayout = false;
-        }
-    }
-
-    private bool _applyingLayout;
-
-    private void RaiseLayoutChanged()
-    {
-        if (!_applyingLayout) LayoutChanged?.Invoke(this);
-    }
-
-    /// <summary>Stable key, aligned with the dev-mode sample source keys (e.g. "exobio", "market").</summary>
-    public string Id { get; }
-
-    private readonly string _baseTitle;
 
     /// <summary>
     /// Header text shown on the card. Carries a "paused" marker while the card is
     /// <see cref="IsFaulted"/>, so the failure is visible without every card template needing a
     /// banner of its own.
     /// </summary>
-    public string Title => IsFaulted ? $"{_baseTitle}  ⚠ paused" : _baseTitle;
+    public override string Title => IsFaulted ? $"{BaseTitle}  ⚠ paused" : BaseTitle;
 
     /// <summary>How many consecutive failing updates it takes to pause a card.</summary>
     public const int MaxConsecutiveFailures = 5;
@@ -311,80 +270,6 @@ public abstract partial class CardViewModel : CommunityToolkit.Mvvm.ComponentMod
 
     /// <summary>Whether this card supports the dev-mode 🎲 reshuffle (only cards with a sample source do).</summary>
     public virtual bool CanRandomize => true;
-
-    [ObservableProperty] private double _width;
-    [ObservableProperty] private bool _isVisible = true;
-    [ObservableProperty] private bool _isCollapsed;
-
-    /// <summary>
-    /// Dashboard column this card was dropped into, or <see cref="CardLayout.AutoColumn"/> while it
-    /// is still packed automatically. Set through <see cref="ApplyLayout"/> by the shell, never by
-    /// the card itself.
-    /// </summary>
-    [ObservableProperty] private int _column = CardLayout.AutoColumn;
-
-    /// <summary>Glyph for the collapse toggle, so the header needs no bool-to-text converter.</summary>
-    public string CollapseGlyph => IsCollapsed ? "▸" : "▾";
-
-    /// <summary>True when the card is at its wide size.</summary>
-    public bool IsWide => Width >= WideWidth;
-
-    /// <summary>Glyph for the width toggle: shrink when wide, expand when narrow.</summary>
-    public string WidthGlyph => IsWide ? "▭" : "▬";
-
-    /// <summary>
-    /// How many dashboard columns the card claims. The dashboard packs cards into as many columns
-    /// as the window fits rather than at a fixed pixel width, but <see cref="Width"/> stays the
-    /// persisted form of the choice so saved and exported layouts keep working unchanged.
-    /// </summary>
-    public int ColumnSpan => IsWide ? 2 : 1;
-
-    // Nominal footprint of a card at each size; only the ratio between them still shows on screen.
-    private const double NarrowWidth = 452;
-    private const double WideWidth = 920;
-
-    partial void OnIsCollapsedChanged(bool value)
-    {
-        OnPropertyChanged(nameof(CollapseGlyph));
-        RaiseLayoutChanged();
-    }
-
-    partial void OnIsVisibleChanged(bool value)
-    {
-        OnPropertyChanged(nameof(IsShown));
-        RaiseLayoutChanged();
-    }
-
-    /// <summary>
-    /// False while the card has nothing to say to this commander (the Powerplay card for someone not
-    /// pledged, the Fleet carrier card before the commander's own carrier is known). Set by the card itself and never persisted, unlike <see cref="IsVisible"/>, which is the
-    /// commander's own show/hide choice.
-    /// </summary>
-    [ObservableProperty] private bool _isApplicable = true;
-
-    /// <summary>Whether the dashboard shows the card: the commander wants it, and it applies.</summary>
-    public bool IsShown => IsVisible && IsApplicable;
-
-    partial void OnIsApplicableChanged(bool value) => OnPropertyChanged(nameof(IsShown));
-
-    partial void OnWidthChanged(double value)
-    {
-        OnPropertyChanged(nameof(IsWide));
-        OnPropertyChanged(nameof(WidthGlyph));
-        OnPropertyChanged(nameof(ColumnSpan));
-        RaiseLayoutChanged();
-    }
-
-    [RelayCommand]
-    private void ToggleCollapse() => IsCollapsed = !IsCollapsed;
-
-    /// <summary>Swap between the half-row and full-row size.</summary>
-    [RelayCommand]
-    private void ToggleWidth() => Width = IsWide ? NarrowWidth : WideWidth;
-
-    /// <summary>Hide the card. It comes back from Settings → Dashboard.</summary>
-    [RelayCommand]
-    private void Hide() => IsVisible = false;
 
     /// <summary>Pull fresh values from the latest state snapshot. Called on the UI thread each tick.</summary>
     public abstract void Update(CommanderState state);

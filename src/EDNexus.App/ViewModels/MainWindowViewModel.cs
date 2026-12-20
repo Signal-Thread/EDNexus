@@ -1,3 +1,4 @@
+using Nexus.UI.Dashboard;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -345,7 +346,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Rearrange(_session.Active.Cards);
         WorkspaceTabs = new WorkspaceTabs(_session,
             _allCards.Select(c => new WorkspaceCard(c.Id, c.Title, c.DefaultWidth)).ToList(),
-            CurrentLayout, Rearrange, SaveLayout);
+            CurrentLayout, Rearrange, SaveLayout, EliteWorkspaceModes.Instance);
         WorkspaceTabs.Changed += () => WorkspacesChanged?.Invoke();
 
         _modeSwitcher = new ModeSwitcher(new ModeSwitchTarget(this), () => _boot.Settings.Modes);

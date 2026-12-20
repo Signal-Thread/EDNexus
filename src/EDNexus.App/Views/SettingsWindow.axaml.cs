@@ -1,3 +1,5 @@
+using Nexus.UI.Views;
+using EDNexus.App.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;

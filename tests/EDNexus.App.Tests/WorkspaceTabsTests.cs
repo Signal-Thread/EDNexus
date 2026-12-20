@@ -1,3 +1,4 @@
+using Nexus.UI.Dashboard;
 using System.Collections.Generic;
 using System.Linq;
 using EDNexus.App.ViewModels;
@@ -29,7 +30,7 @@ public class WorkspaceTabsTests
             Session = new WorkspaceSession(Cards.Select(c => c.Defaults),
                 new DashboardSettings { Workspaces = pages.ToList() });
             Shown = Session.Active.Cards;
-            Tabs = new WorkspaceTabs(Session, Cards, () => Shown, l => Shown = l, () => Saves++);
+            Tabs = new WorkspaceTabs(Session, Cards, () => Shown, l => Shown = l, () => Saves++, EliteWorkspaceModes.Instance);
             Tabs.UserSelected += UserSelections.Add;
         }
     }

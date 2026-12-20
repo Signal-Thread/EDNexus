@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 
-namespace EDNexus.App.Controls;
+namespace Nexus.UI.Controls;
 
 /// <summary>
 /// Lays children out in as many equal-width columns as the available width allows, dropping each

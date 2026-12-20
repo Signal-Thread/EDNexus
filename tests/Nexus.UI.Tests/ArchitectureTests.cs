@@ -27,14 +27,15 @@ public class ArchitectureTests
     [Fact]
     public void NexusUI_types_all_live_in_the_Nexus_UI_namespace()
     {
-        // Compiled XAML adds a few generated helper types outside any namespace or under XamlIl; those are fine.
+        // Compiled XAML and the MVVM source generator add helper types in their own namespaces; those are fine.
         var strays = NexusUi.GetTypes()
             .Where(t => t.Namespace is not null && !t.Namespace.StartsWith("Nexus.UI", StringComparison.Ordinal)
                 && !t.Namespace.StartsWith("System", StringComparison.Ordinal)
                 && !t.Namespace.StartsWith("Microsoft", StringComparison.Ordinal)
                 && !t.Namespace.StartsWith("CompiledAvaloniaXaml", StringComparison.Ordinal)
                 && !t.Namespace.StartsWith("XamlIl", StringComparison.Ordinal)
-                && !t.Namespace.StartsWith("Avalonia", StringComparison.Ordinal))
+                && !t.Namespace.StartsWith("Avalonia", StringComparison.Ordinal)
+                && !t.Namespace.StartsWith("CommunityToolkit.Mvvm.ComponentModel.__Internals", StringComparison.Ordinal))
             .Select(t => t.FullName)
             .ToList();
 

@@ -93,12 +93,6 @@
   <data name="ModeHint_carrier" xml:space="preserve">
     <value>Docked at your own carrier, or managing its jumps, orders and fuel.</value>
   </data>
-  <data name="TabAccessibleNameFormat" xml:space="preserve">
-    <value>{name} workspace</value>
-  </data>
-  <data name="TabModeAccessibleNameFormat" xml:space="preserve">
-    <value>{name} workspace, activity mode</value>
-  </data>
   <data name="AddTabTip" xml:space="preserve">
     <value>Add a workspace</value>
   </data>
@@ -123,9 +117,6 @@
   <data name="RenameOk" xml:space="preserve">
     <value>Rename</value>
   </data>
-  <data name="Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="CardsTitleFormat" xml:space="preserve">
     <value>Cards on this tab: {name}</value>
   </data>
@@ -143,9 +134,6 @@
   </data>
   <data name="ConfirmResetAll" xml:space="preserve">
     <value>Reset every mode tab to its default cards? Missing mode tabs are re-created; tabs of modes you turned off are left alone.</value>
-  </data>
-  <data name="Confirm" xml:space="preserve">
-    <value>Confirm</value>
   </data>
   <data name="SettingsHeader" xml:space="preserve">
     <value>ACTIVITY MODES</value>

@@ -1,3 +1,4 @@
+using Nexus.UI.Dashboard;
 using EDNexus.App.ViewModels;
 using EDNexus.Core.Settings;
 

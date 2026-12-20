@@ -4,7 +4,8 @@ using System.Resources;
 namespace EDNexus.App.Resources;
 
 /// <summary>
-/// Typed access to <c>WorkspaceStrings.resx</c>: the workspace tab strip, its menus and dialogs, and the
+/// Typed access to <c>WorkspaceStrings.resx</c>: the workspace tab strip's menus and dialogs (the shared
+/// tab names and dialog buttons are in <c>Nexus.UI.Resources.SharedStrings</c>), and the
 /// activity-mode names and settings. Looked up per call against <see cref="CultureInfo.CurrentUICulture"/>,
 /// so a translated <c>.resx</c> is all a new language needs. Formats use named placeholders.
 /// </summary>
@@ -18,12 +19,6 @@ public static class WorkspaceStrings
 
     /// <summary>One line on what triggers the mode, for Settings.</summary>
     public static string ModeHint(string modeId) => Resources.GetString("ModeHint_" + modeId, CultureInfo.CurrentUICulture) ?? "";
-
-    /// <summary>"{name} workspace": the screen-reader name of a tab.</summary>
-    public static string TabAccessibleName(string name) => Format(nameof(TabAccessibleNameFormat), ("name", name));
-
-    /// <summary>"{name} workspace, activity mode".</summary>
-    public static string TabModeAccessibleName(string name) => Format(nameof(TabModeAccessibleNameFormat), ("name", name));
 
     /// <summary>Tooltip on the "+" button.</summary>
     public static string AddTabTip => Get(nameof(AddTabTip));
@@ -41,10 +36,6 @@ public static class WorkspaceStrings
     public static string MenuDelete => Get(nameof(MenuDelete));
     /// <summary>Rename dialog: confirm button.</summary>
     public static string RenameOk => Get(nameof(RenameOk));
-    /// <summary>Dialogs: cancel button.</summary>
-    public static string Cancel => Get(nameof(Cancel));
-    /// <summary>Dialogs: confirm button.</summary>
-    public static string Confirm => Get(nameof(Confirm));
     /// <summary>Card picker heading.</summary>
     public static string CardsHeader => Get(nameof(CardsHeader));
 
@@ -74,8 +65,6 @@ public static class WorkspaceStrings
     public static string SettingsResetDone => Get(nameof(SettingsResetDone));
 
     // Keys used only through Format, kept as members so nameof() catches a rename.
-    private const string TabAccessibleNameFormat = nameof(TabAccessibleNameFormat);
-    private const string TabModeAccessibleNameFormat = nameof(TabModeAccessibleNameFormat);
     private const string ConfirmDeleteFormat = nameof(ConfirmDeleteFormat);
     private const string ConfirmDeleteModeFormat = nameof(ConfirmDeleteModeFormat);
     private const string ConfirmResetFormat = nameof(ConfirmResetFormat);

@@ -1,9 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
-using EDNexus.App.Controls;
+using Nexus.UI.Controls;
 using Xunit;
 
-namespace EDNexus.App.Tests;
+namespace Nexus.UI.Tests;
 
 /// <summary>
 /// The dashboard must never rearrange itself (#180): a card that was put in a column stays there while

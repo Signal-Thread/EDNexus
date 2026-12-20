@@ -2,7 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
         xmlns:views="clr-namespace:EDNexus.App.Views"
-        xmlns:controls="clr-namespace:EDNexus.App.Controls"
+        xmlns:dash="clr-namespace:Nexus.UI.Dashboard;assembly=Nexus.UI"
+        xmlns:controls="clr-namespace:Nexus.UI.Controls;assembly=Nexus.UI"
         xmlns:res="clr-namespace:EDNexus.App.Resources"
         xmlns:radio="clr-namespace:Nexus.Core.Radio;assembly=Nexus.Core"
         xmlns:carrier="clr-namespace:EDNexus.Core.Carrier;assembly=EDNexus.Core"
@@ -250,7 +251,7 @@
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
-            <DataTemplate DataType="vm:WorkspaceTabViewModel">
+            <DataTemplate DataType="dash:WorkspaceTabViewModel">
               <Button Classes="tab" Classes.active="{Binding IsActive}" Content="{Binding Name}"
                       AutomationProperties.Name="{Binding AccessibleName}"
                       Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).SelectTabCommand}"

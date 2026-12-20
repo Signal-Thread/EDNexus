@@ -1,3 +1,4 @@
+using Nexus.UI.Dashboard;
 using System.Collections.Generic;
 using System.Linq;
 using EDNexus.App.ViewModels;
@@ -19,7 +20,7 @@ public class ModeTabsTests
     {
         var session = new WorkspaceSession(Cards.Select(c => c.Defaults), new DashboardSettings { Workspaces = pages.ToList() });
         IReadOnlyList<CardLayout> shown = session.Active.Cards;
-        return (session, new WorkspaceTabs(session, Cards, () => shown, l => shown = l, () => { }));
+        return (session, new WorkspaceTabs(session, Cards, () => shown, l => shown = l, () => { }, EliteWorkspaceModes.Instance));
     }
 
     private static Workspace Page(string id, string name, params string[] cards) => new()

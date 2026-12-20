@@ -1,10 +1,12 @@
+using Nexus.UI.Views;
+using Nexus.UI.Dashboard;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using EDNexus.App.Controls;
+using Nexus.UI.Controls;
 using EDNexus.App.Resources;
 using EDNexus.App.ViewModels;
 using EDNexus.Core.Settings;
@@ -158,7 +160,7 @@ public partial class MainWindow : Window
         vm.IsInteracting = true;
         try
         {
-            var name = await Dialogs.PromptAsync(this, WorkspaceStrings.MenuRename, WorkspaceTabs.DisplayName(w),
+            var name = await Dialogs.PromptAsync(this, WorkspaceStrings.MenuRename, vm.WorkspaceTabs.DisplayName(w),
                 WorkspaceStrings.RenameOk, WorkspaceLayout.MaxNameLength);
             if (name is not null) vm.WorkspaceTabs.Rename(w.Id, name);
         }
@@ -168,7 +170,7 @@ public partial class MainWindow : Window
     private async void OnTabCards(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm || TabWorkspace(sender) is not { } w) return;
-        await Dialogs.CardPickerAsync(this, WorkspaceStrings.CardsTitle(WorkspaceTabs.DisplayName(w)),
+        await Dialogs.CardPickerAsync(this, WorkspaceStrings.CardsTitle(vm.WorkspaceTabs.DisplayName(w)),
             vm.WorkspaceTabs.CardPicker(w.Id));
     }
 
@@ -185,7 +187,7 @@ public partial class MainWindow : Window
     private async void OnResetModeCards(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm || TabWorkspace(sender) is not { } w) return;
-        if (await Dialogs.ConfirmAsync(this, WorkspaceStrings.ConfirmReset(WorkspaceTabs.DisplayName(w))))
+        if (await Dialogs.ConfirmAsync(this, WorkspaceStrings.ConfirmReset(vm.WorkspaceTabs.DisplayName(w))))
             vm.WorkspaceTabs.ResetModeCards(w.Id);
     }
 
@@ -193,7 +195,7 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainWindowViewModel vm || TabWorkspace(sender) is not { } w) return;
         if (vm.Workspaces.Count <= 1) return;
-        var name = WorkspaceTabs.DisplayName(w);
+        var name = vm.WorkspaceTabs.DisplayName(w);
         var message = w.ModeId is null ? WorkspaceStrings.ConfirmDelete(name) : WorkspaceStrings.ConfirmDeleteMode(name);
         if (await Dialogs.ConfirmAsync(this, message)) vm.DeleteTab(w.Id);
     }

@@ -1,14 +1,28 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using EDNexus.App.Resources;
-using EDNexus.Core.Modes;
-using EDNexus.Core.Settings;
 using Nexus.Core.Dashboard;
+using Nexus.UI.Resources;
 
-namespace EDNexus.App.ViewModels;
+namespace Nexus.UI.Dashboard;
+
+/// <summary>
+/// An app's activity modes, as the workspace tab strip needs them: each mode can own a tab that starts with
+/// the mode's cards and is named after the mode until the user renames it. An app without modes passes none.
+/// </summary>
+public interface IWorkspaceModes
+{
+    /// <summary>The ids of every mode the app has, in the order their tabs are created.</summary>
+    IReadOnlyList<string> ModeIds { get; }
+
+    /// <summary>The card ids a mode's tab starts with (cards the app lacks are skipped).</summary>
+    IReadOnlyList<string> DefaultCards(string modeId);
+
+    /// <summary>The mode's display name in the app's language.</summary>
+    string DisplayName(string modeId);
+}
 
 /// <summary>A card the dashboard has, as the tab strip and card picker need it.</summary>
-/// <param name="Id">Card key, matching <c>CardViewModel.Id</c>.</param>
+/// <param name="Id">Card key, matching <see cref="DashboardCard.Id"/>.</param>
 /// <param name="Title">Display title (already localized by the card).</param>
 /// <param name="DefaultWidth">Width the card ships with.</param>
 public sealed record WorkspaceCard(string Id, string Title, double DefaultWidth)
@@ -36,7 +50,7 @@ public sealed partial class WorkspaceTabViewModel : ObservableObject
     [ObservableProperty] private bool _isActive;
 
     /// <summary>Name for screen readers.</summary>
-    public string AccessibleName => IsMode ? WorkspaceStrings.TabModeAccessibleName(Name) : WorkspaceStrings.TabAccessibleName(Name);
+    public string AccessibleName => IsMode ? SharedStrings.TabModeAccessibleName(Name) : SharedStrings.TabAccessibleName(Name);
 
     partial void OnNameChanged(string value) => OnPropertyChanged(nameof(AccessibleName));
 }
@@ -47,7 +61,7 @@ public sealed partial class CardPickerItemViewModel : ObservableObject
     private readonly Func<bool, bool> _apply;
     private bool _reverting;
 
-    /// <summary>Create a row; <paramref name="apply"/> runs when the commander toggles it and returns false to refuse.</summary>
+    /// <summary>Create a row; <paramref name="apply"/> runs when the user toggles it and returns false to refuse.</summary>
     public CardPickerItemViewModel(string cardId, string title, bool isMember, Func<bool, bool> apply)
     {
         CardId = cardId;
@@ -90,11 +104,20 @@ public sealed class WorkspaceTabs
     private readonly Func<IReadOnlyList<CardLayout>> _onScreen;
     private readonly Action<IReadOnlyList<CardLayout>> _show;
     private readonly Action _save;
+    private readonly IWorkspaceModes? _modes;
 
     /// <summary>Wire the strip to a session and the dashboard's card collection.</summary>
+    /// <param name="session">The workspaces and which one is shown.</param>
+    /// <param name="cards">Every card the dashboard has.</param>
+    /// <param name="onScreen">Reads the arrangement on screen.</param>
+    /// <param name="show">Puts an arrangement on screen.</param>
+    /// <param name="save">Persists the session.</param>
+    /// <param name="modes">The app's activity modes, or null when it has none.</param>
     public WorkspaceTabs(WorkspaceSession session, IReadOnlyList<WorkspaceCard> cards,
-        Func<IReadOnlyList<CardLayout>> onScreen, Action<IReadOnlyList<CardLayout>> show, Action save)
+        Func<IReadOnlyList<CardLayout>> onScreen, Action<IReadOnlyList<CardLayout>> show, Action save,
+        IWorkspaceModes? modes = null)
     {
+        _modes = modes;
         _session = session;
         _cards = cards;
         _onScreen = onScreen;
@@ -109,15 +132,15 @@ public sealed class WorkspaceTabs
     /// <summary>Id of the tab shown.</summary>
     public string ActiveId => _session.ActiveId;
 
-    /// <summary>Raised after the commander (not the app) picks a tab, with its id.</summary>
+    /// <summary>Raised after the user (not the app) picks a tab, with its id.</summary>
     public event Action<string>? UserSelected;
 
     /// <summary>Raised after the tab list or the active tab changed.</summary>
     public event Action? Changed;
 
     /// <summary>The tab name to show for a workspace: the translated mode name until a mode tab is renamed.</summary>
-    public static string DisplayName(Workspace w)
-        => w.ModeId is { } mode && !w.CustomName ? WorkspaceStrings.ModeName(mode) : w.Name;
+    public string DisplayName(Workspace w)
+        => w.ModeId is { } mode && !w.CustomName && _modes is not null ? _modes.DisplayName(mode) : w.Name;
 
     /// <summary>Rebuild <see cref="Tabs"/> from the session.</summary>
     public void Refresh()
@@ -135,7 +158,7 @@ public sealed class WorkspaceTabs
     }
 
     /// <summary>
-    /// Show a tab. <paramref name="remember"/> is true for the commander's own choice (it becomes the
+    /// Show a tab. <paramref name="remember"/> is true for the user's own choice (it becomes the
     /// startup tab and raises <see cref="UserSelected"/>), false for an automatic mode switch.
     /// Returns false for an unknown id.
     /// </summary>
@@ -231,7 +254,7 @@ public sealed class WorkspaceTabs
 
     /// <summary>The cards a mode starts with, limited to cards this build has.</summary>
     public IReadOnlyList<CardDefaults> ModeCards(string modeId)
-        => (ModeCatalog.Find(modeId)?.DefaultCards ?? Array.Empty<string>())
+        => (_modes?.DefaultCards(modeId) ?? Array.Empty<string>())
             .Select(id => _cards.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase)))
             .Where(c => c is not null)
             .Select(c => c!.Defaults)
@@ -251,21 +274,20 @@ public sealed class WorkspaceTabs
     }
 
     /// <summary>
-    /// When modes are on, make sure every mode that is turned on has a tab (appended after the
-    /// commander's own tabs, which are never renamed or moved). Never removes a tab.
+    /// Make sure every mode in <paramref name="modeIds"/> (the ones turned on) has a tab, appended after the
+    /// user's own tabs, which are never renamed or moved. Never removes a tab.
     /// </summary>
-    public void ApplyModes(ModeSettings settings)
+    public void ApplyModes(IEnumerable<string> modeIds)
     {
-        if (!settings.Enabled) return;
-        foreach (var mode in ModeCatalog.All.Where(m => settings.IsModeOn(m.Id)))
-            EnsureModeTab(mode.Id);
+        foreach (var mode in modeIds)
+            EnsureModeTab(mode);
     }
 
-    /// <summary>Reset every mode tab of a mode that is turned on, re-creating any that are missing.</summary>
-    public void ResetAllModeTabs(ModeSettings settings)
+    /// <summary>Reset the tab of every mode in <paramref name="modeIds"/>, re-creating any that are missing.</summary>
+    public void ResetAllModeTabs(IEnumerable<string> modeIds)
     {
-        foreach (var mode in ModeCatalog.All.Where(m => settings.IsModeOn(m.Id)))
-            ResetModeCards(EnsureModeTab(mode.Id).Id);
+        foreach (var mode in modeIds)
+            ResetModeCards(EnsureModeTab(mode).Id);
         Refresh();
     }
 

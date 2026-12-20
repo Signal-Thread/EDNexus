@@ -5,10 +5,10 @@ using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Media;
-using EDNexus.App.Resources;
-using EDNexus.App.ViewModels;
+using Nexus.UI.Dashboard;
+using Nexus.UI.Resources;
 
-namespace EDNexus.App.Views;
+namespace Nexus.UI.Views;
 
 /// <summary>
 /// Small modal dialogs built in code: confirm, text prompt and the per-tab card picker. Colours come
@@ -48,15 +48,15 @@ public static class Dialogs
 
     private static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush("Ink"), FontSize = 13 };
 
-    /// <summary>Ask a yes/no question. True when the commander confirms.</summary>
+    /// <summary>Ask a yes/no question. True when the user confirms.</summary>
     public static async Task<bool> ConfirmAsync(Window owner, string message)
     {
-        var ok = new Button { Content = WorkspaceStrings.Confirm, IsDefault = true };
-        var cancel = new Button { Content = WorkspaceStrings.Cancel, IsCancel = true };
+        var ok = new Button { Content = SharedStrings.Confirm, IsDefault = true };
+        var cancel = new Button { Content = SharedStrings.Cancel, IsCancel = true };
         var panel = new StackPanel();
         panel.Children.Add(Text(message));
         panel.Children.Add(Buttons(cancel, ok));
-        var dialog = Shell(WorkspaceStrings.Confirm, panel);
+        var dialog = Shell(SharedStrings.Confirm, panel);
         ok.Click += (_, _) => dialog.Close(true);
         cancel.Click += (_, _) => dialog.Close(false);
         return await dialog.ShowDialog<bool>(owner);
@@ -67,7 +67,7 @@ public static class Dialogs
     {
         var box = new TextBox { Text = initial, MaxLength = maxLength, MinWidth = 280, Background = Brush("SurfaceField"), Foreground = Brush("Ink"), BorderBrush = Brush("CardBorder") };
         var ok = new Button { Content = okText, IsDefault = true };
-        var cancel = new Button { Content = WorkspaceStrings.Cancel, IsCancel = true };
+        var cancel = new Button { Content = SharedStrings.Cancel, IsCancel = true };
         var panel = new StackPanel();
         panel.Children.Add(box);
         panel.Children.Add(Buttons(cancel, ok));
@@ -93,7 +93,7 @@ public static class Dialogs
                 return box;
             }),
         };
-        var close = new Button { Content = WorkspaceStrings.Confirm, IsDefault = true, IsCancel = true };
+        var close = new Button { Content = SharedStrings.Confirm, IsDefault = true, IsCancel = true };
         var panel = new StackPanel();
         panel.Children.Add(new ScrollViewer { Content = list, MaxHeight = 480 });
         panel.Children.Add(Buttons(close));

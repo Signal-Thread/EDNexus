@@ -18,7 +18,7 @@
     <Setter Property="Margin" Value="8" />
     <Setter Property="VerticalAlignment" Value="Top" />
   </Style>
-  <!-- The title doubles as the card's drag handle (see DashboardDrag) — hence the hand
+  <!-- The title doubles as the card's drag handle (the app's dashboard view runs the drag) — hence the hand
      cursor and the tip. Dragging anywhere else would fight the controls on the card. -->
   <Style Selector="TextBlock.cardHeader">
     <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
