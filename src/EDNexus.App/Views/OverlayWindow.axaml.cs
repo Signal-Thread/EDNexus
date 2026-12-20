@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using EDNexus.Core.Overlay;
+using Nexus.Core.Overlay;
 
 namespace EDNexus.App.Views;
 

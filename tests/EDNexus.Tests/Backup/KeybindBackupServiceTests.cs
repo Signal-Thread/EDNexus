@@ -102,31 +102,8 @@ public class KeybindBackupServiceTests : IDisposable
     [Fact]
     public void No_files_means_nothing_is_written()
     {
-        var result = NewService().Backup(Backups, KeybindSources.StarCitizen, [], 5);
+        var result = NewService().Backup(Backups, KeybindSources.EliteDangerous, [], 5);
         Assert.Equal(KeybindBackupOutcome.NothingFound, result.Outcome);
         Assert.False(Directory.Exists(Backups));
-    }
-
-    [Fact]
-    public void Star_Citizen_actionmaps_and_exported_layouts_are_found_per_channel()
-    {
-        Write("StarCitizen/LIVE/user/client/0/Profiles/default/actionmaps.xml", "<ActionMaps/>");
-        Write("StarCitizen/LIVE/user/client/0/Controls/Mappings/hotas.xml", "<x/>");
-        Write("StarCitizen/PTU/user/client/0/Profiles/default/actionmaps.xml", "<ActionMaps ptu='1'/>");
-        Write("StarCitizen/LIVE/user/client/0/Profiles/default/attributes.xml", "<graphics/>");
-
-        var files = KeybindSources.StarCitizenFiles([
-            Path.Combine(Source, "StarCitizen", "LIVE"),
-            Path.Combine(Source, "StarCitizen", "PTU"),
-            Path.Combine(Source, "StarCitizen", "EPTU"),
-        ]);
-
-        Assert.Equal(
-            ["LIVE/Mappings/hotas.xml", "LIVE/Profiles/default/actionmaps.xml", "PTU/Profiles/default/actionmaps.xml"],
-            files.Select(f => f.RelativePath).Order(StringComparer.Ordinal));
-
-        var result = NewService().Backup(Backups, KeybindSources.StarCitizen, files, 5);
-        Assert.Equal("<ActionMaps ptu='1'/>",
-            File.ReadAllText(Path.Combine(result.SnapshotFolder!, "PTU", "Profiles", "default", "actionmaps.xml")));
     }
 }

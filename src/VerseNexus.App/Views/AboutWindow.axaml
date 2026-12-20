@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:VerseNexus.App.Resources"
+        x:Class="VerseNexus.App.Views.AboutWindow"
+        Title="About VerseNexus"
+        Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" CanResize="False"
+        Background="{StaticResource CardBg}">
+  <!-- The product, its version, the notice with the independence disclaimer the Star Citizen Developer Terms require (#371),
+       and the way to the licences of everything VerseNexus ships and talks to. -->
+  <StackPanel Margin="24" Spacing="12">
+    <TextBlock Foreground="{StaticResource Ink}" FontSize="22" FontWeight="Bold">
+      <Run Text="Verse" Foreground="{StaticResource AmberBrush}" /><Run Text="Nexus" />
+    </TextBlock>
+    <TextBlock x:Name="VersionLine" Foreground="{StaticResource InkDim}" FontSize="12" />
+    <TextBlock Text="{x:Static res:StarCitizenStrings.AboutNotice}" Foreground="{StaticResource Ink}" TextWrapping="Wrap" />
+    <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+               Text="Licensed under the MIT licence. LICENSE.txt, THIRD-PARTY-NOTICES.txt and the LICENSES folder are installed next to the app." />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,8,0,0">
+      <Button Content="Open source contributions" Click="OnOpenSource" Padding="16,8" />
+      <Button Content="Close" Click="OnClose" Padding="16,8" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>
