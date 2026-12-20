@@ -90,6 +90,7 @@ public sealed partial class StarCitizenViewModel
         ShowCombatAndCommunity(snap);
         ShowJourney(snap);
         ShowShipStatus(snap);
+        ShowLoadout(snap);
     }
 
     /// <summary>Tests: one Game.log event, as the log tail would deliver it.</summary>

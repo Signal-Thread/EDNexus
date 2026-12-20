@@ -156,7 +156,7 @@ public sealed class ScCombatCard(StarCitizenViewModel sc)
 /// panel; only while in a vehicle.
 /// </summary>
 public sealed class ScShipStatusCard(StarCitizenViewModel sc)
-    : ScCardViewModel(sc, "sc.status", Resources.StarCitizenStrings.CardShipStatus, applies: s => s.HasShip);
+    : ScCardViewModel(sc, "sc.status", Resources.StarCitizenStrings.CardShipStatus, WideWidth, applies: s => s.HasShip);
 
 /// <summary>Ship specs from the community wiki.</summary>
 public sealed class ScSpecsCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.specs", Resources.StarCitizenStrings.CardSpecs);

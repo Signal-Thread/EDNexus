@@ -178,6 +178,75 @@ public sealed class StarCitizenShipStatusTests : IDisposable
     }
 
     [Fact]
+    public void Hit_points_come_from_the_ship_specs_split_evenly_across_the_faces()
+    {
+        var r = StarCitizenViewModel.Readout("FRONT", "Front shield", 0.5, new ScTrendTracker(), T0, 1584);
+        Assert.Equal("≈ 792 / 1,584 HP", r.Detail);
+        Assert.True(r.HasDetail);
+        Assert.Contains("792 / 1,584 HP", r.Tip, StringComparison.Ordinal);
+
+        var none = StarCitizenViewModel.Readout("FRONT", "Front shield", 0.5, new ScTrendTracker(), T0);
+        Assert.False(none.HasDetail);
+    }
+
+    [Fact]
+    public void Without_online_lookups_the_card_says_how_to_get_hit_points()
+    {
+        Send(Ship(1f, 1f, 1f, 1f, 1f, 1f));
+        Assert.Contains("online lookups", _vm.HpHint, StringComparison.Ordinal);
+        Assert.Equal("", _vm.ShieldFront.Detail);
+    }
+
+    [Fact]
+    public void Advice_turns_the_strongest_face_toward_fire_on_a_weak_falling_face()
+    {
+        Send(Ship(1f, 0.7f, 0.6f, 0.9f, 0.9f, 0.9f));
+        _now += TimeSpan.FromMilliseconds(250);
+        Send(Ship(1f, 0.6f, 0.3f, 0.9f, 0.85f, 0.95f));
+
+        Assert.Equal("Front is taking fire at 30%. Turn to put Right (95%) toward the attacker.", _vm.ShieldAdvice);
+
+        _now += ScTrendTracker.Hold + TimeSpan.FromSeconds(1);
+        Send(Ship(1f, 0.6f, 0.3f, 0.9f, 0.85f, 0.95f)); // no longer falling: no advice
+        Assert.Equal("", _vm.ShieldAdvice);
+
+        Send(Ship(1f, 0.1f, 0.1f, 0.2f, 0.05f, 0.25f));
+        Assert.StartsWith("Every shield face is at or below 25%", _vm.ShieldAdvice, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Console_rows_show_live_values_then_the_stock_figures_from_the_wiki()
+    {
+        var v = new ScVehicle("Gladius", "AEGS_Gladius", "", "Spaceship", 0.5f, 0.25f, 0, null, null, null, false, null, "SCM", true, true, false);
+        var specs = new StarCitizen.Community.Wiki.ScShipSpecs("Gladius", "AEGS_Gladius", null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, 6000, 6000, null, null, null, null, null)
+        { ArmorHp = 3300, IrEmission = 8711, EmIdle = 22078, EmMax = 40520, CrossSection = 8654 };
+
+        var rows = StarCitizenViewModel.ConsoleRowsFor(v, null, specs, "");
+
+        Assert.Equal(["Master mode", "Shields", "Hull", "Armour (stock)", "IR signature (stock)", "EM signature (stock)", "Cross section (stock)"],
+            rows.Select(r => r.Label));
+        Assert.Equal("25%  ≈ 1,500 / 6,000 HP", rows[1].Value);
+        Assert.True(rows[2].IsWarn); // hull at half
+        Assert.Equal("22,078 idle · 40,520 max", rows[5].Value);
+    }
+
+    [Theory]
+    [InlineData("KLWE_LaserRepeater_S3_1234567890123", "Laser Repeater", "S3", false)]
+    [InlineData("MRCK_S02_BEHR_Dual_S02_MissileRack_1234567890123", "BEHR Dual Missile Rack", "S02", true)]
+    [InlineData("CF-337 Panther Repeater", "CF-337 Panther Repeater", "", false)]
+    public void Weapons_become_tiles_with_a_size_badge_and_missiles_apart(string entity, string label, string size, bool missile)
+    {
+        var (tile, isMissile) = StarCitizenViewModel.Hardpoint(new ScWeapon(entity, true, false, true));
+        Assert.Equal(label, tile.Label);
+        Assert.Equal(size, tile.Size);
+        Assert.Equal(missile, isMissile);
+        Assert.True(tile.IsPowered);
+        Assert.False(tile.IsReady);
+        Assert.Contains("powered · not ready · in group", tile.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void New_installs_get_a_combat_tab_led_by_the_ship_status_card()
     {
         var combat = StarCitizenViewModel.DefaultDashboard().Workspaces.Single(w => w.Id == "sc-combat");

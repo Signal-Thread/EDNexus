@@ -56,7 +56,7 @@
     <value>COMBAT</value>
   </data>
   <data name="CardShipStatus" xml:space="preserve">
-    <value>SHIP STATUS</value>
+    <value>COMBAT CONSOLE</value>
   </data>
   <data name="CardPerformance" xml:space="preserve">
     <value>SESSION &amp; PERFORMANCE</value>

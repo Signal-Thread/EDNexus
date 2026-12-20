@@ -31,7 +31,7 @@ public sealed partial class StarCitizenViewModel
     [ObservableProperty] private string _weaponGroup = "—";
     [ObservableProperty] private string _countermeasures = "—";
     [ObservableProperty] private string _assists = "—";
-    /// <summary>Warning lights that are lit, then each weapon's state.</summary>
+    /// <summary>Warning lights that are lit, when the ship sent no full warning panel.</summary>
     public ObservableCollection<string> CombatLines { get; } = new();
 
     // --- ship specs
@@ -65,12 +65,7 @@ public sealed partial class StarCitizenViewModel
         {
             WeaponGroup = wp.Preset;
             Countermeasures = $"{Count(wp.Decoys)} decoys · {Count(wp.Noise)} noise";
-            // Same weapon, same state: one line with a count ("Laser Repeater S3 (Klaus & Werner) ×2: off").
-            foreach (var g in wp.Weapons
-                         .Select(w => (Label: ScNames.Weapon(w.Name), State: w.Ready ? "ready" : w.Powered ? "powered" : "off"))
-                         .GroupBy(w => w)
-                         .OrderBy(g => g.Key.Label, StringComparer.OrdinalIgnoreCase))
-                lines.Add($"{g.Key.Label}{(g.Count() > 1 ? $" ×{g.Count()}" : "")}: {g.Key.State}");
+            // Each weapon is drawn as a tile on the loadout diagram (StarCitizenViewModel.Loadout.cs).
         }
         else { WeaponGroup = "—"; Countermeasures = "—"; }
         SyncLines(CombatLines, lines, ref _combatKey);
