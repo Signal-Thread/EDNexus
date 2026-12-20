@@ -16,6 +16,7 @@
     <Project Path="src/StarCitizen.Community/StarCitizen.Community.csproj" />
     <Project Path="src/StarCitizen.GameLog/StarCitizen.GameLog.csproj" />
     <Project Path="src/StarCitizen.Telemetry/StarCitizen.Telemetry.csproj" />
+    <Project Path="src/VerseNexus.Cli/VerseNexus.Cli.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/HelloCommander/HelloCommander.csproj" />
@@ -31,5 +32,6 @@
     <Project Path="tests/StarCitizen.Community.Tests/StarCitizen.Community.Tests.csproj" />
     <Project Path="tests/StarCitizen.GameLog.Tests/StarCitizen.GameLog.Tests.csproj" />
     <Project Path="tests/StarCitizen.Telemetry.Tests/StarCitizen.Telemetry.Tests.csproj" />
+    <Project Path="tests/VerseNexus.Cli.Tests/VerseNexus.Cli.Tests.csproj" />
   </Folder>
 </Solution>
