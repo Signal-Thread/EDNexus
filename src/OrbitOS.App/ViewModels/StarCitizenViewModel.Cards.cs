@@ -51,11 +51,12 @@ public sealed partial class StarCitizenViewModel
         var saved = _settings().Dashboard;
         var hasSaved = saved is not null && (saved.Workspaces.Count > 0 || saved.Cards.Count > 0);
         var offered = _settings().OfferedDefaultTabs;
-        var addedTabs = hasSaved && AddNewDefaultTabs(saved!, offered);
+        if (hasSaved) AddNewDefaultTabs(saved!, offered);
         foreach (var tab in DefaultDashboard().Workspaces)
             if (!offered.Contains(tab.Id, StringComparer.Ordinal)) offered.Add(tab.Id);
+        // Not saved here: the added tabs and OfferedDefaultTabs go to disk with the next layout save. Until then a
+        // restart simply adds them again, and startup never rewrites the settings file behind another writer.
         LoadLayout(hasSaved ? saved! : DefaultDashboard());
-        if (addedTabs) _saveSettings?.Invoke();
     }
 
     /// <summary>Show <paramref name="dashboard"/>: a fresh layout session and tab strip over it.</summary>
@@ -76,11 +77,17 @@ public sealed partial class StarCitizenViewModel
     public bool ResetTabCards(string id)
     {
         var builtIn = DefaultDashboard().Workspaces.FirstOrDefault(w => string.Equals(w.Id, id, StringComparison.Ordinal));
-        var ids = builtIn?.Cards.Select(c => c.Id)
-            ?? _layoutSession.Find(id)?.Cards.OrderBy(c => c.Order).Select(c => c.Id);
-        if (ids is null) return false;
-        var widths = _allCards.ToDictionary(c => c.Id, c => c.DefaultWidth, StringComparer.OrdinalIgnoreCase);
-        var defaults = ids.Where(widths.ContainsKey).Select(c => new CardDefaults(c, widths[c])).ToList();
+        List<CardDefaults> defaults;
+        if (builtIn is not null)
+        {
+            var widths = _allCards.ToDictionary(c => c.Id, c => c.DefaultWidth, StringComparer.OrdinalIgnoreCase);
+            defaults = builtIn.Cards.Where(c => widths.ContainsKey(c.Id)).Select(c => new CardDefaults(c.Id, widths[c.Id])).ToList();
+        }
+        else if (_layoutSession.Find(id) is { } own)
+            // The player's own tab: the same cards, in the dashboard's default card order.
+            defaults = _allCards.Where(c => own.Cards.Any(m => string.Equals(m.Id, c.Id, StringComparison.OrdinalIgnoreCase)))
+                .Select(c => new CardDefaults(c.Id, c.DefaultWidth)).ToList();
+        else return false;
         return WorkspaceTabs.ResetCards(id, defaults);
     }
 
@@ -145,19 +152,20 @@ public sealed partial class StarCitizenViewModel
     {
         var defaults = DefaultDashboard().Workspaces;
         // A layout with none of the built-in tabs left is the player's own design: leave it alone.
-        if (!saved.Workspaces.Any(w => defaults.Any(d => string.Equals(d.Id, w.Id, StringComparison.Ordinal))))
+        // Null entries are skipped here and dropped later by WorkspaceLayout.Resolve.
+        if (!saved.Workspaces.Any(w => w is not null && defaults.Any(d => string.Equals(d.Id, w.Id, StringComparison.Ordinal))))
             return false;
         var added = false;
         for (var i = 0; i < defaults.Count; i++)
         {
             var tab = defaults[i];
-            if (offered.Contains(tab.Id) || saved.Workspaces.Any(w => string.Equals(w.Id, tab.Id, StringComparison.Ordinal)))
+            if (offered.Contains(tab.Id) || saved.Workspaces.Any(w => w is not null && string.Equals(w.Id, tab.Id, StringComparison.Ordinal)))
                 continue;
             // After the nearest earlier built-in tab the layout still has; at the front when there is none.
             var at = 0;
             for (var j = i - 1; j >= 0; j--)
             {
-                var prev = saved.Workspaces.FindIndex(w => string.Equals(w.Id, defaults[j].Id, StringComparison.Ordinal));
+                var prev = saved.Workspaces.FindIndex(w => w is not null && string.Equals(w.Id, defaults[j].Id, StringComparison.Ordinal));
                 if (prev >= 0) { at = prev + 1; break; }
             }
             saved.Workspaces.Insert(at, tab);

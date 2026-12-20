@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Platform;
 
 namespace Nexus.UI.Views;
 
@@ -21,15 +20,21 @@ public static class WindowFit
     {
         try
         {
-            var screen = (window.Owner is WindowBase owner ? window.Screens.ScreenFromWindow(owner) : null)
-                         ?? window.Screens.ScreenFromWindow(window)
+            // Once shown, the window's own display; before that, its owner's.
+            var screen = (window.IsVisible ? window.Screens.ScreenFromWindow(window) : null)
+                         ?? (window.Owner is WindowBase owner ? window.Screens.ScreenFromWindow(owner) : null)
                          ?? window.Screens.Primary;
             if (screen is null) return;
 
             // WorkingArea is in physical pixels; window sizes are in device-independent units.
             var usable = screen.WorkingArea.Size.ToSize(screen.Scaling);
-            window.MaxHeight = Math.Max(window.MinHeight, usable.Height - margin);
-            window.MaxWidth = Math.Max(window.MinWidth, usable.Width - margin);
+            // The screen wins over the window's minimum size: a minimum taller than the screen would push it off again.
+            var maxHeight = Math.Max(0, usable.Height - margin);
+            var maxWidth = Math.Max(0, usable.Width - margin);
+            window.MinHeight = Math.Min(window.MinHeight, maxHeight);
+            window.MinWidth = Math.Min(window.MinWidth, maxWidth);
+            window.MaxHeight = maxHeight;
+            window.MaxWidth = maxWidth;
             if (!double.IsNaN(window.Width)) window.Width = Math.Min(window.Width, window.MaxWidth);
         }
         catch (ObjectDisposedException)

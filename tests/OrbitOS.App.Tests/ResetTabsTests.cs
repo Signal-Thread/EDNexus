@@ -69,4 +69,68 @@ public sealed class ResetTabsTests
         Assert.Contains(nameof(StarCitizenViewModel.WorkspaceTabs), raised);
         Assert.Equal(vm.AllCards.Count, vm.Cards.Count);
     }
+
+    [Fact]
+    public void Reset_cards_moves_every_card_only_on_that_tab_to_the_active_first_tab()
+    {
+        var (vm, _) = Create();
+        // Overview stays active; trade and health end up only on Flight.
+        foreach (var item in vm.WorkspaceTabs.CardPicker(StarCitizenViewModel.FlightTab).Where(i => i.CardId is "sc.trade" or "sc.health"))
+            item.IsMember = true;
+        foreach (var tab in vm.WorkspaceTabs.Tabs.Select(t => t.Id).Where(t => t != StarCitizenViewModel.FlightTab).ToList())
+            foreach (var item in vm.WorkspaceTabs.CardPicker(tab).Where(i => i.CardId is "sc.trade" or "sc.health" && i.IsMember))
+                item.IsMember = false;
+        Assert.DoesNotContain(vm.Cards, c => c.Id is "sc.trade" or "sc.health");
+
+        Assert.True(vm.ResetTabCards(StarCitizenViewModel.FlightTab));
+
+        Assert.Contains(vm.Cards, c => c.Id == "sc.trade");
+        Assert.Contains(vm.Cards, c => c.Id == "sc.health");
+    }
+
+    [Fact]
+    public void Reset_cards_on_the_only_tab_keeps_cards_that_have_nowhere_else_to_go()
+    {
+        var (vm, _) = Create();
+        foreach (var tab in vm.WorkspaceTabs.Tabs.Select(t => t.Id).Where(t => t != StarCitizenViewModel.FlightTab).ToList())
+            vm.WorkspaceTabs.Delete(tab);
+        vm.SelectTabCommand.Execute(StarCitizenViewModel.FlightTab);
+        var before = vm.Cards.Select(c => c.Id).OrderBy(x => x).ToList();
+
+        Assert.True(vm.ResetTabCards(StarCitizenViewModel.FlightTab));
+
+        Assert.Equal(before, vm.Cards.Select(c => c.Id).OrderBy(x => x));
+        Assert.Equal(DefaultCards(StarCitizenViewModel.FlightTab), vm.Cards.Take(DefaultCards(StarCitizenViewModel.FlightTab).Length).Select(c => c.Id));
+    }
+
+    [Fact]
+    public void Reset_cards_on_a_tab_the_player_made_uses_the_default_card_order()
+    {
+        var (vm, settings) = Create();
+        var tab = vm.WorkspaceTabs.Add();
+        foreach (var item in vm.WorkspaceTabs.CardPicker(tab.Id).Where(i => i.CardId is "sc.trade" or "sc.pilot"))
+            item.IsMember = true;
+        vm.SelectTabCommand.Execute(tab.Id);
+
+        vm.ResetTabCards(tab.Id);
+
+        var expected = vm.AllCards.Select(c => c.Id).Where(vm.Cards.Select(c => c.Id).Contains).ToList();
+        Assert.Equal(expected, vm.Cards.Select(c => c.Id));
+    }
+
+    [Fact]
+    public void A_saved_layout_with_a_null_tab_still_loads()
+    {
+        var settings = new OrbitOSSettings
+        {
+            Dashboard = new DashboardSettings
+            {
+                Workspaces = [null!, new Workspace { Id = StarCitizenViewModel.OverviewTab, Name = "Overview" }],
+            },
+        };
+
+        var vm = new StarCitizenViewModel(() => settings, saveSettings: () => { });
+
+        Assert.Contains(vm.WorkspaceTabs.Tabs, t => t.Id == StarCitizenViewModel.CombatTab);
+    }
 }

@@ -313,10 +313,17 @@ public sealed class WorkspaceTabs
             .Where(c => !defaults.Any(d => string.Equals(d.Id, c.Id, StringComparison.OrdinalIgnoreCase)) && !IsElsewhere(c.Id, id))
             .Select(c => _cards.FirstOrDefault(k => string.Equals(k.Id, c.Id, StringComparison.OrdinalIgnoreCase)))
             .Where(c => c is not null).ToList();
+        var home = _session.Workspaces.FirstOrDefault(w => !ReferenceEquals(w, tab));
+        // With no other tab to move them to, the cards stay on this one, after the defaults.
+        if (home is null) defaults = [.. defaults, .. orphans.Select(c => c!.Defaults)];
         if (_session.ResetCards(id, defaults, _onScreen()) is { } layout) _show(layout);
-        if (_session.Workspaces.FirstOrDefault(w => !ReferenceEquals(w, tab)) is { } home)
-            foreach (var card in orphans) _session.SetMembership(home.Id, card!.Defaults, true, _onScreen());
-        if (orphans.Count > 0 && !ReferenceEquals(_session.Active, tab)) _show(_session.Active.Cards);
+        if (home is not null)
+            foreach (var card in orphans)
+            {
+                _session.SetMembership(home.Id, card!.Defaults, true, _onScreen());
+                // Put the active tab's new card on screen before the next one reads the screen back.
+                if (ReferenceEquals(_session.Active, home)) _show(home.Cards);
+            }
         _save();
         return true;
     }
