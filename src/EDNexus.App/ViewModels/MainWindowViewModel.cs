@@ -57,6 +57,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public MainWindowViewModel(Bootstrap boot)
     {
         _boot = boot;
+        _showVerseNexusNotice = boot.Settings.ShouldShowVerseNexusNotice();
         // The delayed volume save runs on the UI thread, where the rest of the app edits the same
         // settings object, so the two never serialize and mutate it at once.
         _radioService = new RadioPlayerService(_boot.Settings, _boot.Store,
@@ -635,6 +636,33 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Dispatcher.UIThread.Post(() => TwitchWarning = warning);
         else if (EDNexus.Core.Twitch.StreamCardWarning.Clears(result))
             Dispatcher.UIThread.Post(() => TwitchWarning = "");
+    }
+
+    /// <summary>
+    /// The releases page VerseNexus, the Star Citizen app, ships from (one tag releases both apps, ADR 0001).
+    /// </summary>
+    public const string VerseNexusReleasesUrl = "https://github.com/" + Nexus.Core.AppIdentity.DefaultRepository + "/releases/latest";
+
+    /// <summary>
+    /// A one-time notice for commanders who had Star Citizen mode on: it moved to its own app, VerseNexus.
+    /// Shown until dismissed (see <see cref="AppSettings.ShouldShowVerseNexusNotice"/>).
+    /// </summary>
+    [ObservableProperty] private bool _showVerseNexusNotice;
+
+    /// <summary>Hides the VerseNexus notice for good.</summary>
+    [RelayCommand]
+    private void DismissVerseNexusNotice()
+    {
+        ShowVerseNexusNotice = false;
+        _boot.DismissVerseNexusNotice();
+    }
+
+    /// <summary>Opens the releases page where VerseNexus can be downloaded.</summary>
+    [RelayCommand]
+    private void OpenVerseNexusReleases()
+    {
+        try { Process.Start(new ProcessStartInfo(VerseNexusReleasesUrl) { UseShellExecute = true })?.Dispose(); }
+        catch { /* no browser registered: nothing useful to do */ }
     }
 
     /// <summary>

@@ -517,9 +517,7 @@ public partial class SettingsWindow : Window
     private void OnDiscordToggleChanged(object? sender, RoutedEventArgs e) => UpdateDiscordPrivacyEnabled();
 
     /// <summary>
-    /// The privacy toggles only mean something while presence itself is on; their values are kept either way. The
-    /// Star Citizen opt-in is the exception: it is saved as off with presence off, so it is shown cleared too rather
-    /// than ticked behind a disabled checkbox, and must be ticked again deliberately.
+    /// The privacy toggles only mean something while presence itself is on; their values are kept either way.
     /// </summary>
     private void UpdateDiscordPrivacyEnabled()
     {
