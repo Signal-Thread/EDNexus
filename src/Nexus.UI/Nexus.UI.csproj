@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Game-agnostic Avalonia pieces shared by the Elite Dangerous and Star Citizen apps (ADR 0001):
+    palettes and the theme switcher, dashboard building blocks (masonry panel, card chrome, workspace
+    tabs), small dialogs and windows, and shell services (updates, log retention, UI exception policy,
+    keybind backup, voice). May reference Nexus.Core, Avalonia and CommunityToolkit.Mvvm; must not reference
+    EDNexus.*, EliteDangerous.*, StarCitizen.* or VerseNexus.* (tests/Nexus.UI.Tests enforces this).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nexus.Core\Nexus.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nexus.UI.Tests" />
+  </ItemGroup>
+
+</Project>

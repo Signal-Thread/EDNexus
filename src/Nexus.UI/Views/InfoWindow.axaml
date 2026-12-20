@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Nexus.UI.Views.InfoWindow"
+        Title="Info"
+        Width="480" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False" Background="{StaticResource CardBg}">
+  <StackPanel Margin="24" Spacing="14">
+    <TextBlock x:Name="TitleText" Foreground="{StaticResource AmberBrush}" FontSize="17" FontWeight="SemiBold" />
+    <TextBlock x:Name="MessageText" Foreground="{StaticResource Ink}" TextWrapping="Wrap" FontSize="13" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button Content="OK" Click="OnOk" Padding="12,6" />
+    </StackPanel>
+  </StackPanel>
+</Window>

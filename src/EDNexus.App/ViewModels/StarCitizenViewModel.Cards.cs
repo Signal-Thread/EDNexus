@@ -3,6 +3,8 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EDNexus.App.Resources;
 using EDNexus.Core.Settings;
+using Nexus.UI.Dashboard;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.ViewModels;
 

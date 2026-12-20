@@ -5,7 +5,8 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="/Themes/Theme.axaml" />
+        <!-- EDNexus is orange; Nexus.UI holds the palettes and AppTheme switches between them. -->
+        <ResourceInclude Source="avares://Nexus.UI/Themes/Palettes/Orange.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

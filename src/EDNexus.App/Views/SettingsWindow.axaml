@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="clr-namespace:EDNexus.App.Resources"
         xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
-        xmlns:controls="clr-namespace:EDNexus.App.Controls"
+        xmlns:controls="clr-namespace:Nexus.UI.Controls;assembly=Nexus.UI"
         xmlns:session="clr-namespace:EDNexus.Core.Session;assembly=EDNexus.Core"
         x:Class="EDNexus.App.Views.SettingsWindow"
         Title="EDNexus — Settings"

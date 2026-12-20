@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Nexus.UI.Views.ConsentWindow"
+        Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False" Background="{StaticResource CardBg}">
+  <StackPanel Margin="24" Spacing="14">
+    <TextBlock x:Name="HeadingText" Foreground="{StaticResource AmberBrush}"
+               FontSize="17" FontWeight="SemiBold" />
+    <TextBlock x:Name="BodyText" Foreground="{StaticResource Ink}" TextWrapping="Wrap" FontSize="13" LineHeight="20" />
+    <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="14">
+      <StackPanel Spacing="6">
+        <TextBlock Text="What is sent" Foreground="{StaticResource InkDim}" FontSize="11" FontWeight="SemiBold" />
+        <TextBlock x:Name="SentText" Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap" />
+        <TextBlock Text="What is never sent" Foreground="{StaticResource InkDim}" FontSize="11" FontWeight="SemiBold" Margin="0,6,0,0" />
+        <TextBlock x:Name="NeverSentText" Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+      <Button Content="No thanks" Click="OnDecline" Padding="16,8" />
+      <Button x:Name="EnableButton" Click="OnEnable" Padding="16,8"
+              Background="{StaticResource AmberBrush}" Foreground="{StaticResource OnBrand}" FontWeight="SemiBold" />
+    </StackPanel>
+  </StackPanel>
+</Window>

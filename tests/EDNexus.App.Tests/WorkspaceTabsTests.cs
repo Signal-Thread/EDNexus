@@ -4,6 +4,8 @@ using EDNexus.App.ViewModels;
 using EDNexus.Core.Modes;
 using EDNexus.Core.Settings;
 using Xunit;
+using Nexus.UI.Dashboard;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.Tests;
 
@@ -28,7 +30,7 @@ public class WorkspaceTabsTests
             Session = new WorkspaceSession(Cards.Select(c => c.Defaults),
                 new DashboardSettings { Workspaces = pages.ToList() });
             Shown = Session.Active.Cards;
-            Tabs = new WorkspaceTabs(Session, Cards, () => Shown, l => Shown = l, () => Saves++);
+            Tabs = new WorkspaceTabs(Session, Cards, () => Shown, l => Shown = l, () => Saves++, EliteWorkspaceModes.Instance);
             Tabs.UserSelected += UserSelections.Add;
         }
     }

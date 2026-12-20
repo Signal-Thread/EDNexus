@@ -1,0 +1,52 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    Orange palette: the EDNexus dark HUD palette, and the single source of truth for every EDNexus window.
+    Mirrors the "EDNexus" design system tokens.json (color family) so the desktop app and the
+    Twitch extension draw from the same reconciled values instead of independently re-picked hex.
+
+    Every palette in this folder defines the same keys, so an app merges the one it wants in App.axaml
+    and AppTheme can recolour to another at runtime. "Amber" / "AmberBrush" name the brand accent role
+    (kept for compatibility); in the Blue palette they are blue.
+  -->
+
+  <Color x:Key="Amber">#FFF07100</Color>
+  <SolidColorBrush x:Key="AmberBrush" Color="{StaticResource Amber}" />
+  <SolidColorBrush x:Key="AmberDim" Color="#66F07100" />
+  <!-- Low-alpha amber wash for "attention" chip backgrounds (SIM badge, cap-warning notice). -->
+  <SolidColorBrush x:Key="AmberChipBg" Color="#33F07100" />
+
+  <SolidColorBrush x:Key="Surface0" Color="#FF0A0A0C" />
+  <SolidColorBrush x:Key="Surface100" Color="#FF101216" />
+  <!-- Text/icons placed on an Amber fill (e.g. the primary Button.action label). Same value as
+       Surface100, kept as its own token so the two uses don't drift apart independently. -->
+  <SolidColorBrush x:Key="OnBrand" Color="#FF101216" />
+  <SolidColorBrush x:Key="CardBg" Color="#FF14161A" />
+  <!-- Secondary/raised surface: icon buttons, chips, progress-bar tracks, sub-badges. -->
+  <SolidColorBrush x:Key="SurfaceRaised" Color="#FF1B1E24" />
+  <!-- Text-input / form-field surface. -->
+  <SolidColorBrush x:Key="SurfaceField" Color="#FF0E1013" />
+  <SolidColorBrush x:Key="CardBorder" Color="#FF242830" />
+  <!-- Translucent scrim for the always-on-top in-game overlay window. -->
+  <SolidColorBrush x:Key="OverlayScrim" Color="#C8101216" />
+  <!-- Full-width banner backgrounds: the developer-mode action bar (warm near-black) and the
+       "update downloaded" bar (cool teal-black). Deliberately off the card surfaces so they read
+       as app chrome rather than content. -->
+  <SolidColorBrush x:Key="DevModeBarBg" Color="#FF141013" />
+  <SolidColorBrush x:Key="UpdateBarBg" Color="#FF112322" />
+
+  <SolidColorBrush x:Key="Ink" Color="#FFE7E9EE" />
+  <SolidColorBrush x:Key="InkDim" Color="#FF8A909C" />
+
+  <SolidColorBrush x:Key="Good" Color="#FF5FD08B" />
+  <SolidColorBrush x:Key="Bad" Color="#FFE0654F" />
+  <!-- Low-alpha wash of Bad for error bars that must be seen while playing (the carrier-sharing stop). -->
+  <SolidColorBrush x:Key="BadChipBg" Color="#33E0654F" />
+  <!-- Caution/stale-data state; distinct from Amber so a warning never reads as the brand accent. -->
+  <SolidColorBrush x:Key="Warning" Color="#FFE0A33C" />
+  <!-- Low-alpha washes of Warning and Good: the overlay sampling radar's exclusion rings (still too close / cleared). -->
+  <SolidColorBrush x:Key="OverlayWarnFill" Color="#26E0A33C" />
+  <SolidColorBrush x:Key="OverlayGoodFill" Color="#265FD08B" />
+
+</ResourceDictionary>

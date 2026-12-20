@@ -1,5 +1,6 @@
 using EDNexus.App.ViewModels;
 using EDNexus.Core.Settings;
+using Nexus.UI.Dashboard;
 
 namespace EDNexus.App.Tests;
 

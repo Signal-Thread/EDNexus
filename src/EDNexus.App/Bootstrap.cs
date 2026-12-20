@@ -6,6 +6,7 @@ using EDNexus.Core.Settings;
 using EDNexus.Core.Twitch;
 using IOverlay = EDNexus.Core.Overlay.IOverlay;
 using IVoice = Nexus.Core.Voice.IVoice;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App;
 
@@ -26,7 +27,7 @@ public sealed class Bootstrap
     public IOverlay Overlay { get; } = Services.Overlay.OverlayFactory.Create();
 
     /// <summary>Spoken callouts — Windows SAPI, or a no-op elsewhere.</summary>
-    public IVoice Voice { get; } = Services.Voice.VoiceFactory.Create();
+    public IVoice Voice { get; } = Nexus.UI.Services.Voice.VoiceFactory.Create();
 
     /// <summary>
     /// The desktop side of the Twitch login flow. Standalone — it talks only to the EBS, and only
@@ -50,7 +51,7 @@ public sealed class Bootstrap
     public PluginService Plugins { get; }
 
     /// <summary>Backs the games' keybinds up to OneDrive (or the folder set in Settings) while that is on.</summary>
-    public Services.KeybindBackupMonitor KeybindBackup { get; }
+    public Nexus.UI.Services.KeybindBackupMonitor KeybindBackup { get; }
 
     // Set when the UI dispatcher starts shutting down (it then may not run posted work).
     private volatile bool _uiShuttingDown;
@@ -75,7 +76,8 @@ public sealed class Bootstrap
         TwitchCleanup = new EbsCleanupQueue(settings, store);
         TwitchCleanup.Start();
         Twitch = BuildTwitchAuth();
-        KeybindBackup = new Services.KeybindBackupMonitor(settings, ex => crash.Capture(ex, "keybind-backup"));
+        KeybindBackup = new Nexus.UI.Services.KeybindBackupMonitor(settings, EDNexus.Core.EDNexusApp.Identity,
+            Services.AppKeybindSources.For(settings), ex => crash.Capture(ex, "keybind-backup"));
         KeybindBackup.Start();
 
         // The overlay's visibility rule must be in force before it is first shown.

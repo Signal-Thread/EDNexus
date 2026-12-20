@@ -1,0 +1,142 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Nexus.Core.Dashboard;
+
+namespace Nexus.UI.Dashboard;
+
+/// <summary>
+/// What every dashboard card has whatever game it shows: identity, the persisted arrangement (width, collapse,
+/// column, visibility) and the commands the collapsible card chrome binds to. An app derives its own card base
+/// from this and adds the content; the masonry panel, drag-and-drop and workspace tabs only need this much.
+/// </summary>
+public abstract partial class DashboardCard : ObservableObject
+{
+    /// <summary>Nominal width of a one-column card. Only the ratio to <see cref="WideWidth"/> shows on screen.</summary>
+    public const double NarrowWidth = 452;
+
+    /// <summary>Nominal width of a two-column card.</summary>
+    public const double WideWidth = 920;
+
+    private bool _applyingLayout;
+
+    /// <summary>Creates a card.</summary>
+    /// <param name="id">Stable key, persisted in the layout (e.g. "market", "sc.flight").</param>
+    /// <param name="title">Header text, already localized.</param>
+    /// <param name="width">Default width (<see cref="NarrowWidth"/> or <see cref="WideWidth"/>).</param>
+    protected DashboardCard(string id, string title, double width)
+    {
+        Id = id;
+        BaseTitle = title;
+        DefaultWidth = width;
+        _width = width;
+    }
+
+    /// <summary>Stable key, persisted in the layout.</summary>
+    public string Id { get; }
+
+    /// <summary>The header text the card was created with.</summary>
+    protected string BaseTitle { get; }
+
+    /// <summary>Header text shown on the card. A subclass may decorate it (and raise its change).</summary>
+    public virtual string Title => BaseTitle;
+
+    /// <summary>The width this card ships with, so "reset layout" can restore it.</summary>
+    public double DefaultWidth { get; }
+
+    /// <summary>
+    /// Raised when the user changes something the layout persists. The shell subscribes and saves; the card
+    /// itself has no idea a settings store exists.
+    /// </summary>
+    public event Action<DashboardCard>? LayoutChanged;
+
+    [ObservableProperty] private double _width;
+    [ObservableProperty] private bool _isVisible = true;
+    [ObservableProperty] private bool _isCollapsed;
+
+    /// <summary>
+    /// Dashboard column this card was dropped into, or <see cref="CardLayout.AutoColumn"/> while it is still
+    /// packed automatically. Set through <see cref="ApplyLayout"/> by the shell, never by the card itself.
+    /// </summary>
+    [ObservableProperty] private int _column = CardLayout.AutoColumn;
+
+    /// <summary>
+    /// False while the card has nothing to say right now (set by the card itself and never persisted, unlike
+    /// <see cref="IsVisible"/>, which is the user's own show/hide choice).
+    /// </summary>
+    [ObservableProperty] private bool _isApplicable = true;
+
+    /// <summary>Whether the dashboard shows the card: the user wants it, and it applies.</summary>
+    public bool IsShown => IsVisible && IsApplicable;
+
+    /// <summary>Glyph for the collapse toggle, so the header needs no bool-to-text converter.</summary>
+    public string CollapseGlyph => IsCollapsed ? "▸" : "▾";
+
+    /// <summary>True when the card is at its wide size.</summary>
+    public bool IsWide => Width >= WideWidth;
+
+    /// <summary>Glyph for the width toggle: shrink when wide, expand when narrow.</summary>
+    public string WidthGlyph => IsWide ? "▭" : "▬";
+
+    /// <summary>
+    /// How many dashboard columns the card claims. The dashboard packs cards into as many columns as the window
+    /// fits rather than at a fixed pixel width, but <see cref="Width"/> stays the persisted form of the choice
+    /// so saved and exported layouts keep working unchanged.
+    /// </summary>
+    public int ColumnSpan => IsWide ? 2 : 1;
+
+    /// <summary>Apply a saved arrangement without raising <see cref="LayoutChanged"/>.</summary>
+    public void ApplyLayout(bool visible, double width, bool collapsed, int column = CardLayout.AutoColumn)
+    {
+        _applyingLayout = true;
+        try
+        {
+            IsVisible = visible;
+            Width = width > 0 ? width : DefaultWidth;
+            IsCollapsed = collapsed;
+            Column = column;
+        }
+        finally
+        {
+            _applyingLayout = false;
+        }
+    }
+
+    private void RaiseLayoutChanged()
+    {
+        if (!_applyingLayout) LayoutChanged?.Invoke(this);
+    }
+
+    partial void OnIsCollapsedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CollapseGlyph));
+        RaiseLayoutChanged();
+    }
+
+    partial void OnIsVisibleChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsShown));
+        RaiseLayoutChanged();
+    }
+
+    partial void OnIsApplicableChanged(bool value) => OnPropertyChanged(nameof(IsShown));
+
+    partial void OnWidthChanged(double value)
+    {
+        OnPropertyChanged(nameof(IsWide));
+        OnPropertyChanged(nameof(WidthGlyph));
+        OnPropertyChanged(nameof(ColumnSpan));
+        RaiseLayoutChanged();
+    }
+
+    /// <summary>Collapse the card to its header, or expand it.</summary>
+    [RelayCommand]
+    private void ToggleCollapse() => IsCollapsed = !IsCollapsed;
+
+    /// <summary>Swap between the one- and two-column size.</summary>
+    [RelayCommand]
+    private void ToggleWidth() => Width = IsWide ? NarrowWidth : WideWidth;
+
+    /// <summary>Hide the card. It comes back from the app's settings.</summary>
+    [RelayCommand]
+    private void Hide() => IsVisible = false;
+}

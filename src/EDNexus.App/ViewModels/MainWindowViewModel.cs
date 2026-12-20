@@ -12,9 +12,11 @@ using EDNexus.Core;
 using EDNexus.Core.Dev;
 using EDNexus.Core.Overlay;
 using EDNexus.Core.Overlay.Widgets;
-using Nexus.Core.Radio;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Voice;
+using Nexus.UI.Dashboard;
+using Nexus.Core.Radio;
+using Nexus.Core.Dashboard;
 
 
 namespace EDNexus.App.ViewModels;
@@ -58,7 +60,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // The delayed volume save runs on the UI thread, where the rest of the app edits the same
         // settings object, so the two never serialize and mutate it at once.
         _radioService = new RadioPlayerService(_boot.Settings, _boot.Store,
-            postSave: save => Dispatcher.UIThread.Post(save));
+            postSave: save => Dispatcher.UIThread.Post(save), identity: EDNexus.Core.EDNexusApp.Identity);
         _radio = new RadioPlayerSelector(_radioService, () => _boot.Dev.Enabled);
         // Stream events arrive off the UI thread, independent of the 250 ms refresh tick.
         _radio.Changed += () => Dispatcher.UIThread.Post(RefreshRadio);
@@ -138,7 +140,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         RefreshPrivacyStatus();
 
         // Listen for background updater notifications so the UI can show a bottom update bar.
-        EDNexus.App.Services.AutoUpdateService.UpdateDownloaded += path =>
+        Nexus.UI.Services.AutoUpdateService.UpdateDownloaded += path =>
         {
             // Marshal to the UI thread
             Dispatcher.UIThread.Post(() =>
@@ -340,11 +342,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// </summary>
     private void ApplySavedLayout()
     {
-        _session = new WorkspaceSession(AllCardDefaults(), _boot.Settings.Dashboard);
+        _session = new WorkspaceSession(AllCardDefaults(), _boot.Settings.Dashboard, EliteDashboard.RetiredCards);
         Rearrange(_session.Active.Cards);
         WorkspaceTabs = new WorkspaceTabs(_session,
             _allCards.Select(c => new WorkspaceCard(c.Id, c.Title, c.DefaultWidth)).ToList(),
-            CurrentLayout, Rearrange, SaveLayout);
+            CurrentLayout, Rearrange, SaveLayout, EliteWorkspaceModes.Instance);
         WorkspaceTabs.Changed += () => WorkspacesChanged?.Invoke();
 
         _modeSwitcher = new ModeSwitcher(new ModeSwitchTarget(this), () => _boot.Settings.Modes);
@@ -442,7 +444,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>The current arrangement as portable JSON, for sharing between machines.</summary>
-    public string ExportLayoutJson() => DashboardLayoutFile.Write(CurrentLayout());
+    public string ExportLayoutJson() => EliteDashboard.LayoutFile.Write(CurrentLayout());
 
     /// <summary>
     /// Apply an exported arrangement. Returns false when the file isn't an EDNexus layout, leaving
@@ -450,11 +452,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool ImportLayoutJson(string? json)
     {
-        if (DashboardLayoutFile.TryRead(json) is not { } imported) return false;
+        if (EliteDashboard.LayoutFile.TryRead(json) is not { } imported) return false;
 
         // Merge rather than replace, so a layout from a different build still lands sensibly:
         // cards it doesn't mention keep their defaults, and ones this build lacks are dropped.
-        Rearrange(DashboardLayout.Merge(CardDefaults(), imported));
+        Rearrange(DashboardLayout.Merge(CardDefaults(), imported, EliteDashboard.RetiredCards));
         SaveLayout();
         return true;
     }
@@ -808,7 +810,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (string.IsNullOrEmpty(UpdatePath)) return;
 
         // Only a download the updater verified against its published checksum is ever offered.
-        var verifiedSha = EDNexus.App.Services.AutoUpdateService.LastVerifiedSha256;
+        var verifiedSha = Nexus.UI.Services.AutoUpdateService.LastVerifiedSha256;
         var installerPath = UpdatePath;
         if (string.IsNullOrEmpty(verifiedSha))
         {

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.Core.Settings;
 

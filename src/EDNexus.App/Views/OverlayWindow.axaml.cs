@@ -13,7 +13,7 @@ namespace EDNexus.App.Views;
 /// </summary>
 public partial class OverlayWindow : Window
 {
-    // Resolved once from Themes/Theme.axaml rather than parsed from a literal on every update.
+    // Resolved once from the palette (Nexus.UI Themes/Palettes) rather than parsed from a literal on every update.
     private readonly IBrush? _fuelOkBrush;
     private readonly IBrush? _fuelLowBrush;
     private readonly IBrush? _cooldownBrush;

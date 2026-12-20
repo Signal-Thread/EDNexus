@@ -129,7 +129,7 @@ internal sealed class SamplingRadarView : Control, IOverlayWidgetView
         => new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
             new Typeface(FontFamily.Default, FontStyle.Normal, bold ? FontWeight.Bold : FontWeight.Normal), size, brush);
 
-    /// <summary>The theme brushes this widget draws with, resolved once from <c>Themes/Theme.axaml</c>.</summary>
+    /// <summary>The theme brushes this widget draws with, resolved once from the palette (<c>Nexus.UI/Themes/Palettes</c>).</summary>
     private sealed record Palette(IBrush Scrim, IPen Frame, IBrush Ink, IBrush Dim, IBrush Accent, IBrush Warning, IBrush Good,
         IBrush WarnFill, IBrush GoodFill)
     {

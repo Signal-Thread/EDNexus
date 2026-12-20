@@ -3,6 +3,8 @@ using EDNexus.Core.Settings;
 using Sc.Game.Telemetry.V1;
 using StarCitizen.GameLog;
 using StarCitizen.Telemetry;
+using Nexus.UI.Dashboard;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.Tests;
 

@@ -10,7 +10,7 @@ public sealed class KeybindBackupSettings
     public bool Enabled { get; set; }
 
     /// <summary>
-    /// Where the backups go. Null or blank: <c>&lt;OneDrive&gt;\Backups\EDNexus\Keybinds</c>
+    /// Where the backups go. Null or blank: <c>&lt;OneDrive&gt;\Backups\&lt;app&gt;\Keybinds</c>
     /// (see <c>Nexus.Core.Backup.OneDrivePaths</c>).
     /// </summary>
     public string? Folder { get; set; }

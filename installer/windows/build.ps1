@@ -10,7 +10,7 @@
   notice (VerseNexus lands after the packaging), so `-App All` and CI stay green before and after.
 
   The installer name matters: each app's updater only takes the release asset with its own prefix
-  (EDNexus.Core UpdateChecker matches ^EDNexus-<version>-setup\.exe$).
+  (Nexus.Core UpdateChecker, given the EDNexus AppIdentity, matches ^EDNexus-<version>-setup\.exe$).
 
   Prereqs: .NET 10 SDK and Inno Setup 6 (https://jrsoftware.org/isdl.php, or `choco install innosetup`).
   The Sentry DSN, if present in $env:SENTRY_DSN, is injected into the published app (kept out of the repo).

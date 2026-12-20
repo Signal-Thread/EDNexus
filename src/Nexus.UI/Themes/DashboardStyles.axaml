@@ -1,0 +1,173 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    Dashboard chrome shared by every app: the card frame and header, labels and values, the collapse toggle,
+    the workspace tab strip, form fields and buttons, the "⋯" overflow menu, click-to-copy text, hover-only row
+    actions and the radio status badge. Colours come from the palette keys (Themes/Palettes), never literals.
+    Include it in the dashboard window's own styles, before the app's own:
+      <StyleInclude Source="avares://Nexus.UI/Themes/DashboardStyles.axaml" />
+  -->
+
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{StaticResource CardBg}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CardBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="16" />
+    <Setter Property="Margin" Value="8" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <!-- The title doubles as the card's drag handle (the app's dashboard view runs the drag) — hence the hand
+     cursor and the tip. Dragging anywhere else would fight the controls on the card. -->
+  <Style Selector="TextBlock.cardHeader">
+    <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Margin" Value="0,0,0,10" />
+    <Setter Property="LetterSpacing" Value="2" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="ToolTip.Tip" Value="Drag by the title to move this card to another column or position" />
+  </Style>
+  <Style Selector="TextBlock.label">
+    <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBlock.value">
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.big">
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.collapse">
+    <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
+    <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="ToolTip.Tip" Value="Collapse / expand" />
+  </Style>
+  <!-- Workspace tab strip -->
+  <Style Selector="Button.tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="CornerRadius" Value="4,4,0,0" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="Button.tab.active">
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AmberBrush}" />
+    <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
+  </Style>
+  <Style Selector="TextBox.field">
+    <Setter Property="Background" Value="{StaticResource SurfaceField}" />
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CardBorder}" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="Button.action">
+    <Setter Property="Background" Value="{StaticResource AmberBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource OnBrand}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+  <Style Selector="Button.action:disabled">
+    <Setter Property="Background" Value="{StaticResource AmberDim}" />
+  </Style>
+  <Style Selector="Button.mini">
+    <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <!-- Declutter: a row or card shows its one or two main actions; everything else sits behind a "⋯"
+       button whose flyout lists each action as icon + text. Destructive items are red and last. -->
+  <Style Selector="Button.overflow">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="MinWidth" Value="26" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.overflow:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
+  </Style>
+  <Style Selector="MenuItem.danger">
+    <Setter Property="Foreground" Value="{StaticResource Bad}" />
+  </Style>
+  <!-- Clickable text: a system or station name that copies itself on click, in place of a Copy button. -->
+  <Style Selector="Button.copyText">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+  </Style>
+  <Style Selector="Button.copyText:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.copyText:pointerover TextBlock">
+    <Setter Property="TextDecorations" Value="Underline" />
+  </Style>
+  <!-- Row-level actions that only matter on the row under the pointer (e.g. remove a manual item). -->
+  <!-- Hidden buttons take no clicks, so a stray click on an empty row can't remove anything. -->
+  <Style Selector="Grid.hoverRow Button.hoverOnly">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Grid.hoverRow:pointerover Button.hoverOnly, Grid.hoverRow Button.hoverOnly:focus-within">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+  <!-- Space Radio: the status badge picks its colour from the playback state, and the LIVE dot
+       pulses while audio is actually playing. -->
+  <Style Selector="TextBlock.radioStatus">
+    <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.radioStatus.live">
+    <Setter Property="Foreground" Value="{StaticResource Good}" />
+  </Style>
+  <Style Selector="TextBlock.radioStatus.buffering">
+    <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
+  </Style>
+  <Style Selector="TextBlock.radioStatus.error">
+    <Setter Property="Foreground" Value="{StaticResource Bad}" />
+  </Style>
+  <Style Selector="Border.liveDot">
+    <Style.Animations>
+      <Animation Duration="0:0:0.9" IterationCount="INFINITE" PlaybackDirection="Alternate">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="1" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="0.2" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+</Styles>

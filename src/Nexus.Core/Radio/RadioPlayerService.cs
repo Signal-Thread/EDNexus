@@ -102,13 +102,22 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
     /// <see cref="SynchronizationContext"/> current at construction, or running inline when there is
     /// none (tests, CLI).
     /// </param>
+    /// <param name="identity">The app, whose name goes into the song-title request's user agent (<c>EDNexus-Radio</c>).</param>
     public RadioPlayerService(
         NexusSettings? settings = null,
         SettingsFileStore? store = null,
         TimeSpan? saveDelay = null,
-        Action<Action>? postSave = null)
-        : this(settings, store, saveDelay, postSave, DefaultNativeTeardownTimeout)
+        Action<Action>? postSave = null,
+        AppIdentity? identity = null)
+        : this(settings, store, saveDelay, postSave, DefaultNativeTeardownTimeout,
+            titleReader: identity is null ? null : TitleReaderFor(identity))
     {
+    }
+
+    private static Func<Uri, CancellationToken, Task<string?>> TitleReaderFor(AppIdentity identity)
+    {
+        var http = IcyStreamTitle.ClientFor(identity.UserAgent("Radio"));
+        return (url, ct) => IcyStreamTitle.ReadAsync(url, ct, http);
     }
 
     /// <summary>Test seam: as the public constructor, with a custom bound on the native teardown in <see cref="Dispose"/>.</summary>

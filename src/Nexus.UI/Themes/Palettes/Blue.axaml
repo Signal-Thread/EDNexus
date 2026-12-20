@@ -1,0 +1,39 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    Blue palette: blues on near-black instead of the orange accent (the Star Citizen look). Same keys as
+    Orange.axaml, so an app can merge it as its base palette, or AppTheme can copy these colours onto the live
+    brushes of another palette at runtime (every view uses them as StaticResource, so the instances are shared
+    and the whole app recolours without reopening a window).
+    Good / Bad / Warning and their washes match Orange: status colours mean the same in every app.
+  -->
+
+  <!-- Brand accent: the role Amber plays in the Orange palette. -->
+  <Color x:Key="Amber">#FF2E9BFF</Color>
+  <SolidColorBrush x:Key="AmberBrush" Color="#FF2E9BFF" />
+  <SolidColorBrush x:Key="AmberDim" Color="#662E9BFF" />
+  <SolidColorBrush x:Key="AmberChipBg" Color="#332E9BFF" />
+
+  <SolidColorBrush x:Key="Surface0" Color="#FF04070B" />
+  <SolidColorBrush x:Key="Surface100" Color="#FF080D14" />
+  <SolidColorBrush x:Key="OnBrand" Color="#FF04070B" />
+  <SolidColorBrush x:Key="CardBg" Color="#FF0B121B" />
+  <SolidColorBrush x:Key="SurfaceRaised" Color="#FF111B27" />
+  <SolidColorBrush x:Key="SurfaceField" Color="#FF070B11" />
+  <SolidColorBrush x:Key="CardBorder" Color="#FF1A2A3D" />
+  <SolidColorBrush x:Key="OverlayScrim" Color="#C8080D14" />
+  <SolidColorBrush x:Key="DevModeBarBg" Color="#FF0A0F18" />
+  <SolidColorBrush x:Key="UpdateBarBg" Color="#FF0A1A2C" />
+
+  <SolidColorBrush x:Key="Ink" Color="#FFE3EDF8" />
+  <SolidColorBrush x:Key="InkDim" Color="#FF7F93AB" />
+
+  <SolidColorBrush x:Key="Good" Color="#FF5FD08B" />
+  <SolidColorBrush x:Key="Bad" Color="#FFE0654F" />
+  <SolidColorBrush x:Key="BadChipBg" Color="#33E0654F" />
+  <SolidColorBrush x:Key="Warning" Color="#FFE0A33C" />
+  <SolidColorBrush x:Key="OverlayWarnFill" Color="#26E0A33C" />
+  <SolidColorBrush x:Key="OverlayGoodFill" Color="#265FD08B" />
+
+</ResourceDictionary>

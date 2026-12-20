@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using Avalonia;
 using EDNexus.App.Telemetry;
+using EDNexus.Core;
 using EDNexus.Core.Settings;
 
 namespace EDNexus.App;
@@ -18,16 +19,16 @@ internal static class Program
         // Initialize file-based tracing to a per-user local appdata logs folder so runtime logs are available locally.
         try
         {
-            var logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EDNexus", "logs");
+            var logDir = EDNexusApp.Identity.LocalDataPath("logs");
             Directory.CreateDirectory(logDir);
-            var file = Path.Combine(logDir, $"ednexus-{DateTime.UtcNow:yyyyMMdd_HHmmss}.log");
+            var file = Path.Combine(logDir, LogRetention.LogFileName(EDNexusApp.Identity, DateTime.UtcNow));
             var tw = new StreamWriter(File.Open(file, FileMode.Create, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
             Trace.Listeners.Add(new TextWriterTraceListener(tw));
             Trace.AutoFlush = true;
             Trace.TraceInformation($"EDNexus starting, log file: {file}");
 
             // One log per launch: keep the newest few so the folder doesn't grow without bound.
-            LogRetention.Prune(logDir);
+            LogRetention.Prune(logDir, LogRetention.LogFilePattern(EDNexusApp.Identity));
         }
         catch (Exception ex)
         {
@@ -44,6 +45,7 @@ internal static class Program
         crash.TryStart(settings);
 
         Services = new Bootstrap(store, settings, crash);
+        Nexus.UI.Services.AutoUpdateService.Initialize(EDNexusApp.Identity, typeof(Program).Assembly);
 
         // Start a non-blocking background auto-update check only if the user opted in.
         if (settings.AutoDownloadUpdates)
@@ -53,7 +55,7 @@ internal static class Program
             {
                 try
                 {
-                    var res = await EDNexus.App.Services.AutoUpdateService.CheckForUpdatesAsync().ConfigureAwait(false);
+                    var res = await Nexus.UI.Services.AutoUpdateService.CheckForUpdatesAsync().ConfigureAwait(false);
                     System.Diagnostics.Trace.TraceInformation($"Program: background auto-update finished Found={res.Found}, Message={res.Message}, Verified={res.Verified}");
                 }
                 catch (Exception ex)

@@ -4,6 +4,8 @@ using EDNexus.App.ViewModels;
 using EDNexus.Core.Modes;
 using EDNexus.Core.Settings;
 using Xunit;
+using Nexus.UI.Dashboard;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.Tests;
 
@@ -18,7 +20,7 @@ public class ModeTabsTests
     {
         var session = new WorkspaceSession(Cards.Select(c => c.Defaults), new DashboardSettings { Workspaces = pages.ToList() });
         IReadOnlyList<CardLayout> shown = session.Active.Cards;
-        return (session, new WorkspaceTabs(session, Cards, () => shown, l => shown = l, () => { }));
+        return (session, new WorkspaceTabs(session, Cards, () => shown, l => shown = l, () => { }, EliteWorkspaceModes.Instance));
     }
 
     private static Workspace Page(string id, string name, params string[] cards) => new()
