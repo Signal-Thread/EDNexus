@@ -1,4 +1,5 @@
 using EDNexus.Core.Discord;
+using Nexus.Core.Discord;
 
 namespace EDNexus.Tests.Discord;
 

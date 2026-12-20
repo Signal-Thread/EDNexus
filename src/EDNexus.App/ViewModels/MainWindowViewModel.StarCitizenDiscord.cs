@@ -2,6 +2,7 @@ using Avalonia.Threading;
 using EDNexus.App.Services;
 using EDNexus.Core.Discord;
 using EDNexus.Core.Settings;
+using Nexus.Core.Discord;
 
 namespace EDNexus.App.ViewModels;
 

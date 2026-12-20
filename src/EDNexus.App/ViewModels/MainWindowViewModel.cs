@@ -12,7 +12,7 @@ using EDNexus.Core;
 using EDNexus.Core.Dev;
 using EDNexus.Core.Overlay;
 using EDNexus.Core.Overlay.Widgets;
-using EDNexus.Core.Radio;
+using Nexus.Core.Radio;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Voice;
 
@@ -831,7 +831,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         // Re-hash right before running it, so a file swapped on disk since the check (or while the dialog
         // was open) is refused rather than launched elevated.
-        if (!await Task.Run(() => EDNexus.Core.Updates.UpdateChecker.HashMatches(installerPath, verifiedSha)))
+        if (!await Task.Run(() => Nexus.Core.Updates.UpdateChecker.HashMatches(installerPath, verifiedSha)))
         {
             Trace.TraceWarning($"Update: {installerPath} failed re-verification; not installing");
             UpdateAvailable = false;

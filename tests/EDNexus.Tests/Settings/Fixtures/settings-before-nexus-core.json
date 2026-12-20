@@ -1,0 +1,177 @@
+{
+  "CrashReportingEnabled": true,
+  "UsageStatsEnabled": false,
+  "AutoDownloadUpdates": true,
+  "CloseWhenGameExits": true,
+  "InstallId": "0123456789abcdef0123456789abcdef",
+  "Reporting": {
+    "Eddn": {
+      "Enabled": false
+    },
+    "Inara": {
+      "Enabled": false,
+      "ApiKey": "inara-key"
+    },
+    "LogPayloads": false
+  },
+  "Engineering": {
+    "Goals": [],
+    "PinnedBlueprintId": null,
+    "PinnedGrade": 5,
+    "OnFootMode": false,
+    "PinnedOnFootKind": null,
+    "PinnedOnFootId": null,
+    "PinnedOnFootGrade": 5
+  },
+  "Dashboard": {
+    "Cards": [],
+    "Workspaces": [],
+    "ActiveWorkspaceId": null
+  },
+  "Route": {
+    "From": null,
+    "To": null,
+    "Mode": "NeutronHighway",
+    "JumpRangeText": "50",
+    "StepIndex": 0,
+    "Hops": [],
+    "Targets": null
+  },
+  "Goals": {
+    "Goals": [],
+    "ActiveGoalId": null
+  },
+  "Mining": {
+    "MinValueThreshold": 250000,
+    "KnownPrices": {},
+    "SessionDate": null,
+    "SessionValue": 0,
+    "SessionUnits": 0,
+    "LastSessionDate": null,
+    "LastSessionValue": 0,
+    "LastSessionUnits": 0,
+    "AnnounceKnownSpots": true,
+    "KnownSpots": []
+  },
+  "Colonisation": {
+    "SharedProjectLookup": true,
+    "ShareDeliveries": false,
+    "ShareCarrierCargo": false,
+    "RavenApiKey": "",
+    "CarrierSharingActive": false
+  },
+  "Exploration": {
+    "LookupSystemBodies": true
+  },
+  "EliteBgs": {
+    "Enabled": false
+  },
+  "Session": {
+    "GapMinutes": 30,
+    "ActiveThresholdMinutes": 10
+  },
+  "Shopping": {
+    "Manual": [],
+    "LinkColonisation": false,
+    "LinkEngineering": false,
+    "HideCompleted": false
+  },
+  "Overlay": {
+    "Enabled": true,
+    "OnlyWhenGameFocused": false,
+    "ShowCreditsPerHour": true,
+    "Widgets": {
+      "compass": {
+        "Enabled": true,
+        "X": 120,
+        "Y": 40,
+        "Scale": 1.5,
+        "HasPosition": true
+      }
+    }
+  },
+  "Voice": {
+    "Enabled": true,
+    "VoiceName": "Microsoft Zira",
+    "Volume": 70,
+    "DisabledCallouts": [
+      "FuelLow"
+    ]
+  },
+  "Modes": {
+    "Enabled": true,
+    "AutoSwitch": true,
+    "DisabledModes": [],
+    "ReturnDelaySeconds": 60
+  },
+  "Carrier": {
+    "LowBalanceWeeks": 6
+  },
+  "Radio": {
+    "RadioEnabled": true,
+    "RadioLastStation": "radio-sidewinder",
+    "RadioVolume": 35,
+    "RadioMute": true,
+    "RadioWasPlaying": true
+  },
+  "Discord": {
+    "Enabled": true,
+    "ShowSystem": false,
+    "ShowCommander": true,
+    "ShowSessionEarnings": false,
+    "ApplicationId": "1557985945393827911"
+  },
+  "Twitch": {
+    "Token": "ebs-token",
+    "ChannelId": null,
+    "Username": null,
+    "StreamCardEnabled": false,
+    "EbsBaseUrl": "https://ednexus.signal-and-thread.com",
+    "Card": {
+      "Commander": true,
+      "Credits": false,
+      "Ship": true,
+      "Location": true,
+      "Carrier": true,
+      "Exobiology": true,
+      "Mining": true,
+      "Missions": true,
+      "Cargo": true,
+      "SessionEarnings": false
+    },
+    "PendingCleanups": []
+  },
+  "StarCitizen": {
+    "Enabled": true,
+    "DetectTelemetry": true,
+    "TelemetryPort": 2942,
+    "ReadPassphraseFromGame": true,
+    "TelemetryPassphrase": null,
+    "GameLogPath": null,
+    "SpeakAlerts": true,
+    "CommunityDataOptIn": false,
+    "ShieldAdvice": false,
+    "DiscordPresence": false,
+    "TabFollowOff": [],
+    "TabFollowDelaySeconds": 0,
+    "OverlayShowsNetwork": false,
+    "GameActionsEnabled": false,
+    "ActionPad": [],
+    "Dashboard": {
+      "Cards": [],
+      "Workspaces": [],
+      "ActiveWorkspaceId": null
+    }
+  },
+  "KeybindBackup": {
+    "Enabled": true,
+    "Folder": "D:/Backups/Keybinds",
+    "KeepSnapshots": 7
+  },
+  "Plugins": {
+    "DisabledIds": [
+      "com.example.off"
+    ],
+    "Grants": {}
+  }
+}

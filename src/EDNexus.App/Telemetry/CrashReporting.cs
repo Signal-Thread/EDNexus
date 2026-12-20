@@ -2,7 +2,7 @@ using System.Reflection;
 using EDNexus.Core.Journal;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
-using EDNexus.Core.Telemetry;
+using Nexus.Core.Telemetry;
 using Sentry;
 
 namespace EDNexus.App.Telemetry;

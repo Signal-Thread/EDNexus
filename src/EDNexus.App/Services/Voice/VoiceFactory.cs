@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using EDNexus.Core.Voice;
+using Nexus.Core.Voice;
 
 namespace EDNexus.App.Services.Voice;
 

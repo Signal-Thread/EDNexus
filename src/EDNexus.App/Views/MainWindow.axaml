@@ -4,7 +4,7 @@
         xmlns:views="clr-namespace:EDNexus.App.Views"
         xmlns:controls="clr-namespace:EDNexus.App.Controls"
         xmlns:res="clr-namespace:EDNexus.App.Resources"
-        xmlns:radio="clr-namespace:EDNexus.Core.Radio;assembly=EDNexus.Core"
+        xmlns:radio="clr-namespace:Nexus.Core.Radio;assembly=Nexus.Core"
         xmlns:carrier="clr-namespace:EDNexus.Core.Carrier;assembly=EDNexus.Core"
         xmlns:stations="clr-namespace:EDNexus.Core.Stations;assembly=EDNexus.Core"
         xmlns:session="clr-namespace:EDNexus.Core.Session;assembly=EDNexus.Core"

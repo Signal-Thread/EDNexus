@@ -1,36 +1,15 @@
+using Nexus.Core.Settings;
+
 namespace EDNexus.Core.Settings;
 
-/// <summary>Persisted user settings. Kept deliberately small and UI-free.</summary>
-public sealed class AppSettings
+/// <summary>
+/// Persisted user settings of the Elite Dangerous app. Kept deliberately small and UI-free. The
+/// sections every app shares (consent, updates, overlay, voice, radio, keybind backup) are inherited
+/// from <see cref="NexusSettings"/>; they serialize at the same top level, so the file format is
+/// unchanged.
+/// </summary>
+public sealed class AppSettings : NexusSettings
 {
-    /// <summary>
-    /// Crash/error reporting consent. <c>null</c> = not yet asked (show the first-run prompt);
-    /// <c>false</c> = declined (the default effect — nothing is sent); <c>true</c> = opted in.
-    /// </summary>
-    public bool? CrashReportingEnabled { get; set; }
-
-    /// <summary>
-    /// Anonymous usage statistics consent (which features are switched on, how often some are used).
-    /// Separate from crash reporting. <c>null</c> = not yet asked (prompted once); <c>false</c> =
-    /// declined; <c>true</c> = opted in.
-    /// </summary>
-    public bool? UsageStatsEnabled { get; set; }
-
-    /// <summary>
-    /// When true, downloaded updates are automatically fetched at startup (platform-specific asset
-    /// from the GitHub Releases feed). Default is false to avoid surprise network activity.
-    /// </summary>
-    public bool AutoDownloadUpdates { get; set; } = false;
-
-    /// <summary>Close EDNexus a few seconds after the commander quits Elite Dangerous. Off by default.</summary>
-    public bool CloseWhenGameExits { get; set; }
-
-    /// <summary>
-    /// Random, locally-generated correlation id. It is the only stable key attached to reports and
-    /// maps to nothing outside this machine — it is not derived from the commander or the OS user.
-    /// </summary>
-    public string InstallId { get; set; } = "";
-
     /// <summary>Opt-in configuration for the EDDN and Inara data reporters. Both default to off.</summary>
     public ReportingSettings Reporting { get; set; } = new();
 
@@ -70,11 +49,6 @@ public sealed class AppSettings
     /// <summary>The unified shopping list: manual lines and which sources are linked in.</summary>
     public ShoppingListSettings Shopping { get; set; } = new();
 
-    /// <summary>The in-game HUD overlay's on/off state.</summary>
-    public OverlaySettings Overlay { get; set; } = new();
-
-    /// <summary>Spoken-callout on/off state, chosen voice, volume and which callouts fire.</summary>
-    public VoiceSettings Voice { get; set; } = new();
 
     /// <summary>Activity modes: on/off, automatic switching and which modes are in use.</summary>
     public Modes.ModeSettings Modes { get => _modes; set => _modes = value ?? new(); }
@@ -83,8 +57,6 @@ public sealed class AppSettings
     /// <summary>The Fleet carrier card's choices (the low-balance warning threshold).</summary>
     public CarrierSettings Carrier { get; set; } = new();
 
-    /// <summary>The radio player's last selected station, volume, and mute state.</summary>
-    public RadioSettings Radio { get; set; } = new();
 
     /// <summary>Discord Rich Presence: broadcasts live commander status to the commander's own Discord client.</summary>
     public DiscordSettings Discord { get; set; } = new();
@@ -99,9 +71,6 @@ public sealed class AppSettings
     public StarCitizenSettings StarCitizen { get => _starCitizen; set => _starCitizen = value ?? new(); }
     private StarCitizenSettings _starCitizen = new();
 
-    /// <summary>Backing the games' keybinds up to OneDrive (or another folder). Off by default.</summary>
-    public KeybindBackupSettings KeybindBackup { get => _keybindBackup; set => _keybindBackup = value ?? new(); }
-    private KeybindBackupSettings _keybindBackup = new();
 
     private PluginSettings _plugins = new();
 
@@ -324,131 +293,6 @@ public sealed class CarrierSettings
     /// </summary>
     public double LowBalanceWeeks { get; set; } = DefaultLowBalanceWeeks;
 }
-
-/// <summary>
-/// Settings for the in-game HUD overlay (a transparent, click-through, always-on-top window drawn
-/// over the game). Windows-only today; a no-op elsewhere regardless of this flag.
-/// </summary>
-public sealed class OverlaySettings
-{
-    /// <summary>When true, the overlay window is shown over the game. Default off.</summary>
-    public bool Enabled { get; set; }
-
-    /// <summary>
-    /// When true (the default), the overlay is shown only while Elite Dangerous (or EDNexus itself) is the
-    /// app in front, instead of sitting on top of every other window, including other overlays such as
-    /// EDCopilot's. Turn off to keep it always on top.
-    /// </summary>
-    public bool OnlyWhenGameFocused { get; set; } = true;
-
-    /// <summary>Show this session's credits per hour ("+12.4M cr/h") on the overlay. Off by default.</summary>
-    public bool ShowCreditsPerHour { get; set; }
-
-    /// <summary>
-    /// Per-widget choices for the drawable overlay widgets (compass and so on), keyed by
-    /// <see cref="Overlay.Widgets.OverlayWidgetDescriptor.Id"/>. A widget with no entry uses the defaults of
-    /// <see cref="OverlayWidgetSettings"/>; an entry for an id this build does not know is kept as-is.
-    /// </summary>
-    public Dictionary<string, OverlayWidgetSettings> Widgets { get; set; } = new(StringComparer.Ordinal);
-
-    /// <summary>The settings for one widget, created with the defaults (and stored) when there are none yet.</summary>
-    public OverlayWidgetSettings Widget(string id)
-    {
-        // An old settings file deserialises the dictionary without the ordinal comparer, or as null.
-        Widgets ??= new(StringComparer.Ordinal);
-        if (!Widgets.TryGetValue(id, out var w) || w is null)
-        {
-            w = new OverlayWidgetSettings();
-            Widgets[id] = w;
-        }
-
-        return w;
-    }
-}
-
-/// <summary>
-/// One drawable overlay widget's choices: whether it is shown, where, and how large. Positions are screen
-/// pixels of the widget's top-left corner; null until the commander moves it, so the default anchor (which
-/// depends on the screen size) is used until then.
-/// </summary>
-public sealed class OverlayWidgetSettings
-{
-    /// <summary>Smallest scale the widget can be set to.</summary>
-    public const double MinScale = 0.5;
-
-    /// <summary>Largest scale the widget can be set to.</summary>
-    public const double MaxScale = 3.0;
-
-    private double _scale = 1.0;
-
-    /// <summary>Whether the widget is shown when it has something to show. Default on.</summary>
-    public bool Enabled { get; set; } = true;
-
-    /// <summary>Left edge in screen pixels, or null for the widget's default placement.</summary>
-    public int? X { get; set; }
-
-    /// <summary>Top edge in screen pixels, or null for the widget's default placement.</summary>
-    public int? Y { get; set; }
-
-    /// <summary>Size multiplier, clamped to [<see cref="MinScale"/>, <see cref="MaxScale"/>]. Default 1.</summary>
-    public double Scale
-    {
-        get => _scale;
-        set => _scale = double.IsFinite(value) ? Math.Clamp(value, MinScale, MaxScale) : 1.0;
-    }
-
-    /// <summary>Whether the commander has placed the widget themselves.</summary>
-    public bool HasPosition => X is not null && Y is not null;
-}
-
-/// <summary>
-/// Settings for spoken callouts (fuel low, scan complete, shopping-list item acquired). Backed by
-/// the platform's TTS engine (SAPI on Windows); a no-op elsewhere regardless of this flag.
-/// </summary>
-public sealed class VoiceSettings
-{
-    /// <summary>When true, callouts are spoken through the platform's TTS engine. Default off.</summary>
-    public bool Enabled { get; set; }
-
-    /// <summary>Chosen voice name (as reported by <c>IVoice.AvailableVoices</c>), or null for the engine's default.</summary>
-    public string? VoiceName { get; set; }
-
-    /// <summary>Playback volume, 0-100.</summary>
-    public int Volume { get; set; } = 100;
-
-    /// <summary>
-    /// Names of <c>VoiceCalloutKind</c> members that are turned off. Empty (the default) means every
-    /// callout kind is enabled; a name present here is silenced.
-    /// </summary>
-    public HashSet<string> DisabledCallouts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-}
-
-/// <summary>
-/// Persisted state for the background radio player: whether it's turned on, which station was
-/// last tuned, and the volume/mute levels to restore on the next launch.
-/// </summary>
-public sealed class RadioSettings
-{
-    /// <summary>Whether the radio feature is turned on. Default off so a fresh install stays silent.</summary>
-    public bool RadioEnabled { get; set; } = false;
-
-    /// <summary>Id (see <see cref="Radio.RadioStation"/>) of the last station tuned, or null if none yet.</summary>
-    public string? RadioLastStation { get; set; }
-
-    /// <summary>Output volume, 0-100.</summary>
-    public int RadioVolume { get; set; } = 50;
-
-    /// <summary>Whether output is muted.</summary>
-    public bool RadioMute { get; set; } = false;
-
-    /// <summary>
-    /// Whether the radio was playing (the user last pressed play, not pause/stop) when the app
-    /// closed. Only when this is set does the next launch resume <see cref="RadioLastStation"/>.
-    /// Default off, so a fresh install, or settings saved before this existed, start silent.
-    /// </summary>
-    public bool RadioWasPlaying { get; set; } = false;
-}
-
 /// <summary>
 /// Discord Rich Presence settings. Off by default, like the EDDN/Inara reporters: presence travels
 /// over a local IPC connection, but the commander's Discord client then shows it on their profile —

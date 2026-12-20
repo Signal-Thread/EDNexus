@@ -1,5 +1,5 @@
 using EDNexus.Core.Overlay.Widgets;
-using EDNexus.Core.Settings;
+using Nexus.Core.Settings;
 
 namespace EDNexus.Core.Overlay;
 

@@ -136,6 +136,7 @@ Journal.*.log + *.json  ──►  JournalWatcher  ──►  JournalEventBus  �
 | Project | Role |
 |---|---|
 | `src/EDNexus.Core` | Engine + feature services. No UI dependencies. |
+| `src/Nexus.Core` | Game-agnostic shared library (ADR 0001): settings file store and shared settings, updates, crash-report scrubbing, Discord RPC client, voice abstraction, keybind backup, radio. Must not reference `EDNexus.*`, `StarCitizen.*` or Avalonia (`tests/Nexus.Core.Tests` enforces it). |
 | `src/EDNexus.App` | Avalonia 12 desktop UI (MVVM via CommunityToolkit.Mvvm). |
 | `src/EDNexus.Cli` | Headless harness for validation. |
 | `src/VerseNexus.Cli` | EXPERIMENTAL. Headless Star Citizen harness (Game.log replay, telemetry probe, Wiki/UEX lookups); references only `StarCitizen.*`. |

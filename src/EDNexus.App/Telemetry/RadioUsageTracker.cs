@@ -1,4 +1,4 @@
-using EDNexus.Core.Radio;
+using Nexus.Core.Radio;
 
 namespace EDNexus.App.Telemetry;
 

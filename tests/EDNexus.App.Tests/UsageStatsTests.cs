@@ -1,5 +1,5 @@
 using EDNexus.App.Telemetry;
-using EDNexus.Core.Radio;
+using Nexus.Core.Radio;
 using EDNexus.Core.Settings;
 
 namespace EDNexus.App.Tests;

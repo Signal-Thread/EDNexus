@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EDNexus.Core.Dev;
-using EDNexus.Core.Radio;
+using Nexus.Core.Radio;
 using EDNexus.Core.State;
 
 namespace EDNexus.App.ViewModels;

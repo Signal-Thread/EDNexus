@@ -1,6 +1,6 @@
 using EDNexus.Core.Dev;
 using EDNexus.Core.Journal;
-using EDNexus.Core.Radio;
+using Nexus.Core.Radio;
 using Xunit;
 
 namespace EDNexus.Tests.Dev;

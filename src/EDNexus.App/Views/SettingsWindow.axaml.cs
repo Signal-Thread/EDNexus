@@ -8,6 +8,8 @@ using EDNexus.Core.Settings;
 using EDNexus.Core.Twitch;
 using System.Diagnostics;
 using System.IO;
+using Nexus.Core.Backup;
+using Nexus.Core.Settings;
 
 namespace EDNexus.App.Views;
 
@@ -84,7 +86,7 @@ public partial class SettingsWindow : Window
 
     /// <summary>The folder the backup would use with what is typed now (blank: OneDrive default), or null.</summary>
     private string? KeybindBackupFolder()
-        => EDNexus.Core.Backup.OneDrivePaths.BackupFolder(KeybindBackupFolderBox.Text);
+        => Nexus.Core.Backup.OneDrivePaths.BackupFolder(KeybindBackupFolderBox.Text);
 
     private void ShowKeybindBackupStatus()
     {
@@ -104,9 +106,9 @@ public partial class SettingsWindow : Window
         }
         var lines = monitor.LastResults.Select(r => r.Outcome switch
         {
-            EDNexus.Core.Backup.KeybindBackupOutcome.NothingFound => $"{r.Game}: no keybind files found.",
-            EDNexus.Core.Backup.KeybindBackupOutcome.Unchanged => $"{r.Game}: up to date ({r.FileCount} files).",
-            EDNexus.Core.Backup.KeybindBackupOutcome.Saved => $"{r.Game}: saved {r.FileCount} files to {System.IO.Path.GetFileName(r.SnapshotFolder)}.",
+            Nexus.Core.Backup.KeybindBackupOutcome.NothingFound => $"{r.Game}: no keybind files found.",
+            Nexus.Core.Backup.KeybindBackupOutcome.Unchanged => $"{r.Game}: up to date ({r.FileCount} files).",
+            Nexus.Core.Backup.KeybindBackupOutcome.Saved => $"{r.Game}: saved {r.FileCount} files to {System.IO.Path.GetFileName(r.SnapshotFolder)}.",
             _ => $"{r.Game}: failed ({r.Error}).",
         });
         KeybindBackupStatus.Text = $"Last checked {when:t}. " + string.Join(" ", lines);
@@ -197,7 +199,7 @@ public partial class SettingsWindow : Window
         StarCitizenGameActionsToggle.IsChecked = boot.Settings.StarCitizen.GameActionsEnabled;
         KeybindBackupToggle.IsChecked = boot.Settings.KeybindBackup.Enabled;
         KeybindBackupFolderBox.Text = boot.Settings.KeybindBackup.Folder;
-        KeybindBackupFolderBox.PlaceholderText = EDNexus.Core.Backup.OneDrivePaths.BackupFolder(null)
+        KeybindBackupFolderBox.PlaceholderText = Nexus.Core.Backup.OneDrivePaths.BackupFolder(null)
             ?? "OneDrive not found: choose a folder";
         ShowKeybindBackupStatus();
         ReadScPassphraseToggle.IsChecked = boot.Settings.StarCitizen.ReadPassphraseFromGame;
