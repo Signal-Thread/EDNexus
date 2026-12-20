@@ -50,30 +50,55 @@ jobs:
       - name: Test
         run: dotnet test --solution EDNexus.slnx --configuration Release
 
+  # One tag releases both apps (docs/adr/0001-split-elite-and-star-citizen-apps.md). Every asset is
+  # prefixed with its app's name (EDNexus-… / VerseNexus-…) and each app's updater only takes its own
+  # prefix. An app whose project is not in the tree yet is skipped (VerseNexus lands after this
+  # workflow), so the per-app steps below are gated on its .csproj.
   windows:
     needs: [version, test]
     runs-on: windows-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        app: [EDNexus, VerseNexus]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - id: present
+        name: Is ${{ matrix.app }} in the tree?
+        shell: bash
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          if [[ -f "src/$APP.App/$APP.App.csproj" ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::src/$APP.App is not in the tree yet; no $APP installer this release."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.present.outputs.present == 'true'
         with:
           dotnet-version: '10.0.x'
       - name: Install Inno Setup
+        if: steps.present.outputs.present == 'true'
         run: choco install innosetup --version=6.7.1 -y --no-progress
       - name: Build installer (Inno Setup)
+        if: steps.present.outputs.present == 'true'
         shell: pwsh
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
-        run: ./installer/windows/build.ps1 -Version $env:VERSION
+          APP: ${{ matrix.app }}
+        run: ./installer/windows/build.ps1 -Version $env:VERSION -App $env:APP
       # OPTIONAL Authenticode signing (not yet exercised; skipped unless the secrets below exist).
       # A checksum published beside the installer proves integrity only; a signature from a code-signing
       # certificate is what lets users (and a future updater check) trust who built it.
       #   WINDOWS_SIGNING_CERT_PFX_BASE64  base64 of the .pfx   WINDOWS_SIGNING_CERT_PASSWORD  its password
       - name: Sign installer (optional)
+        if: steps.present.outputs.present == 'true'
         shell: pwsh
         env:
           SIGNING_CERT: ${{ secrets.WINDOWS_SIGNING_CERT_PFX_BASE64 }}
@@ -90,21 +115,40 @@ jobs:
             }
           } finally { Remove-Item $pfx -Force -ErrorAction SilentlyContinue }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.present.outputs.present == 'true'
         with:
-          name: windows-installer
-          path: installer/windows/out/*.exe
+          name: windows-installer-${{ matrix.app }}
+          path: installer/windows/out/${{ matrix.app }}-*-setup.exe
+          if-no-files-found: error
 
   linux:
     needs: [version, test]
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        app: [EDNexus, VerseNexus]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - id: present
+        name: Is ${{ matrix.app }} in the tree?
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          if [[ -f "src/$APP.App/$APP.App.csproj" ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::src/$APP.App is not in the tree yet; no $APP Linux build this release."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.present.outputs.present == 'true'
         with:
           dotnet-version: '10.0.x'
       - name: Install Flatpak tooling
+        if: steps.present.outputs.present == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
@@ -113,18 +157,22 @@ jobs:
       # Produces the self-contained payload tarball (for Flathub) and a standalone .flatpak
       # bundle users can sideload from the Release.
       - name: Build Flatpak bundle + payload
+        if: steps.present.outputs.present == 'true'
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VERSION: ${{ needs.version.outputs.version }}
+          APP: ${{ matrix.app }}
         run: |
           chmod +x packaging/flatpak/build-flatpak.sh
-          ./packaging/flatpak/build-flatpak.sh "$VERSION"
+          ./packaging/flatpak/build-flatpak.sh "$VERSION" "$APP"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.present.outputs.present == 'true'
         with:
-          name: linux-flatpak
+          name: linux-flatpak-${{ matrix.app }}
           path: |
-            packaging/flatpak/out/*.flatpak
-            packaging/flatpak/out/*.tar.gz
+            packaging/flatpak/out/${{ matrix.app }}-*.flatpak
+            packaging/flatpak/out/${{ matrix.app }}-*.tar.gz
+          if-no-files-found: error
 
   release:
     needs: [version, windows, linux]
@@ -143,14 +191,26 @@ jobs:
           find artifacts -type f ! -name '*.sha256' -print0 | while IFS= read -r -d '' f; do
             sha256sum "$f" | cut -d' ' -f1 > "$f.sha256"
           done
+      # Star Citizen Developer Terms (#371): the independence disclaimer goes with the Star Citizen
+      # app's assets. It is always included while EDNexus still ships its experimental Star Citizen
+      # mode; once that mode is gone, keep it only inside the VerseNexus section.
+      - name: Write release notes
+        run: |
+          {
+            echo "This release contains:"
+            echo
+            echo "- **EDNexus** (\`EDNexus-*\` assets): a free companion app for Elite Dangerous, with an experimental Star Citizen mode."
+            if [[ -n "$(find artifacts -type f -name 'VerseNexus-*' -print -quit)" ]]; then
+              echo "- **VerseNexus** (\`VerseNexus-*\` assets): a free companion app for Star Citizen."
+            fi
+            echo
+            echo "This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games."
+          } > release-notes.md
+          cat release-notes.md
       - name: Create GitHub release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: artifacts/**/*
           generate_release_notes: true
-          # Star Citizen Developer Terms: every release carries the independence disclaimer (#371).
           # The generated notes follow this text.
-          body: |
-            EDNexus is a free companion app for Elite Dangerous with an experimental Star Citizen mode.
-
-            This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
+          body_path: release-notes.md

@@ -65,7 +65,7 @@ modules:
       #     dest: app-payload
       # after running build-flatpak.sh — no upload or checksum needed.)
       - type: archive
-        url: https://github.com/Signal-Thread/EDNexus/releases/download/v0.1.0/ednexus-0.1.0-linux-x64.tar.gz
+        url: https://github.com/Signal-Thread/EDNexus/releases/download/v0.1.0/EDNexus-0.1.0-linux-x64.tar.gz
         sha256: REPLACE_WITH_TARBALL_SHA256
         dest: app-payload
       - type: file

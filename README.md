@@ -327,19 +327,21 @@ sync, share or keep in version control.
 ### Building the installers locally
 
 ```powershell
-# Windows (needs Inno Setup 6: choco install innosetup)
+# Windows (needs Inno Setup 6: choco install innosetup). -App EDNexus|VerseNexus|All (default All).
 installer\windows\build.ps1 -Version 0.1.0
 ```
 ```sh
-# Linux (self-contained payload the Flatpak consumes; prints the tarball + sha256)
-packaging/flatpak/build-flatpak.sh 0.1.0
+# Linux (self-contained payload the Flatpak consumes; prints the tarball + sha256). App: EDNexus|VerseNexus.
+packaging/flatpak/build-flatpak.sh 0.1.0 EDNexus
 ```
 
 ## Releases
 
 Tagging a release (`git tag v0.1.0 && git push --tags`) triggers `.github/workflows/release.yml`,
-(after the test suite passes) builds the Windows installer, the Linux self-contained tarball (the
-payload the Flatpak consumes) and the `.flatpak` bundle, with a `.sha256` checksum beside every file —
+(after the test suite passes) builds, for each app (EDNexus, and VerseNexus once its project exists; see
+[ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)), the Windows installer, the Linux
+self-contained tarball (the payload the Flatpak consumes) and the `.flatpak` bundle, every asset prefixed
+with the app's name (`EDNexus-…` / `VerseNexus-…`, which is what each app's updater matches), with a `.sha256` checksum beside every file —
 injecting the DSN from the `SENTRY_DSN` secret (and uploading debug symbols when
 `SENTRY_AUTH_TOKEN` is set) — and attaches them to a GitHub Release. See the workflow header for
 the required Actions secrets. The Windows installer is not yet Authenticode-signed (the workflow has

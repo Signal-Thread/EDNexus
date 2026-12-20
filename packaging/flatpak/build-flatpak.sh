@@ -1,36 +1,59 @@
 #!/usr/bin/env bash
 #
-# Builds the EDNexus Linux artifacts for release:
+# Builds one app's Linux artifacts for release (ADR 0001: EDNexus and VerseNexus ship from one tag):
 #   1. A self-contained linux-x64 tarball — the payload the Flathub manifest consumes
 #      (Flathub builders have no network, so we publish here rather than `dotnet restore` there).
 #   2. A standalone, installable `.flatpak` bundle — a single-file download users sideload with
-#      `flatpak install ./EDNexus-<version>.flatpak`. Requires flatpak + flatpak-builder; skipped
+#      `flatpak install ./<App>-<version>.flatpak`. Requires flatpak + flatpak-builder; skipped
 #      with a notice if they aren't installed (the tarball is still produced).
 #
-# Usage:   ./build-flatpak.sh [version]        e.g. ./build-flatpak.sh 0.1.0
+#   App         Project                                   Flatpak id                           Assets
+#   EDNexus     src/EDNexus.App/EDNexus.App.csproj        io.github.Signal_Thread.EDNexus      EDNexus-<v>-linux-x64.tar.gz, EDNexus-<v>.flatpak
+#   VerseNexus  src/VerseNexus.App/VerseNexus.App.csproj  io.github.Signal_Thread.VerseNexus   VerseNexus-<v>-linux-x64.tar.gz, VerseNexus-<v>.flatpak
+#
+# An app whose project is not in the tree yet is skipped with a notice (exit 0), so CI stays green
+# before VerseNexus lands.
+#
+# Usage:   ./build-flatpak.sh [version] [app]      e.g. ./build-flatpak.sh 0.1.0 VerseNexus  (app defaults to EDNexus)
 # SENTRY_DSN, if exported, is injected into the published app (kept out of the repo).
+# SKIP_FLATPAK_BUNDLE=1 builds the tarball only (CI uses it to check the publish without flatpak tooling).
 set -euo pipefail
 
 VERSION="${1:-0.1.0}"
+APP="${2:-EDNexus}"
 RUNTIME="linux-x64"
-APP_ID="io.github.Signal_Thread.EDNexus"
 RUNTIME_VERSION="24.08"
 FLATHUB_REPO="https://flathub.org/repo/flathub.flatpakrepo"
 
+# One entry per app. Add the next app here (and its manifest, .desktop, metainfo and launcher beside this script).
+case "$APP" in
+  EDNexus)    PROJECT="src/EDNexus.App/EDNexus.App.csproj" ;;
+  VerseNexus) PROJECT="src/VerseNexus.App/VerseNexus.App.csproj" ;;
+  *) echo "Unknown app '$APP' (expected EDNexus or VerseNexus)" >&2; exit 2 ;;
+esac
+APP_ID="io.github.Signal_Thread.$APP"
+
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-PUBLISH="$HERE/publish"
+if [ ! -f "$ROOT/$PROJECT" ]; then
+  echo "==> Skipping $APP: $PROJECT is not in the tree yet."
+  exit 0
+fi
+
+PUBLISH="$HERE/publish/$APP"
 OUT="$HERE/out"
 MANIFEST="$HERE/$APP_ID.yml"
-TARBALL="$OUT/ednexus-${VERSION}-${RUNTIME}.tar.gz"
-BUNDLE="$OUT/EDNexus-${VERSION}.flatpak"
+# Every release asset carries the app prefix: each app's updater only takes its own (ADR 0001).
+TARBALL="$OUT/${APP}-${VERSION}-${RUNTIME}.tar.gz"
+BUNDLE="$OUT/${APP}-${VERSION}.flatpak"
 
-rm -rf "$PUBLISH" "$OUT"
+# Only this app's outputs are cleared, so both apps can be built into the same out/ in turn.
+rm -rf "$PUBLISH" "$TARBALL" "$BUNDLE"
 mkdir -p "$PUBLISH" "$OUT"
 
-echo "==> Publishing self-contained $RUNTIME build..."
+echo "==> Publishing self-contained $RUNTIME build of $APP..."
 # InvariantGlobalization drops the ICU dependency, keeping the bundle self-contained.
-dotnet publish "$ROOT/src/EDNexus.App/EDNexus.App.csproj" \
+dotnet publish "$ROOT/$PROJECT" \
   --configuration Release \
   --runtime "$RUNTIME" --self-contained true \
   -p:Version="$VERSION" \
@@ -43,11 +66,11 @@ tar -czf "$TARBALL" -C "$PUBLISH" .
 SHA="$(sha256sum "$TARBALL" | cut -d' ' -f1)"
 
 # --- Standalone .flatpak bundle -----------------------------------------------------------
-if command -v flatpak-builder >/dev/null 2>&1; then
-  echo "==> Building standalone .flatpak bundle..."
+if [ "${SKIP_FLATPAK_BUNDLE:-0}" != 1 ] && command -v flatpak-builder >/dev/null 2>&1; then
+  echo "==> Building standalone .flatpak bundle for $APP..."
   DEV_MANIFEST="$HERE/.dev.$APP_ID.yml"
-  REPO="$HERE/repo"
-  BUILDDIR="$HERE/build-dir"
+  REPO="$HERE/repo-$APP"
+  BUILDDIR="$HERE/build-dir-$APP"
   rm -rf "$REPO" "$BUILDDIR" "$DEV_MANIFEST"
 
   # Build from the freshly published files rather than the release URL (which doesn't exist
@@ -64,7 +87,7 @@ if command -v flatpak-builder >/dev/null 2>&1; then
   rm -rf "$REPO" "$BUILDDIR" "$DEV_MANIFEST"
   BUNDLE_BUILT=1
 else
-  echo "==> flatpak-builder not found — skipping .flatpak bundle (tarball still produced)."
+  echo "==> flatpak-builder not found or SKIP_FLATPAK_BUNDLE=1 — skipping .flatpak bundle (tarball still produced)."
   echo "    Install it on Linux with: sudo apt-get install flatpak-builder"
   BUNDLE_BUILT=0
 fi
