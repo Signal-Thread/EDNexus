@@ -41,8 +41,8 @@ public sealed record ScStatusReadout(string Label, string Value, string Trend, b
 }
 
 /// <summary>One label / value row in the middle column of the combat console.</summary>
-/// <param name="Label">Row caption, e.g. "IR signature".</param>
-/// <param name="Value">The value, e.g. "9,200 (stock)".</param>
+/// <param name="Label">Row caption, e.g. "Hull".</param>
+/// <param name="Value">The value, e.g. "64%".</param>
 /// <param name="IsWarn">Drawn amber.</param>
 public sealed record ScConsoleRow(string Label, string Value, bool IsWarn = false);
 
@@ -95,12 +95,10 @@ internal sealed class ScTrendTracker
 // per-section hull or armour and nothing about the target, so the display shows exactly that and says so.
 public sealed partial class StarCitizenViewModel
 {
-    /// <summary>Shown where a target panel would be: the telemetry does not report targets.</summary>
-    public const string TargetUnavailable = "Target data isn't in the game's telemetry yet. It will show here if CIG adds it.";
 
     private string _consoleKey = "";
 
-    /// <summary>The console's middle column: live state first, then the ship's stock figures from the wiki.</summary>
+    /// <summary>The console's middle column: master mode, shields, hull, weapons and countermeasures from the telemetry.</summary>
     public System.Collections.ObjectModel.ObservableCollection<ScConsoleRow> ConsoleRows { get; } = new();
 
     private readonly ScTrendTracker[] _faceTrends = [new(), new(), new(), new()];
@@ -225,9 +223,8 @@ public sealed partial class StarCitizenViewModel
     }
 
     /// <summary>
-    /// The middle column: master mode, shield and hull totals, weapons and countermeasures from the telemetry, then
-    /// armour, signatures and cross section from the wiki's specs. Those are the ship's stock figures, not live
-    /// readings: the telemetry reports no signatures, and components change them in game.
+    /// The middle column: master mode, shield and hull totals (with hit points when the wiki specs are loaded),
+    /// weapons and countermeasures. Only what the telemetry reports live.
     /// </summary>
     internal static List<ScConsoleRow> ConsoleRowsFor(ScVehicle v, ScWeapons? w, StarCitizen.Community.Wiki.ScShipSpecs? specs, string shieldPower)
     {
@@ -243,12 +240,6 @@ public sealed partial class StarCitizenViewModel
             if (w.Decoys is not null || w.Noise is not null)
                 rows.Add(new("Countermeasures", $"{Count(w.Decoys)} decoy · {Count(w.Noise)} noise"));
         }
-        if (specs is null) return rows;
-        if (specs.ArmorHp is > 0 and var armor) rows.Add(new("Armour (stock)", $"{Hp(armor)} HP"));
-        if (specs.IrEmission is > 0 and var ir) rows.Add(new("IR signature (stock)", Hp(ir)));
-        if (specs.EmIdle is > 0 || specs.EmMax is > 0)
-            rows.Add(new("EM signature (stock)", specs.EmIdle is { } idle && specs.EmMax is { } max ? $"{Hp(idle)} idle · {Hp(max)} max" : Hp((specs.EmIdle ?? specs.EmMax)!.Value)));
-        if (specs.CrossSection is > 0 and var cs) rows.Add(new("Cross section (stock)", Hp(cs)));
         return rows;
     }
 

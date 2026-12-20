@@ -470,7 +470,7 @@
                        the target. Below: guns, then missiles and countermeasures, each as a diagram with detail lines. Numbers
                        carry the information; arcs and tiles only show where each number belongs. -->
                   <StackPanel Classes="loadout">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
                       <StackPanel Grid.Column="0">
                         <TextBlock Classes="caption" Text="YOUR SHIP" HorizontalAlignment="Center" />
                         <TextBlock Classes="label" Text="{Binding Sc.ShipName}" HorizontalAlignment="Center" Margin="0,2,0,6" />
@@ -590,16 +590,6 @@
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
                       </StackPanel>
-                      <StackPanel Grid.Column="2" Width="200">
-                        <TextBlock Classes="caption" Text="TARGET" HorizontalAlignment="Center" />
-                        <Panel Width="160" Height="160" Margin="0,8,0,0" Opacity="0.35">
-                          <Ellipse Width="148" Height="148" Stroke="{StaticResource InkDim}" StrokeThickness="1.5" StrokeDashArray="3,4" />
-                          <Path Width="92" Height="128" Stretch="Uniform" Stroke="{StaticResource InkDim}" StrokeThickness="1.5" StrokeJoin="Round"
-                                Data="M50,4 L60,40 L66,62 L96,92 L96,104 L64,98 L60,120 L70,132 L30,132 L40,120 L36,98 L4,104 L4,92 L34,62 L40,40 Z" />
-                        </Panel>
-                        <TextBlock Classes="label" Text="{x:Static vm:StarCitizenViewModel.TargetUnavailable}" TextWrapping="Wrap"
-                                   FontSize="12" TextAlignment="Center" Margin="0,8,0,0" />
-                      </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="24" Margin="0,14,0,0" IsVisible="{Binding Sc.HasLoadout}">
                       <StackPanel Grid.Column="0">
@@ -629,8 +619,6 @@
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Classes="detail" Text="Ammo: the game's telemetry doesn't report ammunition." Margin="0,4,0,0"
-                                   IsVisible="{Binding Sc.HasGuns}" />
                       </StackPanel>
                       <StackPanel Grid.Column="1">
                         <TextBlock Classes="caption" Text="MISSILES" IsVisible="{Binding Sc.HasMissiles}" Margin="0,8,0,4" />
@@ -659,8 +647,6 @@
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Classes="detail" Text="{Binding Sc.StockLoadout}" Margin="0,4,0,0"
-                                   IsVisible="{Binding Sc.StockLoadout, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <StackPanel IsVisible="{Binding Sc.HasCountermeasureCounts}" Margin="0,8,0,0">
                           <TextBlock Classes="caption" Text="COUNTERMEASURES" Margin="0,0,0,4" />
                           <Grid ColumnDefinitions="64,36,*" Margin="0,0,0,4">

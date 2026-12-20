@@ -42,8 +42,6 @@ public sealed partial class StarCitizenViewModel
     /// <summary>One entry per noise charge left, capped at <see cref="MaxPips"/>.</summary>
     public ObservableCollection<int> NoisePips { get; } = new();
 
-    /// <summary>"Stock loadout: 4 guns · 8 missiles" from the wiki; "" without specs.</summary>
-    [ObservableProperty] private string _stockLoadout = "";
     [ObservableProperty] private bool _hasLoadout;
     [ObservableProperty] private bool _hasGuns;
     [ObservableProperty] private bool _hasMissiles;
@@ -74,12 +72,6 @@ public sealed partial class StarCitizenViewModel
         Sync(NoisePips, Pips(w?.Noise), ref _noiseKey);
         HasCountermeasureCounts = w?.Decoys is not null || w?.Noise is not null;
         HasLoadout = HasGuns || HasMissiles || HasCountermeasureCounts;
-
-        var specs = snap?.Vehicle is { } v && string.Equals(_specsFor, SpecLookupKey(v.ClassName, null), StringComparison.Ordinal) ? _specs : null;
-        var stock = new List<string>(2);
-        if (specs?.GunCount is > 0 and var g) stock.Add($"{g.ToString(Inv)} gun{(g == 1 ? "" : "s")}");
-        if (specs?.MissileCount is > 0 and var m) stock.Add($"{m.ToString(Inv)} missile{(m == 1 ? "" : "s")}");
-        StockLoadout = stock.Count > 0 ? "Stock loadout: " + string.Join(" · ", stock) : "";
     }
 
     /// <summary>A weapon as a tile, and whether it is a missile, torpedo or rocket rack.</summary>

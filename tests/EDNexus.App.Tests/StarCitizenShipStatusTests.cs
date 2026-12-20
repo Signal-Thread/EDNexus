@@ -252,7 +252,7 @@ public sealed class StarCitizenShipStatusTests : IDisposable
     }
 
     [Fact]
-    public void Console_rows_show_live_values_then_the_stock_figures_from_the_wiki()
+    public void Console_rows_show_only_live_telemetry_values()
     {
         var v = new ScVehicle("Gladius", "AEGS_Gladius", "", "Spaceship", 0.5f, 0.25f, 0, null, null, null, false, null, "SCM", true, true, false);
         var specs = new StarCitizen.Community.Wiki.ScShipSpecs("Gladius", "AEGS_Gladius", null, null, null, null, null, null, null, null, null,
@@ -261,11 +261,9 @@ public sealed class StarCitizenShipStatusTests : IDisposable
 
         var rows = StarCitizenViewModel.ConsoleRowsFor(v, null, specs, "");
 
-        Assert.Equal(["Master mode", "Shields", "Hull", "Armour (stock)", "IR signature (stock)", "EM signature (stock)", "Cross section (stock)"],
-            rows.Select(r => r.Label));
+        Assert.Equal(["Master mode", "Shields", "Hull"], rows.Select(r => r.Label));
         Assert.Equal("25%  ≈ 1,500 / 6,000 HP", rows[1].Value);
         Assert.True(rows[2].IsWarn); // hull at half
-        Assert.Equal("22,078 idle · 40,520 max", rows[5].Value);
     }
 
     [Theory]
