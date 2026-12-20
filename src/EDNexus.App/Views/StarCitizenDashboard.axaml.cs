@@ -8,6 +8,7 @@ using EDNexus.App.Controls;
 using EDNexus.App.Resources;
 using EDNexus.App.ViewModels;
 using EDNexus.Core.Settings;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.Views;
 

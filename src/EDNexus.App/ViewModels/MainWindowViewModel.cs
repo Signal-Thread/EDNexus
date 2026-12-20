@@ -15,6 +15,7 @@ using EDNexus.Core.Overlay.Widgets;
 using Nexus.Core.Radio;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Voice;
+using Nexus.Core.Dashboard;
 
 
 namespace EDNexus.App.ViewModels;
@@ -340,7 +341,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// </summary>
     private void ApplySavedLayout()
     {
-        _session = new WorkspaceSession(AllCardDefaults(), _boot.Settings.Dashboard);
+        _session = new WorkspaceSession(AllCardDefaults(), _boot.Settings.Dashboard, EliteDashboard.RetiredCards);
         Rearrange(_session.Active.Cards);
         WorkspaceTabs = new WorkspaceTabs(_session,
             _allCards.Select(c => new WorkspaceCard(c.Id, c.Title, c.DefaultWidth)).ToList(),
@@ -442,7 +443,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>The current arrangement as portable JSON, for sharing between machines.</summary>
-    public string ExportLayoutJson() => DashboardLayoutFile.Write(CurrentLayout());
+    public string ExportLayoutJson() => EliteDashboard.LayoutFile.Write(CurrentLayout());
 
     /// <summary>
     /// Apply an exported arrangement. Returns false when the file isn't an EDNexus layout, leaving
@@ -450,11 +451,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool ImportLayoutJson(string? json)
     {
-        if (DashboardLayoutFile.TryRead(json) is not { } imported) return false;
+        if (EliteDashboard.LayoutFile.TryRead(json) is not { } imported) return false;
 
         // Merge rather than replace, so a layout from a different build still lands sensibly:
         // cards it doesn't mention keep their defaults, and ones this build lacks are dropped.
-        Rearrange(DashboardLayout.Merge(CardDefaults(), imported));
+        Rearrange(DashboardLayout.Merge(CardDefaults(), imported, EliteDashboard.RetiredCards));
         SaveLayout();
         return true;
     }

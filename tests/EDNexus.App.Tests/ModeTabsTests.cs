@@ -4,6 +4,7 @@ using EDNexus.App.ViewModels;
 using EDNexus.Core.Modes;
 using EDNexus.Core.Settings;
 using Xunit;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.Tests;
 

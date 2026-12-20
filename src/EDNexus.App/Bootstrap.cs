@@ -6,6 +6,7 @@ using EDNexus.Core.Settings;
 using EDNexus.Core.Twitch;
 using IOverlay = EDNexus.Core.Overlay.IOverlay;
 using IVoice = Nexus.Core.Voice.IVoice;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App;
 

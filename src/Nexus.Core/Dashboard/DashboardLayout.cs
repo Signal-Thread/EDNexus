@@ -1,4 +1,4 @@
-namespace EDNexus.Core.Settings;
+namespace Nexus.Core.Dashboard;
 
 /// <summary>
 /// The saved arrangement of one dashboard card. Absent from the settings file until the commander
@@ -61,6 +61,12 @@ public sealed class DashboardSettings
     public string? ActiveWorkspaceId { get; set; }
 }
 
+/// <summary>
+/// A card an app no longer has (<paramref name="Id"/>) and the card that took over its job
+/// (<paramref name="SuccessorId"/>). Each app lists its own (EDNexus: <c>EliteDashboard.RetiredCards</c>).
+/// </summary>
+public readonly record struct RetiredCard(string Id, string SuccessorId);
+
 /// <summary>A card as the app defines it, before any saved layout is applied.</summary>
 /// <param name="DefaultWidth">The width the card ships with, restored by "reset layout".</param>
 public readonly record struct CardDefaults(string Id, double DefaultWidth);
@@ -77,14 +83,13 @@ public readonly record struct CardDefaults(string Id, double DefaultWidth);
 /// </remarks>
 public static class DashboardLayout
 {
-    /// <summary>Retired card id, and the card that took over its job.</summary>
-    private static readonly (string Retired, string Successor)[] RetiredInto = { ("location", "exobio") };
-
     /// <summary>
     /// Produce the effective layout for <paramref name="known"/>, applying <paramref name="saved"/>
     /// where it still applies. Returns one entry per known card, in display order.
     /// </summary>
-    public static IReadOnlyList<CardLayout> Merge(IEnumerable<CardDefaults> known, IEnumerable<CardLayout>? saved)
+    /// <param name="retired">Cards the app has folded into others; null when it has none.</param>
+    public static IReadOnlyList<CardLayout> Merge(IEnumerable<CardDefaults> known, IEnumerable<CardLayout>? saved,
+        IEnumerable<RetiredCard>? retired = null)
     {
         var savedById = new Dictionary<string, CardLayout>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in saved ?? Enumerable.Empty<CardLayout>())
@@ -92,9 +97,9 @@ public static class DashboardLayout
 
         // A retired card that was showing hands its slot to the card that absorbed it, if that one
         // was hidden, so the commander doesn't silently lose what the retired card showed.
-        foreach (var (retired, successor) in RetiredInto)
+        foreach (var (retiredId, successor) in retired ?? [])
         {
-            if (savedById.TryGetValue(retired, out var old) && old.Visible
+            if (savedById.TryGetValue(retiredId, out var old) && old.Visible
                 && savedById.TryGetValue(successor, out var next) && !next.Visible)
                 savedById[successor] = new CardLayout
                 {

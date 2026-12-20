@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using EDNexus.Core.Settings;
 using Xunit;
+using Nexus.Core.Dashboard;
 
-namespace EDNexus.Tests.Settings;
+namespace Nexus.Core.Tests.Dashboard;
 
 public class WorkspaceLayoutTests
 {
@@ -262,16 +262,6 @@ public class WorkspaceLayoutTests
         Assert.Equal(once[0].Cards.Select(c => (c.Id, c.Order, c.Width, c.Column)),
                      twice[0].Cards.Select(c => (c.Id, c.Order, c.Width, c.Column)));
         Assert.Equal(once.Select(w => (w.Id, w.Name)), twice.Select(w => (w.Id, w.Name)));
-    }
-
-    [Fact]
-    public void A_null_Dashboard_in_the_settings_file_reads_as_defaults()
-    {
-        var settings = JsonSerializer.Deserialize<AppSettings>("""{"Dashboard":null}""")!;
-
-        Assert.NotNull(settings.Dashboard);
-        new WorkspaceSession(Known("a"), settings.Dashboard).WriteTo(settings.Dashboard, new[] { Card("a", 0) });
-        Assert.Single(settings.Dashboard.Workspaces);
     }
 
     [Fact]

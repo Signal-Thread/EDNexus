@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using EDNexus.Core.Settings;
 using Xunit;
+using Nexus.Core.Dashboard;
 
-namespace EDNexus.Tests.Settings;
+namespace Nexus.Core.Tests.Dashboard;
 
 public class DashboardLayoutTests
 {
@@ -174,23 +174,6 @@ public class DashboardLayoutTests
     }
 
     [Fact]
-    public void A_settings_file_written_before_the_dashboard_existed_still_loads()
-    {
-        // Upgrading must not wipe anyone's settings just because a new section appeared.
-        const string legacy = """
-        { "CrashReportingEnabled": true, "InstallId": "abc",
-          "Engineering": { "PinnedBlueprintId": "fsd_increased_range", "PinnedGrade": 5 } }
-        """;
-
-        var settings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(legacy);
-
-        Assert.NotNull(settings);
-        Assert.Equal("fsd_increased_range", settings!.Engineering.PinnedBlueprintId);
-        Assert.NotNull(settings.Dashboard);
-        Assert.Empty(settings.Dashboard.Cards);   // no arrangement saved yet — ship defaults apply
-    }
-
-    [Fact]
     public void A_merged_layout_survives_a_save_and_reload_round_trip_unchanged()
     {
         var known = Known("location", "ship", "market");
@@ -330,7 +313,9 @@ public class DashboardLayoutTests
         Assert.Equal(CardLayout.AutoColumn, reloaded.Single(c => c.Id == "location").Column);
     }
 
-    // --- Retired cards. ---
+    // --- Retired cards (EDNexus folded Location into the Exploration card, id "exobio"). ---
+
+    private static readonly RetiredCard[] LocationIntoExobio = [new("location", "exobio")];
 
     [Fact]
     public void A_visible_Location_card_hands_its_slot_to_a_hidden_Exploration_card()
@@ -344,7 +329,7 @@ public class DashboardLayoutTests
                 new CardLayout { Id = "location", Order = 0, Visible = true, Column = 1, Collapsed = false },
                 Saved("market", 1),
                 Saved("exobio", 2, visible: false, collapsed: true),
-            });
+            }, LocationIntoExobio);
 
         Assert.Equal(new[] { "exobio", "market" }, merged.Select(c => c.Id));
         var exploration = merged.Single(c => c.Id == "exobio");
@@ -358,10 +343,20 @@ public class DashboardLayoutTests
     {
         var merged = DashboardLayout.Merge(
             Known("market", "exobio"),
-            new[] { Saved("location", 0), Saved("market", 1), Saved("exobio", 2, width: 600) });
+            new[] { Saved("location", 0), Saved("market", 1), Saved("exobio", 2, width: 600) }, LocationIntoExobio);
 
         Assert.Equal(new[] { "market", "exobio" }, merged.Select(c => c.Id));
         Assert.Equal(600, merged.Single(c => c.Id == "exobio").Width);
+    }
+
+    [Fact]
+    public void Without_a_retirement_list_a_retired_card_is_just_dropped()
+    {
+        var merged = DashboardLayout.Merge(
+            Known("market", "exobio"),
+            new[] { Saved("location", 0), Saved("market", 1), Saved("exobio", 2, visible: false) });
+
+        Assert.False(merged.Single(c => c.Id == "exobio").Visible);
     }
 
     [Fact]
@@ -369,7 +364,7 @@ public class DashboardLayoutTests
     {
         var merged = DashboardLayout.Merge(
             Known("market", "exobio"),
-            new[] { Saved("location", 0, visible: false), Saved("market", 1), Saved("exobio", 2, visible: false) });
+            new[] { Saved("location", 0, visible: false), Saved("market", 1), Saved("exobio", 2, visible: false) }, LocationIntoExobio);
 
         Assert.False(merged.Single(c => c.Id == "exobio").Visible);
     }

@@ -1,4 +1,4 @@
-namespace EDNexus.Core.Settings;
+namespace Nexus.Core.Dashboard;
 
 /// <summary>
 /// Pure operations over the workspace model: migrating and sanitising what was saved, and editing
@@ -34,7 +34,11 @@ public static class WorkspaceLayout
     /// a new card and so comes back on the first page; the UI should not offer removing a card from
     /// its last page. Names are trimmed and capped at <see cref="MaxNameLength"/>.
     /// </remarks>
-    public static IReadOnlyList<Workspace> Resolve(IEnumerable<CardDefaults> known, DashboardSettings? saved)
+    /// <param name="known">The cards the app has.</param>
+    /// <param name="saved">The saved dashboard, or null.</param>
+    /// <param name="retired">Cards the app has folded into others (see <see cref="DashboardLayout.Merge"/>).</param>
+    public static IReadOnlyList<Workspace> Resolve(IEnumerable<CardDefaults> known, DashboardSettings? saved,
+        IEnumerable<RetiredCard>? retired = null)
     {
         var knownList = known.ToList();
         var knownIds = new HashSet<string>(knownList.Select(c => c.Id), StringComparer.OrdinalIgnoreCase);
@@ -82,7 +86,7 @@ public static class WorkspaceLayout
                 Name = CleanName(w.Name) is { Length: > 0 } clean
                     ? clean
                     : (i == 0 ? Workspace.DefaultName : $"Workspace {i + 1}"),
-                Cards = DashboardLayout.Merge(pageKnown, entries).ToList(),
+                Cards = DashboardLayout.Merge(pageKnown, entries, retired).ToList(),
                 ModeId = string.IsNullOrWhiteSpace(w.ModeId) ? null : w.ModeId,
                 CustomName = w.CustomName,
             });

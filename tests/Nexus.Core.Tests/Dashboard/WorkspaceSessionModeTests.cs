@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using EDNexus.Core.Settings;
 using Xunit;
+using Nexus.Core.Dashboard;
 
-namespace EDNexus.Tests.Settings;
+namespace Nexus.Core.Tests.Dashboard;
 
 public class WorkspaceSessionModeTests
 {

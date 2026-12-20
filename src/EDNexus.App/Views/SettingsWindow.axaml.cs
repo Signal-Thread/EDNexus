@@ -10,6 +10,7 @@ using System.Diagnostics;
 using System.IO;
 using Nexus.Core.Backup;
 using Nexus.Core.Settings;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.Views;
 
@@ -1013,7 +1014,7 @@ public partial class SettingsWindow : Window
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Export dashboard layout",
-            SuggestedFileName = DashboardLayoutFile.DefaultFileName,
+            SuggestedFileName = EliteDashboard.LayoutFile.DefaultFileName,
             DefaultExtension = "json",
             FileTypeChoices = new[] { LayoutFileType },
         });

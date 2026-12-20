@@ -1,4 +1,5 @@
 using Nexus.Core.Settings;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.Core.Settings;
 

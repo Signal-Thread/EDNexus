@@ -1,4 +1,4 @@
-namespace EDNexus.Core.Settings;
+namespace Nexus.Core.Dashboard;
 
 /// <summary>
 /// A named dashboard page. A card belongs to a workspace exactly when the workspace holds a
@@ -23,7 +23,7 @@ public sealed class Workspace
     public List<CardLayout> Cards { get; set; } = new();
 
     /// <summary>
-    /// The activity mode this page belongs to (see <c>EDNexus.Core.Modes.ModeIds</c>), or null for an
+    /// The activity mode this page belongs to (an app-defined id, e.g. EDNexus's <c>ModeIds</c>), or null for an
     /// ordinary page. Kept when modes are switched off, so switching them back on finds the same page.
     /// </summary>
     public string? ModeId { get; set; }

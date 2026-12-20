@@ -8,6 +8,7 @@ using EDNexus.App.Controls;
 using EDNexus.App.Resources;
 using EDNexus.App.ViewModels;
 using EDNexus.Core.Settings;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.Views;
 
@@ -158,7 +159,7 @@ public partial class MainWindow : Window
         try
         {
             var name = await Dialogs.PromptAsync(this, WorkspaceStrings.MenuRename, WorkspaceTabs.DisplayName(w),
-                WorkspaceStrings.RenameOk, Core.Settings.WorkspaceLayout.MaxNameLength);
+                WorkspaceStrings.RenameOk, WorkspaceLayout.MaxNameLength);
             if (name is not null) vm.WorkspaceTabs.Rename(w.Id, name);
         }
         finally { vm.IsInteracting = false; }

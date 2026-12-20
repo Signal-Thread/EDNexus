@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EDNexus.Core.Settings;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.ViewModels;
 

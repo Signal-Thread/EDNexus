@@ -1,4 +1,4 @@
-namespace EDNexus.Core.Settings;
+namespace Nexus.Core.Dashboard;
 
 /// <summary>
 /// The live workspace list plus which page is active, and the rules for keeping them in step with
@@ -15,9 +15,12 @@ public sealed class WorkspaceSession
     private readonly List<Workspace> _workspaces;
 
     /// <summary>Resolve the saved layout against the cards the app has, and start on the saved active page.</summary>
-    public WorkspaceSession(IEnumerable<CardDefaults> known, DashboardSettings? saved)
+    /// <param name="known">The cards the app has.</param>
+    /// <param name="saved">The saved dashboard, or null.</param>
+    /// <param name="retired">Cards the app has folded into others (see <see cref="DashboardLayout.Merge"/>).</param>
+    public WorkspaceSession(IEnumerable<CardDefaults> known, DashboardSettings? saved, IEnumerable<RetiredCard>? retired = null)
     {
-        _workspaces = WorkspaceLayout.Resolve(known, saved).ToList();
+        _workspaces = WorkspaceLayout.Resolve(known, saved, retired).ToList();
         ActiveId = WorkspaceLayout.Active(_workspaces, saved?.ActiveWorkspaceId)!.Id;
         StartupId = ActiveId;
     }

@@ -12,6 +12,7 @@ using EDNexus.Core.Mining;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using Routes = EDNexus.Core.Routes;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.ViewModels;
 
