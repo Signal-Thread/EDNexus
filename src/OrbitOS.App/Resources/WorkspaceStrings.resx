@@ -71,4 +71,13 @@
   <data name="ConfirmDeleteFormat" xml:space="preserve">
     <value>Delete the “{name}” tab? Cards only on this tab move to the first tab.</value>
   </data>
+  <data name="MenuResetCards" xml:space="preserve">
+    <value>Reset cards</value>
+  </data>
+  <data name="MenuResetAll" xml:space="preserve">
+    <value>Reset all tabs…</value>
+  </data>
+  <data name="ConfirmResetAll" xml:space="preserve">
+    <value>Put every tab and card back to how OrbitOS first set them up? Tabs you added are removed.</value>
+  </data>
 </root>

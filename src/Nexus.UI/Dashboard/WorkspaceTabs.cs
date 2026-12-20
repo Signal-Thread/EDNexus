@@ -299,15 +299,21 @@ public sealed class WorkspaceTabs
 
     /// <summary>Reset a mode tab's cards to its defaults. False for an ordinary tab.</summary>
     public bool ResetModeCards(string id)
+        => _session.Find(id) is { ModeId: { } mode } && ResetCards(id, ModeCards(mode));
+
+    /// <summary>
+    /// Put tab <paramref name="id"/> back to exactly <paramref name="defaults"/>, in that order and at their default
+    /// sizes. A card that was only on this tab moves to the first other tab rather than vanishing. False when there
+    /// is no such tab.
+    /// </summary>
+    public bool ResetCards(string id, IReadOnlyList<CardDefaults> defaults)
     {
-        if (_session.Find(id) is not { ModeId: { } mode } tab) return false;
-        var defaults = ModeCards(mode);
+        if (_session.Find(id) is not { } tab) return false;
         var orphans = tab.Cards
             .Where(c => !defaults.Any(d => string.Equals(d.Id, c.Id, StringComparison.OrdinalIgnoreCase)) && !IsElsewhere(c.Id, id))
             .Select(c => _cards.FirstOrDefault(k => string.Equals(k.Id, c.Id, StringComparison.OrdinalIgnoreCase)))
             .Where(c => c is not null).ToList();
         if (_session.ResetCards(id, defaults, _onScreen()) is { } layout) _show(layout);
-        // A card that was only on this tab moves to the first other tab rather than vanishing.
         if (_session.Workspaces.FirstOrDefault(w => !ReferenceEquals(w, tab)) is { } home)
             foreach (var card in orphans) _session.SetMembership(home.Id, card!.Defaults, true, _onScreen());
         if (orphans.Count > 0 && !ReferenceEquals(_session.Active, tab)) _show(_session.Active.Cards);

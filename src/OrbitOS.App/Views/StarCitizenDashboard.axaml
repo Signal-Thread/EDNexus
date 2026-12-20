@@ -228,11 +228,14 @@
                   <ContextMenu>
                     <MenuItem Header="{x:Static res:WorkspaceStrings.MenuRename}" Tag="{Binding Id}" Click="OnRenameTab" />
                     <MenuItem Header="{x:Static res:WorkspaceStrings.MenuCards}" Tag="{Binding Id}" Click="OnTabCards" />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuResetCards}" Tag="{Binding Id}" Click="OnResetTabCards" />
                     <Separator />
                     <MenuItem Header="{x:Static res:WorkspaceStrings.MenuMoveLeft}" Tag="{Binding Id}" Click="OnMoveTabLeft" />
                     <MenuItem Header="{x:Static res:WorkspaceStrings.MenuMoveRight}" Tag="{Binding Id}" Click="OnMoveTabRight" />
                     <Separator />
                     <MenuItem Header="{x:Static res:WorkspaceStrings.MenuDelete}" Tag="{Binding Id}" Click="OnDeleteTab" />
+                    <Separator />
+                    <MenuItem Header="{x:Static res:WorkspaceStrings.MenuResetAll}" Click="OnResetAllTabs" />
                   </ContextMenu>
                 </Button.ContextMenu>
               </Button>

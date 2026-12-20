@@ -26,6 +26,12 @@ public static class WorkspaceStrings
     public static string MenuMoveRight => Get(nameof(MenuMoveRight));
     /// <summary>Tab menu: delete.</summary>
     public static string MenuDelete => Get(nameof(MenuDelete));
+    /// <summary>Tab menu: put the tab's cards back to their defaults.</summary>
+    public static string MenuResetCards => Get(nameof(MenuResetCards));
+    /// <summary>Tab menu and Settings: put every tab back to the built-in layout.</summary>
+    public static string MenuResetAll => Get(nameof(MenuResetAll));
+    /// <summary>Confirmation before resetting every tab.</summary>
+    public static string ConfirmResetAll => Get(nameof(ConfirmResetAll));
     /// <summary>Rename dialog: confirm button.</summary>
     public static string RenameOk => Get(nameof(RenameOk));
 

@@ -4,6 +4,8 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Nexus.Core.Backup;
 using Nexus.UI.Services;
+using Nexus.UI.Views;
+using OrbitOS.App.Resources;
 using OrbitOS.App.ViewModels;
 
 namespace OrbitOS.App.Views;
@@ -65,6 +67,16 @@ public partial class SettingsWindow : Window
 
         DevSection.IsVisible = Bootstrap.DeveloperToolsAvailable;
         SampleDataToggle.IsChecked = boot.SampleData;
+
+        // SizeToContent grows the window past the bottom of the screen, so the body never scrolled.
+        WindowFit.FitToScreen(this);
+    }
+
+    /// <inheritdoc />
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        WindowFit.FitToScreen(this);
     }
 
     private void OnSave(object? sender, RoutedEventArgs e)
@@ -178,6 +190,12 @@ public partial class SettingsWindow : Window
         });
         if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
             KeybindBackupFolderBox.Text = path;
+    }
+
+    private async void OnResetAllTabs(object? sender, RoutedEventArgs e)
+    {
+        if (_main is null) return;
+        if (await Dialogs.ConfirmAsync(this, WorkspaceStrings.ConfirmResetAll)) _main.StarCitizen.ResetAllTabs();
     }
 
     private async void OnCheckNow(object? sender, RoutedEventArgs e)
