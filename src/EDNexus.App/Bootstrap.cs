@@ -77,7 +77,7 @@ public sealed class Bootstrap
         TwitchCleanup.Start();
         Twitch = BuildTwitchAuth();
         KeybindBackup = new Nexus.UI.Services.KeybindBackupMonitor(settings, EDNexus.Core.EDNexusApp.Identity,
-            Services.AppKeybindSources.For(settings), ex => crash.Capture(ex, "keybind-backup"));
+            Services.AppKeybindSources.For(), ex => crash.Capture(ex, "keybind-backup"));
         KeybindBackup.Start();
 
         // The overlay's visibility rule must be in force before it is first shown.
@@ -135,79 +135,6 @@ public sealed class Bootstrap
 
     /// <summary>Persist <see cref="AppSettings.Modes"/> after the caller changed it.</summary>
     public void SaveModeSettings() => Store.Save(Settings);
-
-    /// <summary>Raised after Star Citizen mode is switched on or off (EXPERIMENTAL).</summary>
-    public event Action<bool>? StarCitizenModeChanged;
-
-    /// <summary>Switch the EXPERIMENTAL Star Citizen mode on or off, persist it and tell the window.</summary>
-    public void ApplyStarCitizenMode(bool enabled)
-    {
-        if (Settings.StarCitizen.Enabled == enabled) return;
-        Settings.StarCitizen.Enabled = enabled;
-        Store.Save(Settings);
-        StarCitizenModeChanged?.Invoke(enabled);
-    }
-
-    /// <summary>Persist whether Star Citizen mode looks up ship specs and prices online.</summary>
-    public void ApplyStarCitizenCommunityData(bool enabled)
-    {
-        Settings.StarCitizen.UseCommunityData = enabled;
-        Store.Save(Settings);
-    }
-
-    /// <summary>Persist whether the Star Citizen combat console shows shield hints.</summary>
-    public void ApplyStarCitizenShieldAdvice(bool enabled)
-    {
-        Settings.StarCitizen.ShieldAdvice = enabled;
-        Store.Save(Settings);
-    }
-
-    /// <summary>Persist which Star Citizen activities switch the dashboard tab, and after how long.</summary>
-    public void ApplyStarCitizenTabFollow(IEnumerable<string> off, int delaySeconds)
-    {
-        Settings.StarCitizen.TabFollowOff = off.Distinct(StringComparer.Ordinal).ToList();
-        Settings.StarCitizen.TabFollowDelaySeconds = Math.Clamp(delaySeconds, 0, 120);
-        Store.Save(Settings);
-    }
-
-    /// <summary>Persist whether the Star Citizen Action pad (player-initiated game actions) is on.</summary>
-    public void ApplyStarCitizenGameActions(bool enabled)
-    {
-        Settings.StarCitizen.GameActionsEnabled = enabled;
-        Store.Save(Settings);
-    }
-
-    /// <summary>
-    /// Persist the Star Citizen Discord presence opt-in. Applied live by the next
-    /// <see cref="ApplyDiscordChoice"/> (Settings saves this first), whose event the SC presence listens to.
-    /// </summary>
-    public void ApplyStarCitizenDiscordPresence(bool enabled)
-    {
-        Settings.StarCitizen.DiscordPresence = enabled;
-        Store.Save(Settings);
-    }
-
-    /// <summary>Persist whether Star Citizen alerts are spoken.</summary>
-    public void ApplyStarCitizenSpeakAlerts(bool enabled)
-    {
-        Settings.StarCitizen.SpeakAlerts = enabled;
-        Store.Save(Settings);
-    }
-
-    /// <summary>Persist where the Star Citizen telemetry passphrase comes from.</summary>
-    public void ApplyStarCitizenPassphrase(bool readFromGame, string? pasted)
-    {
-        Settings.StarCitizen.ReadPassphraseFromGame = readFromGame;
-        Settings.StarCitizen.TelemetryPassphrase = string.IsNullOrWhiteSpace(pasted) ? null : pasted.Trim();
-        Store.Save(Settings);
-    }
-
-    /// <summary>Persist whether Elite mode looks for Star Citizen's telemetry and offers to switch.</summary>
-    public void ApplyStarCitizenDetection(bool enabled)
-    {
-        Settings.StarCitizen.DetectTelemetry = enabled;
-        Store.Save(Settings);
-    }
 
     /// <summary>
     /// Persist the keybind backup choice and folder (blank: the default folder in OneDrive). Turning it on, or

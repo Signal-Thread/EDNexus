@@ -1,0 +1,149 @@
+using Nexus.Core.Overlay;
+using Nexus.Core.Voice;
+using Nexus.UI.Overlay;
+using Nexus.UI.Services;
+using VerseNexus.App.Services;
+using VerseNexus.App.Settings;
+
+namespace VerseNexus.App;
+
+/// <summary>Process-wide services created in <c>Program.Main</c> and read by the Avalonia app.</summary>
+public sealed class Bootstrap
+{
+    /// <summary>Where the settings are saved.</summary>
+    public VerseNexusSettingsStore Store { get; }
+
+    /// <summary>The live settings; edited on the UI thread and saved through the Apply* methods.</summary>
+    public VerseNexusSettings Settings { get; }
+
+    /// <summary>The in-game HUD overlay: the Windows implementation, or a no-op elsewhere.</summary>
+    public IPanelOverlay Overlay { get; } = WindowsPanelOverlay.Create(ScOverlayContent.GameProcessNames);
+
+    /// <summary>Spoken callouts: Windows SAPI, or a no-op elsewhere.</summary>
+    public IVoice Voice { get; } = Nexus.UI.Services.Voice.VoiceFactory.Create();
+
+    /// <summary>Backs Star Citizen's keybinds up to OneDrive (or the folder set in Settings) while that is on.</summary>
+    public KeybindBackupMonitor KeybindBackup { get; }
+
+    /// <summary>
+    /// Developer mode: the dashboard shows random sample data instead of the game. Not saved (off every launch
+    /// unless started with <c>--sample</c>); unavailable when <c>VERSENEXUS_DEVTOOLS=false</c>.
+    /// </summary>
+    public bool SampleData
+    {
+        get => _sampleData && DeveloperToolsAvailable;
+        set => _sampleData = value;
+    }
+    private volatile bool _sampleData;
+
+    /// <summary>Whether developer mode can be turned on in this build (<c>VERSENEXUS_DEVTOOLS</c>, default on).</summary>
+    public static bool DeveloperToolsAvailable { get; } =
+        !(Environment.GetEnvironmentVariable("VERSENEXUS_DEVTOOLS") is { } v && bool.TryParse(v, out var on) && !on);
+
+    /// <param name="store">Where <paramref name="settings"/> came from and are saved to.</param>
+    /// <param name="settings">The loaded settings.</param>
+    /// <param name="sampleData">Start in developer mode (sample data).</param>
+    public Bootstrap(VerseNexusSettingsStore store, VerseNexusSettings settings, bool sampleData = false)
+    {
+        Store = store;
+        Settings = settings;
+        _sampleData = sampleData;
+        KeybindBackup = new KeybindBackupMonitor(settings, VerseNexusApp.Identity, ScKeybindSources.For(settings),
+            ex => System.Diagnostics.Trace.TraceWarning("Keybind backup failed: " + ex.Message));
+        KeybindBackup.Start();
+
+        // The overlay's visibility rule must be in force before it is first shown.
+        Overlay.SetOnlyWhenGameFocused(Settings.Overlay.OnlyWhenGameFocused);
+
+        // Apply the saved voice choice up front so the very first callout already uses it.
+        Voice.SetVoice(Settings.Voice.VoiceName);
+        Voice.SetVolume(Settings.Voice.Volume);
+    }
+
+    /// <summary>Persist the settings after the caller changed them (e.g. the dashboard layout).</summary>
+    public void Save() => Store.Save(Settings);
+
+    /// <summary>Raised on the UI thread after the Discord choices are saved.</summary>
+    public event Action? DiscordSettingsChanged;
+
+    /// <summary>Persist the answer to the first-run online-lookups prompt.</summary>
+    public void ApplyCommunityDataChoice(bool enabled)
+    {
+        Settings.UseCommunityData = enabled;
+        Settings.CommunityDataPrompted = true;
+        Save();
+    }
+
+    /// <summary>Persist the Star Citizen page of Settings.</summary>
+    public void ApplyGameSettings(bool readPassphraseFromGame, string? pastedPassphrase, bool communityData, bool shieldAdvice,
+        bool gameActions, bool speakAlerts, IEnumerable<string> tabFollowOff, int tabFollowDelaySeconds)
+    {
+        var s = Settings;
+        s.ReadPassphraseFromGame = readPassphraseFromGame;
+        s.TelemetryPassphrase = string.IsNullOrWhiteSpace(pastedPassphrase) ? null : pastedPassphrase.Trim();
+        s.UseCommunityData = communityData;
+        s.CommunityDataPrompted = true;
+        s.ShieldAdvice = shieldAdvice;
+        s.GameActionsEnabled = gameActions;
+        s.SpeakAlerts = speakAlerts;
+        s.TabFollowOff = tabFollowOff.Distinct(StringComparer.Ordinal).ToList();
+        s.TabFollowDelaySeconds = Math.Clamp(tabFollowDelaySeconds, 0, 120);
+        Save();
+    }
+
+    /// <summary>Persist the Discord choices and apply them to the live presence.</summary>
+    public void ApplyDiscordChoice(bool enabled, bool showLocation, bool showHandle)
+    {
+        var d = Settings.Discord;
+        d.Enabled = enabled;
+        d.ShowLocation = showLocation;
+        d.ShowHandle = showHandle;
+        Save();
+        DiscordSettingsChanged?.Invoke();
+    }
+
+    /// <summary>Persist the overlay choices and show or hide it to match.</summary>
+    public void ApplyOverlayChoice(bool enabled, bool onlyWhenGameFocused, bool showNetwork)
+    {
+        Settings.Overlay.Enabled = enabled;
+        Settings.Overlay.OnlyWhenGameFocused = onlyWhenGameFocused;
+        Settings.OverlayShowsNetwork = showNetwork;
+        Save();
+        Overlay.SetOnlyWhenGameFocused(onlyWhenGameFocused);
+        if (enabled) Overlay.Show();
+        else Overlay.Hide();
+    }
+
+    /// <summary>Persist the voice choices and apply them to the live voice.</summary>
+    public void ApplyVoiceChoice(bool enabled, string? voiceName, int volume)
+    {
+        Settings.Voice.Enabled = enabled;
+        Settings.Voice.VoiceName = string.IsNullOrWhiteSpace(voiceName) ? null : voiceName;
+        Settings.Voice.Volume = Math.Clamp(volume, 0, 100);
+        Save();
+        Voice.SetVoice(Settings.Voice.VoiceName);
+        Voice.SetVolume(Settings.Voice.Volume);
+    }
+
+    /// <summary>Persist the update preference.</summary>
+    public void ApplyAutoDownloadChoice(bool enabled)
+    {
+        Settings.AutoDownloadUpdates = enabled;
+        Save();
+    }
+
+    /// <summary>
+    /// Persist the keybind backup choice and folder (blank: the default folder in OneDrive). Turning it on, or
+    /// moving it, backs up at once rather than waiting for the next check.
+    /// </summary>
+    public void ApplyKeybindBackup(bool enabled, string? folder)
+    {
+        var cfg = Settings.KeybindBackup;
+        var trimmed = string.IsNullOrWhiteSpace(folder) ? null : folder.Trim();
+        var changed = cfg.Enabled != enabled || !string.Equals(cfg.Folder, trimmed, StringComparison.Ordinal);
+        cfg.Enabled = enabled;
+        cfg.Folder = trimmed;
+        Save();
+        if (changed && enabled) KeybindBackup.RunAsync().Forget("Keybind backup: after settings change");
+    }
+}

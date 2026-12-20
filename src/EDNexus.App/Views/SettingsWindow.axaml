@@ -132,70 +132,14 @@
           </Border>
         </StackPanel>
 
-        <!-- EXPERIMENTAL Star Citizen mode. -->
-        <StackPanel Spacing="8">
-          <TextBlock Text="GAME" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
-          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
-            <StackPanel Spacing="10">
-              <RadioButton x:Name="GameEliteRadio" GroupName="Game" Content="Elite Dangerous" Foreground="{StaticResource Ink}" />
-              <RadioButton x:Name="GameStarCitizenRadio" GroupName="Game" Content="Star Citizen (experimental)" Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="{x:Static res:StarCitizenStrings.ModeDisclosure}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="{x:Static res:StarCitizenStrings.Disclaimer}" />
-              <CheckBox x:Name="DetectStarCitizenToggle" Content="Offer Star Citizen mode when its telemetry is detected"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="While in Elite mode, EDNexus checks port 2942 on this PC every 15 seconds and shows a bar at the bottom when Star Citizen answers." />
-              <CheckBox x:Name="ReadScPassphraseToggle" Content="Read the telemetry passphrase from the game"
-                        Foreground="{StaticResource Ink}" />
-              <TextBox x:Name="ScPassphraseBox" PasswordChar="•" Watermark="Or paste the Game Telemetry Passphrase here"
-                       MaxLength="128" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Star Citizen 5.0 asks every telemetry client for a passphrase. Turn on Game Telemetry in the game under Options > Comms, FOIP, VR &amp; Head Tracking; the game then saves a passphrase in your profile and EDNexus reads it from there. If that fails, copy it with the Game Telemetry Passphrase button and paste it above. It stays in your settings file on this PC and is removed from crash reports." />
-              <CheckBox x:Name="StarCitizenCommunityDataToggle" Content="Look up ship specs and trade prices online (off by default)"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Off by default. When on, the ship's class name (for example DRAK_Cutlass_Black) is sent to the Star Citizen Wiki API when you board a ship, and pressing Find trade routes downloads every UEX Corp price without sending anything about you; your position, balance and handle never leave this PC." />
-              <CheckBox x:Name="StarCitizenShieldAdviceToggle" Content="Combat console: hint which shield face to turn toward the attacker"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Off by default. When one shield face is dropping and another is much stronger, the console suggests turning the strong face toward the fire. It cannot see or change how shield power is split between faces." />
-              <CheckBox x:Name="StarCitizenGameActionsToggle" Content="Action pad: press game actions from EDNexus"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Adds an Action pad card with buttons you pick from the actions the game allows (lights, landing gear, doors...). An action is sent only when you click its button: never from telemetry, alerts or timers. The game must allow it too: turn on Game Telemetry Actions under Options > Comms, FOIP, VR &amp; Head Tracking (off by default). Anything that can reach the game with your passphrase can then press those actions, so keep Local Services Access on Local Only." />
-              <CheckBox x:Name="SpeakStarCitizenAlertsToggle" Content="Speak Star Citizen alerts"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Low health, oxygen, food or water, body temperature, unbreathable air, low air pressure, radiation, intoxication, being downed, hull, shields, fuel, low quantum fuel when you pick a jump, missile lock, collision and hit warnings, low countermeasures, quantum arrival, contract objectives and time left, CrimeStat and armistice. Uses the voice callouts, so turn those on too." />
-              <TextBlock Text="Switch dashboard tabs as you play" Foreground="{StaticResource Ink}" Margin="0,6,0,0" />
-              <WrapPanel Orientation="Horizontal">
-                <CheckBox x:Name="ScFollowShipToggle" Content="Flight" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
-                <CheckBox x:Name="ScFollowFootToggle" Content="On foot" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
-                <CheckBox x:Name="ScFollowCombatToggle" Content="Combat" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
-                <CheckBox x:Name="ScFollowMiningToggle" Content="Mining" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
-                <CheckBox x:Name="ScFollowSalvageToggle" Content="Salvage" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
-                <CheckBox x:Name="ScFollowScanToggle" Content="Scanning" Foreground="{StaticResource Ink}" Margin="0,0,16,4" />
-              </WrapPanel>
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="Wait before switching (seconds)" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
-                <NumericUpDown x:Name="ScFollowDelayBox" Minimum="0" Maximum="120" Increment="1" FormatString="0" Width="120" />
-              </StackPanel>
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="While an activity tab (Flight, On foot, Mining, Salvage, or a tab you name Combat or Scanning) is shown, the dashboard switches to the tab for what you start doing. A tab you pick yourself stays until your activity changes." />
-            </StackPanel>
-          </Border>
-        </StackPanel>
-
         <StackPanel Spacing="8">
           <TextBlock Text="KEYBIND BACKUP" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
             <StackPanel Spacing="10">
-              <CheckBox x:Name="KeybindBackupToggle" Content="Back up my Elite Dangerous and Star Citizen keybinds"
+              <CheckBox x:Name="KeybindBackupToggle" Content="Back up my Elite Dangerous keybinds"
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Copies Elite's .binds files and Star Citizen's actionmaps.xml and exported layouts (every channel: LIVE, PTU...) into a dated folder when EDNexus starts and whenever they change. Leave the folder blank to use Backups\EDNexus\Keybinds in your OneDrive. The 20 newest snapshots per game are kept. Your game files are only read, never changed." />
+                         Text="Copies Elite's .binds files into a dated folder when EDNexus starts and whenever they change. Leave the folder blank to use Backups\EDNexus\Keybinds in your OneDrive. The 20 newest snapshots are kept. Your game files are only read, never changed." />
               <Grid ColumnDefinitions="*,Auto">
                 <TextBox x:Name="KeybindBackupFolderBox" Foreground="{StaticResource Ink}" Background="{StaticResource CardBg}" />
                 <Button Grid.Column="1" Content="Browse…" Click="OnBrowseKeybindBackupFolder" Margin="10,0,0,0" Padding="10" />
@@ -242,8 +186,6 @@
                 <Button x:Name="CheckNowButton" Content="Check for updates now" Click="OnCheckNow" Padding="10" />
                 <Button x:Name="OpenSourceButton" Content="Open source contributions" Click="OnOpenSource" Padding="10" />
               </WrapPanel>
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="{x:Static res:StarCitizenStrings.AboutNotice}" />
             </StackPanel>
           </Border>
         </StackPanel>
@@ -491,7 +433,7 @@
               <CheckBox x:Name="DiscordToggle" Content="Enable Discord Rich Presence" Foreground="{StaticResource Ink}"
                         IsCheckedChanged="OnDiscordToggleChanged" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Shows your ship, location, and activity on your Discord profile while EDNexus is running. EDNexus hands this to the Discord app on this machine, and Discord shares it with your friends and servers like any other game status. Hidden while developer mode is on. Star Citizen mode shares nothing unless you also tick the Star Citizen option below." />
+                         Text="Shows your ship, location, and activity on your Discord profile while EDNexus is running. EDNexus hands this to the Discord app on this machine, and Discord shares it with your friends and servers like any other game status. Hidden while developer mode is on." />
 
               <CheckBox x:Name="DiscordShowSystemToggle" Content="Show current star system name" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
@@ -504,12 +446,6 @@
               <CheckBox x:Name="DiscordShowEarningsToggle" Content="{x:Static session:SessionStrings.Setting_DiscordSessionEarnings}" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="{x:Static session:SessionStrings.Setting_SessionEarningsHint}" />
-
-              <!-- Star Citizen: opt-in on its own (Developer Terms: telemetry stays on the PC unless the
-                   player enables a transfer). Off by default, also for settings saved before it existed. -->
-              <CheckBox x:Name="DiscordStarCitizenToggle" Content="Also show Star Citizen activity (off by default)" Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="In Star Citizen mode, Discord is sent the ship you are in, whether you are flying, landed, on foot or in quantum, the session start time and how many are in your party, plus your location, jurisdiction and quantum destination when &quot;Show current star system name&quot; is on and your RSI handle (as a profile link) when &quot;Show commander identity&quot; is on; never your aUEC balance." />
             </StackPanel>
           </Border>
         </StackPanel>

@@ -24,23 +24,6 @@ public static class OverlayVisibilityPolicy
     /// </param>
     public static bool ShouldShow(bool wanted, bool onlyWhenGameFocused, string? foregroundProcess, string? ownProcess,
         IReadOnlyList<string>? gameProcessNames = null)
-    {
-        if (!wanted) return false;
-        if (!onlyWhenGameFocused) return true;
-        if (string.IsNullOrWhiteSpace(foregroundProcess)) return true;
-
-        var name = Normalise(foregroundProcess);
-        if (ownProcess is not null && string.Equals(name, Normalise(ownProcess), StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        foreach (var game in gameProcessNames ?? GameProcessNames)
-        {
-            if (string.Equals(name, game, StringComparison.OrdinalIgnoreCase)) return true;
-        }
-
-        return false;
-    }
-
-    private static string Normalise(string processName)
-        => processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? processName[..^4] : processName;
+        => Nexus.Core.Overlay.OverlayFocusRule.ShouldShow(wanted, onlyWhenGameFocused, foregroundProcess, ownProcess,
+            gameProcessNames ?? GameProcessNames);
 }

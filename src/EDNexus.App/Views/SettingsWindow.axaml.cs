@@ -194,23 +194,11 @@ public partial class SettingsWindow : Window
         WatchInaraRateLimit(dashboard?.Inara);
         AutoDownloadToggle.IsChecked = boot.Settings.AutoDownloadUpdates;
         CloseWithGameToggle.IsChecked = boot.Settings.CloseWhenGameExits;
-        GameStarCitizenRadio.IsChecked = boot.Settings.StarCitizen.Enabled;
-        GameEliteRadio.IsChecked = !boot.Settings.StarCitizen.Enabled;
-        DetectStarCitizenToggle.IsChecked = boot.Settings.StarCitizen.DetectTelemetry;
-        SpeakStarCitizenAlertsToggle.IsChecked = boot.Settings.StarCitizen.SpeakAlerts;
-        StarCitizenCommunityDataToggle.IsChecked = boot.Settings.StarCitizen.UseCommunityData;
-        StarCitizenShieldAdviceToggle.IsChecked = boot.Settings.StarCitizen.ShieldAdvice;
-        StarCitizenGameActionsToggle.IsChecked = boot.Settings.StarCitizen.GameActionsEnabled;
         KeybindBackupToggle.IsChecked = boot.Settings.KeybindBackup.Enabled;
         KeybindBackupFolderBox.Text = boot.Settings.KeybindBackup.Folder;
         KeybindBackupFolderBox.PlaceholderText = Nexus.Core.Backup.OneDrivePaths.BackupFolder(null, EDNexus.Core.EDNexusApp.Identity)
             ?? "OneDrive not found: choose a folder";
         ShowKeybindBackupStatus();
-        ReadScPassphraseToggle.IsChecked = boot.Settings.StarCitizen.ReadPassphraseFromGame;
-        ScPassphraseBox.Text = boot.Settings.StarCitizen.TelemetryPassphrase;
-        foreach (var (activity, toggle) in ScFollowToggles())
-            toggle.IsChecked = !boot.Settings.StarCitizen.TabFollowOff.Contains(activity, StringComparer.Ordinal);
-        ScFollowDelayBox.Value = boot.Settings.StarCitizen.TabFollowDelaySeconds;
         MiningThresholdBox.Text = boot.Settings.Mining.MinValueThreshold > 0
             ? boot.Settings.Mining.MinValueThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : "";
@@ -254,7 +242,6 @@ public partial class SettingsWindow : Window
         DiscordShowSystemToggle.IsChecked = boot.Settings.Discord.ShowSystem;
         DiscordShowCommanderToggle.IsChecked = boot.Settings.Discord.ShowCommander;
         DiscordShowEarningsToggle.IsChecked = boot.Settings.Discord.ShowSessionEarnings;
-        DiscordStarCitizenToggle.IsChecked = boot.Settings.StarCitizen.DiscordPresence;
         UpdateDiscordPrivacyEnabled();
 
         WatchPlugins(boot.Plugins);
@@ -435,15 +422,6 @@ public partial class SettingsWindow : Window
                 InaraApiKey.Text ?? string.Empty);
             _boot.ApplyAutoDownloadChoice(AutoDownloadToggle.IsChecked == true);
             _boot.ApplyCloseWhenGameExits(CloseWithGameToggle.IsChecked == true);
-            _boot.ApplyStarCitizenDetection(DetectStarCitizenToggle.IsChecked == true);
-            _boot.ApplyStarCitizenSpeakAlerts(SpeakStarCitizenAlertsToggle.IsChecked == true);
-            _boot.ApplyStarCitizenTabFollow(ScFollowToggles().Where(t => t.Toggle.IsChecked != true).Select(t => t.Activity),
-                (int)(ScFollowDelayBox.Value ?? 0));
-            _boot.ApplyStarCitizenCommunityData(StarCitizenCommunityDataToggle.IsChecked == true);
-            _boot.ApplyStarCitizenShieldAdvice(StarCitizenShieldAdviceToggle.IsChecked == true);
-            _boot.ApplyStarCitizenGameActions(StarCitizenGameActionsToggle.IsChecked == true);
-            _boot.ApplyStarCitizenPassphrase(ReadScPassphraseToggle.IsChecked == true, ScPassphraseBox.Text);
-            _boot.ApplyStarCitizenMode(GameStarCitizenRadio.IsChecked == true);
             _boot.ApplyKeybindBackup(KeybindBackupToggle.IsChecked == true, KeybindBackupFolderBox.Text);
             _boot.ApplySystemBodyLookup(SystemBodyLookupToggle.IsChecked == true);
             _boot.ApplyEliteBgsLookup(EliteBgsToggle.IsChecked == true);
@@ -489,9 +467,6 @@ public partial class SettingsWindow : Window
             // see without touching the commander picture, so the publisher has nothing to react to —
             // and with the game closed no journal event is coming to nudge it. Ask directly.
             _dashboard?.TwitchCard?.RequestPublish();
-            // Saved first: ApplyDiscordChoice's event is what applies it to the live SC presence.
-            // An opt-in to send data is never kept alive behind a disabled checkbox.
-            _boot.ApplyStarCitizenDiscordPresence(DiscordToggle.IsChecked == true && DiscordStarCitizenToggle.IsChecked == true);
             _boot.ApplyDiscordChoice(
                 DiscordToggle.IsChecked == true,
                 DiscordShowSystemToggle.IsChecked == true,
@@ -552,8 +527,6 @@ public partial class SettingsWindow : Window
         DiscordShowSystemToggle.IsEnabled = enabled;
         DiscordShowCommanderToggle.IsEnabled = enabled;
         DiscordShowEarningsToggle.IsEnabled = enabled;
-        DiscordStarCitizenToggle.IsEnabled = enabled;
-        if (!enabled) DiscordStarCitizenToggle.IsChecked = false;
     }
 
     // Sharing deliveries talks to the same service as the lookup, so it only makes sense with the lookup on.
@@ -601,8 +574,7 @@ public partial class SettingsWindow : Window
 
     private void OnOpenSource(object? sender, RoutedEventArgs e) => new OpenSourceWindow(
         ThirdPartyLicenseCatalog.LoadEmbedded(LicenseCatalog),
-        "EDNexus is built on the open-source libraries and community data services below. Thank you to everyone who maintains them. Elite Dangerous is a trademark of Frontier Developments plc; EDNexus is not affiliated with or endorsed by Frontier.",
-        EDNexus.App.Resources.StarCitizenStrings.AboutNotice).ShowDialog(this);
+        "EDNexus is built on the open-source libraries and community data services below. Thank you to everyone who maintains them. Elite Dangerous is a trademark of Frontier Developments plc; EDNexus is not affiliated with or endorsed by Frontier.").ShowDialog(this);
 
     private async void OnCheckNow(object? sender, RoutedEventArgs e)
     {
@@ -1153,15 +1125,4 @@ public partial class SettingsWindow : Window
         ModesStatus.Text = EDNexus.App.Resources.WorkspaceStrings.SettingsResetDone;
         ModesStatus.IsVisible = true;
     }
-
-    /// <summary>The Star Citizen tab-follow checkboxes, by activity id.</summary>
-    private (string Activity, CheckBox Toggle)[] ScFollowToggles() =>
-    [
-        (ViewModels.StarCitizenViewModel.ShipActivity, ScFollowShipToggle),
-        (ViewModels.StarCitizenViewModel.FootActivity, ScFollowFootToggle),
-        (ViewModels.StarCitizenViewModel.CombatActivity, ScFollowCombatToggle),
-        (ViewModels.StarCitizenViewModel.MiningActivity, ScFollowMiningToggle),
-        (ViewModels.StarCitizenViewModel.SalvageActivity, ScFollowSalvageToggle),
-        (ViewModels.StarCitizenViewModel.ScanActivity, ScFollowScanToggle),
-    ];
 }

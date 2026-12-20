@@ -3,14 +3,11 @@ using Nexus.Core.Backup;
 
 namespace EDNexus.Core.Backup;
 
-/// <summary>Finds the keybind files of Elite Dangerous and Star Citizen.</summary>
+/// <summary>Finds the keybind files of Elite Dangerous.</summary>
 public static class KeybindSources
 {
     /// <summary>Snapshot folder name for Elite Dangerous.</summary>
     public const string EliteDangerous = "Elite Dangerous";
-
-    /// <summary>Snapshot folder name for Star Citizen.</summary>
-    public const string StarCitizen = "Star Citizen";
 
     // Bindings are a few hundred KB at most; anything bigger in these folders is not a keybind file.
     private const long MaxFileBytes = 8 * 1024 * 1024;
@@ -47,35 +44,6 @@ public static class KeybindSources
                 .ToList();
         }
         return [];
-    }
-
-    /// <summary>
-    /// Star Citizen's bindings in each channel folder (<c>...\StarCitizen\LIVE</c>, <c>PTU</c>, ...): the active
-    /// profile <c>user\client\0\Profiles\default\actionmaps.xml</c> and the layouts exported from the game's
-    /// options to <c>user\client\0\Controls\Mappings</c>. Stored as <c>&lt;channel&gt;/Profiles/...</c> and
-    /// <c>&lt;channel&gt;/Mappings/...</c>.
-    /// </summary>
-    public static IReadOnlyList<KeybindFile> StarCitizenFiles(IEnumerable<string> channelFolders)
-    {
-        var files = new List<KeybindFile>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var channelDir in channelFolders)
-        {
-            var full = channelDir.TrimEnd('\\', '/');
-            var channel = Path.GetFileName(full);
-            if (string.IsNullOrEmpty(channel) || !seen.Add(channel) || !Directory.Exists(full)) continue;
-
-            var client = Path.Combine(full, "user", "client", "0");
-            var actionmaps = Path.Combine(client, "Profiles", "default", "actionmaps.xml");
-            if (File.Exists(actionmaps) && Small(actionmaps))
-                files.Add(new KeybindFile(actionmaps, $"{channel}/Profiles/default/actionmaps.xml"));
-
-            var mappings = Path.Combine(client, "Controls", "Mappings");
-            if (Directory.Exists(mappings))
-                foreach (var f in SafeFiles(mappings, "*.xml", SearchOption.TopDirectoryOnly))
-                    files.Add(new KeybindFile(f, $"{channel}/Mappings/{Path.GetFileName(f)}"));
-        }
-        return files;
     }
 
     private static IEnumerable<string> SafeFiles(string folder, string pattern, SearchOption option)

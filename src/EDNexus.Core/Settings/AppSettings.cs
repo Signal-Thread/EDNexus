@@ -68,9 +68,14 @@ public sealed class AppSettings : NexusSettings
     /// </summary>
     public TwitchSettings Twitch { get; set; } = new();
 
-    /// <summary>EXPERIMENTAL Star Citizen mode (off by default) and its telemetry detection.</summary>
-    public StarCitizenSettings StarCitizen { get => _starCitizen; set => _starCitizen = value ?? new(); }
-    private StarCitizenSettings _starCitizen = new();
+    /// <summary>
+    /// The settings of the Star Citizen mode EDNexus used to have, kept verbatim and never read: Star Citizen
+    /// moved to its own app, VerseNexus (ADR 0001), whose first run imports this section (#408). Keeping it here
+    /// means saving EDNexus's settings does not drop it before that import has run. Null when the file has none.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonPropertyName("StarCitizen")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public System.Text.Json.JsonElement? LegacyStarCitizen { get; set; }
 
 
     private PluginSettings _plugins = new();

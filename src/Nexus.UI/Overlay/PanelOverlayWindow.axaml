@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Nexus.UI.Overlay.PanelOverlayWindow"
+        Title="Overlay"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        WindowDecorations="None"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        CanResize="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        Width="360" Height="440"
+        Focusable="False">
+  <!-- Click-through is applied once the native handle exists (Win32OverlayStyles), so the game keeps
+       mouse/keyboard focus. The window has a FIXED size: the visible panel is the Border below, which grows
+       and shrinks inside the transparent, click-through window, so new content never resizes a topmost
+       native window over the game. -->
+  <Border Background="{StaticResource OverlayScrim}" CornerRadius="8" Padding="14" BorderBrush="{StaticResource AmberBrush}" BorderThickness="1"
+          MinWidth="230" HorizontalAlignment="Left" VerticalAlignment="Top">
+    <StackPanel Spacing="5">
+      <TextBlock x:Name="HeaderLine" Foreground="{StaticResource AmberBrush}" FontSize="11" FontWeight="Bold" LetterSpacing="2" />
+      <StackPanel x:Name="PanelRows" Spacing="4" />
+    </StackPanel>
+  </Border>
+</Window>
