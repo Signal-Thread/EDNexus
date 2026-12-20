@@ -34,7 +34,7 @@ public sealed partial class StarCitizenViewModel
         _saveSettings = saveSettings;
         _allCards =
         [
-            new ScPilotCard(this), new ScVitalsCard(this), new ScFlightCard(this), new ScCombatCard(this),
+            new ScPilotCard(this), new ScVitalsCard(this), new ScFlightCard(this), new ScShipStatusCard(this), new ScCombatCard(this),
             new ScEarningsCard(this), new ScLocationCard(this), new ScContractsCard(this), new ScTradeCard(this),
             new ScSpecsCard(this), new ScHealthCard(this), new ScPartyCard(this), new ScTimelineCard(this),
             new ScPerformanceCard(this),
@@ -59,7 +59,7 @@ public sealed partial class StarCitizenViewModel
     private IEnumerable<CardDefaults> CardDefaultsList() => _allCards.Select(c => new CardDefaults(c.Id, c.DefaultWidth));
 
     /// <summary>
-    /// The tabs a new install starts with: everything on Overview, plus Flight, On foot, Trading, Session, Mining
+    /// The tabs a new install starts with: everything on Overview, plus Flight, Combat, On foot, Trading, Session, Mining
     /// and Salvage holding the cards for that kind of play. The commander can rename, rearrange or delete them like Elite tabs.
     /// </summary>
     internal static DashboardSettings DefaultDashboard()
@@ -77,10 +77,12 @@ public sealed partial class StarCitizenViewModel
             Workspaces =
             [
                 Tab(OverviewTab, StarCitizenStrings.TabOverview,
-                    "sc.pilot", "sc.vitals", "sc.flight", "sc.combat", "sc.earnings", "sc.location",
+                    "sc.pilot", "sc.vitals", "sc.flight", "sc.status", "sc.combat", "sc.earnings", "sc.location",
                     "sc.contracts", "sc.trade", "sc.specs", "sc.health", "sc.party", "sc.timeline", "sc.performance", "sc.actions"),
                 Tab(FlightTab, StarCitizenStrings.TabFlight,
                     "sc.flight", "sc.combat", "sc.vitals", "sc.location", "sc.specs", "sc.contracts", "sc.timeline", "sc.actions"),
+                Tab(CombatTab, StarCitizenStrings.TabCombat,
+                    "sc.status", "sc.combat", "sc.flight", "sc.vitals", "sc.timeline"),
                 Tab(FootTab, StarCitizenStrings.TabFoot,
                     "sc.pilot", "sc.vitals", "sc.location", "sc.contracts", "sc.health", "sc.party", "sc.timeline"),
                 Tab(TradeTab, StarCitizenStrings.TabTrade,
@@ -97,7 +99,7 @@ public sealed partial class StarCitizenViewModel
 
     private void OnApplicabilityInputChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(HasCombat))
+        if (e.PropertyName is nameof(HasCombat) or nameof(HasShip))
             foreach (var card in _allCards) card.RefreshApplicable();
     }
 

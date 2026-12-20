@@ -141,9 +141,9 @@ Not available from either source: cargo, coordinates, the star system for every 
   (▬), are packed into as many masonry columns as the window fits (each only as tall as its content), and are dragged
   by the title to another column or position. Workspace tabs work as in Elite (click or Ctrl+1..9; right-click to
   rename, pick the cards on the tab, move or delete; + adds one). A new install starts with **Overview** (every card),
-  **Flight**, **On foot**, **Trading**, **Session**, **Mining** and **Salvage** (Mining and Salvage are only added
-  to new installs; saved layouts are left alone). While an activity tab is shown (Flight, On foot, Mining, Salvage,
-  or a tab you name Combat or Scanning), the dashboard follows what you do, from the telemetry's operator mode, crew
+  **Flight**, **Combat**, **On foot**, **Trading**, **Session**, **Mining** and **Salvage** (Combat, Mining and Salvage
+  are only added to new installs; saved layouts are left alone, so add a tab named Combat or use "Reset cards"). While
+  an activity tab is shown (Flight, Combat, On foot, Mining, Salvage, or a tab you name Combat or Scanning), the dashboard follows what you do, from the telemetry's operator mode, crew
   role and locomotion: pilot → Flight, gunnery/turret/missiles or a gunner seat → Combat, mining → Mining, salvage →
   Salvage, scanning → Scanning, on foot / EVA → On foot (seated activities without their own tab go to Flight). A tab
   picked by hand stays until the activity changes. Settings → Game picks which activities switch tabs
@@ -158,6 +158,7 @@ Cards:
 | Pilot: handle, aUEC, activity (with operator mode), seat, CrimeStat pips, armistice badge | telemetry (log fallback for the handle) |
 | Vitals: health, O2, hunger, thirst, body temp, heart rate, gravity, outside temp/air, pressure (hPa), radiation (with the catalog's bands), intoxication | telemetry |
 | Flight: ship, hull, shields, speed, altitude, heading, fuels, landed/gear/lights, master mode, power groups off, boost bar, G load and peak, VTOL/doors, the installed IFCS switches (decoupled and G-safe off in amber), the ten-light warning panel (flashing lights blink); quantum drive state, spool/calibration bars, destination, ETA countdown and distance (HUD units m, km, Mm, Gm) | telemetry (log fallback for the ship name) |
+| Ship status (combat display): the ship's outline with each shield face's % on its side (1, 2 or 4 faces, as the ship has them) and hull % in the middle, amber at or below 50%, red at or below 25%, ▼ for 3 s after a value falls (taking damage) and ▲ while it recovers; shields total, master mode, shield generators/emitters off, the warning panel. The telemetry has one overall hull value (no per-section armour) and nothing about the target, so the card says the target is unavailable | telemetry |
 | Combat: weapon group, ready/powered counts and each weapon, countermeasures (amber when low), turret | telemetry |
 | Session & performance: shard (telemetry, log fallback), ping, packet loss, server FPS and hitches with a "server struggling" hint, client FPS, frame time with a one-minute sparkline, GPU time, VRAM bar; a one-line hint when Game Telemetry Debug Info is off; a checkbox adds ping and server FPS to the overlay HUD | telemetry `GameFrame.debug` |
 | Earnings: net aUEC, aUEC/h, earned/spent, per source with its own rate; time and aUEC per activity (operator mode) | telemetry balance + log via `ScEarningsTracker`, `ScActivityLedger` |

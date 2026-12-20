@@ -315,7 +315,7 @@ public sealed class StarCitizenJourneyTests
     private static bool IsActive(StarCitizenViewModel vm, string id) => vm.WorkspaceTabs.Tabs.Single(t => t.Id == id).IsActive;
 
     [Fact]
-    public void Mining_and_salvage_switch_to_their_tabs_and_combat_falls_back_to_flight()
+    public void Mining_salvage_and_combat_switch_to_their_tabs()
     {
         using var h = new Harness();
         h.Vm.SelectTabCommand.Execute(StarCitizenViewModel.FlightTab);
@@ -324,16 +324,28 @@ public sealed class StarCitizenJourneyTests
         Assert.True(IsActive(h.Vm, StarCitizenViewModel.MiningTab));
         h.Vm.FollowActivity("salvage");
         Assert.True(IsActive(h.Vm, StarCitizenViewModel.SalvageTab));
-        h.Vm.FollowActivity("combat");                            // no Combat tab: Flight
-        Assert.True(IsActive(h.Vm, StarCitizenViewModel.FlightTab));
+        h.Vm.FollowActivity("combat");
+        Assert.True(IsActive(h.Vm, StarCitizenViewModel.CombatTab));
         h.Vm.FollowActivity("foot");
         Assert.True(IsActive(h.Vm, StarCitizenViewModel.FootTab));
+    }
+
+    [Fact]
+    public void Combat_falls_back_to_flight_when_the_combat_tab_was_deleted()
+    {
+        using var h = new Harness();
+        Assert.True(h.Vm.WorkspaceTabs.Delete(StarCitizenViewModel.CombatTab));
+        h.Vm.SelectTabCommand.Execute(StarCitizenViewModel.FootTab);
+
+        h.Vm.FollowActivity("combat");
+        Assert.True(IsActive(h.Vm, StarCitizenViewModel.FlightTab));
     }
 
     [Fact]
     public void A_tab_named_after_an_activity_is_its_tab()
     {
         using var h = new Harness();
+        Assert.True(h.Vm.WorkspaceTabs.Delete(StarCitizenViewModel.CombatTab)); // a layout from before the default tab
         var combat = h.Vm.WorkspaceTabs.Add();
         h.Vm.WorkspaceTabs.Rename(combat.Id, "Combat");
         h.Vm.SelectTabCommand.Execute(StarCitizenViewModel.FlightTab);

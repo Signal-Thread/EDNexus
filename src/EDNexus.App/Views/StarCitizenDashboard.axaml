@@ -32,6 +32,50 @@
       <Setter Property="Margin" Value="8" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
+    <!-- Ship status display: shield faces and hull, numbers first; arcs only hint at which side is which. -->
+    <Style Selector="StackPanel.readout TextBlock.caption">
+      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.5" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.readout TextBlock.number">
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="StackPanel.readout TextBlock.arrow">
+      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="3,0,0,3" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="StackPanel.readout.small TextBlock.number">
+      <Setter Property="FontSize" Value="17" />
+    </Style>
+    <Style Selector="StackPanel.readout.warn TextBlock.number, StackPanel.readout.warn TextBlock.arrow">
+      <Setter Property="Foreground" Value="{StaticResource Warning}" />
+    </Style>
+    <Style Selector="StackPanel.readout.bad TextBlock.number, StackPanel.readout.bad TextBlock.arrow">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
+    <Style Selector=":is(Shape).face">
+      <Setter Property="Stroke" Value="{StaticResource Good}" />
+      <Setter Property="StrokeThickness" Value="3" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+    <Style Selector=":is(Shape).face.warn">
+      <Setter Property="Stroke" Value="{StaticResource Warning}" />
+    </Style>
+    <Style Selector=":is(Shape).face.bad">
+      <Setter Property="Stroke" Value="{StaticResource Bad}" />
+    </Style>
+    <Style Selector=":is(Shape).face.down">
+      <Setter Property="Stroke" Value="{StaticResource InkDim}" />
+      <Setter Property="Opacity" Value="0.35" />
+    </Style>
     <!-- Ship view (#380): warning panel lamps and IFCS switch chips. -->
     <Style Selector="TextBlock.scvalue.warn">
       <Setter Property="Foreground" Value="{StaticResource Warning}" />
@@ -354,6 +398,115 @@
                       </Grid>
                     </StackPanel>
 
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScShipStatusCard">
+                  <!-- Own ship's shields by face and hull around its outline (combat display). Numbers carry the
+                       information; the arcs only show which side each number belongs to. -->
+                  <StackPanel>
+                    <TextBlock Classes="label" Text="{Binding Sc.ShipName}" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                    <Grid ColumnDefinitions="*,170,*" RowDefinitions="Auto,170,Auto" HorizontalAlignment="Center">
+                      <StackPanel Classes="readout" Classes.warn="{Binding Sc.ShieldFront.IsWarn}" Classes.bad="{Binding Sc.ShieldFront.IsBad}"
+                                  ToolTip.Tip="{Binding Sc.ShieldFront.Tip}" AutomationProperties.Name="{Binding Sc.ShieldFront.Tip}" Grid.Column="1" HorizontalAlignment="Center" IsVisible="{Binding Sc.ShowsFrontFace}">
+                        <TextBlock Classes="caption" Text="{Binding Sc.ShieldFront.Label}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                          <TextBlock Classes="number" Text="{Binding Sc.ShieldFront.Value}" />
+                          <TextBlock Classes="arrow" Text="{Binding Sc.ShieldFront.Trend}" />
+                        </StackPanel>
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Classes="label" Text="No shields" HorizontalAlignment="Center"
+                                 IsVisible="{Binding Sc.HasNoShields}" />
+                      <StackPanel Classes="readout" Classes.warn="{Binding Sc.ShieldLeft.IsWarn}" Classes.bad="{Binding Sc.ShieldLeft.IsBad}"
+                                  ToolTip.Tip="{Binding Sc.ShieldLeft.Tip}" AutomationProperties.Name="{Binding Sc.ShieldLeft.Tip}" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,4,0" IsVisible="{Binding Sc.ShowsSideFaces}">
+                        <TextBlock Classes="caption" Text="{Binding Sc.ShieldLeft.Label}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                          <TextBlock Classes="number" Text="{Binding Sc.ShieldLeft.Value}" />
+                          <TextBlock Classes="arrow" Text="{Binding Sc.ShieldLeft.Trend}" />
+                        </StackPanel>
+                      </StackPanel>
+                      <StackPanel Classes="readout" Classes.warn="{Binding Sc.ShieldRight.IsWarn}" Classes.bad="{Binding Sc.ShieldRight.IsBad}"
+                                  ToolTip.Tip="{Binding Sc.ShieldRight.Tip}" AutomationProperties.Name="{Binding Sc.ShieldRight.Tip}" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="4,0,0,0" IsVisible="{Binding Sc.ShowsSideFaces}">
+                        <TextBlock Classes="caption" Text="{Binding Sc.ShieldRight.Label}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                          <TextBlock Classes="number" Text="{Binding Sc.ShieldRight.Value}" />
+                          <TextBlock Classes="arrow" Text="{Binding Sc.ShieldRight.Trend}" />
+                        </StackPanel>
+                      </StackPanel>
+                      <StackPanel Classes="readout" Classes.warn="{Binding Sc.ShieldBack.IsWarn}" Classes.bad="{Binding Sc.ShieldBack.IsBad}"
+                                  ToolTip.Tip="{Binding Sc.ShieldBack.Tip}" AutomationProperties.Name="{Binding Sc.ShieldBack.Tip}" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Center" IsVisible="{Binding Sc.ShowsBackFace}">
+                        <TextBlock Classes="caption" Text="{Binding Sc.ShieldBack.Label}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                          <TextBlock Classes="number" Text="{Binding Sc.ShieldBack.Value}" />
+                          <TextBlock Classes="arrow" Text="{Binding Sc.ShieldBack.Trend}" />
+                        </StackPanel>
+                      </StackPanel>
+                      <Panel Grid.Row="1" Grid.Column="1" Width="160" Height="160">
+                        <Ellipse Classes="face" Classes.warn="{Binding Sc.ShieldFront.IsWarn}" Classes.bad="{Binding Sc.ShieldFront.IsBad}"
+                                 Width="148" Height="148" IsVisible="{Binding Sc.IsBubbleShield}" />
+                        <Canvas Width="160" Height="160">
+                          <Path Classes="face" Classes.warn="{Binding Sc.ShieldFront.IsWarn}" Classes.bad="{Binding Sc.ShieldFront.IsBad}"
+                              Classes.down="{Binding Sc.ShieldFront.IsUnknown}"
+                              IsVisible="{Binding Sc.IsQuadrantShield}" Data="M 32.4,23.3 A 74,74 0 0 1 127.6,23.3" />
+                          <Path Classes="face" Classes.warn="{Binding Sc.ShieldRight.IsWarn}" Classes.bad="{Binding Sc.ShieldRight.IsBad}"
+                              Classes.down="{Binding Sc.ShieldRight.IsUnknown}"
+                              IsVisible="{Binding Sc.IsQuadrantShield}" Data="M 136.7,32.4 A 74,74 0 0 1 136.7,127.6" />
+                          <Path Classes="face" Classes.warn="{Binding Sc.ShieldBack.IsWarn}" Classes.bad="{Binding Sc.ShieldBack.IsBad}"
+                              Classes.down="{Binding Sc.ShieldBack.IsUnknown}"
+                              IsVisible="{Binding Sc.IsQuadrantShield}" Data="M 127.6,136.7 A 74,74 0 0 1 32.4,136.7" />
+                          <Path Classes="face" Classes.warn="{Binding Sc.ShieldLeft.IsWarn}" Classes.bad="{Binding Sc.ShieldLeft.IsBad}"
+                              Classes.down="{Binding Sc.ShieldLeft.IsUnknown}"
+                              IsVisible="{Binding Sc.IsQuadrantShield}" Data="M 23.3,127.6 A 74,74 0 0 1 23.3,32.4" />
+                          <Path Classes="face" Classes.warn="{Binding Sc.ShieldFront.IsWarn}" Classes.bad="{Binding Sc.ShieldFront.IsBad}"
+                              Classes.down="{Binding Sc.ShieldFront.IsUnknown}"
+                              IsVisible="{Binding Sc.IsFrontBackShield}" Data="M 6.3,73.6 A 74,74 0 0 1 153.7,73.6" />
+                          <Path Classes="face" Classes.warn="{Binding Sc.ShieldBack.IsWarn}" Classes.bad="{Binding Sc.ShieldBack.IsBad}"
+                              Classes.down="{Binding Sc.ShieldBack.IsUnknown}"
+                              IsVisible="{Binding Sc.IsFrontBackShield}" Data="M 153.7,86.4 A 74,74 0 0 1 6.3,86.4" />
+                        </Canvas>
+                        <!-- Generic top-down hull, nose up. Not any particular ship. -->
+                        <Path Width="92" Height="128" Stretch="Uniform" Stroke="{StaticResource InkDim}" StrokeThickness="1.5"
+                              StrokeJoin="Round" Fill="{StaticResource CardBg}" Opacity="0.6"
+                              Data="M50,4 L60,40 L66,62 L96,92 L96,104 L64,98 L60,120 L70,132 L30,132 L40,120 L36,98 L4,104 L4,92 L34,62 L40,40 Z" />
+                        <Border Background="{StaticResource CardBg}" CornerRadius="4" Padding="4,0"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,22,0,0">
+                          <StackPanel Classes="readout small" Classes.warn="{Binding Sc.HullReadout.IsWarn}" Classes.bad="{Binding Sc.HullReadout.IsBad}"
+                                  ToolTip.Tip="{Binding Sc.HullReadout.Tip}" AutomationProperties.Name="{Binding Sc.HullReadout.Tip}" >
+                        <TextBlock Classes="caption" Text="{Binding Sc.HullReadout.Label}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                          <TextBlock Classes="number" Text="{Binding Sc.HullReadout.Value}" />
+                          <TextBlock Classes="arrow" Text="{Binding Sc.HullReadout.Trend}" />
+                        </StackPanel>
+                      </StackPanel>
+                        </Border>
+                      </Panel>
+                    </Grid>
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto" RowSpacing="6" Margin="0,10,0,0">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Shields total" VerticalAlignment="Center" />
+                      <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                        <TextBlock Classes="scvalue" Text="{Binding Sc.ShieldTotal.Value}" />
+                        <TextBlock Classes="scvalue" Text="{Binding Sc.ShieldTotal.Trend}" Foreground="{StaticResource InkDim}" />
+                      </StackPanel>
+                      <TextBlock Grid.Row="1" Classes="label" Text="Master mode" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.MasterMode}" />
+                    </Grid>
+                    <TextBlock Classes="scvalue warn" Text="{Binding Sc.ShieldPowerWarning}" Margin="0,6,0,0"
+                               IsVisible="{Binding Sc.ShieldPowerWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ItemsControl ItemsSource="{Binding Sc.AnnunciatorLamps}" IsVisible="{Binding Sc.HasAnnunciators}" Margin="0,10,0,0">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScAnnunciatorLamp">
+                          <Border Classes="lamp" Classes.major="{Binding IsMajor}" Classes.minor="{Binding IsMinor}"
+                                  Classes.off="{Binding IsOff}" Classes.flashing="{Binding IsFlashing}"
+                                  ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
+                            <TextBlock Text="{Binding Label}" />
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="label" Text="TARGET" FontSize="10" LetterSpacing="1.5" Margin="0,12,0,2" />
+                    <TextBlock Classes="label" Text="{x:Static vm:StarCitizenViewModel.TargetUnavailable}" TextWrapping="Wrap" FontSize="12" />
                   </StackPanel>
                 </DataTemplate>
                 <DataTemplate DataType="vm:ScCombatCard">
