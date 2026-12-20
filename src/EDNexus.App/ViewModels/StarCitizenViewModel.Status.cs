@@ -6,6 +6,8 @@ namespace EDNexus.App.ViewModels;
 /// <summary>How the ship's shield is split, as the telemetry reports it.</summary>
 public enum ScShieldLayout
 {
+    /// <summary>No vehicle telemetry (e.g. the ship is only known from Game.log): shields unknown.</summary>
+    Unknown,
     /// <summary>No shield controller.</summary>
     None,
     /// <summary>One face covering the whole ship.</summary>
@@ -89,6 +91,7 @@ public sealed partial class StarCitizenViewModel
     private readonly ScTrendTracker[] _faceTrends = [new(), new(), new(), new()];
     private readonly ScTrendTracker _hullTrend = new(), _shieldTrend = new();
     private string? _statusShip;
+    private long _statusFrames;
 
     [ObservableProperty] private ScShieldLayout _shieldLayout;
     [ObservableProperty] private ScStatusReadout _shieldFront = ScStatusReadout.Empty("FRONT", "Front shield");
@@ -101,13 +104,15 @@ public sealed partial class StarCitizenViewModel
     [ObservableProperty] private string _shieldPowerWarning = "";
 
     /// <summary>The front readout has something to show (any shield layout).</summary>
-    public bool ShowsFrontFace => ShieldLayout != ScShieldLayout.None;
+    public bool ShowsFrontFace => ShieldLayout is ScShieldLayout.Bubble or ScShieldLayout.FrontBack or ScShieldLayout.Quadrant;
     /// <summary>The back readout has something to show (front/back or quadrant shields).</summary>
     public bool ShowsBackFace => ShieldLayout is ScShieldLayout.FrontBack or ScShieldLayout.Quadrant;
     /// <summary>The side readouts have something to show (quadrant shields).</summary>
     public bool ShowsSideFaces => ShieldLayout == ScShieldLayout.Quadrant;
     /// <summary>The ship has no shield controller.</summary>
     public bool HasNoShields => ShieldLayout == ScShieldLayout.None;
+    /// <summary>No vehicle telemetry, so the shields are unknown (not absent).</summary>
+    public bool ShieldsUnknown => ShieldLayout == ScShieldLayout.Unknown;
     /// <summary>Draw the shield as one ring.</summary>
     public bool IsBubbleShield => ShieldLayout == ScShieldLayout.Bubble;
     /// <summary>Draw the shield as two halves.</summary>
@@ -121,6 +126,7 @@ public sealed partial class StarCitizenViewModel
         OnPropertyChanged(nameof(ShowsBackFace));
         OnPropertyChanged(nameof(ShowsSideFaces));
         OnPropertyChanged(nameof(HasNoShields));
+        OnPropertyChanged(nameof(ShieldsUnknown));
         OnPropertyChanged(nameof(IsBubbleShield));
         OnPropertyChanged(nameof(IsFrontBackShield));
         OnPropertyChanged(nameof(IsQuadrantShield));
@@ -134,9 +140,13 @@ public sealed partial class StarCitizenViewModel
     {
         var v = snap?.Vehicle;
         var ship = v is null ? null : v.ClassName + "|" + v.Name;
-        if (ship != _statusShip)
+        var frames = snap?.Frames ?? 0;
+        // Another ship (or none), a new connection (the frame count starts again) or a stalled stream: the last
+        // reading says nothing about the next, so no arrows across the gap.
+        var gap = ship != _statusShip || frames < _statusFrames || snap?.IsStale == true;
+        _statusFrames = frames;
+        if (gap)
         {
-            // Another ship (or none): its numbers say nothing about the last one's, so no arrows across the switch.
             _statusShip = ship;
             foreach (var t in _faceTrends) t.Reset();
             _hullTrend.Reset();
@@ -144,7 +154,7 @@ public sealed partial class StarCitizenViewModel
         }
 
         var faces = v?.ShieldFaces ?? [];
-        ShieldLayout = LayoutOf(v?.Shields, faces.Count);
+        ShieldLayout = v is null ? ScShieldLayout.Unknown : LayoutOf(v.Shields, faces.Count);
 
         HullReadout = Readout("HULL", "Hull", v?.Health, _hullTrend, now);
         ShieldTotal = Readout("SHIELDS", "Shields", v?.Shields, _shieldTrend, now);

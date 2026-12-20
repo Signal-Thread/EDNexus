@@ -416,6 +416,8 @@
                       </StackPanel>
                       <TextBlock Grid.Column="1" Classes="label" Text="No shields" HorizontalAlignment="Center"
                                  IsVisible="{Binding Sc.HasNoShields}" />
+                      <TextBlock Grid.Column="1" Classes="label" Text="Shields: no ship telemetry" HorizontalAlignment="Center"
+                                 IsVisible="{Binding Sc.ShieldsUnknown}" />
                       <StackPanel Classes="readout" Classes.warn="{Binding Sc.ShieldLeft.IsWarn}" Classes.bad="{Binding Sc.ShieldLeft.IsBad}"
                                   ToolTip.Tip="{Binding Sc.ShieldLeft.Tip}" AutomationProperties.Name="{Binding Sc.ShieldLeft.Tip}" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,4,0" IsVisible="{Binding Sc.ShowsSideFaces}">
                         <TextBlock Classes="caption" Text="{Binding Sc.ShieldLeft.Label}" />

@@ -142,7 +142,7 @@ Not available from either source: cargo, coordinates, the star system for every 
   by the title to another column or position. Workspace tabs work as in Elite (click or Ctrl+1..9; right-click to
   rename, pick the cards on the tab, move or delete; + adds one). A new install starts with **Overview** (every card),
   **Flight**, **Combat**, **On foot**, **Trading**, **Session**, **Mining** and **Salvage** (Combat, Mining and Salvage
-  are only added to new installs; saved layouts are left alone, so add a tab named Combat or use "Reset cards"). While
+  are only added to new installs; saved layouts are left alone: add a tab, name it Combat and pick its cards from the tab's right-click menu). While
   an activity tab is shown (Flight, Combat, On foot, Mining, Salvage, or a tab you name Combat or Scanning), the dashboard follows what you do, from the telemetry's operator mode, crew
   role and locomotion: pilot → Flight, gunnery/turret/missiles or a gunner seat → Combat, mining → Mining, salvage →
   Salvage, scanning → Scanning, on foot / EVA → On foot (seated activities without their own tab go to Flight). A tab

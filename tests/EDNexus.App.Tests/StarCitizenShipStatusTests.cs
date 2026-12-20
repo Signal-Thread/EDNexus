@@ -13,7 +13,7 @@ public sealed class StarCitizenShipStatusTests : IDisposable
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 20, 6, 0, 0, TimeSpan.Zero);
 
-    private readonly ScTelemetryState _state = new();
+    private ScTelemetryState _state = new();
     private readonly StarCitizenSettings _settings = new() { UseCommunityData = false };
     private readonly StarCitizenViewModel _vm;
     private ulong _sequence;
@@ -100,6 +100,17 @@ public sealed class StarCitizenShipStatusTests : IDisposable
     }
 
     [Fact]
+    public void Without_vehicle_telemetry_the_shields_are_unknown_not_absent()
+    {
+        Send(null);
+
+        Assert.Equal(ScShieldLayout.Unknown, _vm.ShieldLayout);
+        Assert.True(_vm.ShieldsUnknown);
+        Assert.False(_vm.HasNoShields);
+        Assert.False(_vm.ShowsFrontFace);
+    }
+
+    [Fact]
     public void A_falling_face_shows_taking_damage_then_recovering_then_steady()
     {
         Send(Ship(1f, 1f, 1f, 1f, 1f, 1f));
@@ -137,6 +148,19 @@ public sealed class StarCitizenShipStatusTests : IDisposable
 
         Assert.Equal("", _vm.HullReadout.Trend);
         Assert.Equal("30%", _vm.HullReadout.Value);
+    }
+
+    [Fact]
+    public void A_reconnect_does_not_compare_across_the_gap()
+    {
+        Send(Ship(health: 1f));
+        Send(Ship(health: 1f));
+        _state = new ScTelemetryState(); // a new connection: the frame count starts again
+        _now += TimeSpan.FromMilliseconds(250);
+        Send(Ship(health: 0.5f));
+
+        Assert.Equal("", _vm.HullReadout.Trend);
+        Assert.Equal("50%", _vm.HullReadout.Value);
     }
 
     [Fact]
