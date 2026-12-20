@@ -1,19 +1,19 @@
-using Nexus.UI.Views;
-using EDNexus.App.ViewModels;
-using Nexus.UI.Services;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using EDNexus.App.ViewModels;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Twitch;
 using System.Diagnostics;
 using System.IO;
 using Nexus.Core.Backup;
-using Nexus.Core.Settings;
 using Nexus.Core.Dashboard;
+using Nexus.Core.Settings;
+using Nexus.UI.Services;
+using Nexus.UI.Views;
 
 namespace EDNexus.App.Views;
 

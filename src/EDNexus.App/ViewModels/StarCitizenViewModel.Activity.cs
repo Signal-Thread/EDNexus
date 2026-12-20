@@ -1,8 +1,8 @@
-using Nexus.UI.Dashboard;
 using System.Collections.ObjectModel;
 using EDNexus.App.Resources;
 using EDNexus.App.Services.StarCitizen;
 using StarCitizen.Telemetry;
+using Nexus.UI.Dashboard;
 
 namespace EDNexus.App.ViewModels;
 

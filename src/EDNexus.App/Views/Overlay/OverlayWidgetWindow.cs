@@ -2,8 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using Nexus.UI.Overlay;
 using EDNexus.Core.Overlay.Widgets;
+using Nexus.UI.Overlay;
 
 namespace EDNexus.App.Views.Overlay;
 

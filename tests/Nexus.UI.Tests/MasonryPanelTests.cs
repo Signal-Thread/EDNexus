@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
-using Nexus.UI.Controls;
 using Xunit;
+using Nexus.UI.Controls;
 
 namespace Nexus.UI.Tests;
 

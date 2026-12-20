@@ -1,7 +1,7 @@
 using EDNexus.Core.Backup;
 using EDNexus.Core.Settings;
-using Nexus.UI.Services;
 using StarCitizen.GameLog;
+using Nexus.UI.Services;
 
 namespace EDNexus.App.Services;
 

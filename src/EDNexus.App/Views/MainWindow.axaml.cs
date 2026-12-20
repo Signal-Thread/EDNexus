@@ -1,15 +1,15 @@
-using Nexus.UI.Views;
-using Nexus.UI.Dashboard;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Nexus.UI.Controls;
 using EDNexus.App.Resources;
 using EDNexus.App.ViewModels;
 using EDNexus.Core.Settings;
+using Nexus.UI.Views;
+using Nexus.UI.Dashboard;
+using Nexus.UI.Controls;
 using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.Views;

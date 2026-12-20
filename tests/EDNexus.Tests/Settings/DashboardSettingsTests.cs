@@ -1,6 +1,6 @@
 using EDNexus.Core.Settings;
-using Nexus.Core.Dashboard;
 using Xunit;
+using Nexus.Core.Dashboard;
 
 namespace EDNexus.Tests.Settings;
 

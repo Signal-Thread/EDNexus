@@ -1,10 +1,10 @@
-using Nexus.UI.Dashboard;
 using System.Collections.Generic;
 using System.Linq;
 using EDNexus.App.ViewModels;
 using EDNexus.Core.Modes;
 using EDNexus.Core.Settings;
 using Xunit;
+using Nexus.UI.Dashboard;
 using Nexus.Core.Dashboard;
 
 namespace EDNexus.App.Tests;
