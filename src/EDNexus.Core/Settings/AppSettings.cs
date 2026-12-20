@@ -70,7 +70,7 @@ public sealed class AppSettings : NexusSettings
 
     /// <summary>
     /// The settings of the Star Citizen mode EDNexus used to have, kept verbatim and never read: Star Citizen
-    /// moved to its own app, VerseNexus (ADR 0001), whose first run imports this section (#408). Keeping it here
+    /// moved to its own app, OrbitOS (ADR 0001), whose first run imports this section (#408). Keeping it here
     /// means saving EDNexus's settings does not drop it before that import has run. Null when the file has none.
     /// </summary>
     [System.Text.Json.Serialization.JsonPropertyName("StarCitizen")]
@@ -78,20 +78,22 @@ public sealed class AppSettings : NexusSettings
     public System.Text.Json.JsonElement? LegacyStarCitizen { get; set; }
 
     /// <summary>
-    /// The commander dismissed the one-time notice that Star Citizen support moved to VerseNexus
-    /// (see <see cref="ShouldShowVerseNexusNotice"/>).
+    /// The commander dismissed the one-time notice that Star Citizen support moved to OrbitOS
+    /// (see <see cref="ShouldShowOrbitOSNotice"/>).
     /// </summary>
-    /// <remarks>Written only once set, so files from before the notice round-trip unchanged.</remarks>
+    /// <remarks>Written only once set, so files from before the notice round-trip unchanged. Stored under the
+    /// app's working name (<c>VerseNexusNoticeDismissed</c>), so a notice dismissed before the rename stays dismissed.</remarks>
+    [System.Text.Json.Serialization.JsonPropertyName("VerseNexusNoticeDismissed")]
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    public bool VerseNexusNoticeDismissed { get; set; }
+    public bool OrbitOSNoticeDismissed { get; set; }
 
     /// <summary>
-    /// Whether to tell the commander once that Star Citizen support moved to VerseNexus: only when they had
+    /// Whether to tell the commander once that Star Citizen support moved to OrbitOS: only when they had
     /// Star Citizen mode switched on (<see cref="LegacyStarCitizen"/> says <c>"Enabled": true</c>) and have
     /// not dismissed the notice yet.
     /// </summary>
-    public bool ShouldShowVerseNexusNotice()
-        => !VerseNexusNoticeDismissed
+    public bool ShouldShowOrbitOSNotice()
+        => !OrbitOSNoticeDismissed
             && LegacyStarCitizen is { ValueKind: System.Text.Json.JsonValueKind.Object } legacy
             && legacy.TryGetProperty("Enabled", out var enabled)
             && enabled.ValueKind == System.Text.Json.JsonValueKind.True;

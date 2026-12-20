@@ -90,6 +90,6 @@ public sealed class LogRetentionTests : IDisposable
         var id = new Nexus.Core.AppIdentity("EDNexus");
         Assert.Equal("ednexus-20260114_120000.log", LogRetention.LogFileName(id, new DateTime(2026, 1, 14, 12, 0, 0, DateTimeKind.Utc)));
         Assert.Equal("ednexus-*.log", LogRetention.LogFilePattern(id));
-        Assert.Equal("versenexus-*.log", LogRetention.LogFilePattern(new Nexus.Core.AppIdentity("VerseNexus")));
+        Assert.Equal("orbitos-*.log", LogRetention.LogFilePattern(new Nexus.Core.AppIdentity("OrbitOS")));
     }
 }

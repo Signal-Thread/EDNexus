@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.9.0.schema.json
+# TEMPLATE: __VERSION__ (and __SHA256__ in the installer manifest) are filled in per release; see
+# packaging/winget/README.md. Releases after the first are submitted by the winget job in release.yml.
+
+PackageIdentifier: SignalThread.OrbitOS
+PackageVersion: __VERSION__
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.9.0

@@ -9,7 +9,7 @@ namespace Nexus.UI.Tests;
 /// </summary>
 public class ArchitectureTests
 {
-    private static readonly string[] ForbiddenPrefixes = ["EDNexus", "VerseNexus", "StarCitizen", "EliteDangerous"];
+    private static readonly string[] ForbiddenPrefixes = ["EDNexus", "OrbitOS", "StarCitizen", "EliteDangerous"];
 
     private static Assembly NexusUi => typeof(AppTheme).Assembly;
 
@@ -66,7 +66,7 @@ public class ArchitectureTests
         Assert.True(IsForbidden("EDNexus.Core"));
         Assert.True(IsForbidden("StarCitizen.GameLog"));
         Assert.True(IsForbidden("EliteDangerous.Spansh"));
-        Assert.True(IsForbidden("VerseNexus"));
+        Assert.True(IsForbidden("OrbitOS"));
         Assert.False(IsForbidden("Nexus.Core"));
         Assert.False(IsForbidden("Avalonia.Base"));
         Assert.False(IsForbidden("CommunityToolkit.Mvvm"));

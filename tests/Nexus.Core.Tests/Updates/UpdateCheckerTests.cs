@@ -126,13 +126,13 @@ public sealed class UpdateCheckerTests : IDisposable
     [Fact]
     public async Task Another_apps_installer_is_never_taken_from_the_shared_release()
     {
-        // One tag releases both apps (ADR 0001); VerseNexus must not offer EDNexus's installer, and the
+        // One tag releases both apps (ADR 0001); OrbitOS must not offer EDNexus's installer, and the
         // request says which app is asking.
         var (gh, _, _) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b));
-        var res = await Make(gh, app: "VerseNexus").CheckAsync(TestContext.Current.CancellationToken);
+        var res = await Make(gh, app: "OrbitOS").CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateStatus.NoInstaller, res.Status);
-        Assert.All(gh.Requests, r => Assert.Equal("VerseNexus-Updater", r.Headers.UserAgent.ToString()));
+        Assert.All(gh.Requests, r => Assert.Equal("OrbitOS-Updater", r.Headers.UserAgent.ToString()));
     }
 
     [Fact]

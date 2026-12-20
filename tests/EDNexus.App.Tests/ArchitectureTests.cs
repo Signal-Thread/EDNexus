@@ -4,20 +4,20 @@ using EDNexus.Core.Settings;
 namespace EDNexus.App.Tests;
 
 /// <summary>
-/// ADR 0001: Star Citizen lives in its own app, VerseNexus. The Elite Dangerous app (EDNexus.App, EDNexus.Core,
-/// EDNexus.Cli) must not reach any Star Citizen or VerseNexus code, directly or through a shared library.
+/// ADR 0001: Star Citizen lives in its own app, OrbitOS. The Elite Dangerous app (EDNexus.App, EDNexus.Core,
+/// EDNexus.Cli) must not reach any Star Citizen or OrbitOS code, directly or through a shared library.
 /// Checked three ways: the project graph, the built assemblies (and what is copied next to them), and the source.
 /// </summary>
 public class ArchitectureTests
 {
-    private static readonly string[] ForbiddenPrefixes = ["StarCitizen", "VerseNexus", "Sc.Game.Telemetry"];
+    private static readonly string[] ForbiddenPrefixes = ["StarCitizen", "OrbitOS", "Sc.Game.Telemetry"];
 
     /// <summary>The Elite Dangerous projects the rule covers.</summary>
     public static TheoryData<string> EliteProjects => new() { "EDNexus.Core", "EDNexus.App", "EDNexus.Cli" };
 
     [Theory]
     [MemberData(nameof(EliteProjects))]
-    public void Elite_project_graph_has_no_Star_Citizen_or_VerseNexus_reference(string project)
+    public void Elite_project_graph_has_no_Star_Citizen_or_OrbitOS_reference(string project)
     {
         var offenders = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -46,7 +46,7 @@ public class ArchitectureTests
     }
 
     [Fact]
-    public void Elite_assemblies_reference_no_Star_Citizen_or_VerseNexus_assembly()
+    public void Elite_assemblies_reference_no_Star_Citizen_or_OrbitOS_assembly()
     {
         var offenders = new[] { typeof(App).Assembly, typeof(AppSettings).Assembly }
             .SelectMany(a => a.GetReferencedAssemblies().Select(r => $"{a.GetName().Name} -> {r.Name}"))
@@ -57,7 +57,7 @@ public class ArchitectureTests
     }
 
     [Fact]
-    public void No_Star_Citizen_VerseNexus_or_gRPC_library_is_copied_next_to_EDNexus()
+    public void No_Star_Citizen_OrbitOS_or_gRPC_library_is_copied_next_to_EDNexus()
     {
         // The test output holds EDNexus.App's whole dependency closure. gRPC and Protobuf only ever came in
         // through the Star Citizen telemetry client; EDNexus's THIRD-PARTY-NOTICES.txt no longer lists them.
@@ -72,7 +72,7 @@ public class ArchitectureTests
 
     [Theory]
     [MemberData(nameof(EliteProjects))]
-    public void Elite_sources_name_no_Star_Citizen_or_VerseNexus_namespace(string project)
+    public void Elite_sources_name_no_Star_Citizen_or_OrbitOS_namespace(string project)
     {
         // Catches a type reached through XAML (clr-namespace / using:) as well as through code.
         var root = Path.Combine(RepoRoot(), "src", project);
@@ -94,8 +94,8 @@ public class ArchitectureTests
     {
         Assert.True(IsForbidden("StarCitizen.Telemetry"));
         Assert.True(IsForbidden("StarCitizen.GameLog"));
-        Assert.True(IsForbidden("VerseNexus"));
-        Assert.True(IsForbidden("VerseNexus.Cli"));
+        Assert.True(IsForbidden("OrbitOS"));
+        Assert.True(IsForbidden("OrbitOS.Cli"));
         Assert.False(IsForbidden("EDNexus.Core"));
         Assert.False(IsForbidden("Nexus.Core"));
         Assert.False(IsForbidden("Nexus.UI"));

@@ -102,13 +102,13 @@ dotnet run --project src/EDNexus.Cli -- --once --plugins-strict --trust-plugins
 
 # EXPERIMENTAL: replay Star Citizen's Game.log and print the
 # derived session; --watch follows the live file. See docs/STAR_CITIZEN.md.
-dotnet run --project src/VerseNexus.Cli -- [--sc-log <Game.log>] [--events] [--watch]
+dotnet run --project src/OrbitOS.Cli -- [--sc-log <Game.log>] [--events] [--watch]
 
 # EXPERIMENTAL: community data (network, in-memory cache only; see src/StarCitizen.Community/README.md).
 # Ship specs from the Star Citizen Wiki API (display or telemetry class name), and the top single-hop UEX
 # trade runs for a hold size and budget (default 96 SCU, 100000 aUEC; optional UEX_API_TOKEN).
-dotnet run --project src/VerseNexus.Cli -- --sc-ship DRAK_Cutlass_Black
-dotnet run --project src/VerseNexus.Cli -- --sc-trade 96 100000
+dotnet run --project src/OrbitOS.Cli -- --sc-ship DRAK_Cutlass_Black
+dotnet run --project src/OrbitOS.Cli -- --sc-trade 96 100000
 
 # Unit tests (xUnit v3 on Microsoft.Testing.Platform; global.json opts dotnet test into it, so the
 # solution/project goes after --solution/--project). Filter with xUnit's own options, e.g.
@@ -135,13 +135,13 @@ Journal.*.log + *.json  ──►  JournalWatcher  ──►  JournalEventBus  �
 
 | Project | Role |
 |---|---|
-| `src/EDNexus.Core` | Engine + feature services. No UI dependencies. Elite Dangerous only: no `StarCitizen.*`/`VerseNexus.*` reference (`tests/EDNexus.App.Tests/ArchitectureTests.cs` enforces it for Core, App and Cli). `AppSettings.LegacyStarCitizen` keeps the old Star Citizen settings section verbatim for VerseNexus to import; never read or reshape it. |
+| `src/EDNexus.Core` | Engine + feature services. No UI dependencies. Elite Dangerous only: no `StarCitizen.*`/`OrbitOS.*` reference (`tests/EDNexus.App.Tests/ArchitectureTests.cs` enforces it for Core, App and Cli). `AppSettings.LegacyStarCitizen` keeps the old Star Citizen settings section verbatim for OrbitOS to import; never read or reshape it. |
 | `src/Nexus.Core` | Game-agnostic shared library (ADR 0001): settings file store and shared settings, updates, crash-report scrubbing, Discord RPC client, voice abstraction, keybind backup, radio. Must not reference `EDNexus.*`, `StarCitizen.*` or Avalonia (`tests/Nexus.Core.Tests` enforces it). |
-| `src/Nexus.UI` | Game-agnostic Avalonia library (ADR 0001): palettes (`Themes/Palettes`) and `AppTheme`, shared dashboard styles, `MasonryPanel`, the `DashboardCard` base and workspace tabs, dialogs, consent/info/open-source windows, and shell services (updates, log retention, UI exception policy, keybind backup, voice). Apps pass in what is theirs (`AppIdentity`, licence list, keybind sources, modes). Must not reference `EDNexus.*`, `EliteDangerous.*`, `StarCitizen.*` or `VerseNexus.*` (`tests/Nexus.UI.Tests` enforces it). |
+| `src/Nexus.UI` | Game-agnostic Avalonia library (ADR 0001): palettes (`Themes/Palettes`) and `AppTheme`, shared dashboard styles, `MasonryPanel`, the `DashboardCard` base and workspace tabs, dialogs, consent/info/open-source windows, and shell services (updates, log retention, UI exception policy, keybind backup, voice). Apps pass in what is theirs (`AppIdentity`, licence list, keybind sources, modes). Must not reference `EDNexus.*`, `EliteDangerous.*`, `StarCitizen.*` or `OrbitOS.*` (`tests/Nexus.UI.Tests` enforces it). |
 | `src/EDNexus.App` | Avalonia 12 desktop UI (MVVM via CommunityToolkit.Mvvm). |
 | `src/EDNexus.Cli` | Headless harness for validation. |
-| `src/VerseNexus.Cli` | EXPERIMENTAL. Headless Star Citizen harness (Game.log replay, telemetry probe, Wiki/UEX lookups); references only `StarCitizen.*`. |
-| `src/VerseNexus.App` | The Star Citizen desktop app (ADR 0001), executable `VerseNexus`: built on `Nexus.Core`, `Nexus.UI` and `StarCitizen.*`, never `EDNexus.*`/`EliteDangerous.*` (`tests/VerseNexus.App.Tests` enforces it). `dotnet run --project src/VerseNexus.App -- --sample` starts it on sample data. Product docs: `docs/VERSENEXUS.md`; licence notices: `packaging/notices/` (only VerseNexus ships the Star Citizen Developer Terms); licence list: `src/VerseNexus.App/Assets/third-party-licenses.json` (`tools/Update-ThirdPartyLicenses.ps1 -Assets src/VerseNexus.App/obj/project.assets.json -Out src/VerseNexus.App/Assets/third-party-licenses.json`). |
+| `src/OrbitOS.Cli` | EXPERIMENTAL. Headless Star Citizen harness (Game.log replay, telemetry probe, Wiki/UEX lookups); references only `StarCitizen.*`. |
+| `src/OrbitOS.App` | The Star Citizen desktop app (ADR 0001), executable `OrbitOS`: built on `Nexus.Core`, `Nexus.UI` and `StarCitizen.*`, never `EDNexus.*`/`EliteDangerous.*` (`tests/OrbitOS.App.Tests` enforces it). `dotnet run --project src/OrbitOS.App -- --sample` starts it on sample data. Product docs: `docs/ORBITOS.md`; licence notices: `packaging/notices/` (only OrbitOS ships the Star Citizen Developer Terms); licence list: `src/OrbitOS.App/Assets/third-party-licenses.json` (`tools/Update-ThirdPartyLicenses.ps1 -Assets src/OrbitOS.App/obj/project.assets.json -Out src/OrbitOS.App/Assets/third-party-licenses.json`). |
 | `src/EDNexus.Ebs` | Twitch Extension Backend Service (ASP.NET): relays commander state to viewers. Being replaced by `ebs-worker/`; keep both in step until the cutover is done and this project is removed. |
 | `ebs-worker/` | The same EBS as a Cloudflare Worker (Hono + TypeScript + D1). Same HTTP contract. `cd ebs-worker && npm test`; see its README. Uses Wrangler (it has a Wrangler config). |
 | `extension/` | The Twitch extension frontend (vanilla HTML/CSS/JS, no build step). |

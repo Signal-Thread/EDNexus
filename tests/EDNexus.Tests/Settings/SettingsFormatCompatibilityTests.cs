@@ -66,7 +66,7 @@ public class SettingsFormatCompatibilityTests : IDisposable
         Assert.True(settings.Discord.Enabled);
         Assert.False(settings.Discord.ShowSystem);
         Assert.Equal("ebs-token", settings.Twitch.Token);
-        // Star Citizen moved to VerseNexus: the section is kept verbatim for its import (#408), not read.
+        // Star Citizen moved to OrbitOS: the section is kept verbatim for its import (#408), not read.
         Assert.True(settings.LegacyStarCitizen?.GetProperty("Enabled").GetBoolean());
         Assert.True(settings.Modes.Enabled);
         Assert.Equal(6, settings.Carrier.LowBalanceWeeks);

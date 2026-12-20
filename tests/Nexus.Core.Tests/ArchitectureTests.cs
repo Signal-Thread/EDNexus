@@ -9,7 +9,7 @@ namespace Nexus.Core.Tests;
 /// </summary>
 public class ArchitectureTests
 {
-    private static readonly string[] ForbiddenPrefixes = ["EDNexus", "VerseNexus", "StarCitizen", "EliteDangerous", "Avalonia"];
+    private static readonly string[] ForbiddenPrefixes = ["EDNexus", "OrbitOS", "StarCitizen", "EliteDangerous", "Avalonia"];
 
     private static Assembly NexusCore => typeof(NexusSettings).Assembly;
 

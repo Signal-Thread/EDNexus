@@ -1,10 +1,10 @@
-# EDNexus / VerseNexus Flatpaks (Flathub-ready)
+# EDNexus / OrbitOS Flatpaks (Flathub-ready)
 
 Two apps ship from this repo and one release tag (docs/adr/0001-split-elite-and-star-citizen-apps.md):
-**EDNexus** (Elite Dangerous, `io.github.Signal_Thread.EDNexus`) and **VerseNexus** (companion app for
-Star Citizen, `io.github.Signal_Thread.VerseNexus`). Each has its own manifest, `.desktop`, metainfo and
+**EDNexus** (Elite Dangerous, `io.github.Signal_Thread.EDNexus`) and **OrbitOS** (companion app for
+Star Citizen, `io.github.Signal_Thread.OrbitOS`). Each has its own manifest, `.desktop`, metainfo and
 launcher below; `build-flatpak.sh <version> <app>` builds one of them. The rest of this page uses
-EDNexus as the example; swap in the VerseNexus names for the other app.
+EDNexus as the example; swap in the OrbitOS names for the other app.
 
 Flatpak is the packaging target for **SteamOS / Steam Deck** — the Deck's root filesystem is
 immutable, so `.deb`/`pacman` installs don't stick, and Flathub is preconfigured in Desktop
@@ -18,7 +18,7 @@ Mode's Discover store. The same build also runs on Ubuntu, Debian, Fedora, Arch,
 | `io.github.Signal_Thread.EDNexus.metainfo.xml` | AppStream metadata (**required** by Flathub) |
 | `io.github.Signal_Thread.EDNexus.desktop` | Desktop entry |
 | `ednexus` | In-sandbox launcher (`/app/bin/ednexus` → the .NET apphost) |
-| `io.github.Signal_Thread.VerseNexus.*`, `versenexus` | The same four files for VerseNexus |
+| `io.github.Signal_Thread.OrbitOS.*`, `orbitos` | The same four files for OrbitOS |
 | `build-flatpak.sh` | Publishes one app's payload tarball **and** standalone `.flatpak` bundle (skips an app whose project isn't in the tree yet) |
 
 The app ID is `io.github.Signal_Thread.EDNexus` (hyphens aren't allowed in Flatpak IDs,
@@ -55,7 +55,7 @@ one pre-built artifact.
 
 ```sh
 # 1. Publish the payload (creates ./publish/EDNexus and ./out/EDNexus-*.tar.gz, prints the sha256).
-#    Second argument picks the app: EDNexus (default) or VerseNexus.
+#    Second argument picks the app: EDNexus (default) or OrbitOS.
 ./build-flatpak.sh 0.1.0 EDNexus
 
 # 2. For a fast local loop, swap the manifest's `archive` source for the publish dir:

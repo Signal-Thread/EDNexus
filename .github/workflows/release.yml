@@ -51,8 +51,8 @@ jobs:
         run: dotnet test --solution EDNexus.slnx --configuration Release
 
   # One tag releases both apps (docs/adr/0001-split-elite-and-star-citizen-apps.md). Every asset is
-  # prefixed with its app's name (EDNexus-… / VerseNexus-…) and each app's updater only takes its own
-  # prefix. An app whose project is not in the tree yet is skipped (VerseNexus lands after this
+  # prefixed with its app's name (EDNexus-… / OrbitOS-…) and each app's updater only takes its own
+  # prefix. An app whose project is not in the tree yet is skipped (OrbitOS lands after this
   # workflow), so the per-app steps below are gated on its .csproj.
   windows:
     needs: [version, test]
@@ -60,7 +60,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        app: [EDNexus, VerseNexus]
+        app: [EDNexus, OrbitOS]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -127,7 +127,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        app: [EDNexus, VerseNexus]
+        app: [EDNexus, OrbitOS]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -192,15 +192,15 @@ jobs:
             sha256sum "$f" | cut -d' ' -f1 > "$f.sha256"
           done
       # Star Citizen Developer Terms (#371): the independence disclaimer goes with the Star Citizen
-      # app's assets only, so it sits inside the VerseNexus entry (EDNexus has no Star Citizen mode).
+      # app's assets only, so it sits inside the OrbitOS entry (EDNexus has no Star Citizen mode).
       - name: Write release notes
         run: |
           {
             echo "This release contains:"
             echo
             echo "- **EDNexus** (\`EDNexus-*\` assets): a free companion app for Elite Dangerous."
-            if [[ -n "$(find artifacts -type f -name 'VerseNexus-*' -print -quit)" ]]; then
-              echo "- **VerseNexus** (\`VerseNexus-*\` assets): a free companion app for Star Citizen."
+            if [[ -n "$(find artifacts -type f -name 'OrbitOS-*' -print -quit)" ]]; then
+              echo "- **OrbitOS** (\`OrbitOS-*\` assets): a free companion app for Star Citizen."
               echo
               echo "  This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games."
             fi
@@ -229,7 +229,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [EDNexus, VerseNexus]
+        app: [EDNexus, OrbitOS]
     env:
       WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
     steps:

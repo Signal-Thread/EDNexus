@@ -5,21 +5,21 @@ public class AppIdentityTests
     [Fact]
     public void Defaults_follow_the_name()
     {
-        var id = new AppIdentity("VerseNexus");
-        Assert.Equal("VerseNexus", id.AssetPrefix);
-        Assert.Equal("VerseNexus", id.DataFolderName);
-        Assert.Equal("VerseNexus", id.SingleInstanceKey);
+        var id = new AppIdentity("OrbitOS");
+        Assert.Equal("OrbitOS", id.AssetPrefix);
+        Assert.Equal("OrbitOS", id.DataFolderName);
+        Assert.Equal("OrbitOS", id.SingleInstanceKey);
         Assert.Equal(AppIdentity.DefaultRepository, id.Repository);
-        Assert.Equal("VerseNexus-Radio", id.UserAgent("Radio"));
-        Assert.Equal(Path.Combine("Backups", "VerseNexus", "Keybinds"), id.KeybindBackupRelativeFolder);
+        Assert.Equal("OrbitOS-Radio", id.UserAgent("Radio"));
+        Assert.Equal(Path.Combine("Backups", "OrbitOS", "Keybinds"), id.KeybindBackupRelativeFolder);
     }
 
     [Theory]
     [InlineData("EDNexus", "EDNexus-0.0.12-setup.exe", true)]
     [InlineData("EDNexus", "ednexus-1.2.3-beta.1-setup.exe", true)]
-    [InlineData("EDNexus", "VerseNexus-0.0.12-setup.exe", false)]
-    [InlineData("VerseNexus", "EDNexus-0.0.12-setup.exe", false)]
-    [InlineData("VerseNexus", "VerseNexus-0.0.12-setup.exe", true)]
+    [InlineData("EDNexus", "OrbitOS-0.0.12-setup.exe", false)]
+    [InlineData("OrbitOS", "EDNexus-0.0.12-setup.exe", false)]
+    [InlineData("OrbitOS", "OrbitOS-0.0.12-setup.exe", true)]
     [InlineData("EDNexus", "EDNexus-0.0.12-setup.exe.sha256", false)]
     public void Installer_pattern_takes_only_the_apps_own_asset(string app, string asset, bool match)
         => Assert.Equal(match, new AppIdentity(app).InstallerAssetPattern().IsMatch(asset));

@@ -3,7 +3,7 @@
   <!--
     Game-agnostic, UI-free code shared by the Elite Dangerous and Star Citizen apps (ADR 0001):
     settings storage, updates, crash-report scrubbing, the Discord RPC client, voice, keybind
-    backup, the radio player and the dashboard layout model. Must not reference EDNexus.*, StarCitizen.*, VerseNexus.* or
+    backup, the radio player and the dashboard layout model. Must not reference EDNexus.*, StarCitizen.*, OrbitOS.* or
     Avalonia; tests/Nexus.Core.Tests/ArchitectureTests enforces this.
   -->
   <PropertyGroup>

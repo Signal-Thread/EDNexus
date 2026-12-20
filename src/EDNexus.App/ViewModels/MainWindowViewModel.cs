@@ -57,7 +57,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public MainWindowViewModel(Bootstrap boot)
     {
         _boot = boot;
-        _showVerseNexusNotice = boot.Settings.ShouldShowVerseNexusNotice();
+        _showOrbitOSNotice = boot.Settings.ShouldShowOrbitOSNotice();
         // The delayed volume save runs on the UI thread, where the rest of the app edits the same
         // settings object, so the two never serialize and mutate it at once.
         _radioService = new RadioPlayerService(_boot.Settings, _boot.Store,
@@ -639,29 +639,29 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// The releases page VerseNexus, the Star Citizen app, ships from (one tag releases both apps, ADR 0001).
+    /// The releases page OrbitOS, the Star Citizen app, ships from (one tag releases both apps, ADR 0001).
     /// </summary>
-    public const string VerseNexusReleasesUrl = "https://github.com/" + Nexus.Core.AppIdentity.DefaultRepository + "/releases/latest";
+    public const string OrbitOSReleasesUrl = "https://github.com/" + Nexus.Core.AppIdentity.DefaultRepository + "/releases/latest";
 
     /// <summary>
-    /// A one-time notice for commanders who had Star Citizen mode on: it moved to its own app, VerseNexus.
-    /// Shown until dismissed (see <see cref="AppSettings.ShouldShowVerseNexusNotice"/>).
+    /// A one-time notice for commanders who had Star Citizen mode on: it moved to its own app, OrbitOS.
+    /// Shown until dismissed (see <see cref="AppSettings.ShouldShowOrbitOSNotice"/>).
     /// </summary>
-    [ObservableProperty] private bool _showVerseNexusNotice;
+    [ObservableProperty] private bool _showOrbitOSNotice;
 
-    /// <summary>Hides the VerseNexus notice for good.</summary>
+    /// <summary>Hides the OrbitOS notice for good.</summary>
     [RelayCommand]
-    private void DismissVerseNexusNotice()
+    private void DismissOrbitOSNotice()
     {
-        ShowVerseNexusNotice = false;
-        _boot.DismissVerseNexusNotice();
+        ShowOrbitOSNotice = false;
+        _boot.DismissOrbitOSNotice();
     }
 
-    /// <summary>Opens the releases page where VerseNexus can be downloaded.</summary>
+    /// <summary>Opens the releases page where OrbitOS can be downloaded.</summary>
     [RelayCommand]
-    private void OpenVerseNexusReleases()
+    private void OpenOrbitOSReleases()
     {
-        try { Process.Start(new ProcessStartInfo(VerseNexusReleasesUrl) { UseShellExecute = true })?.Dispose(); }
+        try { Process.Start(new ProcessStartInfo(OrbitOSReleasesUrl) { UseShellExecute = true })?.Dispose(); }
         catch { /* no browser registered: nothing useful to do */ }
     }
 
