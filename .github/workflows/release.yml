@@ -192,19 +192,18 @@ jobs:
             sha256sum "$f" | cut -d' ' -f1 > "$f.sha256"
           done
       # Star Citizen Developer Terms (#371): the independence disclaimer goes with the Star Citizen
-      # app's assets. It is always included while EDNexus still ships its experimental Star Citizen
-      # mode; once that mode is gone, keep it only inside the VerseNexus section.
+      # app's assets only, so it sits inside the VerseNexus entry (EDNexus has no Star Citizen mode).
       - name: Write release notes
         run: |
           {
             echo "This release contains:"
             echo
-            echo "- **EDNexus** (\`EDNexus-*\` assets): a free companion app for Elite Dangerous, with an experimental Star Citizen mode."
+            echo "- **EDNexus** (\`EDNexus-*\` assets): a free companion app for Elite Dangerous."
             if [[ -n "$(find artifacts -type f -name 'VerseNexus-*' -print -quit)" ]]; then
               echo "- **VerseNexus** (\`VerseNexus-*\` assets): a free companion app for Star Citizen."
+              echo
+              echo "  This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games."
             fi
-            echo
-            echo "This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games."
           } > release-notes.md
           cat release-notes.md
       - name: Create GitHub release

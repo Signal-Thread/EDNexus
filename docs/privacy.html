@@ -102,16 +102,14 @@
   <h2>VerseNexus desktop app</h2>
   <p>VerseNexus reads Star Citizen's local telemetry service (on <code>127.0.0.1</code>) and its <code>Game.log</code>
   on your computer. That data stays on your computer unless you turn on one of the transfers below: it is not pooled
-  across players and not used for tracking or profiling. Until VerseNexus ships as its own app, the same features are
-  EDNexus's Star Citizen mode, and this section applies to that mode. The full detail is in
+  across players and not used for tracking or profiling. The full detail is in
   <a href="https://github.com/Signal-Thread/EDNexus/blob/main/docs/STAR_CITIZEN.md#data-use">the data-use table</a>.</p>
   <ul>
     <li><strong>Star Citizen Wiki API and UEX Corp</strong> (opt-in, off by default): the ship's class name for ship
       specs, and a plain download of commodity prices. Never your position, balance or handle.</li>
     <li><strong>Discord</strong> (opt-in, off by default): Rich Presence goes to the Discord app on your own computer;
       options hide the location and your handle. Never your aUEC balance.</li>
-    <li><strong>Sentry</strong>: crash reports and usage statistics as described above, with their own opt-ins. They
-      carry no telemetry, and the telemetry passphrase is removed from crash reports.</li>
+    <li><strong>No crash reports or usage statistics.</strong> VerseNexus does not use Sentry.</li>
     <li><strong>The Twitch extension and its backend never receive Star Citizen data.</strong></li>
   </ul>
 

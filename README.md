@@ -106,6 +106,8 @@ every window.
 | `src/EliteDangerous.EliteBgs` | Standalone EliteBGS faction-influence client |
 | `src/EliteDangerous.Galnet` | Standalone Galnet news-feed client |
 | `src/EliteDangerous.RavenColonial` | Standalone RavenColonial (shared colonisation project) client |
+| `src/Nexus.Core`, `src/Nexus.UI` | Game-agnostic code and Avalonia pieces shared by EDNexus and VerseNexus ([ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)) |
+| `src/VerseNexus.App`, `src/VerseNexus.Cli`, `src/StarCitizen.*` | VerseNexus, the separate Star Citizen app, and its libraries (see [docs/VERSENEXUS.md](docs/VERSENEXUS.md)); EDNexus references none of them |
 | `tests/` | xUnit test projects |
 
 ## Running
@@ -199,9 +201,6 @@ that is not listed here.
 | Faction influence & BGS states (read) | EliteBGS (elitebgs.app) | Not yet wired into the app. Will be **opt-in, default off** once the Settings toggle lands (#95); only when a faction or system is looked up | The faction or system name being looked up, plus a `User-Agent` with the software name and version. Replies are cached briefly in memory |
 | News | Galnet | When the Galnet card refreshes | A plain request for the public RSS feed |
 | Update check | GitHub (api.github.com / github.com) | Only if **Automatically download updates on startup** is on, or you press **Check for updates now** | A request for the latest release; no identifying data and no token is sent |
-| Star Citizen ship specs (read) | Star Citizen Wiki API (`api.star-citizen.wiki`) | Star Citizen mode only, **opt-in, default off** (Settings → Game), when you board a ship | The ship's class name (e.g. `DRAK_Cutlass_Black`). Cached in memory for 24 h |
-| Star Citizen commodity prices (read) | UEX Corp (`api.uexcorp.uk`) | Star Citizen mode only, **opt-in, default off**, when you press Find trade routes | Nothing about you: every price is downloaded and filtered on your PC. Cached in memory for 10 min |
-| Star Citizen Discord presence | Your own Discord client (local IPC) | Star Citizen mode only, **opt-in, default off**, on top of the Discord switch | See [Star Citizen mode](#star-citizen-mode-experimental) |
 
 Replaying an old journal (e.g. the CLI `--once` harness) never uploads anything.
 
@@ -243,43 +242,18 @@ to that carrier on [Raven Colonial](https://ravencolonial.com), so your squadron
 Only live movements are sent (never a replayed journal, never developer-mode data), and a failed send is logged
 and not queued for a later re-send.
 
-## Star Citizen mode (experimental)
+## Star Citizen: VerseNexus
 
-> **Moving to its own app.** Star Citizen support is moving out of EDNexus into a separate app, **VerseNexus**
-> (a companion app for Star Citizen), so EDNexus stays an Elite Dangerous app. See
-> [docs/VERSENEXUS.md](docs/VERSENEXUS.md) and [ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md).
-> Until VerseNexus ships, the mode below stays in EDNexus.
+EDNexus is an Elite Dangerous app only. Its former experimental Star Citizen mode is now a separate app,
+**VerseNexus** (a companion app for Star Citizen), built from this repository and attached to the same
+[releases](https://github.com/Signal-Thread/EDNexus/releases/latest) as `VerseNexus-…` assets. If you had
+Star Citizen mode switched on, EDNexus shows a one-time notice pointing there; your old Star Citizen settings
+are kept untouched in EDNexus's settings file so VerseNexus can import them. What VerseNexus does, the data it uses and
+its limits are in [docs/VERSENEXUS.md](docs/VERSENEXUS.md); the developer notes are in
+[docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md), and the reasons for the split in
+[ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md).
 
-EDNexus also works with Star Citizen. **This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.**
-
-**What it does.** Turned on in Settings → Game (or from the bar EDNexus shows when the game's telemetry
-answers), it replaces the Elite dashboard with a Star Citizen one: pilot, vitals, ship, location, contracts,
-earnings, alerts and voice callouts. Details in [docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md).
-
-**Limits.** Experimental; it only shows what the game's local telemetry service and its `Game.log` report, and
-the log changes between patches. It reads the game and never sends game commands on its own. It needs Game
-Telemetry turned on in the game (5.0 asks for a passphrase, which EDNexus reads from your profile or takes
-from Settings). The overlay and voice callouts are Windows-only.
-
-**What data is used and where it goes.**
-- The game's telemetry (`127.0.0.1:2942`) and `Game.log` are read **on your PC and stay there**: nothing is
-  pooled across players, and nothing is used for tracking or profiling.
-- **Online lookups** (opt-in, default off): the ship's class name to the Star Citizen Wiki API for specs; a
-  plain download of every UEX Corp price for trade routes. Never your position, balance or handle.
-- **Discord presence** (opt-in, default off, separate from the Elite presence): the ship, flying / landed / on
-  foot / in quantum, party size and session start; the location, jurisdiction and quantum destination only with
-  *Show current star system name*; your RSI handle (as a profile link) only with *Show commander identity*.
-  Never your aUEC balance. EDNexus hands it to the Discord app on your PC; Discord shows it to your friends.
-- **Twitch**: the stream card and the EBS never receive Star Citizen data (a test enforces this).
-- Crash reports and usage statistics follow their own opt-ins above and carry no telemetry; the telemetry
-  passphrase is removed from crash reports.
-- Settings (including a pasted passphrase) stay in your settings file on this PC. EDNexus keeps no telemetry
-  history on disk (its own log records errors only) and runs no server that receives Star Citizen data, so there is nothing to retain or delete.
-
-**Support and privacy contact:** [support@signal-and-thread.com](mailto:support@signal-and-thread.com).
-
-The official telemetry schemas EDNexus uses are vendored unmodified under the Star Citizen Developer Terms
-(see `src/StarCitizen.Telemetry/Protos/`); they are not covered by EDNexus's MIT licence.
+VerseNexus: **This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.**
 
 ## Data reporting (EDDN & Inara)
 
@@ -343,7 +317,7 @@ packaging/flatpak/build-flatpak.sh 0.1.0 EDNexus
 ## Releases
 
 Tagging a release (`git tag v0.1.0 && git push --tags`) triggers `.github/workflows/release.yml`,
-(after the test suite passes) builds, for each app (EDNexus, and VerseNexus once its project exists; see
+(after the test suite passes) builds, for each app (EDNexus and VerseNexus; see
 [ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)), the Windows installer, the Linux
 self-contained tarball (the payload the Flatpak consumes) and the `.flatpak` bundle, every asset prefixed
 with the app's name (`EDNexus-…` / `VerseNexus-…`, which is what each app's updater matches), with a `.sha256` checksum beside every file —

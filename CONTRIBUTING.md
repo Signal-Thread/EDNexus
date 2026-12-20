@@ -9,11 +9,13 @@ dotnet run --project src/EDNexus.App        # the desktop app
 dotnet run --project src/EDNexus.Cli -- --once   # headless validation
 ```
 
-Star Citizen support is moving to a separate app, VerseNexus, in the same repo and solution
-([ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)). Its headless harness is
-`dotnet run --project src/VerseNexus.Cli` (see [docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md#try-it));
-the desktop app, `src/VerseNexus.App`, is coming. Shared, game-agnostic code goes in `src/Nexus.Core`
-(and `src/Nexus.UI` for Avalonia pieces); `EDNexus.*` must not reference `StarCitizen.*` or `VerseNexus.*`.
+Star Citizen support is a separate app, VerseNexus, in the same repo and solution
+([ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)); EDNexus has no Star Citizen code. Run it with
+`dotnet run --project src/VerseNexus.App -- --sample` (sample data) and its headless harness with
+`dotnet run --project src/VerseNexus.Cli` (see [docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md#try-it)).
+Shared, game-agnostic code goes in `src/Nexus.Core` (and `src/Nexus.UI` for Avalonia pieces); `EDNexus.*` must
+not reference `StarCitizen.*` or `VerseNexus.*`, and VerseNexus must not reference `EDNexus.*` (architecture tests
+on both sides enforce it).
 SC-specific docs: [docs/VERSENEXUS.md](docs/VERSENEXUS.md); licence notices per app:
 [packaging/notices/README.md](packaging/notices/README.md).
 
