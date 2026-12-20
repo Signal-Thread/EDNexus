@@ -281,7 +281,7 @@ internal static class StarCitizenHarness
         Console.WriteLine($"  aUEC:          +{s.FundsReceived.ToString("N0", CultureInfo.InvariantCulture)} received, -{s.ShopSpend.ToString("N0", CultureInfo.InvariantCulture)} spent in shops ({s.Purchases.Count} purchases)");
         Console.WriteLine($"  Crime:         {(s.Crimes.Count == 0 ? "none" : string.Join(", ", s.Crimes))}  (CrimeStat change {s.CrimeStatDelta:+0;-0;0})");
         Console.WriteLine($"  Injuries:      {(s.Injuries.Count == 0 ? "none" : string.Join(", ", s.Injuries.Select(kv => $"{kv.Key}: {kv.Value}")))}");
-        Console.WriteLine($"  Deaths/kills:  {s.Deaths}/{s.Kills} (kills only logged by 4.0.2-4.3 clients)");
+        Console.WriteLine($"  Deaths:        {s.Deaths}");
         Console.WriteLine($"  Party online:  {(s.Party.Count == 0 ? "-" : string.Join(", ", s.Party))}");
     }
 

@@ -24,11 +24,14 @@ public static class ScOverlayContent
     /// <param name="snapshot">The latest telemetry, or null when telemetry is not running.</param>
     /// <param name="session">What Game.log has told us this session, or null when it is not followed.</param>
     /// <param name="alerts">Transient alert lines (newest first) to flash at the top, e.g. from <see cref="ScOverlayAlerts.Current"/>.</param>
-    public static OverlayContent Build(ScTelemetrySnapshot? snapshot, StarCitizenSession? session, IReadOnlyList<string>? alerts = null)
-        => OverlayContent.Empty with { Panel = BuildPanel(snapshot, session, alerts) };
+    /// <param name="showNetwork">Add a ping and server FPS row (when the game sends its debug statistics).</param>
+    public static OverlayContent Build(ScTelemetrySnapshot? snapshot, StarCitizenSession? session, IReadOnlyList<string>? alerts = null,
+        bool showNetwork = false)
+        => OverlayContent.Empty with { Panel = BuildPanel(snapshot, session, alerts, showNetwork) };
 
     /// <summary>The panel alone; see <see cref="Build"/>.</summary>
-    public static OverlayPanel BuildPanel(ScTelemetrySnapshot? snapshot, StarCitizenSession? session, IReadOnlyList<string>? alerts = null)
+    public static OverlayPanel BuildPanel(ScTelemetrySnapshot? snapshot, StarCitizenSession? session, IReadOnlyList<string>? alerts = null,
+        bool showNetwork = false)
     {
         var rows = new List<OverlayPanelRow>();
         var title = Title;
@@ -53,15 +56,30 @@ public static class ScOverlayContent
             rows.Add(new OverlayPanelRow("Waiting for telemetry", OverlayEmphasis.Dim));
         }
 
+        if (showNetwork && snapshot?.Game?.Debug is { } debug) AddNetwork(rows, debug);
         AddWhereabouts(rows, session);
         return new OverlayPanel(title, rows);
+    }
+
+    /// <summary>"Ping 42 ms · Server 28 fps": red under 10 server FPS, amber under 20 or at 200 ms ping and above.</summary>
+    private static void AddNetwork(List<OverlayPanelRow> rows, ScDebugInfo d)
+    {
+        var parts = new List<string>(2);
+        if (d.Network is { } n) parts.Add($"Ping {Finite(n.PingMs).ToString("0", Inv)} ms");
+        if (d.Server is { } s) parts.Add($"Server {Finite(s.Fps).ToString("0", Inv)} fps");
+        if (parts.Count == 0) return;
+        var fps = d.Server?.Fps ?? 0;
+        var emphasis = fps is > 0 and < 10 ? OverlayEmphasis.Bad
+            : fps is > 0 and < 20 || d.Network?.PingMs >= 200 ? OverlayEmphasis.Warning
+            : OverlayEmphasis.Normal;
+        rows.Add(new OverlayPanelRow(string.Join(" · ", parts), emphasis));
     }
 
     private static void AddShip(List<OverlayPanelRow> rows, ScVehicle v, ScWeapons? weapons)
     {
         if (v.Health is { } hull) rows.Add(Gauge("HULL", hull));
         if (v.Shields is { } shields) rows.Add(Gauge("SHIELDS", shields));
-        rows.Add(Gauge("H2", v.HydrogenFuel, warnBelow: 0.3, badBelow: 0.15));
+        if (v.HydrogenFuel is { } h2) rows.Add(Gauge("H2", h2, warnBelow: 0.3, badBelow: 0.15));
         if (v.QuantumFuel is { } qt) rows.Add(Gauge("QT", qt, warnBelow: 0.3, badBelow: 0.15));
 
         var flight = new List<string>(3);

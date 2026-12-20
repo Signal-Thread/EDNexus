@@ -92,7 +92,7 @@ public sealed partial class ScAlertMonitor
         if (tracked is null) { _contractKey = null; return; }
         if (tracked.Details is not { } d) return; // a new revision whose details have not arrived: keep the last
 
-        var key = d.ContractId ?? d.Title;
+        var key = d.ContractId ?? d.Title ?? ""; // "" (not null) for an unnamed contract: null means none seen yet
         var left = d.EndsAt is { } end ? end - now : (TimeSpan?)null;
         if (key != _contractKey)
         {

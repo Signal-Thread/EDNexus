@@ -20,8 +20,15 @@ public enum ScTelemetryStatus
 
 /// <summary>
 /// Follows Star Citizen's telemetry stream and reconnects when it drops (game restart, server hop).
-/// Read-only: only TelemetryStream is called. Callbacks run on a thread-pool thread.
+/// Read-only: only TelemetryStream is called (game actions are <see cref="ScGameActions"/>).
 /// </summary>
+/// <remarks>
+/// Threading: <see cref="StatusChanged"/>, <see cref="StaleChanged"/> and <see cref="SnapshotChanged"/> are
+/// raised on thread-pool threads, one at a time and in the order the changes happened (a stale change is never
+/// overtaken by an older snapshot), and never while the client holds a lock, so a handler may read the client or
+/// block briefly without deadlocking it. A slow handler delays the next events; marshal to a UI thread with a
+/// post (not a blocking invoke) when you can. <see cref="FrameReceived"/> is raised on the stream's reader.
+/// </remarks>
 public sealed class ScTelemetryClient
 {
     /// <summary>Shortest wait between two connection attempts.</summary>
@@ -40,7 +47,9 @@ public sealed class ScTelemetryClient
     private readonly string _host;
     private readonly int _port;
     private readonly Func<ScTelemetryPassphrase?> _passphrase;
-    private readonly object _staleLock = new();
+    private readonly object _gate = new(); // guards the stale state, Status, Snapshot and the event queue
+    private readonly Queue<Action> _pending = new();
+    private bool _draining;
 
     /// <summary>
     /// Creates a client for <paramref name="host"/>:<paramref name="port"/>; nothing connects until <see cref="RunAsync"/>.
@@ -64,15 +73,15 @@ public sealed class ScTelemetryClient
     /// <summary>The last merged snapshot (Empty until the first frame).</summary>
     public ScTelemetrySnapshot Snapshot { get; private set; } = ScTelemetrySnapshot.Empty;
 
-    /// <summary>Raised for every frame with the merged snapshot.</summary>
+    /// <summary>Raised for every new frame with the merged snapshot (see the threading remarks on the class).</summary>
     public event Action<ScTelemetrySnapshot>? SnapshotChanged;
 
-    /// <summary>Raised when <see cref="Status"/> changes.</summary>
+    /// <summary>Raised when <see cref="Status"/> changes (see the threading remarks on the class).</summary>
     public event Action<ScTelemetryStatus>? StatusChanged;
 
     /// <summary>
-    /// Raised for every raw frame as received, before it is merged (for captures and diagnostics). The frame
-    /// belongs to the stream: do not change it.
+    /// Raised for every raw frame as received, before it is merged (for captures and diagnostics), on the
+    /// stream's reader: a handler that blocks holds up the stream. The frame belongs to the stream: do not change it.
     /// </summary>
     public event Action<TelemetryStreamResponse>? FrameReceived;
 
@@ -90,8 +99,8 @@ public sealed class ScTelemetryClient
     public bool IsStale { get; private set; }
 
     /// <summary>
-    /// Raised when <see cref="IsStale"/> changes. <see cref="SnapshotChanged"/> is raised too, with the same
-    /// snapshot marked <see cref="ScTelemetrySnapshot.IsStale"/> (or no longer marked).
+    /// Raised when <see cref="IsStale"/> changes, followed by <see cref="SnapshotChanged"/> with the same snapshot
+    /// marked <see cref="ScTelemetrySnapshot.IsStale"/> (or no longer marked). See the threading remarks on the class.
     /// </summary>
     public event Action<bool>? StaleChanged;
 
@@ -129,12 +138,12 @@ public sealed class ScTelemetryClient
                             delay = BackoffMin;
                             break;
                         case Refusal.LockedOut:
-                            LastError = "Too many wrong passphrases; the game is refusing every client for a moment.";
+                            LastError = LockedOutText;
                             SetStatus(ScTelemetryStatus.Unauthenticated);
                             wait = AuthRetry;
                             break;
                         case Refusal.NoPassphraseInGame:
-                            LastError = "The game has no telemetry passphrase yet. Turn on Game Telemetry in Options > Comms, FOIP, VR & Head Tracking.";
+                            LastError = NoPassphraseText;
                             SetStatus(ScTelemetryStatus.NoPassphraseInGame);
                             wait = AuthRetry;
                             break;
@@ -180,18 +189,22 @@ public sealed class ScTelemetryClient
                 var frame = reader.Current;
                 FrameReceived?.Invoke(frame);
                 var now = DateTimeOffset.Now;
-                ScTelemetrySnapshot snapshot;
-                bool changed;
-                lock (_staleLock)
+                lock (_gate)
                 {
                     stale.Observe(frame.Header?.Sequence, now);
                     var isStale = stale.IsStale(now);
-                    changed = isStale != IsStale;
-                    IsStale = isStale;
-                    Snapshot = snapshot = state.Apply(frame, now) with { IsStale = isStale };
+                    var previous = state.Current;
+                    var merged = state.Apply(frame, now);
+                    if (isStale != IsStale)
+                    {
+                        IsStale = isStale;
+                        Enqueue(() => StaleChanged?.Invoke(isStale));
+                    }
+                    else if (ReferenceEquals(merged, previous)) continue; // the same frame sent again: nothing new
+                    var snapshot = Snapshot = merged with { IsStale = isStale };
+                    Enqueue(() => SnapshotChanged?.Invoke(snapshot));
                 }
-                if (changed) StaleChanged?.Invoke(snapshot.IsStale);
-                SnapshotChanged?.Invoke(snapshot);
+                Drain();
             }
         }
         finally
@@ -210,27 +223,72 @@ public sealed class ScTelemetryClient
         {
             await Task.Delay(tick, ct).ConfigureAwait(false);
             bool isStale;
-            lock (_staleLock) isStale = stale.IsStale(DateTimeOffset.Now);
+            lock (_gate) isStale = stale.IsStale(DateTimeOffset.Now);
             UpdateStale(isStale);
         }
     }
 
     private void UpdateStale(bool isStale)
     {
-        ScTelemetrySnapshot snapshot;
-        lock (_staleLock)
+        lock (_gate)
         {
             if (IsStale == isStale) return;
             IsStale = isStale;
-            Snapshot = snapshot = Snapshot with { IsStale = isStale };
+            var snapshot = Snapshot = Snapshot with { IsStale = isStale };
+            Enqueue(() => StaleChanged?.Invoke(isStale));
+            Enqueue(() => SnapshotChanged?.Invoke(snapshot));
         }
-        StaleChanged?.Invoke(isStale);
-        SnapshotChanged?.Invoke(snapshot);
+        Drain();
+    }
+
+    /// <summary>Queues an event; call with <see cref="_gate"/> held, so the queue order is the order of the changes.</summary>
+    private void Enqueue(Action raise) => _pending.Enqueue(raise);
+
+    /// <summary>
+    /// Raises the queued events in order, outside the lock. Only one thread drains at a time: a thread that finds
+    /// another draining leaves its events to it, so handlers never run concurrently or out of order.
+    /// </summary>
+    private void Drain()
+    {
+        lock (_gate)
+        {
+            if (_draining) return;
+            _draining = true;
+        }
+        try
+        {
+            while (true)
+            {
+                Action next;
+                lock (_gate)
+                {
+                    if (_pending.Count == 0)
+                    {
+                        _draining = false;
+                        return;
+                    }
+                    next = _pending.Dequeue();
+                }
+                next();
+            }
+        }
+        catch
+        {
+            lock (_gate) _draining = false; // a throwing handler must not stop later events from being raised
+            throw;
+        }
     }
 
     /// <summary>The call metadata for <paramref name="passphrase"/>: <c>authorization: Bearer ...</c>, or none.</summary>
     internal static Metadata? AuthHeaders(ScTelemetryPassphrase? passphrase)
         => passphrase is null ? null : new Metadata { { "authorization", passphrase.AuthorizationHeader } };
+
+    /// <summary>What to tell the player after RESOURCE_EXHAUSTED (shared with <see cref="ScGameActions"/>).</summary>
+    internal const string LockedOutText = "Too many wrong passphrases; the game is refusing every client for a moment.";
+
+    /// <summary>What to tell the player when the game has no passphrase yet (shared with <see cref="ScGameActions"/>).</summary>
+    internal const string NoPassphraseText =
+        "The game has no telemetry passphrase yet. Turn on Game Telemetry in Options > Comms, FOIP, VR & Head Tracking.";
 
     internal enum Refusal { Other, Unauthenticated, LockedOut, NoPassphraseInGame }
 
@@ -250,8 +308,12 @@ public sealed class ScTelemetryClient
 
     private void SetStatus(ScTelemetryStatus s)
     {
-        if (Status == s) return;
-        Status = s;
-        StatusChanged?.Invoke(s);
+        lock (_gate)
+        {
+            if (Status == s) return;
+            Status = s;
+            Enqueue(() => StatusChanged?.Invoke(s));
+        }
+        Drain();
     }
 }

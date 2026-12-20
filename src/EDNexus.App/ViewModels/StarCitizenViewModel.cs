@@ -181,6 +181,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _telemetry = null;
         _tailer = null;
         _sample = null;
+        StopActions();
         TelemetryStatus = "Telemetry: off";
         TelemetryLive = false;
     }
@@ -221,8 +222,13 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             }
         }
         ShowSession();
-        ShowCombatAndCommunity(_sample?.Snapshot ?? _telemetry?.Snapshot);
-        ShowJourney(_sample?.Snapshot ?? _telemetry?.Snapshot);
+        var snap = _sample?.Snapshot ?? _telemetry?.Snapshot;
+        ShowCombatAndCommunity(snap);
+        ShowJourney(snap);
+        ShowShip(snap);
+        ShowVitals(snap);
+        ShowPerformance(snap);
+        ShowActions(snap);
     }
 
     private void ResetState()
@@ -233,6 +239,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _timeline.Clear();
         _telemetryEventsSeen = -1;
         _telemetryDeaths = _telemetryDowns = 0;
+        ResetPerformance();
         _pendingLog = [];
         _tailTask = null;
         ResetJourney();
@@ -340,10 +347,12 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
 
     private void ShowStatus(ScTelemetryStatus status, ScTelemetrySnapshot snap)
     {
-        TelemetryLive = status == ScTelemetryStatus.Connected;
+        // A stale stream (open, but the game has built no new frame for a few seconds) shows its last values greyed.
+        TelemetryLive = status == ScTelemetryStatus.Connected && !snap.IsStale;
         TelemetryStatus = status switch
         {
             ScTelemetryStatus.Connected when snap.Frames == 0 => "Telemetry: connected, waiting for you to spawn",
+            ScTelemetryStatus.Connected when snap.IsStale => "Telemetry: stale, the game has stopped sending new frames (last values shown)",
             ScTelemetryStatus.Connected => $"Telemetry: live ({snap.Frames.ToString("N0", Inv)} frames)",
             ScTelemetryStatus.Connecting => $"Telemetry: waiting for the game on port {_settings().TelemetryPort}",
             ScTelemetryStatus.Unauthenticated when LastPassphrase is null =>
@@ -407,7 +416,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             ShipHealth = Pct(v.Health);
             Shields = v.Shields is { } s ? Pct(s) : None;
             Speed = $"{v.Speed.ToString("N0", Inv)} m/s";
-            Altitude = v.IsLanded ? "Landed" : v.Altitude is > 0 and var alt ? Distance(alt) : None;
+            Altitude = v.IsLanded ? "Landed" : v.Altitude is { } alt ? Distance(alt) : "In space";
             Heading = $"{((v.Heading % 360 + 360) % 360).ToString("000", Inv)}°";
             Hydrogen = Pct(v.HydrogenFuel);
             QuantumFuel = Pct(v.QuantumFuel);
@@ -469,7 +478,6 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         var deaths = Math.Max(s.Deaths, _telemetryDeaths);
         var parts = new List<string> { $"{deaths} deaths" };
         if (_telemetryDowns > 0) parts.Add($"{_telemetryDowns} downed");
-        if (s.Kills > 0) parts.Add($"{s.Kills} kills");
         Deaths = string.Join(" · ", parts);
         Money = $"+{s.FundsReceived.ToString("N0", Inv)} received · −{s.ShopSpend.ToString("N0", Inv)} shops";
 
@@ -546,13 +554,12 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         MedBedHealed => "Treated in a med bed",
         PlayerDied => "Died",
         PlayerSpawned => "Spawned",
-        ActorKilled k => $"{k.Killer} killed {k.Victim}",
         PartyMemberChanged p => $"{p.Member} {(p.Connected ? "joined" : "left")} the party",
         JoinedShard s => "Joined shard " + ScNames.ShardRegion(s.Shard),
         EnteredUniverse => "Entered the universe",
         Disconnected d => "Disconnected: " + d.Reason,
         GameQuit => "Game closed",
-        // 4.10: "Medical Bed: The bed has restored your health and reset your BDL. Use the Treatment tab..." (injuries stay).
+        // Game.log: "Medical Bed: The bed has restored your health and reset your BDL. Use the Treatment tab..." (injuries stay).
         HudNotification n when n.Text.StartsWith("Medical Bed:", StringComparison.Ordinal) && n.Text.Contains("restored your health", StringComparison.Ordinal)
             => "Medical bed restored your health",
         HudNotification n => n.Text.Replace('\n', ' '),

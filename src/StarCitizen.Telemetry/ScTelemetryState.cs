@@ -8,10 +8,9 @@ namespace StarCitizen.Telemetry;
 /// (for example the JSON lines the CLI's <c>--dump</c> writes) or to drive sample data.
 /// </summary>
 /// <remarks>
-/// A 5.0 frame (one with a <c>FrameHeader</c>) is complete: a sub-frame is present only while its data applies,
-/// so a missing vehicle, weapons, turret or actor part means "none now". Pre-5.0 frames carry no header and may
-/// carry only some parts, so a missing part keeps the last one. Either way the game frame (always present in
-/// 5.0) and the tracked contract's details (sent once per revision) are kept until replaced.
+/// Every frame is complete: a sub-frame is present only while its data applies, so a missing vehicle, weapons,
+/// turret, force-feedback or actor part means "none now". The game frame (always present) and the tracked
+/// contract's details (sent once per revision) are kept until replaced.
 /// </remarks>
 public sealed class ScTelemetryState
 {
@@ -31,11 +30,15 @@ public sealed class ScTelemetryState
     /// <summary>The snapshot after the last <see cref="Apply"/> (Empty before the first).</summary>
     public ScTelemetrySnapshot Current { get; private set; } = ScTelemetrySnapshot.Empty;
 
-    /// <summary>Merges one frame received at <paramref name="now"/> and returns the new snapshot.</summary>
+    /// <summary>
+    /// Merges one frame received at <paramref name="now"/> and returns the new snapshot. A frame whose header
+    /// repeats the previous frame's sequence is the same frame sent again: it is not merged a second time
+    /// (its events are not counted twice) and <see cref="Current"/> is returned unchanged.
+    /// </summary>
     public ScTelemetrySnapshot Apply(TelemetryStreamResponse frame, DateTimeOffset now)
     {
+        if (frame.Header is { } repeat && _header is { } last && repeat.Sequence == last.Sequence) return Current;
         _frames++;
-        var complete = frame.Header is not null;
         if (frame.Header is { } h) _header = ScTelemetryMapper.Map(h);
         if (frame.Game is { } g) _game = ScTelemetryMapper.Map(g);
 
@@ -44,23 +47,23 @@ public sealed class ScTelemetryState
             // A vehicle frame with an empty state means "not in a vehicle".
             _vehicle = vf.State is { } vs && (vs.ClassName.Length > 0 || vs.Name.Length > 0) ? ScTelemetryMapper.Map(vs) : null;
         }
-        else if (complete) _vehicle = null;
+        else _vehicle = null;
 
         if (frame.Actor is { } af)
         {
             if (af.State is { } st) _contract.Apply(st.TrackedContract);
             _actor = ScTelemetryMapper.Map(af, _actor, _contract.Current);
         }
-        else if (complete) _actor = null;
+        else _actor = null;
 
         if (frame.Weapons is { } wf) _weapons = ScTelemetryMapper.Map(wf);
-        else if (complete) _weapons = null;
+        else _weapons = null;
 
         if (frame.Turret is { } tf) _turret = ScTelemetryMapper.Map(tf);
-        else if (complete) _turret = null;
+        else _turret = null;
 
         if (frame.ForceFeedback is { } ff) _forceFeedback = ScTelemetryMapper.Map(ff);
-        else if (complete) _forceFeedback = null;
+        else _forceFeedback = null;
 
         if (frame.Events is { } ef)
         {
@@ -72,7 +75,6 @@ public sealed class ScTelemetryState
             }
             if (_events.Count > EventLimit) _events.RemoveRange(0, _events.Count - EventLimit);
         }
-        if (_vehicle is null && !complete) _weapons = null;
         return Current = new ScTelemetrySnapshot(_vehicle, _actor, _events.ToArray(), _frames, now)
         {
             EventCount = _eventCount,

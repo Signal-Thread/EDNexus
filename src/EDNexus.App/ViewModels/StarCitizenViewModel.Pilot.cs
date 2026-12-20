@@ -85,7 +85,6 @@ public sealed partial class StarCitizenViewModel
         var parts = new List<string> { $"{Math.Max(_session.Deaths, _telemetryDeaths)} deaths" };
         if (_telemetryDowns > 0) parts.Add($"{_telemetryDowns} downed");
         parts.Add($"{_telemetryRespawns} respawns");
-        if (_session.Kills > 0) parts.Add($"{_session.Kills} kills");
         Deaths = string.Join(" · ", parts);
     }
 

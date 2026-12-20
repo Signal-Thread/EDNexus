@@ -20,6 +20,8 @@ public static class StarCitizenStrings
     public static string CardFlight => Get(nameof(CardFlight));
     /// <summary>Card title: weapons, countermeasures and warnings.</summary>
     public static string CardCombat => Get(nameof(CardCombat));
+    /// <summary>Card title: session and performance (shard, ping, server and client FPS).</summary>
+    public static string CardPerformance => Get(nameof(CardPerformance));
     /// <summary>Card title: ship specs from the community wiki.</summary>
     public static string CardSpecs => Get(nameof(CardSpecs));
     /// <summary>Card title: trade runs.</summary>
@@ -36,6 +38,8 @@ public static class StarCitizenStrings
     public static string CardParty => Get(nameof(CardParty));
     /// <summary>Card title: the merged event timeline.</summary>
     public static string CardTimeline => Get(nameof(CardTimeline));
+    /// <summary>Card title: buttons that press game actions (opt-in).</summary>
+    public static string CardActions => Get(nameof(CardActions));
 
     /// <summary>Default tab holding every card.</summary>
     public static string TabOverview => Get(nameof(TabOverview));

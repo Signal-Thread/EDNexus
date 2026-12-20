@@ -11,9 +11,13 @@ namespace EDNexus.App.Tests;
 /// </summary>
 public class ScTelemetryIsolationTests
 {
-    /// <summary>Namespaces of the Star Citizen libraries and of the vendored official telemetry schema.</summary>
+    /// <summary>
+    /// Any Star Citizen namespace (<c>StarCitizen.*</c>, the vendored schema's <c>Sc.Game.Telemetry.*</c>), any
+    /// <c>Sc</c>-prefixed type name (every public Star Citizen type is <c>ScSomething</c>), and the session type.
+    /// Case-sensitive, so words like "Scan" or "Scale" never match: the letter after "Sc" must be upper case.
+    /// </summary>
     private static readonly Regex StarCitizenReference = new(
-        @"\bStarCitizen\.(Telemetry|GameLog|Community)\b|\bSc\.Game\.Telemetry\b|\bScTelemetry\w*|\bScVehicle\b|\bScActor\b|\bStarCitizenSession\b",
+        @"\bStarCitizen\.\w|\bSc\.Game\.Telemetry\b|\bSc[A-Z]\w*|\bStarCitizenSession\b",
         RegexOptions.CultureInvariant);
 
     private static string RepoRoot()
@@ -72,7 +76,13 @@ public class ScTelemetryIsolationTests
         Assert.Matches(StarCitizenReference, "using StarCitizen.Telemetry;");
         Assert.Matches(StarCitizenReference, "Sc.Game.Telemetry.V1.TelemetryFrame f;");
         Assert.Matches(StarCitizenReference, "ScTelemetrySnapshot? s");
+        Assert.Matches(StarCitizenReference, "using StarCitizen.Community.Wiki;");
+        Assert.Matches(StarCitizenReference, "IReadOnlyList<ScAlert> alerts");
+        Assert.Matches(StarCitizenReference, "var w = new ScWeapons(");
+        Assert.Matches(StarCitizenReference, "ScLocation? where");
         Assert.DoesNotMatch(StarCitizenReference, "// works with Star Citizen too");
+        Assert.DoesNotMatch(StarCitizenReference, "var scan = Scan(body); Scale(1); ScreenWidth = 2; Score++;");
+        Assert.DoesNotMatch(StarCitizenReference, "DescribeScene(); var isScm = false;");
     }
 
     private static bool IsBuildOutput(string path) =>
