@@ -140,6 +140,7 @@ Journal.*.log + *.json  ──►  JournalWatcher  ──►  JournalEventBus  �
 | `src/EDNexus.App` | Avalonia 12 desktop UI (MVVM via CommunityToolkit.Mvvm). |
 | `src/EDNexus.Cli` | Headless harness for validation. |
 | `src/VerseNexus.Cli` | EXPERIMENTAL. Headless Star Citizen harness (Game.log replay, telemetry probe, Wiki/UEX lookups); references only `StarCitizen.*`. |
+| `src/VerseNexus.App` | Coming (#407): the Star Citizen desktop app split out of EDNexus (ADR 0001). Until it exists, SC mode lives in `src/EDNexus.App`. Product docs: `docs/VERSENEXUS.md`; its licence notices: `packaging/notices/` (only VerseNexus ships the Star Citizen Developer Terms). |
 | `src/EDNexus.Ebs` | Twitch Extension Backend Service (ASP.NET): relays commander state to viewers. Being replaced by `ebs-worker/`; keep both in step until the cutover is done and this project is removed. |
 | `ebs-worker/` | The same EBS as a Cloudflare Worker (Hono + TypeScript + D1). Same HTTP contract. `cd ebs-worker && npm test`; see its README. Uses Wrangler (it has a Wrangler config). |
 | `extension/` | The Twitch extension frontend (vanilla HTML/CSS/JS, no build step). |

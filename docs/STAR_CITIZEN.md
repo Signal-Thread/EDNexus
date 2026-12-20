@@ -2,6 +2,19 @@
 
 Off by default; turn it on in Settings > Game.
 
+Star Citizen support is moving to its own app, **VerseNexus** ([VERSENEXUS.md](VERSENEXUS.md),
+[ADR 0001](adr/0001-split-elite-and-star-citizen-apps.md)). Layout:
+
+| Project | Status |
+|---|---|
+| `src/VerseNexus.Cli` | Exists: the headless harness (see [Try it](#try-it)). References only `StarCitizen.*`. |
+| `src/VerseNexus.App` | Coming (#407): the desktop app. Until it ships, this mode lives in `src/EDNexus.App`, and "EDNexus" below means that mode. |
+| `src/StarCitizen.Telemetry`, `src/StarCitizen.GameLog`, `src/StarCitizen.Community` | Unchanged game libraries; only VerseNexus projects will reference them. |
+| `tests/VerseNexus.*.Tests` | Tests for the VerseNexus projects. |
+
+Licence notices: VerseNexus ships [its own notices file](../packaging/notices/VerseNexus-THIRD-PARTY-NOTICES.txt)
+and the Developer Terms text; see [packaging/notices/README.md](../packaging/notices/README.md).
+
 This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
 
 ## Data use
