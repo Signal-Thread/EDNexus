@@ -161,7 +161,7 @@ internal sealed class CompassWidgetView : Control, IOverlayWidgetView
         => new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
             new Typeface(FontFamily.Default, FontStyle.Normal, bold ? FontWeight.Bold : FontWeight.Normal), size, brush);
 
-    /// <summary>The theme brushes this widget draws with, resolved once from <c>Themes/Theme.axaml</c>.</summary>
+    /// <summary>The theme brushes this widget draws with, resolved once from the palette (<c>Nexus.UI/Themes/Palettes</c>).</summary>
     private sealed record Brushes(IBrush Scrim, IPen Frame, IBrush Ink, IBrush Dim, IBrush Accent, IBrush Warning, IBrush Good)
     {
         public IPen InkPen { get; } = new Pen(Ink, 1.5);

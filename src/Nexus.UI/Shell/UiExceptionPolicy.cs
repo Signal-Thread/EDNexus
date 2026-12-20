@@ -3,7 +3,7 @@ namespace Nexus.UI.Shell;
 /// <summary>
 /// Decides which exceptions escaping onto the UI thread are survivable. A bad value in one card's
 /// binding or a stray <c>NullReferenceException</c> in a click handler is not worth ending the
-/// commander's session over; running out of memory or a corrupted-memory fault is, because nothing
+/// user's session over; running out of memory or a corrupted-memory fault is, because nothing
 /// after it can be trusted.
 /// </summary>
 /// <remarks>

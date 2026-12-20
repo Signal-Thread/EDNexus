@@ -137,6 +137,7 @@ Journal.*.log + *.json  ──►  JournalWatcher  ──►  JournalEventBus  �
 |---|---|
 | `src/EDNexus.Core` | Engine + feature services. No UI dependencies. |
 | `src/Nexus.Core` | Game-agnostic shared library (ADR 0001): settings file store and shared settings, updates, crash-report scrubbing, Discord RPC client, voice abstraction, keybind backup, radio. Must not reference `EDNexus.*`, `StarCitizen.*` or Avalonia (`tests/Nexus.Core.Tests` enforces it). |
+| `src/Nexus.UI` | Game-agnostic Avalonia library (ADR 0001): palettes (`Themes/Palettes`) and `AppTheme`, shared dashboard styles, `MasonryPanel`, the `DashboardCard` base and workspace tabs, dialogs, consent/info/open-source windows, and shell services (updates, log retention, UI exception policy, keybind backup, voice). Apps pass in what is theirs (`AppIdentity`, licence list, keybind sources, modes). Must not reference `EDNexus.*`, `EliteDangerous.*`, `StarCitizen.*` or `VerseNexus.*` (`tests/Nexus.UI.Tests` enforces it). |
 | `src/EDNexus.App` | Avalonia 12 desktop UI (MVVM via CommunityToolkit.Mvvm). |
 | `src/EDNexus.Cli` | Headless harness for validation. |
 | `src/VerseNexus.Cli` | EXPERIMENTAL. Headless Star Citizen harness (Game.log replay, telemetry probe, Wiki/UEX lookups); references only `StarCitizen.*`. |
@@ -164,8 +165,8 @@ desktop app and the Twitch extension are documented in the **EDNexus design syst
 consult it before adding a color, font size, spacing value, or icon, rather than picking a new one
 ad hoc. The actual token values live in code, not just the doc:
 
-- Desktop: `src/EDNexus.App/Themes/Theme.axaml` (a global `ResourceDictionary` merged in
-  `App.axaml`) — reference brushes with `{StaticResource ...}`, never a literal hex color.
+- Desktop: `src/Nexus.UI/Themes/Palettes/Orange.axaml` (a global `ResourceDictionary` merged in
+  `App.axaml`; `Blue.axaml` beside it has the same keys) — reference brushes with `{StaticResource ...}`, never a literal hex color.
 - Extension: `extension/css/tokens.css`, imported by both `extension/css/card.css` and
   `extension/css/config.css` — reference `var(--ednx-...)`, never a literal hex color.
 - Brand assets (logo, app icon, the overlay's outline icon set) live under `assets/` in this repo
@@ -191,7 +192,7 @@ ad hoc. The actual token values live in code, not just the doc:
    Options** (off every launch, not persisted) and the whole subsystem is gated by
    `FeatureFlags.DeveloperTools` — set the `DISABLE_DEVTOOLS` build symbol or `EDNEXUS_DEVTOOLS=false`
    to strip it. Keep dev tooling behind that flag.
-8. **No hardcoded colors.** Every color in `src/EDNexus.App` comes from `Themes/Theme.axaml` via
+8. **No hardcoded colors.** Every color in `src/EDNexus.App` and `src/Nexus.UI` comes from the palette (`src/Nexus.UI/Themes/Palettes`) via
    `{StaticResource ...}`; every color in `extension/` comes from `extension/css/tokens.css` via
    `var(--ednx-...)`. See **Design system** above before introducing a new one.
 
