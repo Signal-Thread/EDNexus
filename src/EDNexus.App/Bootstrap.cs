@@ -153,6 +153,13 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>Persist whether the Star Citizen combat console shows shield hints.</summary>
+    public void ApplyStarCitizenShieldAdvice(bool enabled)
+    {
+        Settings.StarCitizen.ShieldAdvice = enabled;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist which Star Citizen activities switch the dashboard tab, and after how long.</summary>
     public void ApplyStarCitizenTabFollow(IEnumerable<string> off, int delaySeconds)
     {

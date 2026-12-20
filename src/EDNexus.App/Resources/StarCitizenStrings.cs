@@ -20,6 +20,8 @@ public static class StarCitizenStrings
     public static string CardFlight => Get(nameof(CardFlight));
     /// <summary>Card title: weapons, countermeasures and warnings.</summary>
     public static string CardCombat => Get(nameof(CardCombat));
+    /// <summary>Card title: shields by face and hull around the ship outline.</summary>
+    public static string CardShipStatus => Get(nameof(CardShipStatus));
     /// <summary>Card title: session and performance (shard, ping, server and client FPS).</summary>
     public static string CardPerformance => Get(nameof(CardPerformance));
     /// <summary>Card title: ship specs from the community wiki.</summary>

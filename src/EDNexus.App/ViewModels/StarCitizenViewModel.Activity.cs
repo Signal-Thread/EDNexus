@@ -6,7 +6,7 @@ using StarCitizen.Telemetry;
 namespace EDNexus.App.ViewModels;
 
 // Operator modes (#379): what the player is doing, from the telemetry's operator mode, crew role and locomotion.
-// It drives the activity tabs (Flight, On foot, Mining, Salvage, and Combat / Scanning tabs the commander makes)
+// It drives the activity tabs (Flight, On foot, Combat, Mining, Salvage, and a Scanning tab the commander makes)
 // and tags time and balance changes by activity on the Earnings card.
 public sealed partial class StarCitizenViewModel
 {
@@ -14,7 +14,7 @@ public sealed partial class StarCitizenViewModel
     internal const string ShipActivity = "ship", FootActivity = "foot", CombatActivity = "combat", MiningActivity = "mining",
         SalvageActivity = "salvage", ScanActivity = "scan";
 
-    /// <summary>Default activity tab ids. Stable: they are persisted. Combat and scanning have no default tab.</summary>
+    /// <summary>Default activity tab ids. Stable: they are persisted. Scanning has no default tab.</summary>
     internal const string MiningTab = "sc-mining", SalvageTab = "sc-salvage", CombatTab = "sc-combat", ScanTab = "sc-scan";
 
     private string? _followCandidate;

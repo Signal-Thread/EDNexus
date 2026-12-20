@@ -395,7 +395,7 @@ public sealed class ScSampleFeed
             PresetIndex = (uint)_rng.Next(0, 3),
         };
         frame.PresetName = frame.PresetIndex == 0 ? "All Weapons" : "";
-        var names = scenario == Scenario.Turret ? new[] { "M5A Laser Cannon", "M5A Laser Cannon" } : new[] { "CF-337 Panther Repeater", "CF-337 Panther Repeater", "Behring M3A Laser Cannon" };
+        var names = scenario == Scenario.Turret ? new[] { "M5A Laser Cannon", "M5A Laser Cannon" } : new[] { "CF-337 Panther Repeater", "CF-337 Panther Repeater", "Behring M3A Laser Cannon", "MSD-442 Missile Rack", "MSD-442 Missile Rack" };
         foreach (var n in names)
             frame.Weapons.Add(new WeaponState { Name = n, IsPowered = _rng.Next(6) != 0, ReadyToFire = _rng.Next(4) != 0, ContainedInPreset = _rng.Next(4) != 0 });
         frame.Countermeasures.Add(new Countermeasures { Type = Countermeasures.Types.CountermeasureType.Decoy, Amount = (uint)_rng.Next(0, 16) });

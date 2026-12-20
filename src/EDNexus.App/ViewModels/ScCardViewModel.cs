@@ -151,6 +151,13 @@ public sealed class ScFlightCard(StarCitizenViewModel sc) : ScCardViewModel(sc, 
 public sealed class ScCombatCard(StarCitizenViewModel sc)
     : ScCardViewModel(sc, "sc.combat", Resources.StarCitizenStrings.CardCombat, applies: s => s.HasCombat);
 
+/// <summary>
+/// The combat status display: shields by face and hull around the ship's outline, numbers first, plus the warning
+/// panel; only while in a vehicle.
+/// </summary>
+public sealed class ScShipStatusCard(StarCitizenViewModel sc)
+    : ScCardViewModel(sc, "sc.status", Resources.StarCitizenStrings.CardShipStatus, WideWidth, applies: s => s.HasShip);
+
 /// <summary>Ship specs from the community wiki.</summary>
 public sealed class ScSpecsCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.specs", Resources.StarCitizenStrings.CardSpecs);
 

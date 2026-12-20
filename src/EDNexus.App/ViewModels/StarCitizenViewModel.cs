@@ -227,6 +227,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         ShowCombatAndCommunity(snap);
         ShowJourney(snap);
         ShowShip(snap);
+        ShowShipStatus(snap);
+        ShowLoadout(snap);
         ShowVitals(snap);
         ShowPerformance(snap);
         ShowActions(snap);

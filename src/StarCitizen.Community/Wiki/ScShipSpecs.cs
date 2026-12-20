@@ -51,4 +51,20 @@ public sealed record ScShipSpecs(
     double? MsrpUsd,
     string? PledgeUrl,
     string? WebUrl,
-    string? GameVersion);
+    string? GameVersion)
+{
+    /// <summary>Stock IR emission with shields on (<c>emission.ir</c>), as the wiki lists it; not a live reading.</summary>
+    public double? IrEmission { get; init; }
+    /// <summary>Stock EM emission at idle (<c>emission.em_idle</c>); not a live reading.</summary>
+    public double? EmIdle { get; init; }
+    /// <summary>Stock EM emission at full power (<c>emission.em_max</c>); not a live reading.</summary>
+    public double? EmMax { get; init; }
+    /// <summary>Largest cross-section signature (<c>cross_section_max</c>, else the largest of length/width/height).</summary>
+    public double? CrossSection { get; init; }
+    /// <summary>Armour hit points (<c>armor.health</c>).</summary>
+    public double? ArmorHp { get; init; }
+    /// <summary>Stock pilot-controlled guns (<c>weapon_snapshot.pilot_guns_count</c>).</summary>
+    public int? GunCount { get; init; }
+    /// <summary>Stock missiles carried (<c>weapon_snapshot.missile_count</c>, else <c>missiles.count</c>).</summary>
+    public int? MissileCount { get; init; }
+}

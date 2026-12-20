@@ -200,7 +200,25 @@ public sealed class ScWikiClient : IDisposable
             MsrpUsd: v.Prop("msrp").Num() is > 0 and var msrp ? msrp : null,
             PledgeUrl: AbsolutePledgeUrl(v.Prop("pledge_url").Str()),
             WebUrl: v.Prop("web_url").Str(),
-            GameVersion: v.Prop("version").Str());
+            GameVersion: v.Prop("version").Str())
+        {
+            IrEmission = v.Path("emission", "ir").Num(),
+            EmIdle = v.Path("emission", "em_idle").Num(),
+            EmMax = v.Path("emission", "em_max").Num(),
+            CrossSection = v.Prop("cross_section_max").Num() ?? MaxOf(v.Path("cross_section", "length").Num(),
+                v.Path("cross_section", "width").Num(), v.Path("cross_section", "height").Num()),
+            ArmorHp = v.Path("armor", "health").Num(),
+            GunCount = v.Path("weapon_snapshot", "pilot_guns_count").Int(),
+            MissileCount = v.Path("weapon_snapshot", "missile_count").Int() ?? v.Path("missiles", "count").Int(),
+        };
+    }
+
+    private static double? MaxOf(params double?[] values)
+    {
+        double? best = null;
+        foreach (var x in values)
+            if (x is { } d && (best is null || d > best)) best = d;
+        return best;
     }
 
     /// <summary>A translatable field: a plain string (with <c>?locale=</c>) or an object of locale → string.</summary>

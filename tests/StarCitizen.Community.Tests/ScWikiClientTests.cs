@@ -42,6 +42,13 @@ public class ScWikiClientTests
         Assert.Equal(110, s.MsrpUsd);
         Assert.Equal("https://robertsspaceindustries.com/pledge/ships/drake-cutlass/Cutlass-Black", s.PledgeUrl);
         Assert.Equal("4.4.0-LIVE.11111111", s.GameVersion);
+        Assert.Equal(9200, s.IrEmission);
+        Assert.Equal(25000, s.EmIdle);
+        Assert.Equal(47000, s.EmMax);
+        Assert.Equal(9800, s.CrossSection);   // no cross_section_max: the largest of length / width / height
+        Assert.Equal(5200, s.ArmorHp);
+        Assert.Equal(4, s.GunCount);
+        Assert.Equal(8, s.MissileCount);
     }
 
     [Fact]
