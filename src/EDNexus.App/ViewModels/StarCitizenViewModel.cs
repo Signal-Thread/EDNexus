@@ -33,6 +33,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     private readonly ScAlertMonitor _alerts = new();
     private CancellationTokenSource? _cts;
     private ScTelemetryClient? _telemetry;
+    private int _telemetryPort = ScTelemetryProbe.DefaultPort;
     private GameLogTailer? _tailer;
     private Task? _tailTask;
     private ScSampleFeed? _sample;
@@ -154,7 +155,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         }
 
         var settings = _settings();
-        _telemetry = new ScTelemetryClient(ScTelemetryProbe.DefaultHost, settings.TelemetryPort, ResolvePassphrase);
+        _telemetry = new ScTelemetryClient(ScTelemetryProbe.DefaultHost, _telemetryPort = TelemetryPortFor(settings), ResolvePassphrase);
         var client = _telemetry;
         var ct = _cts.Token;
         _ = Task.Run(() => client.RunAsync(ct));
@@ -332,7 +333,33 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>The channel folders (LIVE, PTU...) whose profiles may hold the passphrase: where Game.log lives.</summary>
-    private static IEnumerable<string> ChannelRoots(StarCitizenSettings settings)
+    /// <summary>
+    /// The telemetry port: the one set in Settings when changed from the default, else <c>grpc.client.server.port</c>
+    /// from the game's <c>user.cfg</c>, else 2942.
+    /// </summary>
+    internal static int TelemetryPortFor(StarCitizenSettings settings)
+        => settings.TelemetryPort != ScTelemetryProbe.DefaultPort
+            ? settings.TelemetryPort
+            : ActiveChannel(settings) is { } channel
+                ? ScUserConfig.ReadPort([channel]) ?? ScTelemetryProbe.DefaultPort
+                : ScTelemetryProbe.DefaultPort;
+
+    /// <summary>
+    /// The channel folder being played (the configured or newest Game.log's), or null. Only its <c>user.cfg</c>
+    /// counts: another channel's port (an idle PTU, say) must not move the connection.
+    /// </summary>
+    private static string? ActiveChannel(StarCitizenSettings settings)
+    {
+        foreach (var log in new[] { settings.GameLogPath, GameLogPaths.Resolve() })
+        {
+            if (string.IsNullOrWhiteSpace(log)) continue;
+            var dir = Directory.Exists(log) ? log : Path.GetDirectoryName(log);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) return dir;
+        }
+        return null;
+    }
+
+    internal static IEnumerable<string> ChannelRoots(StarCitizenSettings settings)
     {
         var logs = new List<string>();
         if (!string.IsNullOrWhiteSpace(settings.GameLogPath)) logs.Add(settings.GameLogPath);
@@ -352,9 +379,11 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         TelemetryStatus = status switch
         {
             ScTelemetryStatus.Connected when snap.Frames == 0 => "Telemetry: connected, waiting for you to spawn",
+            ScTelemetryStatus.Connected when !snap.IsStale && snap.Game is { State: ScGameState.Loading } => "Telemetry: live, loading (alerts paused)",
+            ScTelemetryStatus.Connected when !snap.IsStale && snap.Game is { State: ScGameState.FrontEnd } => "Telemetry: live, in the main menu (alerts paused)",
             ScTelemetryStatus.Connected when snap.IsStale => "Telemetry: stale, the game has stopped sending new frames (last values shown)",
-            ScTelemetryStatus.Connected => $"Telemetry: live ({snap.Frames.ToString("N0", Inv)} frames)",
-            ScTelemetryStatus.Connecting => $"Telemetry: waiting for the game on port {_settings().TelemetryPort}",
+            ScTelemetryStatus.Connected => $"Telemetry: live ({snap.Frames.ToString("N0", Inv)} frames)" + (snap.Game is { MenuOpen: true } ? ", menu open" : ""),
+            ScTelemetryStatus.Connecting => $"Telemetry: waiting for the game on port {_telemetryPort}",
             ScTelemetryStatus.Unauthenticated when LastPassphrase is null =>
                 "Telemetry: the game wants its passphrase. Turn on Game Telemetry in the game, or paste the passphrase in Settings > Game",
             ScTelemetryStatus.Unauthenticated => "Telemetry: " + (_telemetry?.LastError ?? ScTelemetryPassphrase.Hint) + " Paste it in Settings > Game",

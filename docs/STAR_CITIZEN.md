@@ -45,8 +45,12 @@ Star Citizen 5.0 documents this service officially: CIG publishes the schemas an
 
 **Turn it on (5.0):** in the game, Options > Comms, FOIP, VR & Head Tracking > **Game Telemetry: Yes**
 (or `server.game.telemetry.enabled = 1` in `user.cfg`). Optional: **Game Telemetry Debug Info** for FPS,
-ping and shard. The port is `grpc.client.server.port` (2942). Leave **Local Services Access** on Local Only:
-the connection is not encrypted.
+ping and shard. The port is `grpc.client.server.port` (2942); when Settings > Game leaves it at 2942, EDNexus
+uses the port from the game's `user.cfg` if that sets one. Leave **Local Services Access** on Local Only
+(never `grpc.client.server.external`): the connection is not encrypted, so the passphrase would be readable on
+the network. Several programs can read the service at once, so EDNexus runs alongside CIG's Telemetry Viewer,
+the StarDeck plugin or other tools. The status bar says when the game is loading or in the main menu; alerts
+pause there, as loading screens report placeholder vitals.
 
 **Passphrase:** every call sends `authorization: Bearer <passphrase>`. When Game Telemetry is turned on the
 game saves a passphrase in the player profile, `<channel>\USER\Client\<n>\Profiles\default\attributes.xml`
