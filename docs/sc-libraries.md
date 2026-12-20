@@ -1,6 +1,6 @@
 # Star Citizen .NET libraries
 
-EDNexus's Star Citizen support is built on two libraries with no EDNexus dependency, packed for NuGet so
+VerseNexus (the Star Citizen app) is built on two libraries with no app dependency, packed for NuGet so
 other .NET developers can use them (#372):
 
 | Package (working name) | Project | What it does | Licence |

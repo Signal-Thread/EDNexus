@@ -12,7 +12,7 @@ Only VerseNexus ships the Star Citizen Developer Terms. The Developer Terms text
 `src/StarCitizen.Telemetry/Protos/LicenseRef-StarCitizen-Developer-Terms.txt`, next to the vendored `.proto`
 files it covers; it is not duplicated here, so a new SDK release updates one file.
 
-## Wiring (for `src/VerseNexus.App/VerseNexus.App.csproj`, #407)
+## Wiring (in `src/VerseNexus.App/VerseNexus.App.csproj`)
 
 ```xml
 <ItemGroup>
@@ -24,15 +24,9 @@ files it covers; it is not duplicated here, so a new SDK release updates one fil
 </ItemGroup>
 ```
 
-## Until Star Citizen mode leaves EDNexus
-
-EDNexus still contains Star Citizen mode, so its `THIRD-PARTY-NOTICES.txt` keeps the Star Citizen
-telemetry schema notice for now. When SC mode is removed from EDNexus (#407), remove that section from the
-EDNexus file.
-
-Known gap: EDNexus ships gRPC for .NET and Google.Protobuf today (through `StarCitizen.Telemetry`) but its
-notices file does not list them. Either add them to the EDNexus file or, better, remove SC mode from EDNexus
-so it no longer ships them.
+EDNexus has no Star Citizen code, so its notices file has no Star Citizen section and does not list gRPC for
+.NET or Google.Protobuf; `tests/EDNexus.App.Tests/ArchitectureTests.cs` fails if any of those libraries is
+copied next to EDNexus again.
 
 ## Keeping them in step
 

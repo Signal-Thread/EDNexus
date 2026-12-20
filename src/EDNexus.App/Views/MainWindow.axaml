@@ -296,6 +296,19 @@
       </Grid>
     </Border>
 
+    <!-- VerseNexus notice: shown once to commanders who had Star Citizen mode on, until dismissed. -->
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource UpdateBarBg}" BorderBrush="{StaticResource CardBorder}"
+            BorderThickness="0,0,0,1" Padding="20,8" IsVisible="{Binding ShowVerseNexusNotice}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="Star Citizen mode is no longer part of EDNexus. It moved to its own app, VerseNexus."
+                   Foreground="{StaticResource Ink}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
+          <Button Content="Get VerseNexus" Command="{Binding OpenVerseNexusReleasesCommand}" Classes="action" />
+          <Button Content="Dismiss" Command="{Binding DismissVerseNexusNoticeCommand}" Classes="action" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
     <!-- Twitch warning bar: the stream card is failing for a reason the commander cannot fix (Twitch is
          refusing the backend's credentials). Seen while playing, unlike the Settings status line. -->
     <Border DockPanel.Dock="Bottom" Background="{StaticResource AmberChipBg}" BorderBrush="{StaticResource CardBorder}"

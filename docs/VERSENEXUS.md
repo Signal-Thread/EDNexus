@@ -4,11 +4,9 @@ A free desktop companion app for Star Citizen, by Signal & Thread.
 
 **This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.**
 
-> **Status.** VerseNexus is being split out of EDNexus ([ADR 0001](adr/0001-split-elite-and-star-citizen-apps.md),
-> #402). The headless harness, `src/VerseNexus.Cli`, already exists; the desktop app, `src/VerseNexus.App`, is
-> coming (#407). Until it ships, the same features are EDNexus's experimental Star Citizen mode
-> ([STAR_CITIZEN.md](STAR_CITIZEN.md)). This page is the draft of `src/VerseNexus.App/README.md`; move it there
-> when the project exists.
+> **Status.** VerseNexus was split out of EDNexus ([ADR 0001](adr/0001-split-elite-and-star-citizen-apps.md),
+> #402): the desktop app is `src/VerseNexus.App` and the headless harness `src/VerseNexus.Cli`. EDNexus no longer
+> has a Star Citizen mode. Developer notes: [STAR_CITIZEN.md](STAR_CITIZEN.md).
 
 ## What it does
 
@@ -35,11 +33,11 @@ or captures network traffic. Details of every card and alert are in [STAR_CITIZE
   Citizen Wiki API for specs, cached in memory for 24 h; a plain download of every UEX Corp price for trade
   routes, cached in memory for 10 min. Never your position, balance or handle.
 - **Discord presence** (opt-in, default off): the ship, flying / landed / on foot / in quantum, party size and
-  session start; the location, jurisdiction and quantum destination only with *Show current star system
-  name*; your RSI handle (as a profile link) only with *Show commander identity*. Never your aUEC balance.
+  session start; the location, jurisdiction and quantum destination only with *Include location,
+  jurisdiction and quantum destination*; your RSI handle (as a profile link) and vehicle name only with
+  *Include your RSI handle*. Never your aUEC balance.
   VerseNexus hands it to the Discord app on your PC; Discord shows it to your friends.
-- Crash reports and usage statistics have their own opt-ins and carry no telemetry; the telemetry passphrase
-  is removed from crash reports.
+- VerseNexus sends no crash reports or usage statistics.
 - Settings (including a pasted passphrase) stay in your settings file on this PC. VerseNexus keeps no
   telemetry history on disk (its own log records errors only) and runs no server that receives game data, so
   there is nothing to retain or delete.

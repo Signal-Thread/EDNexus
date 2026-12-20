@@ -1,5 +1,3 @@
-using Nexus.Core.Overlay;
-
 namespace EDNexus.Core.Overlay;
 
 /// <summary>
@@ -47,10 +45,6 @@ public sealed record OverlayCarrierStatus(OverlayCarrierPhase Phase, string? Des
 /// This session's net credits per hour, or null when the commander has not switched the line on, no
 /// session is in progress, or there is not enough active time for a rate yet.
 /// </param>
-/// <param name="Panel">
-/// A generic panel drawn instead of the Elite Dangerous lines (Star Citizen mode), or null for the usual
-/// Elite content.
-/// </param>
 public sealed record OverlayContent(
     string? StarSystem,
     string? NextJumpSystem,
@@ -61,8 +55,7 @@ public sealed record OverlayContent(
     IReadOnlyList<OverlayShortfallLine> ColonisationShortfalls,
     string? BioSignalDetail = null,
     OverlayCarrierStatus? Carrier = null,
-    double? CreditsPerHour = null,
-    OverlayPanel? Panel = null)
+    double? CreditsPerHour = null)
 {
     /// <summary>An empty snapshot — nothing known yet, shown before the engine has any state.</summary>
     public static OverlayContent Empty { get; } =
@@ -100,7 +93,6 @@ public sealed record OverlayContent(
             && BioSignalDetail == other.BioSignalDetail
             && Carrier == other.Carrier
             && CreditsPerHour == other.CreditsPerHour
-            && (Panel is null ? other.Panel is null : Panel.SameAs(other.Panel))
             && ColonisationShortfalls.SequenceEqual(other.ColonisationShortfalls);
     }
 }

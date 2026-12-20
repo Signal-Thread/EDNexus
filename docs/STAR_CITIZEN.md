@@ -1,16 +1,19 @@
-# Star Citizen mode (experimental)
+# Star Citizen: VerseNexus developer notes
 
-Off by default; turn it on in Settings > Game.
+**VerseNexus** is the Star Citizen companion app built from this repository. It is a separate app from VerseNexus
+(the Elite Dangerous app), which has no Star Citizen code; see [ADR 0001](adr/0001-split-elite-and-star-citizen-apps.md).
+The player-facing summary (what it does, data use, limits, contact) is [VERSENEXUS.md](VERSENEXUS.md); this page
+is the developer view: where the data comes from, what each card shows and how to try it.
 
-Star Citizen support is moving to its own app, **VerseNexus** ([VERSENEXUS.md](VERSENEXUS.md),
-[ADR 0001](adr/0001-split-elite-and-star-citizen-apps.md)). Layout:
-
-| Project | Status |
+| Project | Role |
 |---|---|
-| `src/VerseNexus.Cli` | Exists: the headless harness (see [Try it](#try-it)). References only `StarCitizen.*`. |
-| `src/VerseNexus.App` | Coming (#407): the desktop app. Until it ships, this mode lives in `src/EDNexus.App`, and "EDNexus" below means that mode. |
-| `src/StarCitizen.Telemetry`, `src/StarCitizen.GameLog`, `src/StarCitizen.Community` | Unchanged game libraries; only VerseNexus projects will reference them. |
-| `tests/VerseNexus.*.Tests` | Tests for the VerseNexus projects. |
+| `src/VerseNexus.App` | The desktop app (assembly `VerseNexus`), on `Nexus.Core` + `Nexus.UI` + `StarCitizen.*`. |
+| `src/VerseNexus.Cli` | The headless harness (see [Try it](#try-it)). References only `StarCitizen.*`. |
+| `src/StarCitizen.Telemetry`, `src/StarCitizen.GameLog`, `src/StarCitizen.Community` | The game libraries; only VerseNexus projects reference them. |
+| `tests/VerseNexus.*.Tests`, `tests/StarCitizen.*.Tests` | Tests for the above. |
+
+VerseNexus references no `EDNexus.*` or `EliteDangerous.*` project, and EDNexus references no `StarCitizen.*` or
+`VerseNexus.*` project; architecture tests on both sides enforce this. Shared code goes in `Nexus.Core` / `Nexus.UI`.
 
 Licence notices: VerseNexus ships [its own notices file](../packaging/notices/VerseNexus-THIRD-PARTY-NOTICES.txt)
 and the Developer Terms text; see [packaging/notices/README.md](../packaging/notices/README.md).
@@ -20,23 +23,25 @@ This project is unofficial and independent. It is neither endorsed nor supported
 ## Data use
 
 The Star Citizen Developer Terms (§5) keep telemetry on the player's device unless the documentation allows a
-specific transfer and the player turns it on. EDNexus's defaults follow that:
+specific transfer and the player turns it on. VerseNexus's defaults follow that:
 
 | Data | Purpose | Recipient | Default | Retention |
 |---|---|---|---|---|
-| Telemetry stream and `Game.log` | The dashboard, overlay, alerts and voice callouts | Nobody: read and shown on this PC | Read while Star Citizen mode is on | In memory for the session; no telemetry history is written to disk (the app's own log records errors only) |
-| Ship class name (e.g. `DRAK_Cutlass_Black`) | Ship specs card | Star Citizen Wiki API (`api.star-citizen.wiki`) | **Off** (Settings → Game → online lookups) | Answers cached in memory for 24 h. The Wiki API's own terms: non-commercial use, credit the site |
+| Telemetry stream and `Game.log` | The dashboard, overlay, alerts and voice callouts | Nobody: read and shown on this PC | Read while VerseNexus runs | In memory for the session; no telemetry history is written to disk (the app's own log records errors only) |
+| Ship class name (e.g. `DRAK_Cutlass_Black`) | Ship specs card | Star Citizen Wiki API (`api.star-citizen.wiki`) | **Off** (Settings → Star Citizen → online lookups) | Answers cached in memory for 24 h. The Wiki API's own terms: non-commercial use, credit the site |
 | Nothing (plain download of every price) | Trade routes card | UEX Corp (`api.uexcorp.uk`) | **Off** (same setting), and only when you press Find trade routes | Prices cached in memory for 10 min; your cargo size and balance are used on this PC only |
-| Ship, activity, party size, session start; location/jurisdiction/quantum destination with *Show current star system name*; RSI handle (profile link) with *Show commander identity*; never the aUEC balance | Discord Rich Presence | Your Discord client on this PC (local IPC), which shows it to your Discord friends and servers | **Off** (Settings → Discord presence → *Also show Star Citizen activity*), on top of the Discord switch | Discord's; EDNexus clears it when you turn it off, leave Star Citizen mode or close the app |
-| Telemetry passphrase | Authenticating to the local telemetry service | Nobody: sent only to the game on `127.0.0.1` | Read from the game's profile, or pasted in Settings | In the settings file on this PC; removed from crash reports |
+| Ship, activity, party size, session start; location/jurisdiction/quantum destination with *Include location, jurisdiction and quantum destination*; RSI handle (profile link) and vehicle name with *Include your RSI handle*; never the aUEC balance | Discord Rich Presence | Your Discord client on this PC (local IPC), which shows it to your Discord friends and servers | **Off** (Settings → Discord presence → *Show Star Citizen activity on Discord*) | Discord's; VerseNexus clears it when you turn it off or close the app |
+| Telemetry passphrase | Authenticating to the local telemetry service | Nobody: sent only to the game on `127.0.0.1` | Read from the game's profile, or pasted in Settings | In the settings file on this PC |
 
 Never: pooling data across players, tracking or profiling, sending telemetry to the Twitch stream card or the EBS
-(a guard test checks the Twitch and EBS code cannot reference Star Citizen types), or triggering game actions
-from telemetry. Crash reports and usage statistics have their own opt-ins and carry no telemetry.
+(those are part of EDNexus, which cannot reference Star Citizen code; architecture tests enforce it), or triggering
+game actions from telemetry. VerseNexus has no crash reporting or usage statistics.
 
-Both opt-ins are saved under keys added in this release (`CommunityDataOptIn`, `DiscordPresence` in the
-`StarCitizen` section of `settings.json`). The older `UseCommunityData` key defaulted to on and was written whether
-or not the player chose, so it is ignored: every existing install starts with online lookups off.
+VerseNexus keeps its own `settings.json` in its own data folder. The online-lookups opt-in is saved as
+`CommunityDataOptIn` and the Discord choices under `Discord`. The older `UseCommunityData` key (from the Star Citizen
+mode EDNexus used to have) defaulted to on and was written whether or not the player chose, so it is ignored: every
+install starts with online lookups off. On first run, VerseNexus can import the `StarCitizen` section that EDNexus
+keeps verbatim in its own settings file (`AppSettings.LegacyStarCitizen`, #408).
 
 Support and privacy contact: [support@signal-and-thread.com](mailto:support@signal-and-thread.com).
 
@@ -45,31 +50,31 @@ for the packages, their licences and what applications built on them must do.
 
 ## Where the data comes from
 
-EDNexus reads two local, read-only sources. Neither involves memory reads, injection, hooks or packet capture,
+VerseNexus reads two local, read-only sources. Neither involves memory reads, injection, hooks or packet capture,
 which keeps the game's anti-cheat (Easy Anti-Cheat) out of the picture.
 
 ### 1. The game's gRPC telemetry (live)
 
 Star Citizen 5.0 documents this service officially: CIG publishes the schemas and a Rust SDK
 ([cig-oss/starcitizen-sdk](https://github.com/cig-oss/starcitizen-sdk), developer portal:
-<https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/>). EDNexus uses the official
+<https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/>). VerseNexus uses the official
 `api.proto` and `types.proto` (release `sc-5.0.4`), vendored unmodified in
 `src/StarCitizen.Telemetry/Protos/` under CIG's Star Citizen Developer Terms (see the README there).
 
 **Turn it on (5.0):** in the game, Options > Comms, FOIP, VR & Head Tracking > **Game Telemetry: Yes**
 (or `server.game.telemetry.enabled = 1` in `user.cfg`). Optional: **Game Telemetry Debug Info** for FPS,
-ping and shard. The port is `grpc.client.server.port` (2942); when Settings > Game leaves it at 2942, EDNexus
+ping and shard. The port is `grpc.client.server.port` (2942); when Settings → Star Citizen leaves it at 2942, VerseNexus
 uses the port from the game's `user.cfg` if that sets one. Leave **Local Services Access** on Local Only
 (never `grpc.client.server.external`): the connection is not encrypted, so the passphrase would be readable on
-the network. Several programs can read the service at once, so EDNexus runs alongside CIG's Telemetry Viewer,
-the StarDeck plugin or other tools. The status bar says when the game is loading or in the main menu; alerts
+the network. Several programs can read the service at once, so VerseNexus runs alongside CIG's Telemetry Viewer,
+the StarDeck plugin or other tools. The dashboard says when the game is loading or in the main menu; alerts
 pause there, as loading screens report placeholder vitals.
 
 **Passphrase:** every call sends `authorization: Bearer <passphrase>`. When Game Telemetry is turned on the
 game saves a passphrase in the player profile, `<channel>\USER\Client\<n>\Profiles\default\attributes.xml`
-(`GameTelemetryPassphrase`). EDNexus reads it from there before every connection attempt (so a passphrase
-regenerated in game is picked up), or uses the one pasted in Settings > Game. The game answers a missing or
-wrong passphrase with `UNAUTHENTICATED` (EDNexus shows how to fix it and retries every 3 s, slow enough to
+(`GameTelemetryPassphrase`). VerseNexus reads it from there before every connection attempt (so a passphrase
+regenerated in game is picked up), or uses the one pasted in Settings → Star Citizen. The game answers a missing or
+wrong passphrase with `UNAUTHENTICATED` (VerseNexus shows how to fix it and retries every 3 s, slow enough to
 stay clear of the game's lockout after a burst of wrong ones) and `UNAVAILABLE` while it has none yet. The CLI
 takes `--sc-passphrase <p>` or `STARCITIZEN_TELEMETRY_PASSPHRASE`.
 
@@ -96,8 +101,8 @@ Notes on units:
   has once said "breathable". The alert for unbreathable air only fires on that change.
 - Vehicle levels (hull, shields, hydrogen, quantum fuel, boost) are 0..1 ratios per the official field catalog (`crates/sc-field-catalog/fields.toml`, kind `Ratio01`), shown ×100 as percent. They are clamped to 0..1; the old "a value above 1 is a percentage" guess is gone. Blood oxygen arrives as 0..1 over a max of 1, which the catalog also shows ×100, so its fraction is right as is.
 
-The service also has `ListTriggerableActions` and `TriggerGameAction`, which press in-game actions. EDNexus calls
-them only from the opt-in **Action pad** card (Settings > Game, off by default; the game's own **Game Telemetry
+The service also has `ListTriggerableActions` and `TriggerGameAction`, which press in-game actions. VerseNexus calls
+them only from the opt-in **Action pad** card (Settings → Star Citizen, off by default; the game's own **Game Telemetry
 Actions** option must be on too): one press per click on a button the player put on the pad, never from
 telemetry, alerts or timers. Only actions the running game lists are sent, and the same action within 200 ms is
 refused before it is sent. `GameActionsGuardTests` fails the build if any other code path calls `TriggerAsync`.
@@ -114,7 +119,7 @@ refused before it is sent. `GameActionsGuardTests` fails the build if any other 
   balance (telemetry has the balance). HUD notifications (`SHUDEvent_OnNotification`) are the richest source.
 - Reading the text file is what every community tool does (StarLogs, all-slain, sc-log-tracker, VerseWatcher).
 
-`src/StarCitizen.GameLog` is a standalone library (no EDNexus dependency). `GameLogTailer` follows the file by
+`src/StarCitizen.GameLog` is a standalone library (no app dependency). `GameLogTailer` follows the file by
 polling and restarts when the game starts a new log; `GameLogParser` turns lines into typed events;
 `StarCitizenSession` is the one-writer derived state.
 
@@ -139,29 +144,23 @@ Not available from either source: cargo, coordinates, the star system for every 
 
 ## What the app shows
 
-- **Settings → Game**: Elite Dangerous / Star Citizen (experimental) with the data-use summary and the
-  independence disclaimer, "Offer Star Citizen mode when its telemetry is detected" (on by default), "Look up ship
-  specs and trade prices online" (off by default) and "Speak Star Citizen alerts" (on by default; needs voice
-  callouts on).
-- **Settings → Discord presence**: "Also show Star Citizen activity" (off by default; needs the Discord switch on).
-- **Detection**: in Elite mode the app probes `127.0.0.1:<port>` every 15 s (TCP connect, then an HTTP/2 SETTINGS
-  handshake, then one `TelemetryStream` call, so another program on the port is not mistaken for the game). When the
-  game answers, a bar at the bottom offers **Switch to Star Citizen** / **Dismiss** (dismissed until restart).
-- **Star Citizen mode**: the theme switches live to blue on near-black (`Themes/Theme.StarCitizen.axaml`, applied
-  by `Services/AppTheme`), and the Elite tabs and cards are replaced by the Star Citizen dashboard. The header shows
-  the RSI handle and aUEC.
-- **Layout**: the same card system as the Elite dashboard. Cards collapse (▾) and switch between one and two columns
+- **First run**: a consent prompt over the dashboard asks about online lookups (closing it asks again next launch).
+- **Settings → Star Citizen**: telemetry port and passphrase, the shield hint, the Action pad, "Speak Star Citizen
+  alerts" (on by default; needs voice callouts on), which activities switch tabs, and "Look up ship specs and trade
+  prices online" (off by default). **Settings → Discord presence**: "Show Star Citizen activity on Discord" (off by
+  default). Also overlay & voice, keybind backup (`actionmaps.xml`), updates and developer mode.
+- **Look**: the Blue palette from `Nexus.UI` (blues on near-black). The header shows the RSI handle and aUEC.
+- **Layout**: the shared card system from `Nexus.UI` (the same one EDNexus uses). Cards collapse (▾) and switch between one and two columns
   (▬), are packed into as many masonry columns as the window fits (each only as tall as its content), and are dragged
-  by the title to another column or position. Workspace tabs work as in Elite (click or Ctrl+1..9; right-click to
+  by the title to another column or position. Workspace tabs: click or Ctrl+1..9; right-click to
   rename, pick the cards on the tab, move or delete; + adds one). A new install starts with **Overview** (every card),
   **Flight**, **Combat**, **On foot**, **Trading**, **Session**, **Mining** and **Salvage** (Combat, Mining and Salvage
   are only added to new installs; saved layouts are left alone: add a tab, name it Combat and pick its cards from the tab's right-click menu). While
   an activity tab is shown (Flight, Combat, On foot, Mining, Salvage, or a tab you name Combat or Scanning), the dashboard follows what you do, from the telemetry's operator mode, crew
   role and locomotion: pilot → Flight, gunnery/turret/missiles or a gunner seat → Combat, mining → Mining, salvage →
   Salvage, scanning → Scanning, on foot / EVA → On foot (seated activities without their own tab go to Flight). A tab
-  picked by hand stays until the activity changes. Settings → Game picks which activities switch tabs
-  (`TabFollowOff`) and how long an activity must last first (`TabFollowDelaySeconds`). The arrangement is saved in `StarCitizen.Dashboard` in `settings.json`, apart
-  from the Elite layout. Combat only shows while the telemetry reports combat data.
+  picked by hand stays until the activity changes. Settings → Star Citizen picks which activities switch tabs
+  (`TabFollowOff`) and how long an activity must last first (`TabFollowDelaySeconds`). The arrangement is saved in `Dashboard` in VerseNexus's `settings.json`. Combat only shows while the telemetry reports combat data.
 
 Cards:
 
@@ -193,7 +192,7 @@ warning lights going major (missile, collision, taking hits; PROX and HIT re-arm
 they blink with each hit), decoys or noise dropping to 2 or fewer (only after the ship had more), ambient
 radiation ≥ 0.3 (the field catalog's warning level), intoxicated or overdosed (coming down from an overdose is not
 announced again), and air pressure < 0.5 atm on foot (only once the stream has sent a real pressure). With voice callouts on
-and Settings → Game → "Speak Star Citizen alerts" on (default), each alert is spoken; one kind can be silenced
+and Settings → Star Citizen → "Speak Star Citizen alerts" on (default), each alert is spoken; one kind can be silenced
 by adding `Sc<Kind>` (e.g. `ScHungry`) to the voice `DisabledCallouts` in settings.json.
 
 **Earnings** attribution is a heuristic: a balance change goes to the most recent unclaimed contract completion
@@ -201,8 +200,8 @@ by adding `Sc<Kind>` (e.g. `ScHungry`) to the voice `DisabledCallouts` in settin
 balance moved still claims it. Anything else is "Other" (fines, rentals, refuels, claims...). The rate appears
 after 5 minutes. A new Game.log starts a new earnings session.
 
-**Developer mode** (Settings → Developer Options) replaces both feeds with `ScSampleFeed`: a random scenario
-through the real session/earnings/alert code, with a 🎲 button on the status bar for a new one.
+**Developer mode** (Settings → Developer options) replaces both feeds with `ScSampleFeed`: a random scenario
+through the real session/earnings/alert code, with a 🎲 Shuffle sample button on the dashboard for a new one.
 
 ## Try it
 
@@ -224,14 +223,14 @@ Set `STARCITIZEN_GAMELOG` to a Game.log (or its folder) to skip detection.
 
 ## Troubleshooting
 
-| What EDNexus shows | Why | Fix |
+| What VerseNexus shows | Why | Fix |
 |---|---|---|
 | Not detected / connection refused | Game Telemetry is off, or the game is not running | Options > Comms, FOIP, VR & Head Tracking > Game Telemetry: Yes |
-| Passphrase rejected (`UNAUTHENTICATED`) | The pasted passphrase is wrong, or the game made a new one | Turn on *Read the telemetry passphrase from the game* in Settings > Game and clear the pasted one, or paste the new one |
-| Locked out (`RESOURCE_EXHAUSTED`) | Too many wrong passphrases in a row | Wait; EDNexus retries slowly on its own |
+| Passphrase rejected (`UNAUTHENTICATED`) | The pasted passphrase is wrong, or the game made a new one | Turn on *Read the telemetry passphrase from the game* in Settings → Star Citizen and clear the pasted one, or paste the new one |
+| Locked out (`RESOURCE_EXHAUSTED`) | Too many wrong passphrases in a row | Wait; VerseNexus retries slowly on its own |
 | Waiting for the game's passphrase (`UNAVAILABLE`) | Game Telemetry was just turned on | Wait for the game to save it, or restart the game |
 | Session card says Debug Info is off | No FPS, ping or shard in the stream | Options > Game Telemetry Debug Info: Yes |
-| Action pad buttons do nothing | The game's actions switch is off | Options > Game Telemetry Actions: Yes (and the Action pad on in Settings > Game) |
+| Action pad buttons do nothing | The game's actions switch is off | Options > Game Telemetry Actions: Yes (and the Action pad on in Settings → Star Citizen) |
 | Stream marked stale | The game stopped building frames (loading, alt-tabbed, frozen) | Nothing; it clears when frames move again |
 
 ## Validation status
@@ -248,5 +247,5 @@ Set `STARCITIZEN_GAMELOG` to a Game.log (or its folder) to skip detection.
 1. Capture 5.0 telemetry while flying (hull, shields, fuels, spool, power groups) and during a quantum jump; check units.
 2. Confirm the contract, crime, injury and party log lines in a real 5.0 session.
 3. A location/ship name data set (e.g. a community API such as UEX Corp or the Star Citizen Wiki) instead of the `ScNames` heuristics.
-4. Twitch card for SC: only if RSI confirms it is a permitted transfer and the player opts in (#384). Until then the
-   Twitch card and the EBS stay Elite-only.
+4. Twitch card for SC: only if RSI confirms it is a permitted transfer and the player opts in (#384). Until then
+   VerseNexus has no Twitch card; the stream card and the EBS belong to EDNexus.

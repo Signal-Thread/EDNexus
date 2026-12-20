@@ -151,6 +151,14 @@ public sealed class Bootstrap
         if (changed && enabled) KeybindBackup.RunAsync().Forget("Keybind backup: after settings change");
     }
 
+    /// <summary>Persist that the commander dismissed the "Star Citizen moved to VerseNexus" notice.</summary>
+    public void DismissVerseNexusNotice()
+    {
+        if (Settings.VerseNexusNoticeDismissed) return;
+        Settings.VerseNexusNoticeDismissed = true;
+        Store.Save(Settings);
+    }
+
     /// <summary>Persist whether EDNexus closes when the commander quits the game.</summary>
     public void ApplyCloseWhenGameExits(bool enabled)
     {

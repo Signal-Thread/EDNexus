@@ -77,6 +77,25 @@ public sealed class AppSettings : NexusSettings
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public System.Text.Json.JsonElement? LegacyStarCitizen { get; set; }
 
+    /// <summary>
+    /// The commander dismissed the one-time notice that Star Citizen support moved to VerseNexus
+    /// (see <see cref="ShouldShowVerseNexusNotice"/>).
+    /// </summary>
+    /// <remarks>Written only once set, so files from before the notice round-trip unchanged.</remarks>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool VerseNexusNoticeDismissed { get; set; }
+
+    /// <summary>
+    /// Whether to tell the commander once that Star Citizen support moved to VerseNexus: only when they had
+    /// Star Citizen mode switched on (<see cref="LegacyStarCitizen"/> says <c>"Enabled": true</c>) and have
+    /// not dismissed the notice yet.
+    /// </summary>
+    public bool ShouldShowVerseNexusNotice()
+        => !VerseNexusNoticeDismissed
+            && LegacyStarCitizen is { ValueKind: System.Text.Json.JsonValueKind.Object } legacy
+            && legacy.TryGetProperty("Enabled", out var enabled)
+            && enabled.ValueKind == System.Text.Json.JsonValueKind.True;
+
 
     private PluginSettings _plugins = new();
 

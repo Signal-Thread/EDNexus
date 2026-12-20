@@ -3,7 +3,7 @@ using Nexus.UI.Services;
 
 namespace EDNexus.App.Services;
 
-/// <summary>The games whose keybinds EDNexus backs up: Elite Dangerous (VerseNexus backs up Star Citizen's).</summary>
+/// <summary>The games whose keybinds EDNexus backs up: Elite Dangerous.</summary>
 public static class AppKeybindSources
 {
     /// <summary>The backup sources.</summary>
