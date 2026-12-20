@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=VerseNexus
+GenericName=Companion app for Star Citizen
+Comment=Live ship status, alerts and session stats for Star Citizen
+Exec=versenexus
+Icon=io.github.Signal_Thread.VerseNexus
+Terminal=false
+Categories=Game;Utility;
+Keywords=VerseNexus;Star Citizen;

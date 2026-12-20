@@ -34,3 +34,33 @@ jobs:
       # No SentryDsn / SENTRY_AUTH_TOKEN here, so this build embeds no DSN and uploads no symbols.
       - name: Test
         run: dotnet test --solution EDNexus.slnx --configuration Release --no-build --verbosity normal
+
+  # Publishes each app's self-contained Linux payload through the release script (tarball only, no
+  # Flatpak tooling), so a publish-only break (RID, trimming, asset naming) shows up before a tag does.
+  # Both apps build and test in build-test through EDNexus.slnx; an app whose project is not in the
+  # tree yet (VerseNexus, ADR 0001) is skipped by the script.
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [EDNexus, VerseNexus]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish ${{ matrix.app }} (linux-x64 payload)
+        env:
+          APP: ${{ matrix.app }}
+          SKIP_FLATPAK_BUNDLE: '1'
+        run: |
+          ./packaging/flatpak/build-flatpak.sh 0.0.0-ci "$APP"
+          if [[ -f "src/$APP.App/$APP.App.csproj" ]]; then
+            ls -l packaging/flatpak/out/
+            test -f "packaging/flatpak/out/$APP-0.0.0-ci-linux-x64.tar.gz"
+          fi
