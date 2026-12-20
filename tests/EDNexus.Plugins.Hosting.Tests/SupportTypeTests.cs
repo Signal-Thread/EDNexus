@@ -1,4 +1,5 @@
 using EDNexus.Plugins.Abstractions;
+using Nexus.Core.Settings;
 
 namespace EDNexus.Plugins.Hosting.Tests;
 
@@ -219,7 +220,7 @@ public class PluginPathsTests
         Assert.True(Path.IsPathFullyQualified(root));
         Assert.Equal("plugins", Path.GetFileName(root));
         Assert.Equal("EDNexus", Path.GetFileName(Path.GetDirectoryName(root)));
-        var appData = EDNexus.Core.Settings.AppDataPaths.AppDataDirectory();
+        var appData = Nexus.Core.Settings.AppDataPaths.AppDataDirectory();
         Assert.NotNull(appData);
         Assert.Equal(Path.GetFullPath(Path.Combine(appData, "EDNexus", "plugins")), root);
         Assert.False(root.StartsWith(Path.GetFullPath(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase));

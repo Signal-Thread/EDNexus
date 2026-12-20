@@ -1,5 +1,6 @@
 using EDNexus.Core.Overlay;
 using Xunit;
+using Nexus.Core.Settings;
 
 namespace EDNexus.Tests.Overlay;
 
@@ -42,7 +43,7 @@ public class OverlayVisibilityTests
 
     [Fact]
     public void Focus_only_is_the_default()
-        => Assert.True(new EDNexus.Core.Settings.OverlaySettings().OnlyWhenGameFocused);
+        => Assert.True(new Nexus.Core.Settings.OverlaySettings().OnlyWhenGameFocused);
 
     // ---- unchanged content is recognised, so the overlay can skip updates ----
 

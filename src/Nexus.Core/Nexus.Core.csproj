@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Game-agnostic, UI-free code shared by the Elite Dangerous and Star Citizen apps (ADR 0001):
+    settings storage, updates, crash-report scrubbing, the Discord RPC client, voice, keybind
+    backup and the radio player. Must not reference EDNexus.*, StarCitizen.*, VerseNexus.* or
+    Avalonia; tests/Nexus.Core.Tests/ArchitectureTests enforces this.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Cross-platform audio playback backend for the radio player (RadioPlayerService). -->
+    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
+    <PackageReference Include="DiscordRichPresence" Version="1.6.1.70" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nexus.Core.Tests" />
+  </ItemGroup>
+
+</Project>

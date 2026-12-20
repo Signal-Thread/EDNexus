@@ -7,7 +7,7 @@ using EDNexus.App.Views;
 using EDNexus.App.Views.Overlay;
 using EDNexus.Core.Overlay;
 using EDNexus.Core.Overlay.Widgets;
-using EDNexus.Core.Settings;
+using Nexus.Core.Settings;
 
 namespace EDNexus.App.Services.Overlay;
 

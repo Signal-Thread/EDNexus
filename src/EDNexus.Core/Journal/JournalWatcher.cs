@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using EDNexus.Core.Telemetry;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Journal;
 

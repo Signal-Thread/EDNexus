@@ -29,6 +29,7 @@ using EliteDangerous.EliteBgs;
 using EliteDangerous.Galnet;
 using EliteDangerous.RavenColonial;
 using EliteDangerous.Spansh;
+using Nexus.Core.Discord;
 
 namespace EDNexus.Core;
 
@@ -245,7 +246,7 @@ public sealed class EngineHost : IDisposable
     /// presence. Call <see cref="RefreshDiscordPresence"/> when it flips.
     /// </param>
     /// <remarks>
-    /// The radio player (<see cref="EDNexus.Core.Radio.RadioPlayerService"/>) is deliberately not part of the
+    /// The radio player (<see cref="Nexus.Core.Radio.RadioPlayerService"/>) is deliberately not part of the
     /// host: it isn't journal-driven, and the host is rebuilt on "reset to live" / leaving developer
     /// mode, which must not interrupt the music. The app owns it for its whole lifetime instead.
     /// </remarks>

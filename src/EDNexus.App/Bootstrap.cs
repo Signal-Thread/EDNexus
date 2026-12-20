@@ -5,7 +5,7 @@ using EDNexus.Core.Mining;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Twitch;
 using IOverlay = EDNexus.Core.Overlay.IOverlay;
-using IVoice = EDNexus.Core.Voice.IVoice;
+using IVoice = Nexus.Core.Voice.IVoice;
 
 namespace EDNexus.App;
 

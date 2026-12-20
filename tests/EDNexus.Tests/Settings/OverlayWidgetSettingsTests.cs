@@ -1,6 +1,7 @@
 using EDNexus.Core.Overlay.Widgets;
 using EDNexus.Core.Settings;
 using Xunit;
+using Nexus.Core.Settings;
 
 namespace EDNexus.Tests.Settings;
 

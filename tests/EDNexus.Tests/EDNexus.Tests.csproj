@@ -21,6 +21,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- settings.json files written by earlier builds, for format-compatibility tests. -->
+    <None Include="Settings\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\EDNexus.Core\EDNexus.Core.csproj" />
     <ProjectReference Include="..\..\src\EliteDangerous.EliteBgs\EliteDangerous.EliteBgs.csproj" />
   </ItemGroup>

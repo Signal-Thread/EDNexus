@@ -1,5 +1,6 @@
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
+using Nexus.Core.Discord;
 
 namespace EDNexus.Core.Discord;
 

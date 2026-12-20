@@ -4,7 +4,7 @@ using System.Net.Http;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using EDNexus.Core.Updates;
+using Nexus.Core.Updates;
 
 namespace EDNexus.App.Services
 {

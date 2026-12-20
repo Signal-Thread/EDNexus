@@ -2,6 +2,7 @@ using EDNexus.Core.Discord;
 using EDNexus.Core.Settings;
 using StarCitizen.GameLog;
 using StarCitizen.Telemetry;
+using Nexus.Core.Discord;
 
 // Deliberately EDNexus.App.Services rather than a ...Services.StarCitizen namespace: a namespace named
 // StarCitizen inside the app would shadow the StarCitizen.* libraries for code in EDNexus.App.Services.

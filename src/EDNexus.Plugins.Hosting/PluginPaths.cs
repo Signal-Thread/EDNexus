@@ -1,4 +1,4 @@
-using EDNexus.Core.Settings;
+using Nexus.Core.Settings;
 
 namespace EDNexus.Plugins.Hosting;
 

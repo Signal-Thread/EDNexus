@@ -1,5 +1,5 @@
 using EDNexus.Core.Journal;
-using EDNexus.Core.Radio;
+using Nexus.Core.Radio;
 
 namespace EDNexus.Core.Dev;
 

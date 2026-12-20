@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using EDNexus.Core.Ship;
 using EDNexus.Core.State;
+using Nexus.Core.Discord;
 
 namespace EDNexus.Core.Discord;
 

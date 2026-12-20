@@ -2,6 +2,7 @@ using EDNexus.Core.Discord;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using Xunit;
+using Nexus.Core.Discord;
 
 namespace EDNexus.Tests.Discord;
 
