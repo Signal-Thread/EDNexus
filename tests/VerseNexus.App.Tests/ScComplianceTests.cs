@@ -18,32 +18,32 @@ public class ScComplianceTests
     public void Community_lookups_are_off_for_a_new_install()
     {
         Assert.False(new VerseNexusSettings().UseCommunityData);
-        Assert.False(new AppSettings().StarCitizen.UseCommunityData);
+        Assert.False(new VerseNexusSettings().Discord.Enabled);
     }
 
     [Fact]
     public void The_old_default_on_key_is_ignored_so_existing_settings_start_off()
     {
         // Saved by earlier builds whether or not the player ever chose: not a choice we can honour.
-        var json = """{ "StarCitizen": { "Enabled": true, "UseCommunityData": true } }""";
-        var settings = JsonSerializer.Deserialize<AppSettings>(json)!;
-        Assert.False(settings.StarCitizen.UseCommunityData);
+        // The key is the one EDNexus's StarCitizen section used, so the import (#408) carries the same rule over.
+        var json = """{ "UseCommunityData": true }""";
+        var settings = JsonSerializer.Deserialize<VerseNexusSettings>(json)!;
+        Assert.False(settings.UseCommunityData);
     }
 
     [Fact]
     public void The_opt_in_round_trips_under_its_new_key()
     {
-        var settings = new AppSettings();
-        settings.StarCitizen.UseCommunityData = true;
-        settings.StarCitizen.DiscordPresence = true;
+        var settings = new VerseNexusSettings { UseCommunityData = true };
+        settings.Discord.Enabled = true;
 
         var json = JsonSerializer.Serialize(settings);
         Assert.Contains("\"CommunityDataOptIn\":true", json);
         Assert.DoesNotContain("\"UseCommunityData\"", json);
 
-        var back = JsonSerializer.Deserialize<AppSettings>(json)!;
-        Assert.True(back.StarCitizen.UseCommunityData);
-        Assert.True(back.StarCitizen.DiscordPresence);
+        var back = JsonSerializer.Deserialize<VerseNexusSettings>(json)!;
+        Assert.True(back.UseCommunityData);
+        Assert.True(back.Discord.Enabled);
     }
 
     [Theory]
@@ -71,6 +71,8 @@ public class ScComplianceTests
     [Theory]
     [InlineData("README.md")]
     [InlineData("docs/STAR_CITIZEN.md")]
+    [InlineData("docs/VERSENEXUS.md")]
+    [InlineData("packaging/notices/VerseNexus-THIRD-PARTY-NOTICES.txt")]
     public void Docs_carry_the_disclaimer(string relative)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

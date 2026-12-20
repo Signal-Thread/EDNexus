@@ -1,5 +1,4 @@
 using VerseNexus.App.Services;
-using EDNexus.Core.Discord;
 using StarCitizen.GameLog;
 using StarCitizen.Telemetry;
 
@@ -9,7 +8,7 @@ namespace VerseNexus.App.Tests;
 public sealed class ScDiscordPresenceTelemetryTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 19, 20, 0, 0, TimeSpan.Zero);
-    private static readonly DiscordPrivacyOptions NoLocation = new(ShowSystem: false, ShowCommander: true);
+    private static readonly ScPresencePrivacy NoLocation = new(ShowLocation: false, ShowHandle: true);
 
     private static StarCitizenSession Session(params GameLogEvent[] events)
     {
@@ -43,7 +42,7 @@ public sealed class ScDiscordPresenceTelemetryTests
         var session = Session(new LocationChanged(T0, "Area18"), new QuantumTargetSelected(T0, "Stanton1_Hurston", null));
         var qt = new ScQuantumTravel(ScQuantumState.Traveling, 1, 1, new ScLocationName("Stanton2", "Crusader"), 30, 1e9);
 
-        var p = ScDiscordPresenceMapper.Map(Snap(qt), session, DiscordPrivacyOptions.Default)!;
+        var p = ScDiscordPresenceMapper.Map(Snap(qt), session, ScPresencePrivacy.Default)!;
 
         Assert.Equal("Quantum to Crusader", p.Details);
         Assert.StartsWith("New Babbage", p.State);
@@ -54,7 +53,7 @@ public sealed class ScDiscordPresenceTelemetryTests
     public void An_idle_drive_means_no_destination_even_when_the_log_still_has_one()
     {
         var session = Session(new QuantumTargetSelected(T0, "Stanton1_Hurston", null));
-        var p = ScDiscordPresenceMapper.Map(Snap(new ScQuantumTravel(ScQuantumState.Idle, 0, 0, null, null, null)), session, DiscordPrivacyOptions.Default)!;
+        var p = ScDiscordPresenceMapper.Map(Snap(new ScQuantumTravel(ScQuantumState.Idle, 0, 0, null, null, null)), session, ScPresencePrivacy.Default)!;
         Assert.Equal("Flying Cutlass Black", p.Details);
     }
 

@@ -1,5 +1,4 @@
 using VerseNexus.App.Services;
-using EDNexus.Core.Discord;
 using StarCitizen.GameLog;
 using StarCitizen.Telemetry;
 
@@ -8,9 +7,9 @@ namespace VerseNexus.App.Tests;
 public class ScDiscordPresenceMapperTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 1, 20, 0, 0, TimeSpan.Zero);
-    private static readonly DiscordPrivacyOptions All = DiscordPrivacyOptions.Default;
-    private static readonly DiscordPrivacyOptions NoLocation = new(ShowSystem: false, ShowCommander: true);
-    private static readonly DiscordPrivacyOptions NoCommander = new(ShowSystem: true, ShowCommander: false);
+    private static readonly ScPresencePrivacy All = ScPresencePrivacy.Default;
+    private static readonly ScPresencePrivacy NoLocation = new(ShowLocation: false, ShowHandle: true);
+    private static readonly ScPresencePrivacy NoCommander = new(ShowLocation: true, ShowHandle: false);
 
     private static StarCitizenSession Session(params GameLogEvent[] events)
     {
@@ -150,10 +149,10 @@ public class ScDiscordPresenceMapperTests
     {
         var shown = ScDiscordPresenceMapper.Map(null, Session(), All)!;
         Assert.Contains(shown.Buttons, b => b.Url == "https://robertsspaceindustries.com/citizens/Test_Pilot");
-        Assert.Contains(DiscordPresenceMapper.GetEdNexusButton, shown.Buttons);
+        Assert.Contains(ScDiscordPresenceMapper.GetVerseNexusButton, shown.Buttons);
 
         var hidden = ScDiscordPresenceMapper.Map(null, Session(), NoCommander)!;
-        Assert.Equal([DiscordPresenceMapper.GetEdNexusButton], hidden.Buttons);
+        Assert.Equal([ScDiscordPresenceMapper.GetVerseNexusButton], hidden.Buttons);
     }
 
     [Fact]
@@ -165,13 +164,10 @@ public class ScDiscordPresenceMapperTests
         Assert.Equal("Flying Drake Cutlass Black", ScDiscordPresenceMapper.Map(snap, null, NoCommander)!.Details);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void The_balance_is_never_shown_whatever_the_earnings_option(bool showEarnings)
+    [Fact]
+    public void The_balance_is_never_shown()
     {
-        var privacy = new DiscordPrivacyOptions(ShowSystem: true, ShowCommander: true, ShowEarnings: showEarnings);
-        var p = ScDiscordPresenceMapper.Map(Snapshot(actor: Actor(balance: 1_234_567)), Session(), privacy)!;
+        var p = ScDiscordPresenceMapper.Map(Snapshot(actor: Actor(balance: 1_234_567)), Session(), All)!;
 
         var text = $"{p.State} {p.Details} {p.LargeImageText} {p.SmallImageText}";
         Assert.DoesNotContain("1234567", text.Replace(",", "").Replace(" ", "").Replace(".", ""));
@@ -179,61 +175,37 @@ public class ScDiscordPresenceMapperTests
     }
 
     [Fact]
-    public void The_application_id_is_ednexus_own_until_a_star_citizen_one_exists()
+    public void The_application_id_is_the_built_in_one_unless_overridden()
     {
-        Assert.Equal(DiscordPresenceService.DefaultApplicationId, ScDiscordPresenceMapper.ApplicationId);
-        Assert.Equal(DiscordPresenceService.DefaultApplicationId, ScDiscordPresenceMapper.ResolveApplicationId(null));
+        Assert.Equal(ScDiscordPresenceMapper.DefaultApplicationId, ScDiscordPresenceMapper.ResolveApplicationId(null));
+        Assert.Equal(ScDiscordPresenceMapper.DefaultApplicationId, ScDiscordPresenceMapper.ResolveApplicationId("  "));
         Assert.Equal("123456789012345678", ScDiscordPresenceMapper.ResolveApplicationId("123456789012345678"));
     }
 }
 
-/// <summary>#384: the Star Citizen presence is opt-in on top of the Discord switch and keeps its privacy toggles.</summary>
+/// <summary>#384: the Star Citizen presence is opt-in (off by default) and keeps its privacy toggles.</summary>
 public class ScDiscordPresenceOptInTests
 {
     [Fact]
-    public void Defaults_keep_Star_Citizen_presence_off_even_with_Discord_on()
+    public void Defaults_keep_the_presence_off()
     {
-        var sc = new EDNexus.Core.Settings.VerseNexusSettings();
-        Assert.False(sc.DiscordPresence);
-
-        var discord = new EDNexus.Core.Settings.DiscordSettings { Enabled = true };
-        Assert.False(ScDiscordPresenceMapper.EffectiveSettings(discord, sc.DiscordPresence).Enabled);
-    }
-
-    [Theory]
-    [InlineData(false, false, false)]
-    [InlineData(true, false, false)]
-    [InlineData(false, true, false)]
-    [InlineData(true, true, true)]
-    public void Runs_only_when_both_switches_are_on(bool discordOn, bool scOn, bool expected)
-    {
-        var discord = new EDNexus.Core.Settings.DiscordSettings { Enabled = discordOn };
-        Assert.Equal(expected, ScDiscordPresenceMapper.EffectiveSettings(discord, scOn).Enabled);
+        var settings = new VerseNexus.App.Settings.VerseNexusSettings();
+        Assert.False(settings.Discord.Enabled);
+        Assert.True(settings.Discord.ShowLocation);
+        Assert.True(settings.Discord.ShowHandle);
     }
 
     [Fact]
-    public void Privacy_toggles_and_application_id_are_carried_over_and_the_original_is_untouched()
+    public void Privacy_is_read_from_the_saved_choices()
     {
-        var discord = new EDNexus.Core.Settings.DiscordSettings
-        {
-            Enabled = true, ShowSystem = false, ShowCommander = false, ShowSessionEarnings = true, ApplicationId = "123",
-        };
-
-        var effective = ScDiscordPresenceMapper.EffectiveSettings(discord, starCitizenPresence: false);
-
-        Assert.False(effective.ShowSystem);
-        Assert.False(effective.ShowCommander);
-        Assert.True(effective.ShowSessionEarnings);
-        Assert.Equal("123", effective.ApplicationId);
-        Assert.True(discord.Enabled);   // the Elite presence's settings are not changed
+        var discord = new VerseNexus.App.Settings.VerseNexusDiscordSettings { Enabled = true, ShowLocation = false, ShowHandle = true };
+        Assert.Equal(new ScPresencePrivacy(ShowLocation: false, ShowHandle: true), ScPresencePrivacy.From(discord));
     }
 
     [Fact]
-    public void A_settings_file_saved_before_the_option_existed_reads_off()
+    public void A_settings_file_without_a_Discord_section_reads_off()
     {
-        var json = """{ "Discord": { "Enabled": true }, "StarCitizen": { "Enabled": true } }""";
-        var settings = System.Text.Json.JsonSerializer.Deserialize<EDNexus.Core.Settings.AppSettings>(json)!;
-        Assert.True(settings.Discord.Enabled);
-        Assert.False(settings.StarCitizen.DiscordPresence);
+        var settings = System.Text.Json.JsonSerializer.Deserialize<VerseNexus.App.Settings.VerseNexusSettings>("""{ "Discord": null }""")!;
+        Assert.False(settings.Discord.Enabled);
     }
 }

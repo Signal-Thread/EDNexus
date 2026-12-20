@@ -13,7 +13,7 @@ public sealed class VerseNexusSettingsStore : SettingsFileStore<VerseNexusSettin
     /// or in the working folder when the OS reports none.
     /// </summary>
     public static string DefaultPath()
-        => Path.Combine(VerseNexusApp.Identity.DataDirectory() ?? AppContext.BaseDirectory, "settings.json");
+        => System.IO.Path.Combine(VerseNexusApp.Identity.DataDirectory() ?? AppContext.BaseDirectory, "settings.json");
 
     /// <summary>
     /// Loads the settings. On a first run (no settings file yet) each importer may fill them in from another

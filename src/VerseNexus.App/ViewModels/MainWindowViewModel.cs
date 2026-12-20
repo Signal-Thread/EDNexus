@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Nexus.UI.Services;
 using Nexus.UI.Views;
 using StarCitizen.Telemetry;
+using VerseNexus.App.Views;
 
 namespace VerseNexus.App.ViewModels;
 
@@ -48,9 +49,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Set once an update has been downloaded and verified: shows the install bar.</summary>
     [ObservableProperty] private bool _updateAvailable;
-
-    /// <summary>Raised when the Settings button is pressed; the window opens the dialog.</summary>
-    public event Action? SettingsRequested;
 
     /// <summary>Starts the feeds, the overlay, Discord and the tick. Call once, after the window is created.</summary>
     public void Start()
@@ -94,9 +92,36 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (int.TryParse(oneBased, out var n)) StarCitizen.SelectTabByIndex(n);
     }
 
-    /// <summary>The header's settings button.</summary>
+    /// <summary>The header's settings button: the dialog saves through <see cref="Bootstrap"/> as it closes.</summary>
     [RelayCommand]
-    private void OpenSettings() => SettingsRequested?.Invoke();
+    private async Task OpenSettings()
+    {
+        if (MainWindow() is not { } owner) return;
+        await new SettingsWindow(_boot, this).ShowDialog(owner);
+    }
+
+    /// <summary>The header's About button.</summary>
+    [RelayCommand]
+    private async Task OpenAbout()
+    {
+        if (MainWindow() is not { } owner) return;
+        await new AboutWindow().ShowDialog(owner);
+    }
+
+    /// <summary>
+    /// Developer mode on or off (never saved): the dashboard's feeds restart on the sample feed or the game.
+    /// Called by the settings dialog.
+    /// </summary>
+    public void SetSampleData(bool enabled)
+    {
+        if (_boot.SampleData == enabled) return;
+        _boot.SampleData = enabled;
+        StarCitizen.Stop();
+        StarCitizen.Start();
+    }
+
+    private static Avalonia.Controls.Window? MainWindow()
+        => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
 
     private void OnUpdateDownloaded(string path) => Dispatcher.UIThread.Post(() =>
     {

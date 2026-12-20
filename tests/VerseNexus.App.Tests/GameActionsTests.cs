@@ -23,7 +23,7 @@ public sealed class GameActionsGuardTests
 
     private static List<(string File, SyntaxNode Root)> AppSources()
     {
-        var src = Path.Combine(RepoRoot(), "src", "EDNexus.App");
+        var src = Path.Combine(RepoRoot(), "src", "VerseNexus.App");
         return Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))

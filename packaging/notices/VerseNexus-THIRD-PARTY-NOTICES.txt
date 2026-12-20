@@ -21,21 +21,23 @@ licence directly from Roberts Space Industries. The schemas are unmodified. The 
 installed next to the app as LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt; in the source tree it
 is src/StarCitizen.Telemetry/Protos/LicenseRef-StarCitizen-Developer-Terms.txt.
 
-LGPL components (LibVLCSharp and LibVLC)
------------------------------------------
-LibVLCSharp and the LibVLC engine are licensed under the GNU Lesser General Public License v2.1 or
-later. VerseNexus uses them as separate, dynamically loaded libraries (LibVLCSharp.dll, libvlc.dll,
-libvlccore.dll and the libvlc\ plugin folder). You may replace them with your own compatible
-builds. They have not been modified by Signal & Thread.
+LGPL component (LibVLCSharp)
+----------------------------
+LibVLCSharp is licensed under the GNU Lesser General Public License v2.1 or later. It comes with the
+shared Nexus.Core library and is used as a separate, dynamically loaded library (LibVLCSharp.dll), which
+you may replace with your own compatible build. It has not been modified by Signal & Thread. VerseNexus
+does not ship the LibVLC engine itself.
 
-The complete corresponding source code for these libraries is available from VideoLAN:
+The complete corresponding source code is available from VideoLAN:
   LibVLCSharp 3.10.2:  https://code.videolan.org/videolan/LibVLCSharp/-/tree/3.10.2
-  VLC 3.0.23:          https://download.videolan.org/pub/videolan/vlc/3.0.23/
-  NuGet packaging:     https://code.videolan.org/videolan/libvlc-nuget
 
 Summary
 -------
 - .NET runtime (self-contained builds)
+    Licence: MIT  |  Used in: all desktop builds
+    https://github.com/dotnet/runtime
+- Microsoft.Extensions.DependencyInjection.Abstractions and Microsoft.Extensions.Logging.Abstractions
+  (used by gRPC for .NET; same MIT licence text as the .NET runtime below)
     Licence: MIT  |  Used in: all desktop builds
     https://github.com/dotnet/runtime
 - Avalonia (Avalonia, Avalonia.Desktop, Avalonia.Skia, Avalonia.Themes.Fluent, Avalonia.Win32, Avalonia.X11, Avalonia.FreeDesktop, Avalonia.HarfBuzz and related packages)
@@ -65,9 +67,6 @@ Summary
 - Inter typeface (bundled via Avalonia.Fonts.Inter)
     Licence: OFL-1.1  |  Used in: all desktop builds
     https://rsms.me/inter/
-- Sentry .NET SDK
-    Licence: MIT  |  Used in: all desktop builds
-    https://github.com/getsentry/sentry-dotnet
 - DiscordRichPresence (discord-rpc-csharp)
     Licence: MIT  |  Used in: all desktop builds
     https://github.com/Lachee/discord-rpc-csharp
@@ -77,9 +76,6 @@ Summary
 - LibVLCSharp
     Licence: LGPL-2.1-or-later  |  Used in: all desktop builds
     https://code.videolan.org/videolan/LibVLCSharp
-- LibVLC / VLC media engine (VideoLAN.LibVLC.Windows 3.0.23.1)
-    Licence: LGPL-2.1-or-later  |  Used in: Windows
-    https://www.videolan.org/vlc/
 - gRPC for .NET (Grpc.Net.Client, Grpc.Net.Common, Grpc.Core.Api 2.85.0)
     Licence: Apache-2.0  |  Used in: all desktop builds
     https://github.com/grpc/grpc-dotnet
@@ -465,34 +461,6 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ====================================================================================================
-Sentry .NET SDK
-https://github.com/getsentry/sentry-dotnet
-Licence: MIT
-====================================================================================================
-
-MIT License
-
-Copyright (c) 2018 Sentry
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-====================================================================================================
 DiscordRichPresence (discord-rpc-csharp)
 https://github.com/Lachee/discord-rpc-csharp
 Licence: MIT
@@ -556,17 +524,6 @@ Licence: LGPL-2.1-or-later
 Copyright (c) VideoLAN and the LibVLCSharp authors.
 Licensed under the GNU Lesser General Public License, version 2.1 or (at your option) any later
 version. The full licence text is at the end of this file.
-
-====================================================================================================
-LibVLC / VLC media engine (VideoLAN.LibVLC.Windows 3.0.23.1)
-https://www.videolan.org/vlc/
-Licence: LGPL-2.1-or-later
-====================================================================================================
-
-Copyright (c) VideoLAN and the VLC authors.
-Licensed under the GNU Lesser General Public License, version 2.1 or (at your option) any later
-version; a small number of optional VLC modules are under the GNU GPL, version 2 or later, as recorded
-in each module's source. The full LGPL text is at the end of this file.
 
 ====================================================================================================
 gRPC for .NET (Grpc.Net.Client, Grpc.Net.Common, Grpc.Core.Api)
