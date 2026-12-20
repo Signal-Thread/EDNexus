@@ -340,7 +340,24 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     internal static int TelemetryPortFor(StarCitizenSettings settings)
         => settings.TelemetryPort != ScTelemetryProbe.DefaultPort
             ? settings.TelemetryPort
-            : ScUserConfig.ReadPort(ChannelRoots(settings)) ?? ScTelemetryProbe.DefaultPort;
+            : ActiveChannel(settings) is { } channel
+                ? ScUserConfig.ReadPort([channel]) ?? ScTelemetryProbe.DefaultPort
+                : ScTelemetryProbe.DefaultPort;
+
+    /// <summary>
+    /// The channel folder being played (the configured or newest Game.log's), or null. Only its <c>user.cfg</c>
+    /// counts: another channel's port (an idle PTU, say) must not move the connection.
+    /// </summary>
+    private static string? ActiveChannel(StarCitizenSettings settings)
+    {
+        foreach (var log in new[] { settings.GameLogPath, GameLogPaths.Resolve() })
+        {
+            if (string.IsNullOrWhiteSpace(log)) continue;
+            var dir = Directory.Exists(log) ? log : Path.GetDirectoryName(log);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) return dir;
+        }
+        return null;
+    }
 
     internal static IEnumerable<string> ChannelRoots(StarCitizenSettings settings)
     {

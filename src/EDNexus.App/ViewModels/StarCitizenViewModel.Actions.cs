@@ -160,7 +160,7 @@ public sealed partial class StarCitizenViewModel
         _gameActions = GameActionsFactory?.Invoke()
             ?? (_runningDev
                 ? new ScSampleGameActions()
-                : new ScGameActions(ScTelemetryProbe.DefaultHost, TelemetryPortFor(_settings()), ResolvePassphrase));
+                : new ScGameActions(ScTelemetryProbe.DefaultHost, _telemetry is not null ? _telemetryPort : TelemetryPortFor(_settings()), ResolvePassphrase));
         return _gameActions;
     }
 
