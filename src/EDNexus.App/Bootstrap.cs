@@ -151,11 +151,11 @@ public sealed class Bootstrap
         if (changed && enabled) KeybindBackup.RunAsync().Forget("Keybind backup: after settings change");
     }
 
-    /// <summary>Persist that the commander dismissed the "Star Citizen moved to VerseNexus" notice.</summary>
-    public void DismissVerseNexusNotice()
+    /// <summary>Persist that the commander dismissed the "Star Citizen moved to OrbitOS" notice.</summary>
+    public void DismissOrbitOSNotice()
     {
-        if (Settings.VerseNexusNoticeDismissed) return;
-        Settings.VerseNexusNoticeDismissed = true;
+        if (Settings.OrbitOSNoticeDismissed) return;
+        Settings.OrbitOSNoticeDismissed = true;
         Store.Save(Settings);
     }
 

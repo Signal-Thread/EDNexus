@@ -1,21 +1,21 @@
-# Star Citizen: VerseNexus developer notes
+# Star Citizen: OrbitOS developer notes
 
-**VerseNexus** is the Star Citizen companion app built from this repository. It is a separate app from VerseNexus
+**OrbitOS** is the Star Citizen companion app built from this repository. It is a separate app from OrbitOS
 (the Elite Dangerous app), which has no Star Citizen code; see [ADR 0001](adr/0001-split-elite-and-star-citizen-apps.md).
-The player-facing summary (what it does, data use, limits, contact) is [VERSENEXUS.md](VERSENEXUS.md); this page
+The player-facing summary (what it does, data use, limits, contact) is [ORBITOS.md](ORBITOS.md); this page
 is the developer view: where the data comes from, what each card shows and how to try it.
 
 | Project | Role |
 |---|---|
-| `src/VerseNexus.App` | The desktop app (assembly `VerseNexus`), on `Nexus.Core` + `Nexus.UI` + `StarCitizen.*`. |
-| `src/VerseNexus.Cli` | The headless harness (see [Try it](#try-it)). References only `StarCitizen.*`. |
-| `src/StarCitizen.Telemetry`, `src/StarCitizen.GameLog`, `src/StarCitizen.Community` | The game libraries; only VerseNexus projects reference them. |
-| `tests/VerseNexus.*.Tests`, `tests/StarCitizen.*.Tests` | Tests for the above. |
+| `src/OrbitOS.App` | The desktop app (assembly `OrbitOS`), on `Nexus.Core` + `Nexus.UI` + `StarCitizen.*`. |
+| `src/OrbitOS.Cli` | The headless harness (see [Try it](#try-it)). References only `StarCitizen.*`. |
+| `src/StarCitizen.Telemetry`, `src/StarCitizen.GameLog`, `src/StarCitizen.Community` | The game libraries; only OrbitOS projects reference them. |
+| `tests/OrbitOS.*.Tests`, `tests/StarCitizen.*.Tests` | Tests for the above. |
 
-VerseNexus references no `EDNexus.*` or `EliteDangerous.*` project, and EDNexus references no `StarCitizen.*` or
-`VerseNexus.*` project; architecture tests on both sides enforce this. Shared code goes in `Nexus.Core` / `Nexus.UI`.
+OrbitOS references no `EDNexus.*` or `EliteDangerous.*` project, and EDNexus references no `StarCitizen.*` or
+`OrbitOS.*` project; architecture tests on both sides enforce this. Shared code goes in `Nexus.Core` / `Nexus.UI`.
 
-Licence notices: VerseNexus ships [its own notices file](../packaging/notices/VerseNexus-THIRD-PARTY-NOTICES.txt)
+Licence notices: OrbitOS ships [its own notices file](../packaging/notices/OrbitOS-THIRD-PARTY-NOTICES.txt)
 and the Developer Terms text; see [packaging/notices/README.md](../packaging/notices/README.md).
 
 This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
@@ -23,24 +23,24 @@ This project is unofficial and independent. It is neither endorsed nor supported
 ## Data use
 
 The Star Citizen Developer Terms (§5) keep telemetry on the player's device unless the documentation allows a
-specific transfer and the player turns it on. VerseNexus's defaults follow that:
+specific transfer and the player turns it on. OrbitOS's defaults follow that:
 
 | Data | Purpose | Recipient | Default | Retention |
 |---|---|---|---|---|
-| Telemetry stream and `Game.log` | The dashboard, overlay, alerts and voice callouts | Nobody: read and shown on this PC | Read while VerseNexus runs | In memory for the session; no telemetry history is written to disk (the app's own log records errors only) |
+| Telemetry stream and `Game.log` | The dashboard, overlay, alerts and voice callouts | Nobody: read and shown on this PC | Read while OrbitOS runs | In memory for the session; no telemetry history is written to disk (the app's own log records errors only) |
 | Ship class name (e.g. `DRAK_Cutlass_Black`) | Ship specs card | Star Citizen Wiki API (`api.star-citizen.wiki`) | **Off** (Settings → Star Citizen → online lookups) | Answers cached in memory for 24 h. The Wiki API's own terms: non-commercial use, credit the site |
 | Nothing (plain download of every price) | Trade routes card | UEX Corp (`api.uexcorp.uk`) | **Off** (same setting), and only when you press Find trade routes | Prices cached in memory for 10 min; your cargo size and balance are used on this PC only |
-| Ship, activity, party size, session start; location/jurisdiction/quantum destination with *Include location, jurisdiction and quantum destination*; RSI handle (profile link) and vehicle name with *Include your RSI handle*; never the aUEC balance | Discord Rich Presence | Your Discord client on this PC (local IPC), which shows it to your Discord friends and servers | **Off** (Settings → Discord presence → *Show Star Citizen activity on Discord*) | Discord's; VerseNexus clears it when you turn it off or close the app |
+| Ship, activity, party size, session start; location/jurisdiction/quantum destination with *Include location, jurisdiction and quantum destination*; RSI handle (profile link) and vehicle name with *Include your RSI handle*; never the aUEC balance | Discord Rich Presence | Your Discord client on this PC (local IPC), which shows it to your Discord friends and servers | **Off** (Settings → Discord presence → *Show Star Citizen activity on Discord*) | Discord's; OrbitOS clears it when you turn it off or close the app |
 | Telemetry passphrase | Authenticating to the local telemetry service | Nobody: sent only to the game on `127.0.0.1` | Read from the game's profile, or pasted in Settings | In the settings file on this PC |
 
 Never: pooling data across players, tracking or profiling, sending telemetry to the Twitch stream card or the EBS
 (those are part of EDNexus, which cannot reference Star Citizen code; architecture tests enforce it), or triggering
-game actions from telemetry. VerseNexus has no crash reporting or usage statistics.
+game actions from telemetry. OrbitOS has no crash reporting or usage statistics.
 
-VerseNexus keeps its own `settings.json` in its own data folder. The online-lookups opt-in is saved as
+OrbitOS keeps its own `settings.json` in its own data folder. The online-lookups opt-in is saved as
 `CommunityDataOptIn` and the Discord choices under `Discord`. The older `UseCommunityData` key (from the Star Citizen
 mode EDNexus used to have) defaulted to on and was written whether or not the player chose, so it is ignored: every
-install starts with online lookups off. On first run, VerseNexus can import the `StarCitizen` section that EDNexus
+install starts with online lookups off. On first run, OrbitOS can import the `StarCitizen` section that EDNexus
 keeps verbatim in its own settings file (`AppSettings.LegacyStarCitizen`, #408).
 
 Support and privacy contact: [support@signal-and-thread.com](mailto:support@signal-and-thread.com).
@@ -50,31 +50,31 @@ for the packages, their licences and what applications built on them must do.
 
 ## Where the data comes from
 
-VerseNexus reads two local, read-only sources. Neither involves memory reads, injection, hooks or packet capture,
+OrbitOS reads two local, read-only sources. Neither involves memory reads, injection, hooks or packet capture,
 which keeps the game's anti-cheat (Easy Anti-Cheat) out of the picture.
 
 ### 1. The game's gRPC telemetry (live)
 
 Star Citizen 5.0 documents this service officially: CIG publishes the schemas and a Rust SDK
 ([cig-oss/starcitizen-sdk](https://github.com/cig-oss/starcitizen-sdk), developer portal:
-<https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/>). VerseNexus uses the official
+<https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/>). OrbitOS uses the official
 `api.proto` and `types.proto` (release `sc-5.0.4`), vendored unmodified in
 `src/StarCitizen.Telemetry/Protos/` under CIG's Star Citizen Developer Terms (see the README there).
 
 **Turn it on (5.0):** in the game, Options > Comms, FOIP, VR & Head Tracking > **Game Telemetry: Yes**
 (or `server.game.telemetry.enabled = 1` in `user.cfg`). Optional: **Game Telemetry Debug Info** for FPS,
-ping and shard. The port is `grpc.client.server.port` (2942); when Settings → Star Citizen leaves it at 2942, VerseNexus
+ping and shard. The port is `grpc.client.server.port` (2942); when Settings → Star Citizen leaves it at 2942, OrbitOS
 uses the port from the game's `user.cfg` if that sets one. Leave **Local Services Access** on Local Only
 (never `grpc.client.server.external`): the connection is not encrypted, so the passphrase would be readable on
-the network. Several programs can read the service at once, so VerseNexus runs alongside CIG's Telemetry Viewer,
+the network. Several programs can read the service at once, so OrbitOS runs alongside CIG's Telemetry Viewer,
 the StarDeck plugin or other tools. The dashboard says when the game is loading or in the main menu; alerts
 pause there, as loading screens report placeholder vitals.
 
 **Passphrase:** every call sends `authorization: Bearer <passphrase>`. When Game Telemetry is turned on the
 game saves a passphrase in the player profile, `<channel>\USER\Client\<n>\Profiles\default\attributes.xml`
-(`GameTelemetryPassphrase`). VerseNexus reads it from there before every connection attempt (so a passphrase
+(`GameTelemetryPassphrase`). OrbitOS reads it from there before every connection attempt (so a passphrase
 regenerated in game is picked up), or uses the one pasted in Settings → Star Citizen. The game answers a missing or
-wrong passphrase with `UNAUTHENTICATED` (VerseNexus shows how to fix it and retries every 3 s, slow enough to
+wrong passphrase with `UNAUTHENTICATED` (OrbitOS shows how to fix it and retries every 3 s, slow enough to
 stay clear of the game's lockout after a burst of wrong ones) and `UNAVAILABLE` while it has none yet. The CLI
 takes `--sc-passphrase <p>` or `STARCITIZEN_TELEMETRY_PASSPHRASE`.
 
@@ -101,7 +101,7 @@ Notes on units:
   has once said "breathable". The alert for unbreathable air only fires on that change.
 - Vehicle levels (hull, shields, hydrogen, quantum fuel, boost) are 0..1 ratios per the official field catalog (`crates/sc-field-catalog/fields.toml`, kind `Ratio01`), shown ×100 as percent. They are clamped to 0..1; the old "a value above 1 is a percentage" guess is gone. Blood oxygen arrives as 0..1 over a max of 1, which the catalog also shows ×100, so its fraction is right as is.
 
-The service also has `ListTriggerableActions` and `TriggerGameAction`, which press in-game actions. VerseNexus calls
+The service also has `ListTriggerableActions` and `TriggerGameAction`, which press in-game actions. OrbitOS calls
 them only from the opt-in **Action pad** card (Settings → Star Citizen, off by default; the game's own **Game Telemetry
 Actions** option must be on too): one press per click on a button the player put on the pad, never from
 telemetry, alerts or timers. Only actions the running game lists are sent, and the same action within 200 ms is
@@ -160,7 +160,7 @@ Not available from either source: cargo, coordinates, the star system for every 
   role and locomotion: pilot → Flight, gunnery/turret/missiles or a gunner seat → Combat, mining → Mining, salvage →
   Salvage, scanning → Scanning, on foot / EVA → On foot (seated activities without their own tab go to Flight). A tab
   picked by hand stays until the activity changes. Settings → Star Citizen picks which activities switch tabs
-  (`TabFollowOff`) and how long an activity must last first (`TabFollowDelaySeconds`). The arrangement is saved in `Dashboard` in VerseNexus's `settings.json`. Combat only shows while the telemetry reports combat data.
+  (`TabFollowOff`) and how long an activity must last first (`TabFollowDelaySeconds`). The arrangement is saved in `Dashboard` in OrbitOS's `settings.json`. Combat only shows while the telemetry reports combat data.
 
 Cards:
 
@@ -207,27 +207,27 @@ through the real session/earnings/alert code, with a 🎲 Shuffle sample button 
 
 ```sh
 # Auto-detects the newest Game.log (launcher log, then common install folders on every fixed drive)
-dotnet run --project src/VerseNexus.Cli
+dotnet run --project src/OrbitOS.Cli
 # A specific file (e.g. from logbackups), printing every recognised event
-dotnet run --project src/VerseNexus.Cli -- --sc-log "D:\RSI\StarCitizen\LIVE\Game.log" --events
+dotnet run --project src/OrbitOS.Cli -- --sc-log "D:\RSI\StarCitizen\LIVE\Game.log" --events
 # Follow the live log while playing
-dotnet run --project src/VerseNexus.Cli -- --watch
+dotnet run --project src/OrbitOS.Cli -- --watch
 # Probe the telemetry service and stream for 20 s (port, seconds); prints alerts and the balance change.
 # The passphrase comes from the game's profile, --sc-passphrase or STARCITIZEN_TELEMETRY_PASSPHRASE.
-dotnet run --project src/VerseNexus.Cli -- --sc-telemetry 2942 20
+dotnet run --project src/OrbitOS.Cli -- --sc-telemetry 2942 20
 # Also write every raw frame as one JSON object per line (replayable with ScTelemetryState)
-dotnet run --project src/VerseNexus.Cli -- --sc-telemetry 2942 20 --dump frames.jsonl
+dotnet run --project src/OrbitOS.Cli -- --sc-telemetry 2942 20 --dump frames.jsonl
 ```
 
 Set `STARCITIZEN_GAMELOG` to a Game.log (or its folder) to skip detection.
 
 ## Troubleshooting
 
-| What VerseNexus shows | Why | Fix |
+| What OrbitOS shows | Why | Fix |
 |---|---|---|
 | Not detected / connection refused | Game Telemetry is off, or the game is not running | Options > Comms, FOIP, VR & Head Tracking > Game Telemetry: Yes |
 | Passphrase rejected (`UNAUTHENTICATED`) | The pasted passphrase is wrong, or the game made a new one | Turn on *Read the telemetry passphrase from the game* in Settings → Star Citizen and clear the pasted one, or paste the new one |
-| Locked out (`RESOURCE_EXHAUSTED`) | Too many wrong passphrases in a row | Wait; VerseNexus retries slowly on its own |
+| Locked out (`RESOURCE_EXHAUSTED`) | Too many wrong passphrases in a row | Wait; OrbitOS retries slowly on its own |
 | Waiting for the game's passphrase (`UNAVAILABLE`) | Game Telemetry was just turned on | Wait for the game to save it, or restart the game |
 | Session card says Debug Info is off | No FPS, ping or shard in the stream | Options > Game Telemetry Debug Info: Yes |
 | Action pad buttons do nothing | The game's actions switch is off | Options > Game Telemetry Actions: Yes (and the Action pad on in Settings → Star Citizen) |
@@ -248,4 +248,4 @@ Set `STARCITIZEN_GAMELOG` to a Game.log (or its folder) to skip detection.
 2. Confirm the contract, crime, injury and party log lines in a real 5.0 session.
 3. A location/ship name data set (e.g. a community API such as UEX Corp or the Star Citizen Wiki) instead of the `ScNames` heuristics.
 4. Twitch card for SC: only if RSI confirms it is a permitted transfer and the player opts in (#384). Until then
-   VerseNexus has no Twitch card; the stream card and the EBS belong to EDNexus.
+   OrbitOS has no Twitch card; the stream card and the EBS belong to EDNexus.

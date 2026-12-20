@@ -1,6 +1,6 @@
 # Star Citizen .NET libraries
 
-VerseNexus (the Star Citizen app) is built on two libraries with no app dependency, packed for NuGet so
+OrbitOS (the Star Citizen app) is built on two libraries with no app dependency, packed for NuGet so
 other .NET developers can use them (#372):
 
 | Package (working name) | Project | What it does | Licence |

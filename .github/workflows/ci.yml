@@ -38,12 +38,12 @@ jobs:
   # Publishes each app's self-contained Linux payload through the release script (tarball only, no
   # Flatpak tooling), so a publish-only break (RID, trimming, asset naming) shows up before a tag does.
   # Both apps build and test in build-test through EDNexus.slnx; an app whose project is not in the
-  # tree yet (VerseNexus, ADR 0001) is skipped by the script.
+  # tree yet (OrbitOS, ADR 0001) is skipped by the script.
   package:
     strategy:
       fail-fast: false
       matrix:
-        app: [EDNexus, VerseNexus]
+        app: [EDNexus, OrbitOS]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

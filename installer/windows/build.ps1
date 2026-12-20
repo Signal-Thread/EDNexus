@@ -3,11 +3,11 @@
 
     App         Project                                     Script            Output
     EDNexus     src\EDNexus.App\EDNexus.App.csproj          ednexus.iss       out\EDNexus-<version>-setup.exe
-    VerseNexus  src\VerseNexus.App\VerseNexus.App.csproj    versenexus.iss    out\VerseNexus-<version>-setup.exe
+    OrbitOS  src\OrbitOS.App\OrbitOS.App.csproj    orbitos.iss    out\OrbitOS-<version>-setup.exe
 
   Each app is published self-contained for win-x64 and compiled into a setup .exe that installs to
   "C:\Program Files\Signal & Thread\<App>". An app whose project is not in the tree yet is skipped with a
-  notice (VerseNexus lands after the packaging), so `-App All` and CI stay green before and after.
+  notice (OrbitOS lands after the packaging), so `-App All` and CI stay green before and after.
 
   The installer name matters: each app's updater only takes the release asset with its own prefix
   (Nexus.Core UpdateChecker, given the EDNexus AppIdentity, matches ^EDNexus-<version>-setup\.exe$).
@@ -17,11 +17,11 @@
 
   Examples:
     ./build.ps1 -Version 0.0.30                  # every app present in the tree
-    ./build.ps1 -Version 0.0.30 -App VerseNexus  # one app
+    ./build.ps1 -Version 0.0.30 -App OrbitOS  # one app
 #>
 param(
   [string]$Version = "0.0.1",
-  [ValidateSet("All", "EDNexus", "VerseNexus")]
+  [ValidateSet("All", "EDNexus", "OrbitOS")]
   [string]$App = "All",
   [string]$Configuration = "Release",
   [string]$Runtime = "win-x64"
@@ -35,7 +35,7 @@ $out = Join-Path $here "out"
 # One entry per app. Add the next app here (and its .iss beside this script).
 $apps = [ordered]@{
   EDNexus    = @{ Project = "src\EDNexus.App\EDNexus.App.csproj";       Script = "ednexus.iss" }
-  VerseNexus = @{ Project = "src\VerseNexus.App\VerseNexus.App.csproj"; Script = "versenexus.iss" }
+  OrbitOS = @{ Project = "src\OrbitOS.App\OrbitOS.App.csproj"; Script = "orbitos.iss" }
 }
 
 # Locate the Inno Setup compiler (only once something needs building).

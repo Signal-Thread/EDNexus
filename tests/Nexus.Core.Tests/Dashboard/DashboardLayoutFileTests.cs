@@ -18,7 +18,7 @@ public class DashboardLayoutFileTests
     [Fact]
     public void Another_apps_layout_is_refused()
     {
-        var verse = DashboardLayoutFile.For(new AppIdentity("VerseNexus"));
+        var verse = DashboardLayoutFile.For(new AppIdentity("OrbitOS"));
         Assert.Null(File.TryRead(verse.Write(new[] { Card("sc.pilot", 0) })));
         Assert.NotNull(verse.TryRead(verse.Write(new[] { Card("sc.pilot", 0) })));
     }

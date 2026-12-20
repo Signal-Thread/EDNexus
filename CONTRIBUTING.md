@@ -9,14 +9,14 @@ dotnet run --project src/EDNexus.App        # the desktop app
 dotnet run --project src/EDNexus.Cli -- --once   # headless validation
 ```
 
-Star Citizen support is a separate app, VerseNexus, in the same repo and solution
+Star Citizen support is a separate app, OrbitOS, in the same repo and solution
 ([ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)); EDNexus has no Star Citizen code. Run it with
-`dotnet run --project src/VerseNexus.App -- --sample` (sample data) and its headless harness with
-`dotnet run --project src/VerseNexus.Cli` (see [docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md#try-it)).
+`dotnet run --project src/OrbitOS.App -- --sample` (sample data) and its headless harness with
+`dotnet run --project src/OrbitOS.Cli` (see [docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md#try-it)).
 Shared, game-agnostic code goes in `src/Nexus.Core` (and `src/Nexus.UI` for Avalonia pieces); `EDNexus.*` must
-not reference `StarCitizen.*` or `VerseNexus.*`, and VerseNexus must not reference `EDNexus.*` (architecture tests
+not reference `StarCitizen.*` or `OrbitOS.*`, and OrbitOS must not reference `EDNexus.*` (architecture tests
 on both sides enforce it).
-SC-specific docs: [docs/VERSENEXUS.md](docs/VERSENEXUS.md); licence notices per app:
+SC-specific docs: [docs/ORBITOS.md](docs/ORBITOS.md); licence notices per app:
 [packaging/notices/README.md](packaging/notices/README.md).
 
 Requires the **.NET 10 SDK**. The journal folder is auto-detected; override with

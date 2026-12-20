@@ -1,0 +1,369 @@
+{
+  "generated": "2026-12-20",
+  "entries": [
+    {
+      "kind": "package",
+      "name": "Avalonia",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.Angle.Windows.Natives",
+      "version": "2.1.27548.20260419",
+      "license": "BSD-3-Clause",
+      "url": "https://avaloniaui.net/",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.BuildServices",
+      "version": "12.0.0",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.Desktop",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": true
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.Fonts.Inter",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": true
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.FreeDesktop",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.FreeDesktop.AtSpi",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.HarfBuzz",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.Native",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.Remote.Protocol",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.Skia",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.Themes.Fluent",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": true
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.Win32",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Avalonia.X11",
+      "version": "12.2.2",
+      "license": "MIT",
+      "url": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
+      "authors": "Avalonia Team",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "CommunityToolkit.Mvvm",
+      "version": "8.4.2",
+      "license": "MIT",
+      "url": "https://github.com/CommunityToolkit/dotnet",
+      "authors": "Microsoft",
+      "direct": true
+    },
+    {
+      "kind": "package",
+      "name": "DiscordRichPresence",
+      "version": "1.6.1.70",
+      "license": "MIT",
+      "url": "https://github.com/Lachee/discord-rpc-csharp",
+      "authors": "Lachee",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Google.Protobuf",
+      "version": "3.37.0",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/protocolbuffers/protobuf",
+      "authors": "Google Inc.",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Grpc.Core.Api",
+      "version": "2.85.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/grpc/grpc-dotnet",
+      "authors": "The gRPC Authors",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Grpc.Net.Client",
+      "version": "2.85.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/grpc/grpc-dotnet",
+      "authors": "The gRPC Authors",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Grpc.Net.Common",
+      "version": "2.85.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/grpc/grpc-dotnet",
+      "authors": "The gRPC Authors",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "HarfBuzzSharp",
+      "version": "8.3.1.3",
+      "license": "MIT",
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "HarfBuzzSharp.NativeAssets.Linux",
+      "version": "8.3.1.3",
+      "license": "MIT",
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "HarfBuzzSharp.NativeAssets.macOS",
+      "version": "8.3.1.3",
+      "license": "MIT",
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "HarfBuzzSharp.NativeAssets.WebAssembly",
+      "version": "8.3.1.3",
+      "license": "MIT",
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "HarfBuzzSharp.NativeAssets.Win32",
+      "version": "8.3.1.3",
+      "license": "MIT",
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "LibVLCSharp",
+      "version": "3.10.2",
+      "license": "LGPL-2.1-or-later",
+      "url": "https://code.videolan.org/videolan/LibVLCSharp",
+      "authors": "VideoLAN",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "MicroCom.Runtime",
+      "version": "0.11.7",
+      "license": "MIT",
+      "url": "https://github.com/kekekeks/MicroCom",
+      "authors": "MicroCom.Runtime",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Microsoft.Extensions.DependencyInjection.Abstractions",
+      "version": "8.0.1",
+      "license": "MIT",
+      "url": "https://dot.net/",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Microsoft.Extensions.Logging.Abstractions",
+      "version": "8.0.1",
+      "license": "MIT",
+      "url": "https://dot.net/",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Newtonsoft.Json",
+      "version": "13.0.1",
+      "license": "MIT",
+      "url": "https://www.newtonsoft.com/json",
+      "authors": "James Newton-King",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "SkiaSharp",
+      "version": "3.119.4",
+      "license": "MIT",
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "SkiaSharp.NativeAssets.Linux",
+      "version": "3.119.4",
+      "license": "MIT",
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "SkiaSharp.NativeAssets.macOS",
+      "version": "3.119.4",
+      "license": "MIT",
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "SkiaSharp.NativeAssets.WebAssembly",
+      "version": "3.119.4",
+      "license": "MIT",
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "SkiaSharp.NativeAssets.Win32",
+      "version": "3.119.4",
+      "license": "MIT",
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "authors": "Microsoft",
+      "direct": false
+    },
+    {
+      "kind": "package",
+      "name": "Tmds.DBus.Protocol",
+      "version": "0.94.1",
+      "license": "MIT",
+      "url": "https://github.com/tmds/Tmds.DBus.git",
+      "authors": "Tom Deseyn",
+      "direct": false
+    },
+    {
+      "kind": "font",
+      "name": "Inter",
+      "version": null,
+      "license": "OFL-1.1",
+      "url": "https://rsms.me/inter/",
+      "authors": "The Inter Project Authors",
+      "direct": true,
+      "note": "Bundled via Avalonia.Fonts.Inter. The package is MIT; the font itself is SIL Open Font License 1.1."
+    },
+    {
+      "kind": "data",
+      "name": "Star Citizen telemetry schemas",
+      "version": "sc-5.0.4",
+      "license": "LicenseRef-StarCitizen-Developer-Terms",
+      "url": "https://github.com/cig-oss/starcitizen-sdk",
+      "authors": "Cloud Imperium Games",
+      "direct": true,
+      "note": "The vendored api.proto / types.proto compiled into StarCitizen.Telemetry.dll, under the Star Citizen Developer Terms (installed as LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt). Star Citizen is a trademark of Cloud Imperium Games; OrbitOS is unofficial and independent."
+    },
+    {
+      "kind": "data",
+      "name": "Star Citizen Wiki API",
+      "version": null,
+      "license": "Per service terms",
+      "url": "https://api.star-citizen.wiki",
+      "authors": "Star Citizen Wiki",
+      "direct": true,
+      "note": "Ship specs, fetched at runtime only when online lookups are on; only the ship's class name is sent."
+    },
+    {
+      "kind": "data",
+      "name": "UEX Corp",
+      "version": null,
+      "license": "Per service terms",
+      "url": "https://uexcorp.uk",
+      "authors": "UEX Corp",
+      "direct": true,
+      "note": "Commodity prices, downloaded only when you press Find trade routes with online lookups on; nothing about you is sent."
+    }
+  ]
+}

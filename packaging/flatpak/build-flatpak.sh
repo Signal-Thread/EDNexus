@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Builds one app's Linux artifacts for release (ADR 0001: EDNexus and VerseNexus ship from one tag):
+# Builds one app's Linux artifacts for release (ADR 0001: EDNexus and OrbitOS ship from one tag):
 #   1. A self-contained linux-x64 tarball — the payload the Flathub manifest consumes
 #      (Flathub builders have no network, so we publish here rather than `dotnet restore` there).
 #   2. A standalone, installable `.flatpak` bundle — a single-file download users sideload with
@@ -9,12 +9,12 @@
 #
 #   App         Project                                   Flatpak id                           Assets
 #   EDNexus     src/EDNexus.App/EDNexus.App.csproj        io.github.Signal_Thread.EDNexus      EDNexus-<v>-linux-x64.tar.gz, EDNexus-<v>.flatpak
-#   VerseNexus  src/VerseNexus.App/VerseNexus.App.csproj  io.github.Signal_Thread.VerseNexus   VerseNexus-<v>-linux-x64.tar.gz, VerseNexus-<v>.flatpak
+#   OrbitOS  src/OrbitOS.App/OrbitOS.App.csproj  io.github.Signal_Thread.OrbitOS   OrbitOS-<v>-linux-x64.tar.gz, OrbitOS-<v>.flatpak
 #
 # An app whose project is not in the tree yet is skipped with a notice (exit 0), so CI stays green
-# before VerseNexus lands.
+# before OrbitOS lands.
 #
-# Usage:   ./build-flatpak.sh [version] [app]      e.g. ./build-flatpak.sh 0.1.0 VerseNexus  (app defaults to EDNexus)
+# Usage:   ./build-flatpak.sh [version] [app]      e.g. ./build-flatpak.sh 0.1.0 OrbitOS  (app defaults to EDNexus)
 # SENTRY_DSN, if exported, is injected into the published app (kept out of the repo).
 # SKIP_FLATPAK_BUNDLE=1 builds the tarball only (CI uses it to check the publish without flatpak tooling).
 set -euo pipefail
@@ -28,8 +28,8 @@ FLATHUB_REPO="https://flathub.org/repo/flathub.flatpakrepo"
 # One entry per app. Add the next app here (and its manifest, .desktop, metainfo and launcher beside this script).
 case "$APP" in
   EDNexus)    PROJECT="src/EDNexus.App/EDNexus.App.csproj" ;;
-  VerseNexus) PROJECT="src/VerseNexus.App/VerseNexus.App.csproj" ;;
-  *) echo "Unknown app '$APP' (expected EDNexus or VerseNexus)" >&2; exit 2 ;;
+  OrbitOS) PROJECT="src/OrbitOS.App/OrbitOS.App.csproj" ;;
+  *) echo "Unknown app '$APP' (expected EDNexus or OrbitOS)" >&2; exit 2 ;;
 esac
 APP_ID="io.github.Signal_Thread.$APP"
 
