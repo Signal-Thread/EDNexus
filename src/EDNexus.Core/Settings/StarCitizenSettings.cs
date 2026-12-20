@@ -60,6 +60,13 @@ public sealed class StarCitizenSettings
     public bool UseCommunityData { get; set; }
 
     /// <summary>
+    /// Show a hint on the combat console when one shield face is falling while another is much stronger ("turn to
+    /// put Right toward the attacker"). Off by default: combat moves fast, and the hint is a manoeuvre suggestion
+    /// only, because the telemetry does not report how shield power is spread across the faces.
+    /// </summary>
+    public bool ShieldAdvice { get; set; }
+
+    /// <summary>
     /// Show Star Citizen activity on Discord Rich Presence (only while <see cref="DiscordSettings.Enabled"/> is
     /// also on, and within its privacy toggles). Off by default and separate from the Elite presence, so turning
     /// Discord on for Elite never shares Star Citizen telemetry. A settings file without this key reads off.

@@ -142,6 +142,9 @@
     <Style Selector="TextBlock.scvalue.warn">
       <Setter Property="Foreground" Value="{StaticResource Warning}" />
     </Style>
+    <Style Selector="TextBlock.scvalue.bad">
+      <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    </Style>
     <Style Selector="Border.lamp">
       <Setter Property="BorderBrush" Value="{StaticResource Good}" />
       <Setter Property="BorderThickness" Value="1" />
@@ -566,12 +569,12 @@
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Classes="scvalue bad" Text="{Binding Sc.PowerWarning}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,8,0,0"
+                                   IsVisible="{Binding Sc.PowerWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <TextBlock Classes="scvalue warn" Text="{Binding Sc.ShieldAdvice}" TextWrapping="Wrap" Margin="0,8,0,0"
                                    IsVisible="{Binding Sc.ShieldAdvice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <TextBlock Classes="label" Text="{Binding Sc.HpHint}" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0"
                                    IsVisible="{Binding Sc.HpHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Classes="scvalue warn" Text="{Binding Sc.ShieldPowerWarning}" Margin="0,6,0,0"
-                                   IsVisible="{Binding Sc.ShieldPowerWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <ItemsControl ItemsSource="{Binding Sc.AnnunciatorLamps}" IsVisible="{Binding Sc.HasAnnunciators}" Margin="0,10,0,0">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>

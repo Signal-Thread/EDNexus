@@ -164,6 +164,33 @@ public sealed class StarCitizenShipStatusTests : IDisposable
     }
 
     [Fact]
+    public void Red_power_line_names_combat_groups_that_are_off()
+    {
+        var v = Ship(1f, 1f, 1f);
+        v.Power = new VehiclePowerState
+        {
+            Powerplants = true, Engines = true, Weapons = false, Coolers = true, LifeSupport = false,
+            GravityGenerators = false, Sensors = true, ShieldGenerators = false, ShieldEmitters = true,
+        };
+        Send(v);
+        Assert.Equal("Not using all your power: Weapons, Shield generators off", _vm.PowerWarning);
+
+        v = Ship(1f, 1f, 1f);
+        v.Power = new VehiclePowerState
+        {
+            Powerplants = true, Engines = true, Weapons = true, Coolers = true, LifeSupport = false,
+            GravityGenerators = false, Sensors = true, ShieldGenerators = true, ShieldEmitters = true,
+        };
+        Send(v);
+        Assert.Equal("", _vm.PowerWarning); // life support and gravity off on purpose is fine
+
+        v = Ship(1f, 1f, 1f);
+        v.Power = new VehiclePowerState(); // ship powered down / no power state
+        Send(v);
+        Assert.Equal("", _vm.PowerWarning);
+    }
+
+    [Fact]
     public void Shield_power_warning_names_the_shield_systems_that_are_off()
     {
         var v = Ship(1f, 0f, 0f);
@@ -198,8 +225,18 @@ public sealed class StarCitizenShipStatusTests : IDisposable
     }
 
     [Fact]
+    public void Advice_is_off_by_default()
+    {
+        Send(Ship(1f, 0.7f, 0.6f, 0.9f, 0.9f, 0.9f));
+        _now += TimeSpan.FromMilliseconds(250);
+        Send(Ship(1f, 0.6f, 0.3f, 0.9f, 0.85f, 0.95f));
+        Assert.Equal("", _vm.ShieldAdvice);
+    }
+
+    [Fact]
     public void Advice_turns_the_strongest_face_toward_fire_on_a_weak_falling_face()
     {
+        _settings.ShieldAdvice = true;
         Send(Ship(1f, 0.7f, 0.6f, 0.9f, 0.9f, 0.9f));
         _now += TimeSpan.FromMilliseconds(250);
         Send(Ship(1f, 0.6f, 0.3f, 0.9f, 0.85f, 0.95f));

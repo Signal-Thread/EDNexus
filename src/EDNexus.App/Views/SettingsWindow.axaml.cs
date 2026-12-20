@@ -193,6 +193,7 @@ public partial class SettingsWindow : Window
         DetectStarCitizenToggle.IsChecked = boot.Settings.StarCitizen.DetectTelemetry;
         SpeakStarCitizenAlertsToggle.IsChecked = boot.Settings.StarCitizen.SpeakAlerts;
         StarCitizenCommunityDataToggle.IsChecked = boot.Settings.StarCitizen.UseCommunityData;
+        StarCitizenShieldAdviceToggle.IsChecked = boot.Settings.StarCitizen.ShieldAdvice;
         StarCitizenGameActionsToggle.IsChecked = boot.Settings.StarCitizen.GameActionsEnabled;
         KeybindBackupToggle.IsChecked = boot.Settings.KeybindBackup.Enabled;
         KeybindBackupFolderBox.Text = boot.Settings.KeybindBackup.Folder;
@@ -433,6 +434,7 @@ public partial class SettingsWindow : Window
             _boot.ApplyStarCitizenTabFollow(ScFollowToggles().Where(t => t.Toggle.IsChecked != true).Select(t => t.Activity),
                 (int)(ScFollowDelayBox.Value ?? 0));
             _boot.ApplyStarCitizenCommunityData(StarCitizenCommunityDataToggle.IsChecked == true);
+            _boot.ApplyStarCitizenShieldAdvice(StarCitizenShieldAdviceToggle.IsChecked == true);
             _boot.ApplyStarCitizenGameActions(StarCitizenGameActionsToggle.IsChecked == true);
             _boot.ApplyStarCitizenPassphrase(ReadScPassphraseToggle.IsChecked == true, ScPassphraseBox.Text);
             _boot.ApplyStarCitizenMode(GameStarCitizenRadio.IsChecked == true);

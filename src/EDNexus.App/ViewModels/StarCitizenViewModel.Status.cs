@@ -122,6 +122,12 @@ public sealed partial class StarCitizenViewModel
     /// <summary>"Shield generators off" and the like; empty when the shield systems are powered.</summary>
     [ObservableProperty] private string _shieldPowerWarning = "";
 
+    /// <summary>
+    /// A red line when a combat power group is switched off, so the ship is not using all its power. The telemetry
+    /// reports each group as on or off only, not how many pips each one has, so a partly filled group is not seen.
+    /// </summary>
+    [ObservableProperty] private string _powerWarning = "";
+
     /// <summary>The front readout has something to show (any shield layout).</summary>
     public bool ShowsFrontFace => ShieldLayout is ScShieldLayout.Bubble or ScShieldLayout.FrontBack or ScShieldLayout.Quadrant;
     /// <summary>The back readout has something to show (front/back or quadrant shields).</summary>
@@ -208,7 +214,8 @@ public sealed partial class StarCitizenViewModel
         }
 
         ShieldPowerWarning = v?.PowerGroups is { } p ? ShieldPower(p) : "";
-        ShieldAdvice = ShieldLayout switch
+        PowerWarning = v?.PowerGroups is { } pg ? UnusedPower(pg) : "";
+        ShieldAdvice = !_settings().ShieldAdvice ? "" : ShieldLayout switch
         {
             ScShieldLayout.Quadrant => Advice([ShieldFront, ShieldBack, ShieldLeft, ShieldRight], faces),
             ScShieldLayout.FrontBack => Advice([ShieldFront, ShieldBack], faces),
@@ -299,6 +306,18 @@ public sealed partial class StarCitizenViewModel
     private static string Title(string label) => label.Length == 0 ? label : label[0] + label[1..].ToLowerInvariant();
 
     /// <summary>"Shield generators off", "Shield emitters off", both, or "" when both are on.</summary>
+    /// <summary>
+    /// "Not using all your power: Weapons, Coolers off" when a group that matters in a fight is off. Life support
+    /// and gravity are left out: players switch those off on purpose to free power for the rest.
+    /// </summary>
+    internal static string UnusedPower(ScPowerGroups p)
+    {
+        var off = p.Off().Where(g => g is not ("Life support" or "Gravity")).ToList();
+        // Every group off means the frame carried no power state (or the ship is powered down): say nothing.
+        if (off.Count == 0 || p.Off().Count == 9) return "";
+        return $"Not using all your power: {string.Join(", ", off)} off";
+    }
+
     internal static string ShieldPower(ScPowerGroups p) => (p.ShieldGenerators, p.ShieldEmitters) switch
     {
         (false, false) => "Shield generators and emitters off",
