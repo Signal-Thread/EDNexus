@@ -15,14 +15,14 @@ public class OneDrivePathsTests
         };
         var oneDrive = OneDrivePaths.Resolve(n => env.GetValueOrDefault(n), @"C:\Users\cmdr", _ => true);
         Assert.Equal(@"C:\Users\cmdr\OneDrive", oneDrive);
-        Assert.Equal(Path.Combine(oneDrive!, "Backups", "EDNexus", "Keybinds"), OneDrivePaths.BackupFolder(null, oneDrive));
-        Assert.Equal("/elsewhere", OneDrivePaths.BackupFolder(" /elsewhere ", oneDrive));
+        Assert.Equal(Path.Combine(oneDrive!, "Backups", "EDNexus", "Keybinds"), OneDrivePaths.BackupFolder(null, new Nexus.Core.AppIdentity("EDNexus"), oneDrive));
+        Assert.Equal("/elsewhere", OneDrivePaths.BackupFolder(" /elsewhere ", new Nexus.Core.AppIdentity("EDNexus"), oneDrive));
     }
 
     [Fact]
     public void No_OneDrive_and_no_folder_means_no_backup_folder()
     {
         Assert.Null(OneDrivePaths.Resolve(_ => null, "/home/cmdr", _ => false));
-        Assert.Null(OneDrivePaths.BackupFolder("  ", null));
+        Assert.Null(OneDrivePaths.BackupFolder("  ", new Nexus.Core.AppIdentity("EDNexus"), null));
     }
 }

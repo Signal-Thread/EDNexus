@@ -28,12 +28,19 @@ public static class IcyStreamTitle
     /// </summary>
     internal static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(15);
 
-    private static readonly HttpClient SharedHttp = CreateClient();
+    /// <summary>User agent of the side request when the caller names no app.</summary>
+    public const string DefaultUserAgent = "Nexus-Radio";
 
-    private static HttpClient CreateClient()
+    // One client per user agent (in practice, one per app), reused across reads.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, HttpClient> Clients = new(StringComparer.Ordinal);
+
+    /// <summary>The shared client that sends <paramref name="userAgent"/> (e.g. <c>EDNexus-Radio</c>).</summary>
+    public static HttpClient ClientFor(string userAgent) => Clients.GetOrAdd(userAgent, CreateClient);
+
+    private static HttpClient CreateClient(string userAgent)
     {
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("EDNexus-Radio");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
         return http;
     }
 
@@ -51,7 +58,7 @@ public static class IcyStreamTitle
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, streamUrl);
             req.Headers.TryAddWithoutValidation("Icy-MetaData", "1");
-            using var resp = await (http ?? SharedHttp)
+            using var resp = await (http ?? ClientFor(DefaultUserAgent))
                 .SendAsync(req, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode) return null;
 

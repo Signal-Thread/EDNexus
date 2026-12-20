@@ -58,7 +58,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // The delayed volume save runs on the UI thread, where the rest of the app edits the same
         // settings object, so the two never serialize and mutate it at once.
         _radioService = new RadioPlayerService(_boot.Settings, _boot.Store,
-            postSave: save => Dispatcher.UIThread.Post(save));
+            postSave: save => Dispatcher.UIThread.Post(save), identity: EDNexus.Core.EDNexusApp.Identity);
         _radio = new RadioPlayerSelector(_radioService, () => _boot.Dev.Enabled);
         // Stream events arrive off the UI thread, independent of the 250 ms refresh tick.
         _radio.Changed += () => Dispatcher.UIThread.Post(RefreshRadio);

@@ -28,7 +28,7 @@ public sealed class SettingsStore : SettingsFileStore<AppSettings>
         // Documents, which is commonly cloud-synced (OneDrive Known Folder Move): that would copy
         // the settings — including the Inara API key — off-machine and invite sync conflicts on a
         // frequently rewritten file.
-        var dir = System.IO.Path.Combine(AppDataPaths.AppDataDirectory() ?? "", "EDNexus");
+        var dir = System.IO.Path.Combine(AppDataPaths.AppDataDirectory() ?? "", EDNexusApp.Identity.DataFolderName);
         return System.IO.Path.Combine(dir, "settings.json");
     }
 

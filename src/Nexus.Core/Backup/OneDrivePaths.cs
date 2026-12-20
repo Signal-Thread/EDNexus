@@ -3,9 +3,6 @@ namespace Nexus.Core.Backup;
 /// <summary>Finds the signed-in user's OneDrive folder and the default keybind backup folder inside it.</summary>
 public static class OneDrivePaths
 {
-    /// <summary>The backup folder under OneDrive when the settings name none.</summary>
-    public static readonly string DefaultRelativeFolder = Path.Combine("Backups", "EDNexus", "Keybinds");
-
     /// <summary>
     /// The OneDrive folder, or null when there is none. The OneDrive client sets <c>%OneDrive%</c> (and
     /// <c>%OneDriveConsumer%</c> / <c>%OneDriveCommercial%</c> for personal and work accounts); the personal
@@ -28,14 +25,14 @@ public static class OneDrivePaths
     }
 
     /// <summary>
-    /// The folder backups go to: <paramref name="configured"/> when set, else the default folder under
-    /// OneDrive, else null (no OneDrive and nothing configured).
+    /// The folder backups go to: <paramref name="configured"/> when set, else the app's default folder under
+    /// OneDrive (<see cref="AppIdentity.KeybindBackupRelativeFolder"/>), else null (no OneDrive and nothing configured).
     /// </summary>
-    public static string? BackupFolder(string? configured) => BackupFolder(configured, Resolve());
+    public static string? BackupFolder(string? configured, AppIdentity identity) => BackupFolder(configured, identity, Resolve());
 
-    internal static string? BackupFolder(string? configured, string? oneDrive)
+    internal static string? BackupFolder(string? configured, AppIdentity identity, string? oneDrive)
     {
         if (!string.IsNullOrWhiteSpace(configured)) return Environment.ExpandEnvironmentVariables(configured.Trim());
-        return oneDrive is null ? null : Path.Combine(oneDrive, DefaultRelativeFolder);
+        return oneDrive is null ? null : Path.Combine(oneDrive, identity.KeybindBackupRelativeFolder);
     }
 }

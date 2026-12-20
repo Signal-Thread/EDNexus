@@ -67,7 +67,8 @@ namespace EDNexus.App.Services
                 : UpdatePlatform.Linux;
             // Per-user, app-specific (not the shared %TEMP% with a predictable name).
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EDNexus", "updates");
-            return new UpdateChecker(new HttpClient { Timeout = TimeSpan.FromMinutes(10) }, GetCurrentVersion(), platform, dir);
+            return new UpdateChecker(new HttpClient { Timeout = TimeSpan.FromMinutes(10) }, GetCurrentVersion(), platform, dir,
+                EDNexus.Core.EDNexusApp.Identity);
         }
 
         /// <summary>The running app's own version, as stamped by the release build (<c>-p:Version=</c>).</summary>

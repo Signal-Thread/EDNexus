@@ -53,7 +53,6 @@ public sealed class UpdateChecker
     private const long MaxChecksumBytes = 4 * 1024;
     private const long MaxMetadataBytes = 8L * 1024 * 1024;
     private static readonly Uri GitHubBase = new("https://github.com");
-    private static readonly Regex InstallerName = new(@"^EDNexus-[0-9A-Za-z._+\-]+-setup\.exe$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex Sha256Hex = new(@"^[0-9a-fA-F]{64}$", RegexOptions.CultureInvariant);
     private static readonly string[] ChecksumSuffixes = { ".sha256", ".sha256sum", ".sha256.txt" };
 
@@ -62,6 +61,8 @@ public sealed class UpdateChecker
     private readonly UpdatePlatform _platform;
     private readonly string _downloadDir;
     private readonly string _repo;
+    private readonly AppIdentity _identity;
+    private readonly Regex _installerName;
     private readonly TimeSpan _retryDelay;
     private readonly long _maxInstallerBytes;
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -70,17 +71,23 @@ public sealed class UpdateChecker
     /// <param name="current">The running app's version.</param>
     /// <param name="platform">Platform to pick an installer for.</param>
     /// <param name="downloadDir">Per-user, app-specific directory to download into.</param>
-    /// <param name="repo"><c>owner/name</c> of the GitHub repository.</param>
+    /// <param name="identity">
+    /// The running app: its repository, its installer asset prefix (an app never takes another app's installer
+    /// from the shared release) and its user agent.
+    /// </param>
     /// <param name="retryDelay">Pause before the single retry of a transient API failure.</param>
     /// <param name="maxInstallerBytes">Refuse installers larger than this.</param>
     public UpdateChecker(HttpClient http, SemVer current, UpdatePlatform platform, string downloadDir,
-        string repo = "Signal-Thread/EDNexus", TimeSpan? retryDelay = null, long maxInstallerBytes = DefaultMaxInstallerBytes)
+        AppIdentity identity, TimeSpan? retryDelay = null, long maxInstallerBytes = DefaultMaxInstallerBytes)
     {
         _http = http;
         _current = current;
         _platform = platform;
         _downloadDir = downloadDir;
-        _repo = repo;
+        ArgumentNullException.ThrowIfNull(identity);
+        _identity = identity;
+        _repo = identity.Repository;
+        _installerName = identity.InstallerAssetPattern();
         _retryDelay = retryDelay ?? TimeSpan.FromSeconds(1);
         _maxInstallerBytes = maxInstallerBytes;
     }
@@ -134,7 +141,7 @@ public sealed class UpdateChecker
             return new UpdateCheckResult(UpdateStatus.AvailableManualInstall, $"Update {tag} is available: {how}.", tag);
         }
 
-        var installer = release.Assets.FirstOrDefault(a => InstallerName.IsMatch(a.Name));
+        var installer = release.Assets.FirstOrDefault(a => _installerName.IsMatch(a.Name));
         if (installer is null)
             return new UpdateCheckResult(UpdateStatus.NoInstaller, $"Update {tag} is available but has no Windows installer", tag);
 
@@ -193,7 +200,7 @@ public sealed class UpdateChecker
             throw;
         }
 
-        Trace.TraceInformation($"EDNexus update downloaded and verified: {dest}");
+        Trace.TraceInformation($"{_identity.Name} update downloaded and verified: {dest}");
         return new UpdateCheckResult(UpdateStatus.Downloaded, $"Update {tag} downloaded and verified", tag, dest, expected.ToLowerInvariant());
     }
 
@@ -362,7 +369,7 @@ public sealed class UpdateChecker
     {
         // Per-request headers: never mutate the shared client (the old code grew its User-Agent on every check).
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
-        req.Headers.UserAgent.ParseAdd("EDNexus-Updater");
+        req.Headers.UserAgent.ParseAdd(_identity.UserAgent("Updater"));
         if (json) req.Headers.TryAddWithoutValidation("Accept", "application/vnd.github+json");
         return await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
     }

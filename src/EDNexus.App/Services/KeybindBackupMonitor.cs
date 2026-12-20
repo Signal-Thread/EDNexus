@@ -68,7 +68,7 @@ public sealed class KeybindBackupMonitor : IDisposable
     private IReadOnlyList<KeybindBackupResult>? RunCore()
     {
         var cfg = _settings.KeybindBackup;
-        var folder = OneDrivePaths.BackupFolder(cfg.Folder);
+        var folder = OneDrivePaths.BackupFolder(cfg.Folder, EDNexus.Core.EDNexusApp.Identity);
         LastFolder = folder;
         if (folder is null)
         {

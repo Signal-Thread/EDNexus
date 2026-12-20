@@ -71,7 +71,7 @@ public static class PluginPaths
     public static string? DefaultRoot()
     {
         var appData = AppDataPaths.AppDataDirectory();
-        return appData is null ? null : Path.GetFullPath(Path.Combine(appData, "EDNexus", FolderName));
+        return appData is null ? null : Path.GetFullPath(Path.Combine(appData, EDNexus.Core.EDNexusApp.Identity.DataFolderName, FolderName));
     }
 
     /// <summary>The install folder for plugin <paramref name="id"/> under <paramref name="root"/>.</summary>

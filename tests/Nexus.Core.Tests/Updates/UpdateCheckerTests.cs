@@ -91,8 +91,9 @@ public sealed class UpdateCheckerTests : IDisposable
         public int Hits(string url) => Requests.Count(r => r.RequestUri!.GetLeftPart(UriPartial.Path).Equals(url, StringComparison.OrdinalIgnoreCase));
     }
 
-    private UpdateChecker Make(FakeGitHub gh, string current = "0.1.0", UpdatePlatform platform = UpdatePlatform.Windows, long max = 1024 * 1024)
-        => new(new HttpClient(gh), SemVer.ParseOrZero(current), platform, _dir, Repo, TimeSpan.Zero, max);
+    private UpdateChecker Make(FakeGitHub gh, string current = "0.1.0", UpdatePlatform platform = UpdatePlatform.Windows, long max = 1024 * 1024,
+        string app = "EDNexus")
+        => new(new HttpClient(gh), SemVer.ParseOrZero(current), platform, _dir, new AppIdentity(app, repository: Repo), TimeSpan.Zero, max);
 
     private (FakeGitHub gh, byte[] installer, string exeUrl) ReleaseWith(string tag, string sidecarName, Func<byte[], string> sidecarBody, byte[]? served = null)
     {
@@ -120,6 +121,26 @@ public sealed class UpdateCheckerTests : IDisposable
         Assert.NotNull(res.Path);
         Assert.StartsWith(_dir, res.Path);
         Assert.Equal(installer, await File.ReadAllBytesAsync(res.Path!, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Another_apps_installer_is_never_taken_from_the_shared_release()
+    {
+        // One tag releases both apps (ADR 0001); VerseNexus must not offer EDNexus's installer, and the
+        // request says which app is asking.
+        var (gh, _, _) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b));
+        var res = await Make(gh, app: "VerseNexus").CheckAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(UpdateStatus.NoInstaller, res.Status);
+        Assert.All(gh.Requests, r => Assert.Equal("VerseNexus-Updater", r.Headers.UserAgent.ToString()));
+    }
+
+    [Fact]
+    public async Task Requests_carry_the_apps_user_agent()
+    {
+        var (gh, _, _) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b));
+        await Make(gh).CheckAsync(TestContext.Current.CancellationToken);
+        Assert.All(gh.Requests, r => Assert.Equal("EDNexus-Updater", r.Headers.UserAgent.ToString()));
     }
 
     [Fact]
