@@ -67,7 +67,7 @@ public sealed partial class MainWindowViewModel
     private void ApplyStarCitizenMode(bool enabled)
     {
         IsStarCitizenMode = enabled;
-        try { AppTheme.Apply(enabled); }
+        try { Nexus.UI.Themes.AppTheme.Apply(enabled ? Nexus.UI.Themes.AppTheme.Blue : null); }
         catch (Exception ex) { Trace.TraceWarning("Star Citizen: could not switch the theme: " + ex.Message); }
         if (enabled) StarCitizen.Start(); else _starCitizen?.Stop();
         SyncStarCitizenDiscord(enabled);

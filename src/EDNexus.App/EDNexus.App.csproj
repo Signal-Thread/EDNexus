@@ -42,6 +42,7 @@
     <ProjectReference Include="..\StarCitizen.Community\StarCitizen.Community.csproj" />
     <ProjectReference Include="..\EDNexus.Core\EDNexus.Core.csproj" />
     <ProjectReference Include="..\EDNexus.Plugins.Hosting\EDNexus.Plugins.Hosting.csproj" />
+    <ProjectReference Include="..\Nexus.UI\Nexus.UI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

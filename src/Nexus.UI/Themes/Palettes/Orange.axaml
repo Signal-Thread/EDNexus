@@ -2,9 +2,13 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
   <!--
-    EDNexus dark HUD palette — the single source of truth for every window.
+    Orange palette: the EDNexus dark HUD palette, and the single source of truth for every EDNexus window.
     Mirrors the "EDNexus" design system tokens.json (color family) so the desktop app and the
     Twitch extension draw from the same reconciled values instead of independently re-picked hex.
+
+    Every palette in this folder defines the same keys, so an app merges the one it wants in App.axaml
+    and AppTheme can recolour to another at runtime. "Amber" / "AmberBrush" name the brand accent role
+    (kept for compatibility); in the Blue palette they are blue.
   -->
 
   <Color x:Key="Amber">#FFF07100</Color>
