@@ -245,4 +245,20 @@ public class ScNamesTests
 
     [Fact]
     public void Shard_region() => Assert.Equal("euw1b", ScNames.ShardRegion("pub_euw1b_12660092_100"));
+
+    [Theory]
+    [InlineData("KLWE_LaserRepeater_S3_1007071511588", "Laser Repeater S3 (Klaus & Werner)")]
+    [InlineData("GATS_BallisticGatling_S3_1007071511576", "Ballistic Gatling S3 (Gallenson)")]
+    [InlineData("ZZZZ_MassDriver_S2", "Mass Driver S2 (ZZZZ)")]
+    [InlineData("LaserCannon", "Laser Cannon")]
+    [InlineData("", "")]
+    public void Weapon_names(string entity, string expected) => Assert.Equal(expected, ScNames.Weapon(entity));
+
+    [Theory]
+    [InlineData("DRAK_Cutlass_Seat_Pilot_1007071511551", "Pilot seat")]
+    [InlineData("DRAK_Cutlass_Seat_CoPilot_1007071511552", "Co-pilot seat")]
+    [InlineData("RSI_Constellation_Seat_Turret_Top_1007071511553", "Top turret")]
+    [InlineData("Pilot seat", "Pilot seat")]
+    [InlineData("", "")]
+    public void Seat_names(string entity, string expected) => Assert.Equal(expected, ScNames.Seat(entity));
 }

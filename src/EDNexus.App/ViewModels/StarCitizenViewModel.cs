@@ -434,7 +434,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             Outside = $"{a.ExternalTemperature.ToString("0", Inv)} °C · {(a.BreathableAtmosphere ? "breathable" : "not breathable")}";
             var where = a.Locomotion.Length > 0 ? a.Locomotion : None;
             Activity = a.CrewRole.Length > 0 ? $"{where}, {a.CrewRole.ToLowerInvariant()}" : where;
-            Seat = a.SeatName.Length > 0 ? a.SeatName : None;
+            Seat = a.SeatName.Length > 0 ? ScNames.Seat(a.SeatName) : None;
         }
 
         if (snap.Vehicle is { } v)

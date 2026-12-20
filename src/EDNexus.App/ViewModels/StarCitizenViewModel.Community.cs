@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StarCitizen.Community.Uex;
 using StarCitizen.Community.Wiki;
+using StarCitizen.GameLog;
 using StarCitizen.Telemetry;
 
 namespace EDNexus.App.ViewModels;
@@ -64,8 +65,12 @@ public sealed partial class StarCitizenViewModel
         {
             WeaponGroup = wp.Preset;
             Countermeasures = $"{Count(wp.Decoys)} decoys · {Count(wp.Noise)} noise";
-            foreach (var (name, powered, ready) in wp.Weapons)
-                lines.Add($"{name}: {(ready ? "ready" : powered ? "powered" : "off")}");
+            // Same weapon, same state: one line with a count ("Laser Repeater S3 (Klaus & Werner) ×2: off").
+            foreach (var g in wp.Weapons
+                         .Select(w => (Label: ScNames.Weapon(w.Name), State: w.Ready ? "ready" : w.Powered ? "powered" : "off"))
+                         .GroupBy(w => w)
+                         .OrderBy(g => g.Key.Label, StringComparer.OrdinalIgnoreCase))
+                lines.Add($"{g.Key.Label}{(g.Count() > 1 ? $" ×{g.Count()}" : "")}: {g.Key.State}");
         }
         else { WeaponGroup = "—"; Countermeasures = "—"; }
         SyncLines(CombatLines, lines, ref _combatKey);
