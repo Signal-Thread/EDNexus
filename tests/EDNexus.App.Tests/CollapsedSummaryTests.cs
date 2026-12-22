@@ -30,6 +30,7 @@ public sealed class CollapsedSummaryTests : IDisposable
             () => _host, () => true, new Random(198), () => new EngineeringSettings(), _ => { }, _ => { }, (_, _, _) => { },
             () => new RouteSettings(), _ => { }, () => new MiningSettings(), _ => { }, _ => { }, (_, _) => { }, (_, _) => { },
             radio, sharedProjectLookupEnabled: () => false, getGoals: () => _goals));
+        foreach (var card in _cards) card.IsCollapsed = true;   // a card only keeps its line up to date while it shows
     }
 
     public void Dispose()
@@ -116,6 +117,23 @@ public sealed class CollapsedSummaryTests : IDisposable
 
         Tick();
         Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public void An_open_card_leaves_its_line_alone_and_reads_it_as_it_collapses()
+    {
+        var ship = _cards.Single(c => c.Id == "ship");
+        ship.IsCollapsed = false;
+        var raised = 0;
+        ship.PropertyChanged += (_, e) => raised += e.PropertyName == nameof(ship.CollapsedSummary) ? 1 : 0;
+
+        new DeveloperMode().Randomize(_host.Bus, new Random(1));
+        Tick();
+        Assert.Equal(0, raised);
+
+        ship.IsCollapsed = true;
+        Assert.Equal(1, raised);
+        Assert.NotEqual("No ship seen yet", ship.CollapsedSummary);
     }
 
     [Fact]
