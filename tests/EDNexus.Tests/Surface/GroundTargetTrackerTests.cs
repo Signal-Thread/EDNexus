@@ -278,6 +278,34 @@ public sealed class GroundTargetTrackerTests : IDisposable
     }
 
     [Fact]
+    public void A_file_from_a_newer_version_is_set_aside_not_rewritten()
+    {
+        var store = new GroundTargetStore(_dir);
+        const string newer = """{ "Version":2, "Targets":[ {"Id":"a","Name":"ok","Body":"B","Latitude":1,"Longitude":2,"Added":"later"} ] }""";
+        File.WriteAllText(store.Path, newer);
+
+        var t = NewTracker(store);
+        Assert.Empty(t.Targets);
+        t.Add("mine", 0, 0, Body);
+
+        Assert.Equal(newer, File.ReadAllText(Assert.Single(Directory.GetFiles(_dir, "*.corrupt-*"))));
+        Assert.Equal("mine", Assert.Single(new GroundTargetStore(_dir).Load().Targets).Name);
+    }
+
+    [Fact]
+    public void A_damaged_file_that_cannot_be_set_aside_is_never_overwritten()
+    {
+        var store = new GroundTargetStore(_dir, (_, _) => throw new IOException("in use"));
+        File.WriteAllText(store.Path, "{ nope");
+
+        var t = NewTracker(store);
+        t.Add("mine", 0, 0, Body);
+
+        Assert.True(t.SaveFailed);
+        Assert.Equal("{ nope", File.ReadAllText(store.Path));
+    }
+
+    [Fact]
     public void Compass_gets_a_target_marker_with_distance()
     {
         var t = NewTracker();
