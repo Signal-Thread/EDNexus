@@ -17,7 +17,7 @@
     <Nullable>enable</Nullable>
 
     <!-- NuGet package (#372). Working name; the maintainer picks the final id. One line to change. -->
-    <ScPackageId>SignalThread.Verse.GameLog</ScPackageId>
+    <ScPackageId>SignalThread.Orbit.GameLog</ScPackageId>
     <Description>Unofficial .NET reader for the game client's Game.log, for Star Citizen: tails the log file, parses the lines it recognises into typed events and keeps a small session state. Read-only; never touches the game process. Not endorsed or supported by Roberts Space Industries or Cloud Imperium Games.</Description>
     <PackageTags>star-citizen;game-log;log-parser;unofficial</PackageTags>
     <!-- Plain MIT (inherited from Directory.Build.props): this project contains no CIG material. -->

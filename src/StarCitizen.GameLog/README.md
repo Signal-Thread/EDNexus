@@ -1,4 +1,4 @@
-# SignalThread.Verse.GameLog
+# SignalThread.Orbit.GameLog
 
 An unofficial .NET reader for the game client's `Game.log`, for Star Citizen. It tails the text file the
 game writes, turns the lines it recognises into typed events and keeps a small session state (handle,
@@ -11,7 +11,7 @@ It never touches the game process: no memory reads, no injection, no network.
 
 `Game.log` is a debug log, not a public API. Lines change or disappear between game patches, so every
 recogniser is optional, unknown lines are ignored and nothing throws on unexpected input. For live
-ship and player data, prefer the game's official telemetry service (see `SignalThread.Verse.Telemetry`).
+ship and player data, prefer the game's official telemetry service (see `SignalThread.Orbit.Telemetry`).
 
 ## Quick start
 

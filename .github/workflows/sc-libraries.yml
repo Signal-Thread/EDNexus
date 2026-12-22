@@ -12,7 +12,7 @@ on:
         required: false
 
 # Publishing needs the NUGET_API_KEY Actions secret (Settings → Secrets and variables → Actions), a
-# nuget.org API key scoped to push the SignalThread.Verse.* ids. Without it the packages are built and
+# nuget.org API key scoped to push the SignalThread.Orbit.* ids. Without it the packages are built and
 # uploaded as an artifact, and the push step is skipped.
 permissions:
   contents: read

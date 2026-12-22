@@ -5,8 +5,8 @@ other .NET developers can use them (#372):
 
 | Package (working name) | Project | What it does | Licence |
 |---|---|---|---|
-| `SignalThread.Verse.Telemetry` | `src/StarCitizen.Telemetry` | Client for the game's local telemetry service (`sc.game.telemetry.v1` gRPC): passphrase auth, profile passphrase discovery, reconnect, merged snapshot. Read-only. | `MIT AND LicenseRef-StarCitizen-Developer-Terms` |
-| `SignalThread.Verse.GameLog` | `src/StarCitizen.GameLog` | Tails and parses the client's `Game.log` into typed events and a session state. | MIT |
+| `SignalThread.Orbit.Telemetry` | `src/StarCitizen.Telemetry` | Client for the game's local telemetry service (`sc.game.telemetry.v1` gRPC): passphrase auth, profile passphrase discovery, reconnect, merged snapshot. Read-only. | `MIT AND LicenseRef-StarCitizen-Developer-Terms` |
+| `SignalThread.Orbit.GameLog` | `src/StarCitizen.GameLog` | Tails and parses the client's `Game.log` into typed events and a session state. | MIT |
 
 Both are unofficial and work with Star Citizen. **This project is unofficial and independent. It is
 neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.** Package names use
@@ -79,7 +79,7 @@ ideally, an id prefix) on nuget.org, and add the secret.
 
 ## Follow-ups
 
-- `SignalThread.Verse.Telemetry.Testing`: the in-process fake game server and frame fixtures (#385) as a
+- `SignalThread.Orbit.Telemetry.Testing`: the in-process fake game server and frame fixtures (#385) as a
   third package, so other developers can test without the game.
 - Public API tracking (`Microsoft.CodeAnalysis.PublicApiAnalyzers`, `PublicAPI.Shipped.txt`) once the
   snapshot/state model rework settles, and marking internals `internal`.

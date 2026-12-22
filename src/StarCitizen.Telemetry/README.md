@@ -1,4 +1,4 @@
-# SignalThread.Verse.Telemetry
+# SignalThread.Orbit.Telemetry
 
 An unofficial .NET client for the local game telemetry service that the game client serves, for
 Star Citizen (`sc.game.telemetry.v1`, plaintext gRPC on `127.0.0.1:2942`).

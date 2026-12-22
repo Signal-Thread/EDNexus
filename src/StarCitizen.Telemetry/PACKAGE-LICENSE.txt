@@ -1,4 +1,4 @@
-SignalThread.Verse.Telemetry - licence
+SignalThread.Orbit.Telemetry - licence
 
 This package contains two kinds of material under two different licences.
 
