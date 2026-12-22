@@ -50,7 +50,7 @@
     <value>SITE SURVEYS</value>
   </data>
   <data name="Empty" xml:space="preserve">
-    <value>Approach a Guardian site and a survey of it opens here. Mark what you find and it is drawn on a map. EDNexus ships no site maps: you see only what you or people you import from have recorded.</value>
+    <value>Approach a Guardian site or a settlement and a survey of it opens here. Mark what you find and it is drawn on a map. EDNexus ships no site maps: you see only what you or people you import from have recorded.</value>
   </data>
   <data name="Import" xml:space="preserve">
     <value>Import a survey file…</value>
@@ -127,6 +127,15 @@
   <data name="KindObelisk" xml:space="preserve">
     <value>Obelisk</value>
   </data>
+  <data name="KindConsole" xml:space="preserve">
+    <value>Console</value>
+  </data>
+  <data name="KindDataPort" xml:space="preserve">
+    <value>Data port</value>
+  </data>
+  <data name="KindSupplies" xml:space="preserve">
+    <value>Supplies</value>
+  </data>
   <data name="KindHazard" xml:space="preserve">
     <value>Hazard</value>
   </data>
@@ -150,6 +159,21 @@
   </data>
   <data name="VisitedOn" xml:space="preserve">
     <value>Last visited {date}</value>
+  </data>
+  <data name="NotKept" xml:space="preserve">
+    <value>Not saved until you add a point or a note</value>
+  </data>
+  <data name="Settlement" xml:space="preserve">
+    <value>Settlement</value>
+  </data>
+  <data name="SettlementEconomy" xml:space="preserve">
+    <value>Settlement, {economy}</value>
+  </data>
+  <data name="StartOffered" xml:space="preserve">
+    <value>Start a survey here</value>
+  </data>
+  <data name="OfferHint" xml:space="preserve">
+    <value>The game did not say whether {name} is a settlement or a port. To survey it, choose “Start a survey here” in the ⋯ menu.</value>
   </data>
   <data name="NotVisited" xml:space="preserve">
     <value>Imported, not visited yet</value>

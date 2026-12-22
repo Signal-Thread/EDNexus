@@ -2690,7 +2690,7 @@
             </Border>
           </DataTemplate>
 
-          <!-- Site Surveys: the Guardian sites the commander has visited, the points they marked at each and a
+          <!-- Site Surveys: the Guardian sites and settlements the commander has visited, the points marked at each and a
                north-up map of them. Text comes from SiteSurveysStrings.resx. Export, import and delete sit
                behind the "⋯" menus. -->
           <DataTemplate DataType="vm:SiteSurveysCardViewModel">
@@ -2716,16 +2716,20 @@
                             ToolTip.Tip="{x:Static res:SiteSurveysStrings.MoreActions}" AutomationProperties.Name="{x:Static res:SiteSurveysStrings.MoreActions}">
                       <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
+                          <MenuItem Header="{x:Static res:SiteSurveysStrings.StartOffered}" Icon="+" Command="{Binding StartOfferedCommand}"
+                                    IsVisible="{Binding OfferHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                           <MenuItem Header="{x:Static res:SiteSurveysStrings.Import}" Icon="↓" Command="{Binding ImportCommand}" />
-                          <MenuItem Header="{x:Static res:SiteSurveysStrings.Export}" Icon="↑" Command="{Binding ExportCommand}" IsVisible="{Binding HasSite}" />
-                          <Separator IsVisible="{Binding HasSite}" />
+                          <MenuItem Header="{x:Static res:SiteSurveysStrings.Export}" Icon="↑" Command="{Binding ExportCommand}" IsVisible="{Binding IsKept}" />
+                          <Separator IsVisible="{Binding IsKept}" />
                           <MenuItem Classes="danger" Header="{x:Static res:SiteSurveysStrings.DeleteSite}" Icon="✕" Command="{Binding DeleteSiteCommand}"
-                                    IsVisible="{Binding HasSite}" />
+                                    IsVisible="{Binding IsKept}" />
                         </MenuFlyout>
                       </Button.Flyout>
                     </Button>
                   </Grid>
 
+                  <TextBlock Classes="label" Text="{Binding OfferHint}" TextWrapping="Wrap" Margin="0,6,0,0"
+                             IsVisible="{Binding OfferHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   <TextBlock Classes="label" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0"
                              IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   <TextBlock Classes="label" Text="{Binding SaveWarning}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource Warning}"
