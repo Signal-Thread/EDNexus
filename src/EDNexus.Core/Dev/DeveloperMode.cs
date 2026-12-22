@@ -37,6 +37,7 @@ public sealed class DeveloperMode
         new GroundTargetsSampleSource(),
         new MissionsSampleSource(),
         new RamTahSampleSource(),
+        new SiteSurveySampleSource(),
         new CommunityGoalSampleSource(),
         new RanksSampleSource(),
         new BountiesSampleSource(),

@@ -92,6 +92,12 @@ public sealed class EngineHost : IDisposable
     public Surface.GroundTargetTracker GroundTargets { get; }
 
     /// <summary>
+    /// Surveys of the sites the commander visits (Guardian sites) and the points they marked there. Saved
+    /// beside the settings only when settings are supplied (never by the CLI).
+    /// </summary>
+    public SiteSurveys.SiteSurveyService SiteSurveys { get; }
+
+    /// <summary>
     /// Where the current play session starts and ends: the one definition every per-session total reuses.
     /// Its gap and active threshold come from <see cref="AppSettings.Session"/> when the host is built.
     /// </summary>
@@ -287,6 +293,11 @@ public sealed class EngineHost : IDisposable
             settings is null ? null : new Surface.GroundTargetStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
             reportingSuppressed,
             settings is null ? null : () => settings.GroundTargets.ArrivalRadiusMetres);
+        // After the StateTracker for the same reason. Qualified: the property name matches the namespace.
+        this.SiteSurveys = new SiteSurveys.SiteSurveyService(
+            Bus, State,
+            settings is null ? null : new SiteSurveys.SiteSurveyStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
+            reportingSuppressed);
         PlaySession = new PlaySession(Bus, settings?.Session.ToOptions());
         // After Exobiology: the ledger reads each Vista Genomics sale off the tracker once it has handled it.
         Ledger = new SessionLedger(Bus, PlaySession, Exobiology, State);
@@ -714,6 +725,7 @@ public sealed class EngineHost : IDisposable
         _eliteBgs?.Dispose();
         Fleet.Dispose();
         Surveys.Dispose();   // writes any pending progress
+        this.SiteSurveys.Dispose();   // likewise
         _ravenContributions?.Dispose();   // before _http goes: cancels any delivery still in flight
         _ravenCarrierCargo?.Dispose();   // before its client goes, like the deliveries above
         _discordPresence?.Dispose();
