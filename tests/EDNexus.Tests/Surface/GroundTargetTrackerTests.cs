@@ -256,6 +256,29 @@ public sealed class GroundTargetTrackerTests : IDisposable
     }
 
     [Fact]
+    public void A_removed_target_can_be_put_back_in_place_until_the_list_changes()
+    {
+        var t = NewTracker(new GroundTargetStore(_dir));
+        var first = t.Add("First", 1, 1, Body)!;
+        t.Add("Second", 2, 2, Body);
+        t.Track(first.Id);
+        Assert.False(t.UndoRemove());
+
+        t.Remove(first.Id);
+        Assert.Equal(first, t.LastRemoved);
+        Assert.True(t.UndoRemove());
+        Assert.Equal(["First", "Second"], t.Targets.Select(x => x.Name));
+        Assert.Equal(first.Id, t.Active!.Id);
+        Assert.Equal(["First", "Second"], new GroundTargetStore(_dir).Load().Targets.Select(x => x.Name));
+        Assert.False(t.UndoRemove());
+
+        t.Remove(first.Id);
+        t.Add("Third", 3, 3, Body);
+        Assert.Null(t.LastRemoved);
+        Assert.False(t.UndoRemove());
+    }
+
+    [Fact]
     public void Nothing_is_written_while_suppressed()
     {
         var store = new GroundTargetStore(_dir);
