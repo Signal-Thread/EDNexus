@@ -65,10 +65,10 @@ public sealed class GoalsCardViewModelTests
         card.IsCollapsed = true;
         Assert.Contains("3 to do", card.CollapsedSummary, StringComparison.Ordinal);
 
-        _saved = new GoalsSettings { Goals = [new Goal { Id = "g", Title = "T", Steps = [new GoalStep { Id = "s", Text = "x", IsDone = true }] }] };
+        _saved = new GoalsSettings { Goals = [new Goal { Id = "g", Title = "T", IsDone = true }] };
         card = Card();
         card.IsCollapsed = true;
-        Assert.Equal(card.ActiveGoals.Count == 0, card.CollapsedSummary == "Every goal is done");
+        Assert.Equal("Every goal is done", card.CollapsedSummary);
     }
 
     private string SavedJson() => JsonSerializer.Serialize(_saved);

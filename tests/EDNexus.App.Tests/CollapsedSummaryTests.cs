@@ -2,7 +2,7 @@ using EDNexus.App.ViewModels;
 using EDNexus.Core;
 using EDNexus.Core.Dev;
 using EDNexus.Core.Goals;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Settings;
 using Nexus.Core.Radio;
 using Nexus.UI.Resources;
