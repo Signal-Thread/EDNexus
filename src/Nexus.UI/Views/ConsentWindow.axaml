@@ -16,10 +16,14 @@
         <TextBlock x:Name="NeverSentText" Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap" />
       </StackPanel>
     </Border>
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-      <Button Content="No thanks" Click="OnDecline" Padding="16,8" />
-      <Button x:Name="EnableButton" Click="OnEnable" Padding="16,8"
-              Background="{StaticResource AmberBrush}" Foreground="{StaticResource OnBrand}" FontWeight="SemiBold" />
-    </StackPanel>
+    <Grid ColumnDefinitions="*,Auto">
+      <Button Content="Privacy policy ↗" Click="OnOpenPrivacyPolicy" HorizontalAlignment="Left" VerticalAlignment="Center"
+              Padding="8,2" FontSize="11" ToolTip.Tip="Opens the privacy policy in your default browser." />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+        <Button Content="No thanks" Click="OnDecline" Padding="16,8" />
+        <Button x:Name="EnableButton" Click="OnEnable" Padding="16,8"
+                Background="{StaticResource AmberBrush}" Foreground="{StaticResource OnBrand}" FontWeight="SemiBold" />
+      </StackPanel>
+    </Grid>
   </StackPanel>
 </Window>

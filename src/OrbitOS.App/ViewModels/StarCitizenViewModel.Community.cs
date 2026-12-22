@@ -4,8 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StarCitizen.Community.Uex;
 using StarCitizen.Community.Wiki;
-using StarCitizen.GameLog;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.GameLog;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.ViewModels;
 

@@ -6,18 +6,11 @@
     <Project Path="src/EDNexus.Ebs/EDNexus.Ebs.csproj" />
     <Project Path="src/EDNexus.Plugins.Abstractions/EDNexus.Plugins.Abstractions.csproj" />
     <Project Path="src/EDNexus.Plugins.Hosting/EDNexus.Plugins.Hosting.csproj" />
-    <Project Path="src/EliteDangerous.Eddn/EliteDangerous.Eddn.csproj" />
-    <Project Path="src/EliteDangerous.Edsm/EliteDangerous.Edsm.csproj" />
-    <Project Path="src/EliteDangerous.EliteBgs/EliteDangerous.EliteBgs.csproj" />
-    <Project Path="src/EliteDangerous.Galnet/EliteDangerous.Galnet.csproj" />
-    <Project Path="src/EliteDangerous.Inara/EliteDangerous.Inara.csproj" />
-    <Project Path="src/EliteDangerous.RavenColonial/EliteDangerous.RavenColonial.csproj" />
-    <Project Path="src/EliteDangerous.Spansh/EliteDangerous.Spansh.csproj" />
     <Project Path="src/Nexus.Core/Nexus.Core.csproj" />
     <Project Path="src/Nexus.UI/Nexus.UI.csproj" />
+    <Project Path="src/SignalThread.Elite/SignalThread.Elite.csproj" />
+    <Project Path="src/SignalThread.Orbit/SignalThread.Orbit.csproj" />
     <Project Path="src/StarCitizen.Community/StarCitizen.Community.csproj" />
-    <Project Path="src/StarCitizen.GameLog/StarCitizen.GameLog.csproj" />
-    <Project Path="src/StarCitizen.Telemetry/StarCitizen.Telemetry.csproj" />
     <Project Path="src/OrbitOS.App/OrbitOS.App.csproj" />
     <Project Path="src/OrbitOS.Cli/OrbitOS.Cli.csproj" />
   </Folder>
@@ -34,9 +27,8 @@
     <Project Path="tests/EDNexus.Ebs.Tests/EDNexus.Ebs.Tests.csproj" />
     <Project Path="tests/Nexus.Core.Tests/Nexus.Core.Tests.csproj" />
     <Project Path="tests/Nexus.UI.Tests/Nexus.UI.Tests.csproj" />
+    <Project Path="tests/SignalThread.Orbit.Tests/SignalThread.Orbit.Tests.csproj" />
     <Project Path="tests/StarCitizen.Community.Tests/StarCitizen.Community.Tests.csproj" />
-    <Project Path="tests/StarCitizen.GameLog.Tests/StarCitizen.GameLog.Tests.csproj" />
-    <Project Path="tests/StarCitizen.Telemetry.Tests/StarCitizen.Telemetry.Tests.csproj" />
     <Project Path="tests/OrbitOS.App.Tests/OrbitOS.App.Tests.csproj" />
     <Project Path="tests/OrbitOS.Cli.Tests/OrbitOS.Cli.Tests.csproj" />
   </Folder>

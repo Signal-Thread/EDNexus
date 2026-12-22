@@ -1,11 +1,11 @@
 using System.Text.Json;
 using EDNexus.Core.Colonisation;
-using EliteDangerous.Spansh;
+using SignalThread.Elite.Spansh;
 
 namespace EDNexus.Core.Trade;
 
 /// <summary>
-/// The engine-side <see cref="ITradeSearch"/> adapter over the reusable <see cref="EliteDangerous.Spansh"/>
+/// The engine-side <see cref="ITradeSearch"/> adapter over the reusable <see cref="SignalThread.Elite.Spansh"/>
 /// client. The library is pure transport and returns Spansh-shaped stations; this adapter applies the
 /// EDNexus policy on top: canonical commodity matching (so "Low Temperature Diamonds" and the
 /// <c>lowtemperaturediamond</c> symbol match), picking the buy/sell side, and caching answers on disk

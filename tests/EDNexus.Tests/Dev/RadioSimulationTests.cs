@@ -1,5 +1,5 @@
 using EDNexus.Core.Dev;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using Nexus.Core.Radio;
 using Xunit;
 

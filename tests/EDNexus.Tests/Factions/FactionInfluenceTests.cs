@@ -3,8 +3,8 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using EDNexus.Core.Dev;
 using EDNexus.Core.Factions;
-using EDNexus.Core.Journal;
-using EliteDangerous.EliteBgs;
+using SignalThread.Elite.Journal;
+using SignalThread.Elite.EliteBgs;
 using Xunit;
 
 namespace EDNexus.Tests.Factions;

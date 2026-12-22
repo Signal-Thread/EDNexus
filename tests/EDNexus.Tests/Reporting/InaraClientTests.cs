@@ -1,5 +1,5 @@
 using System.Net;
-using EliteDangerous.Inara;
+using SignalThread.Elite.Inara;
 using Xunit;
 
 namespace EDNexus.Tests.Reporting;

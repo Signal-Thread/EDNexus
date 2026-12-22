@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Navigation;
 
 namespace EDNexus.Core.Survey;

@@ -40,6 +40,9 @@ AppComments=Companion app for Star Citizen. Unofficial and independent: neither 
 DefaultDirName={autopf}\Signal & Thread\OrbitOS
 DefaultGroupName=OrbitOS
 DisableProgramGroupPage=yes
+; Short privacy summary with the policy's address, shown before installing (not in silent installs). Keep it
+; in step with docs/privacy.html and the app.
+InfoBeforeFile=orbitos-privacy.txt
 ; Always use the OrbitOS Start Menu folder, not the one a VerseNexus pre-release recorded.
 UsePreviousGroup=no
 UninstallDisplayIcon={app}\{#AppExe}

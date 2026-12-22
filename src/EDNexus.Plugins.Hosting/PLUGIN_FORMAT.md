@@ -132,7 +132,7 @@ file's CRC-32 is verified. The manifest must be named exactly `plugin.json`, be 
    Avalonia, for example). Those are not a contract and can change or disappear on any host update (and
    the CLI harness and the app carry different sets), so plugins must ship their own copies of
    third-party libraries. **Only the host's own assemblies (`EDNexus.*` such as `EDNexus.Core`,
-   and `EliteDangerous.*`) are blocked** (`PluginLoadContext.IsHostInternal` matches those two name
+   and `SignalThread.*`) are blocked** (`PluginLoadContext.IsHostInternal` matches those two name
    prefixes and nothing else): a plugin that references one without shipping its own copy
    fails to load with a `FileLoadException` naming it, instead of silently reaching into host
    internals. (A plugin may ship its own library with such a name; it then gets that isolated copy.)

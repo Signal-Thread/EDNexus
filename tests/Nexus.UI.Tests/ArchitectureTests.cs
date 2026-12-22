@@ -9,7 +9,7 @@ namespace Nexus.UI.Tests;
 /// </summary>
 public class ArchitectureTests
 {
-    private static readonly string[] ForbiddenPrefixes = ["EDNexus", "OrbitOS", "StarCitizen", "EliteDangerous"];
+    private static readonly string[] ForbiddenPrefixes = ["EDNexus", "OrbitOS", "StarCitizen", "SignalThread"];
 
     private static Assembly NexusUi => typeof(AppTheme).Assembly;
 
@@ -64,8 +64,8 @@ public class ArchitectureTests
     public void The_forbidden_list_catches_the_game_assemblies_but_not_the_UI_ones()
     {
         Assert.True(IsForbidden("EDNexus.Core"));
-        Assert.True(IsForbidden("StarCitizen.GameLog"));
-        Assert.True(IsForbidden("EliteDangerous.Spansh"));
+        Assert.True(IsForbidden("SignalThread.Orbit"));
+        Assert.True(IsForbidden("SignalThread.Elite"));
         Assert.True(IsForbidden("OrbitOS"));
         Assert.False(IsForbidden("Nexus.Core"));
         Assert.False(IsForbidden("Avalonia.Base"));

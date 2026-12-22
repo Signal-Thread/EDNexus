@@ -10,7 +10,7 @@ namespace EDNexus.App.Tests;
 /// </summary>
 public class ArchitectureTests
 {
-    private static readonly string[] ForbiddenPrefixes = ["StarCitizen", "OrbitOS", "Sc.Game.Telemetry"];
+    private static readonly string[] ForbiddenPrefixes = ["StarCitizen", "SignalThread.Orbit", "OrbitOS", "Sc.Game.Telemetry"];
 
     /// <summary>The Elite Dangerous projects the rule covers.</summary>
     public static TheoryData<string> EliteProjects => new() { "EDNexus.Core", "EDNexus.App", "EDNexus.Cli" };
@@ -92,14 +92,14 @@ public class ArchitectureTests
     [Fact]
     public void The_forbidden_list_catches_the_Star_Citizen_assemblies_but_not_the_Elite_ones()
     {
-        Assert.True(IsForbidden("StarCitizen.Telemetry"));
-        Assert.True(IsForbidden("StarCitizen.GameLog"));
+        Assert.True(IsForbidden("SignalThread.Orbit.Telemetry"));
+        Assert.True(IsForbidden("SignalThread.Orbit.GameLog"));
         Assert.True(IsForbidden("OrbitOS"));
         Assert.True(IsForbidden("OrbitOS.Cli"));
         Assert.False(IsForbidden("EDNexus.Core"));
         Assert.False(IsForbidden("Nexus.Core"));
         Assert.False(IsForbidden("Nexus.UI"));
-        Assert.False(IsForbidden("EliteDangerous.Spansh"));
+        Assert.False(IsForbidden("SignalThread.Elite"));
     }
 
     private static bool IsForbidden(string name)

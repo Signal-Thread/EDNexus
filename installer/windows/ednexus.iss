@@ -28,6 +28,9 @@ AppPublisherURL=https://github.com/Signal-Thread/EDNexus
 DefaultDirName={autopf}\Signal & Thread\EDNexus
 DefaultGroupName=EDNexus
 DisableProgramGroupPage=yes
+; Short privacy summary with the policy's address, shown before installing (not in silent installs). Keep it
+; in step with docs/privacy.html and the app.
+InfoBeforeFile=ednexus-privacy.txt
 UninstallDisplayIcon={app}\EDNexus.App.exe
 SetupIconFile=..\..\assets\icons\ednexus.ico
 OutputDir=out

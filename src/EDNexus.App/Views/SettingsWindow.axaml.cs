@@ -550,6 +550,8 @@ public partial class SettingsWindow : Window
         catch { /* Best-effort: no browser registered must not crash the settings dialog. */ }
     }
 
+    private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e) => AppWindows.OpenPrivacyPolicy();
+
     private void OnOpenLogs(object? sender, RoutedEventArgs e)
     {
         try

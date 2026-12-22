@@ -9,7 +9,7 @@ so each app has its own third-party notices file, installed next to the app as `
 | OrbitOS | [`OrbitOS-THIRD-PARTY-NOTICES.txt`](OrbitOS-THIRD-PARTY-NOTICES.txt) | `LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt` |
 
 Only OrbitOS ships the Star Citizen Developer Terms. The Developer Terms text has one copy in the repo,
-`src/StarCitizen.Telemetry/Protos/LicenseRef-StarCitizen-Developer-Terms.txt`, next to the vendored `.proto`
+`src/SignalThread.Orbit/Protos/LicenseRef-StarCitizen-Developer-Terms.txt`, next to the vendored `.proto`
 files it covers; it is not duplicated here, so a new SDK release updates one file.
 
 ## Wiring (in `src/OrbitOS.App/OrbitOS.App.csproj`)
@@ -18,7 +18,7 @@ files it covers; it is not duplicated here, so a new SDK release updates one fil
 <ItemGroup>
   <None Include="..\..\packaging\notices\OrbitOS-THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt"
         CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-  <None Include="..\StarCitizen.Telemetry\Protos\LicenseRef-StarCitizen-Developer-Terms.txt"
+  <None Include="..\SignalThread.Orbit\Protos\LicenseRef-StarCitizen-Developer-Terms.txt"
         Link="LICENSES\LicenseRef-StarCitizen-Developer-Terms.txt"
         CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 </ItemGroup>
@@ -33,5 +33,5 @@ copied next to EDNexus again.
 When a shipped dependency is added or changes licence, update the notices file of every app that ships it.
 Both apps share the desktop stack (Avalonia, SkiaSharp, Inter, Sentry, DiscordRichPresence, LibVLCSharp via
 `Nexus.Core`), so most changes touch both files. Only OrbitOS lists gRPC for .NET and Google.Protobuf
-(used by `StarCitizen.Telemetry`). If `OrbitOS.App` ends up not shipping a component listed here
+(used by `SignalThread.Orbit`). If `OrbitOS.App` ends up not shipping a component listed here
 (for example LibVLC, if it has no radio), remove it from its file.

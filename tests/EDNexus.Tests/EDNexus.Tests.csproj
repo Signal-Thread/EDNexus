@@ -27,7 +27,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\EDNexus.Core\EDNexus.Core.csproj" />
-    <ProjectReference Include="..\..\src\EliteDangerous.EliteBgs\EliteDangerous.EliteBgs.csproj" />
+    <ProjectReference Include="..\..\src\SignalThread.Elite\SignalThread.Elite.csproj" />
   </ItemGroup>
 
 </Project>

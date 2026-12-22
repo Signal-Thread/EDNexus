@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
-using EliteDangerous.EliteBgs;
+using SignalThread.Elite.EliteBgs;
 using Xunit;
 
 namespace EDNexus.Tests.EliteBgs;

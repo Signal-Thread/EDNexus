@@ -101,15 +101,9 @@ every window.
 | `src/EDNexus.Plugins.Abstractions` | Plugin SDK contract (interfaces a plugin implements) |
 | `src/EDNexus.Plugins.Hosting` | Plugin package installer and loader (isolated load contexts; not a security sandbox) |
 | `samples/HelloCommander` | Sample plugin and copy-paste template; see [`docs/PLUGINS.md`](docs/PLUGINS.md) |
-| `src/EliteDangerous.Eddn` | Standalone, reusable EDDN upload client (no EDNexus dependency) |
-| `src/EliteDangerous.Inara` | Standalone, reusable Inara API client (no EDNexus dependency) |
-| `src/EliteDangerous.Spansh` | Standalone Spansh route/search client |
-| `src/EliteDangerous.Edsm` | Standalone EDSM client |
-| `src/EliteDangerous.EliteBgs` | Standalone EliteBGS faction-influence client |
-| `src/EliteDangerous.Galnet` | Standalone Galnet news-feed client |
-| `src/EliteDangerous.RavenColonial` | Standalone RavenColonial (shared colonisation project) client |
+| `src/SignalThread.Elite` | Standalone Elite Dangerous library, published to NuGet: journal reader and EDDN, EDSM, EliteBGS, Galnet, Inara, Raven Colonial and Spansh clients (no EDNexus dependency; see `docs/libraries.md`) |
 | `src/Nexus.Core`, `src/Nexus.UI` | Game-agnostic code and Avalonia pieces shared by EDNexus and OrbitOS ([ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)) |
-| `src/OrbitOS.App`, `src/OrbitOS.Cli`, `src/StarCitizen.*` | OrbitOS, the separate Star Citizen app, and its libraries (see [docs/ORBITOS.md](docs/ORBITOS.md)); EDNexus references none of them |
+| `src/OrbitOS.App`, `src/OrbitOS.Cli`, `src/SignalThread.Orbit`, `src/StarCitizen.Community` | OrbitOS, the separate Star Citizen app, and its libraries (see [docs/ORBITOS.md](docs/ORBITOS.md)); EDNexus references none of them |
 | `tests/` | xUnit test projects |
 
 ## Running
@@ -272,8 +266,8 @@ default off**, and are toggled in **Settings**:
 Neither reporter sends anything until you enable it. Replaying an old journal (e.g. the CLI `--once`
 harness) never transmits — only live events are reported.
 
-The two clients live in **standalone libraries** (`EliteDangerous.Eddn`, `EliteDangerous.Inara`) with
-no dependency on the EDNexus engine, so they can be reused by other tools or split out later. EDNexus
+The two clients live in the **standalone library** `SignalThread.Elite` (`Eddn`, `Inara`) with
+no dependency on the EDNexus engine, so other tools can reuse them. EDNexus
 drives them through a small bridge in `EDNexus.Core/Reporting`.
 
 > Filling gaps the journal misses via the **Frontier CAPI** is planned but not yet implemented — it

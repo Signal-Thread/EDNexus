@@ -1,0 +1,13 @@
+OrbitOS and your privacy
+
+OrbitOS reads Star Citizen's local telemetry and Game.log on this computer. That data stays on this computer unless you turn on online lookups or Discord presence.
+
+Off until you turn them on:
+- Online lookups: the ship's class name goes to the Star Citizen Wiki API, and prices are downloaded from UEX Corp
+- Discord presence
+- Automatic update downloads
+
+OrbitOS sends no crash reports or usage statistics.
+
+This is a summary. The full privacy policy:
+https://signal-thread.github.io/EDNexus/privacy.html

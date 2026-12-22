@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 using EDNexus.Tests.Reporting;   // reuse the shared RecordingHandler test double
-using EliteDangerous.Edsm;
+using SignalThread.Elite.Edsm;
 using Xunit;
 
 namespace EDNexus.Tests.Navigation;

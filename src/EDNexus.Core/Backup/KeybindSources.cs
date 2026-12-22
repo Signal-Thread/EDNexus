@@ -1,4 +1,4 @@
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using Nexus.Core.Backup;
 
 namespace EDNexus.Core.Backup;

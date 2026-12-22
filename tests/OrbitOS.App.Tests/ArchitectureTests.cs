@@ -3,12 +3,12 @@ using System.Xml.Linq;
 namespace OrbitOS.App.Tests;
 
 /// <summary>
-/// ADR 0001: OrbitOS is built on Nexus.Core, Nexus.UI and StarCitizen.* only. It must never reference
-/// EDNexus.* or EliteDangerous.*, neither as a project nor through the built assembly.
+/// ADR 0001: OrbitOS is built on Nexus.Core, Nexus.UI, SignalThread.Orbit and StarCitizen.* only. It must never reference
+/// EDNexus.* or SignalThread.Elite, neither as a project nor through the built assembly.
 /// </summary>
 public class ArchitectureTests
 {
-    private static readonly string[] Forbidden = ["EDNexus", "EliteDangerous"];
+    private static readonly string[] Forbidden = ["EDNexus", "SignalThread.Elite"];
 
     private static string RepoRoot()
     {
@@ -27,8 +27,8 @@ public class ArchitectureTests
         Assert.NotEmpty(references);
         Assert.DoesNotContain(references, r => Forbidden.Any(f => r.StartsWith(f, StringComparison.OrdinalIgnoreCase)));
         Assert.All(references, r => Assert.True(
-            r.StartsWith("Nexus.", StringComparison.Ordinal) || r.StartsWith("StarCitizen.", StringComparison.Ordinal),
-            $"Unexpected reference {r}: OrbitOS.App builds on Nexus.* and StarCitizen.* only."));
+            r.StartsWith("Nexus.", StringComparison.Ordinal) || r.StartsWith("StarCitizen.", StringComparison.Ordinal) || r == "SignalThread.Orbit",
+            $"Unexpected reference {r}: OrbitOS.App builds on Nexus.*, SignalThread.Orbit and StarCitizen.* only."));
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class ArchitectureTests
                 return text.Contains("using EDNexus", StringComparison.Ordinal)
                        || text.Contains("EDNexus.Core.", StringComparison.Ordinal)
                        || text.Contains("EDNexus.App.", StringComparison.Ordinal)
-                       || text.Contains("EliteDangerous.", StringComparison.Ordinal);
+                       || text.Contains("SignalThread.Elite", StringComparison.Ordinal);
             })
             .Select(f => Path.GetRelativePath(root, f))
             .ToList();

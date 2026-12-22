@@ -1,4 +1,4 @@
-using EliteDangerous.EliteBgs;
+using SignalThread.Elite.EliteBgs;
 
 namespace EDNexus.Core.Factions;
 

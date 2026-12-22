@@ -1,7 +1,7 @@
 using System.Globalization;
 using EDNexus.App.ViewModels;
 using EDNexus.Core;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 
 namespace EDNexus.App.Tests;
 
