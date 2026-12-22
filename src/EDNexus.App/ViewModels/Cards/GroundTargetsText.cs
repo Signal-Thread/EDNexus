@@ -41,4 +41,6 @@ public static class GroundTargetsText
     public const string RightFormat = "{0:0}° to the right";
     public const string BearingFormat = "bearing {0}°";
     public const string OnBodyFormat = "On {0}";
+    public const string SummaryNone = "No ground targets yet";
+    public const string SummaryFormat = "Saved targets: {0}, none tracked";
 }

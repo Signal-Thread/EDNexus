@@ -99,6 +99,12 @@ public sealed partial class GroundTargetsCardViewModel : CardViewModel
         ActiveDetail = detail;
     }
 
+    protected override string BuildCollapsedSummary()
+    {
+        if (HasActive) return JoinSummary(ActiveName, IsReached ? Text.Reached : null, ActiveDistance, ActiveDetail);
+        return HasTargets ? string.Format(CultureInfo.CurrentCulture, Text.SummaryFormat, Rows.Count) : Text.SummaryNone;
+    }
+
     /// <summary>Which way to turn: "12° to the right", "straight ahead" or "behind you".</summary>
     internal static string TurnText(double relativeBearing) => Math.Abs(relativeBearing) switch
     {
