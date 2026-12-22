@@ -8,6 +8,7 @@ PackageLocale: en-US
 Publisher: Signal & Thread
 PublisherUrl: https://github.com/Signal-Thread
 PublisherSupportUrl: https://github.com/Signal-Thread/EDNexus/issues
+PrivacyUrl: https://signal-thread.github.io/EDNexus/privacy.html
 PackageName: EDNexus
 PackageUrl: https://github.com/Signal-Thread/EDNexus
 License: MIT

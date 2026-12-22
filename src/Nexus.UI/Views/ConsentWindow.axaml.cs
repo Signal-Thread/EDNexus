@@ -31,6 +31,7 @@ public partial class ConsentWindow : Window
         EnableButton.Content = prompt.EnableLabel;
     }
 
+    private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e) => AppWindows.OpenPrivacyPolicy();
     private void OnEnable(object? sender, RoutedEventArgs e) => Close(true);
     private void OnDecline(object? sender, RoutedEventArgs e) => Close(false);
 }
