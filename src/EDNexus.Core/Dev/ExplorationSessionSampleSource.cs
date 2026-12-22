@@ -53,7 +53,7 @@ public sealed class ExplorationSessionSampleSource : JournalSampleSource
         for (var i = 0; i < jumps; i++)
         {
             address = rng.NextInt64(1_000_000_000, 99_999_999_999);
-            system = $"{Pick(rng, SamplePools.Systems)} Sector {(char)('A' + rng.Next(26))}{(char)('A' + rng.Next(26))}-{(char)('A' + rng.Next(26))} d{rng.Next(1, 30)}-{rng.Next(1, 200)}";
+            system = $"{Pick(rng, SamplePools.Sectors)} {(char)('A' + rng.Next(26))}{(char)('A' + rng.Next(26))}-{(char)('A' + rng.Next(26))} d{rng.Next(1, 30)}-{rng.Next(1, 200)}";
             var (sysName, sysAddress) = (system, address);
             lines.Add(Next("FSDJump", o =>
             {

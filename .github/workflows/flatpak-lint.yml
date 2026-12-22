@@ -1,6 +1,7 @@
-name: Flatpak lint
+name: Flatpak
 
-# Runs Flathub's own linter on the EDNexus manifest and metainfo (packaging/flatpak/README.md, "Linting").
+# Runs Flathub's own linter on the EDNexus manifest and metainfo (packaging/flatpak/README.md, "Linting"),
+# and builds, installs and starts each app's bundle, so a runtime bump is tried before a release.
 # Path-filtered because it needs the network (Flathub, GitHub, the homepage) and a large image.
 on:
   push:
@@ -47,3 +48,43 @@ jobs:
           sed "s#https://signal-thread.github.io/EDNexus/assets/#https://raw.githubusercontent.com/$REPO/$SHA/docs/assets/#" \
             "packaging/flatpak/$APP_ID.metainfo.xml" > "$RUNNER_TEMP/lint/$APP_ID.metainfo.xml"
           docker run --rm -v "$RUNNER_TEMP/lint:/src:ro" -w /tmp "$LINTER" appstream "/src/$APP_ID.metainfo.xml"
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [EDNexus, OrbitOS]
+    env:
+      APP: ${{ matrix.app }}
+      APP_ID: io.github.Signal_Thread.${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      # As in release.yml: the runtime comes from the manifest.
+      - name: Install Flatpak tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder xvfb dbus-x11
+          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+          RUNTIME="$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" "packaging/flatpak/$APP_ID.yml")"
+          flatpak install -y --user flathub "org.freedesktop.Platform//$RUNTIME" "org.freedesktop.Sdk//$RUNTIME"
+      - name: Build the bundle
+        run: ./packaging/flatpak/build-flatpak.sh 0.0.0-ci "$APP"
+      - name: Install and start it
+        run: |
+          flatpak install -y --user "packaging/flatpak/out/$APP-0.0.0-ci.flatpak"
+          flatpak info --user "$APP_ID"
+          # Started means still running when the time is up (124); a crash or a missing library ends it sooner.
+          status=0
+          timeout 30 dbus-run-session -- xvfb-run -a flatpak run "$APP_ID" > app.log 2>&1 || status=$?
+          cat app.log
+          if [ "$status" -ne 124 ]; then
+            echo "::error::$APP stopped by itself with exit status $status."
+            exit 1
+          fi

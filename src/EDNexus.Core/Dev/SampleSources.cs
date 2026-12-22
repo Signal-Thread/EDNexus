@@ -11,6 +11,12 @@ internal static class SamplePools
         "HIP 22460", "Synuefe XR-H d11-102", "Sagittarius A*", "Beagle Point", "Jackson's Lighthouse",
     };
 
+    /// <summary>Sectors whose systems have generated names, e.g. "Wregoe TY-Q d5-81".</summary>
+    public static readonly string[] Sectors =
+    {
+        "Synuefe", "Wregoe", "Col 285 Sector", "Praea Euq", "Pru Euq", "Traikaa", "Outotz", "Swoilz",
+    };
+
     public static readonly string[] BodySuffixes = { " A 1", " A 2 a", " B 3", " 5 c", " AB 1 a", " 2", " A" };
 
     public static readonly string[] Stations =
@@ -67,55 +73,55 @@ internal static class SamplePools
         ("agriculturalmedicines", "Agricultural Medicines"),
     };
 
-    // (journal symbol, localised, category) for a station commodity market board — a broad spread
+    // (journal symbol, localised, category, rough galactic-average price) for a station commodity market board — a broad spread
     // across the game's real market categories so the card and hold valuation have plenty of variety.
-    public static readonly (string Sym, string Loc, string Cat)[] MarketGoods =
+    public static readonly (string Sym, string Loc, string Cat, int TypicalPrice)[] MarketGoods =
     {
         // Metals
-        ("aluminium", "Aluminium", "Metals"), ("beryllium", "Beryllium", "Metals"),
-        ("cobalt", "Cobalt", "Metals"), ("copper", "Copper", "Metals"),
-        ("gallium", "Gallium", "Metals"), ("gold", "Gold", "Metals"),
-        ("indium", "Indium", "Metals"), ("lithium", "Lithium", "Metals"),
-        ("palladium", "Palladium", "Metals"), ("platinum", "Platinum", "Metals"),
-        ("silver", "Silver", "Metals"), ("tantalum", "Tantalum", "Metals"),
-        ("titanium", "Titanium", "Metals"), ("uranium", "Uranium", "Metals"),
+        ("aluminium", "Aluminium", "Metals", 340), ("beryllium", "Beryllium", "Metals", 8200),
+        ("cobalt", "Cobalt", "Metals", 800), ("copper", "Copper", "Metals", 480),
+        ("gallium", "Gallium", "Metals", 5100), ("gold", "Gold", "Metals", 47600),
+        ("indium", "Indium", "Metals", 5800), ("lithium", "Lithium", "Metals", 1600),
+        ("palladium", "Palladium", "Metals", 50600), ("platinum", "Platinum", "Metals", 58300),
+        ("silver", "Silver", "Metals", 37200), ("tantalum", "Tantalum", "Metals", 4000),
+        ("titanium", "Titanium", "Metals", 1000), ("uranium", "Uranium", "Metals", 2700),
         // Minerals
-        ("bauxite", "Bauxite", "Minerals"), ("bertrandite", "Bertrandite", "Minerals"),
-        ("bromellite", "Bromellite", "Minerals"), ("coltan", "Coltan", "Minerals"),
-        ("gallite", "Gallite", "Minerals"), ("indite", "Indite", "Minerals"),
-        ("lepidolite", "Lepidolite", "Minerals"),
-        ("lowtemperaturediamond", "Low Temperature Diamonds", "Minerals"),
-        ("painite", "Painite", "Minerals"), ("rutile", "Rutile", "Minerals"),
-        ("uraninite", "Uraninite", "Minerals"), ("opal", "Void Opals", "Minerals"),
+        ("bauxite", "Bauxite", "Minerals", 170), ("bertrandite", "Bertrandite", "Minerals", 2700),
+        ("bromellite", "Bromellite", "Minerals", 9900), ("coltan", "Coltan", "Minerals", 1400),
+        ("gallite", "Gallite", "Minerals", 1900), ("indite", "Indite", "Minerals", 2100),
+        ("lepidolite", "Lepidolite", "Minerals", 600),
+        ("lowtemperaturediamond", "Low Temperature Diamonds", "Minerals", 106000),
+        ("painite", "Painite", "Minerals", 53000), ("rutile", "Rutile", "Minerals", 330),
+        ("uraninite", "Uraninite", "Minerals", 900), ("opal", "Void Opals", "Minerals", 136000),
         // Chemicals
-        ("explosives", "Explosives", "Chemicals"), ("hydrogenfuel", "Hydrogen Fuel", "Chemicals"),
-        ("hydrogenperoxide", "Hydrogen Peroxide", "Chemicals"), ("liquidoxygen", "Liquid Oxygen", "Chemicals"),
-        ("mineraloil", "Mineral Oil", "Chemicals"), ("tritium", "Tritium", "Chemicals"),
-        ("water", "Water", "Chemicals"),
+        ("explosives", "Explosives", "Chemicals", 300), ("hydrogenfuel", "Hydrogen Fuel", "Chemicals", 110),
+        ("hydrogenperoxide", "Hydrogen Peroxide", "Chemicals", 920), ("liquidoxygen", "Liquid Oxygen", "Chemicals", 260),
+        ("mineraloil", "Mineral Oil", "Chemicals", 200), ("tritium", "Tritium", "Chemicals", 51700),
+        ("water", "Water", "Chemicals", 120),
         // Foods
-        ("algae", "Algae", "Foods"), ("animalmeat", "Animal Meat", "Foods"),
-        ("coffee", "Coffee", "Foods"), ("fish", "Fish", "Foods"),
-        ("foodcartridges", "Food Cartridges", "Foods"), ("fruitandvegetables", "Fruit and Vegetables", "Foods"),
-        ("grain", "Grain", "Foods"), ("tea", "Tea", "Foods"),
+        ("algae", "Algae", "Foods", 150), ("animalmeat", "Animal Meat", "Foods", 1300),
+        ("coffee", "Coffee", "Foods", 1300), ("fish", "Fish", "Foods", 400),
+        ("foodcartridges", "Food Cartridges", "Foods", 110), ("fruitandvegetables", "Fruit and Vegetables", "Foods", 310),
+        ("grain", "Grain", "Foods", 210), ("tea", "Tea", "Foods", 1500),
         // Consumer items
-        ("clothing", "Clothing", "Consumer Items"), ("consumertechnology", "Consumer Technology", "Consumer Items"),
-        ("domesticappliances", "Domestic Appliances", "Consumer Items"),
+        ("clothing", "Clothing", "Consumer Items", 290), ("consumertechnology", "Consumer Technology", "Consumer Items", 6800),
+        ("domesticappliances", "Domestic Appliances", "Consumer Items", 500),
         // Industrial materials
-        ("ceramiccomposites", "Ceramic Composites", "Industrial Materials"),
-        ("polymers", "Polymers", "Industrial Materials"), ("semiconductors", "Semiconductors", "Industrial Materials"),
-        ("superconductors", "Superconductors", "Industrial Materials"),
+        ("ceramiccomposites", "Ceramic Composites", "Industrial Materials", 230),
+        ("polymers", "Polymers", "Industrial Materials", 170), ("semiconductors", "Semiconductors", "Industrial Materials", 900),
+        ("superconductors", "Superconductors", "Industrial Materials", 6700),
         // Medicines
-        ("agriculturalmedicines", "Agricultural Medicines", "Medicines"),
-        ("basicmedicines", "Basic Medicines", "Medicines"), ("progenitorcells", "Progenitor Cells", "Medicines"),
+        ("agriculturalmedicines", "Agricultural Medicines", "Medicines", 1000),
+        ("basicmedicines", "Basic Medicines", "Medicines", 280), ("progenitorcells", "Progenitor Cells", "Medicines", 6800),
         // Machinery
-        ("powergenerators", "Power Generators", "Machinery"), ("waterpurifiers", "Water Purifiers", "Machinery"),
-        ("cropharvesters", "Crop Harvesters", "Machinery"),
+        ("powergenerators", "Power Generators", "Machinery", 460), ("waterpurifiers", "Water Purifiers", "Machinery", 260),
+        ("cropharvesters", "Crop Harvesters", "Machinery", 2000),
         // Technology
-        ("computercomponents", "Computer Components", "Technology"),
-        ("medicaldiagnosticequipment", "Medical Diagnostic Equipment", "Technology"),
-        ("robotics", "Robotics", "Technology"),
+        ("computercomponents", "Computer Components", "Technology", 510),
+        ("medicaldiagnosticequipment", "Medical Diagnostic Equipment", "Technology", 2800),
+        ("robotics", "Robotics", "Technology", 1900),
         // Weapons
-        ("nonlethalweapons", "Non-Lethal Weapons", "Weapons"), ("reactivearmour", "Reactive Armour", "Weapons"),
+        ("nonlethalweapons", "Non-Lethal Weapons", "Weapons", 1800), ("reactivearmour", "Reactive Armour", "Weapons", 2100),
     };
 
     // (journal symbol, localised, typical galactic-average price) for the mining card — a spread from
@@ -1067,9 +1073,8 @@ public sealed class MarketSampleSource : JournalSampleSource
         var items = new JsonArray();
         var demanded = new List<(string Sym, string Loc)>();
 
-        foreach (var (sym, loc, cat) in picks)
+        foreach (var (sym, loc, cat, mean) in picks)
         {
-            var mean = rng.Next(200, 200_000);
             var item = new JsonObject
             {
                 ["Name"] = $"${sym}_name;",
