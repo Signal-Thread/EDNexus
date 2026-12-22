@@ -14,6 +14,12 @@ public sealed partial record AppIdentity
     /// <summary>The GitHub repository both apps release from.</summary>
     public const string DefaultRepository = "Signal-Thread/EDNexus";
 
+    /// <summary>
+    /// The published privacy policy (<c>docs/privacy.html</c>). One page covers both apps. The installers, the
+    /// winget manifests and the docs carry the same address; a test keeps them equal.
+    /// </summary>
+    public const string PrivacyPolicyUrl = "https://signal-thread.github.io/EDNexus/privacy.html";
+
     /// <summary>Declare an app.</summary>
     /// <param name="name">Product name, e.g. <c>EDNexus</c>. Letters, digits, '.', '_' and '-' only: it goes into file and folder names.</param>
     /// <param name="assetPrefix">Prefix of the app's release assets (<c>&lt;prefix&gt;-&lt;version&gt;-setup.exe</c>); defaults to <paramref name="name"/>.</param>

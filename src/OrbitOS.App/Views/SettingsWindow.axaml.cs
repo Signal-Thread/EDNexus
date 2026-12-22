@@ -219,6 +219,8 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e) => AppWindows.OpenPrivacyPolicy();
+
     private void OnOpenLogs(object? sender, RoutedEventArgs e)
     {
         try
