@@ -146,6 +146,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         new GroundTargetsCardViewModel(context),
         new MissionsCardViewModel(context),
         new RamTahCardViewModel(context),
+        new SiteSurveysCardViewModel(context),
         new SessionCardViewModel(context),
         new GoalsCardViewModel(context),
         new CommunityGoalsCardViewModel(context),

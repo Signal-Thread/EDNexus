@@ -38,7 +38,7 @@ public static class ModeCatalog
     public static IReadOnlyList<ModeDefinition> All { get; } = new[]
     {
         new ModeDefinition(ModeIds.Combat, 80, new[] { "ship", "bounties", "missions" }),
-        new ModeDefinition(ModeIds.OnFoot, 70, new[] { "onfoot-materials", "missions", "ramtah" }),
+        new ModeDefinition(ModeIds.OnFoot, 70, new[] { "onfoot-materials", "missions", "site-surveys" }),
         new ModeDefinition(ModeIds.Exobio, 60, new[] { "exobio", "exploration-session", "ground-targets" }),
         new ModeDefinition(ModeIds.Mining, 50, new[] { "mining", "cargo", "market" }),
         new ModeDefinition(ModeIds.Carrier, 40, new[] { "carrier", "cargo", "market" }),
