@@ -19,6 +19,8 @@ Mode's Discover store. The same build also runs on Ubuntu, Debian, Fedora, Arch,
 | `io.github.Signal_Thread.EDNexus.desktop` | Desktop entry |
 | `ednexus` | In-sandbox launcher (`/app/bin/ednexus` → the .NET apphost) |
 | `io.github.Signal_Thread.OrbitOS.*`, `orbitos` | The same four files for OrbitOS |
+| `flathub.json` | Limits Flathub builds to x86_64, the only architecture we publish |
+| `add-release.sh` | Adds a version to the EDNexus metainfo's release list (see [Release list](#release-list)) |
 | `build-flatpak.sh` | Publishes one app's payload tarball **and** standalone `.flatpak` bundle (skips an app whose project isn't in the tree yet) |
 
 The app ID is `io.github.Signal_Thread.EDNexus` (hyphens aren't allowed in Flatpak IDs,
@@ -63,55 +65,107 @@ one pre-built artifact.
 #        path: publish/EDNexus
 #        dest: app-payload
 #    (leave the other file: sources as-is), then:
-flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+flatpak install -y flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08   # OrbitOS: 24.08
 flatpak-builder --user --install --force-clean build-dir \
   io.github.Signal_Thread.EDNexus.yml
 flatpak run io.github.Signal_Thread.EDNexus
 ```
 
-Validate the metadata the way Flathub's CI does:
+## Linting
+
+Flathub's linter checks the manifest and the metainfo:
 
 ```sh
+flatpak install -y flathub org.flatpak.Builder
 flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest \
   io.github.Signal_Thread.EDNexus.yml
-appstreamcli validate io.github.Signal_Thread.EDNexus.metainfo.xml
+flatpak run --command=flatpak-builder-lint org.flatpak.Builder appstream \
+  io.github.Signal_Thread.EDNexus.metainfo.xml
 ```
+
+`.github/workflows/flatpak-lint.yml` runs both on changes to this folder or the screenshots. The linter
+downloads each screenshot, and GitHub Pages serves a new one only after it reaches `main`, so CI lints a
+copy of the metainfo whose screenshot URLs point at the same files in the commit under test. Locally, a
+screenshot that is not on `main` yet is reported as `screenshot-image-not-found`; add `--no-net` to
+`appstreamcli validate` to skip the downloads.
+
+The screenshots are rendered from sample data (our own UI, no game art):
+
+```sh
+dotnet run --project tools/Screenshots -- docs/assets/screenshots store
+```
+
+## Release list
+
+The metainfo lists the shipped versions, newest first, with a short note for users. Before tagging:
+
+1. Run `./add-release.sh <version> <date>`, write a `<description>` for the new entry, and commit it.
+2. If that was not done, `release.yml` runs the same script on its own checkout, so the bundle still lists
+   its version (with a link to the GitHub release, no notes). That edit is not committed: add the entry to
+   `main` afterwards.
+
+Once the release is published, point the manifest's `archive` source at its tarball: set `url` and `sha256`
+(from the `.tar.gz.sha256` asset). The hash cannot be known before the release is built.
 
 ## Submitting to Flathub
 
-1. Replace the manifest's `archive` source with the real Release URL + the `sha256` that
-   `build-flatpak.sh` printed (revert the local `dir` swap).
-2. Add a `<screenshots>` entry with at least one **publicly reachable** image URL to the
-   `.metainfo.xml` (Flathub rejects submissions without one; none is hosted yet, so the element
-   is currently omitted) and set the correct `<project_license>`.
-3. Open a PR at [github.com/flathub/flathub](https://github.com/flathub/flathub) adding a repo
-   named after the app ID, with the manifest + these sibling files.
+Passing the linter is not acceptance. Read the current
+[requirements](https://docs.flathub.org/docs/for-app-authors/requirements) first; as of December 2026 these
+affect us:
+
+- **AI-generated content.** Flathub manifests must not contain AI-generated or AI-assisted content, other
+  AI-generated material in the app or its packaging must be disclosed, and AI tools must not open the
+  submission PR or write its text or replies. The manifest in this folder was edited with AI assistance, so
+  a person has to write the submitted manifest, and the disclosure has to cover the app's code.
+- **Build from source.** Projects whose source is available must be built from source. Exceptions are case by
+  case, and this manifest uses a pre-built payload.
+- **Runtime.** It must be the latest version at the time of submission.
+
+Then:
+
+1. Open a PR at [github.com/flathub/flathub](https://github.com/flathub/flathub) with the manifest and
+   `flathub.json`. Flathub wants the `.desktop` file, metainfo and icon to come from the project's own source
+   (a tag of this repo), not to be copied into the PR.
+2. Justify the permissions in the PR, from the next section.
 
 ## Sandbox permissions
 
-The display is `--socket=x11` only: Avalonia has no Wayland backend on Linux and runs through
-XWayland on Wayland desktops. Don't switch this to `wayland` + `fallback-x11` — that combination
-withholds X11 on every Wayland session and the app dies at startup with `XOpenDisplay failed`.
-Besides the Steam/Proton journal paths below, the manifest grants `--share=network` (EDDN, Inara,
-EDSM, Spansh, Galnet, RavenColonial, Twitch), `--socket=pulseaudio` (radio audio) and
-`--filesystem=xdg-run/discord-ipc-0` � `-9` and `xdg-run/app/com.discordapp.Discord` (Discord Rich Presence; Flatpak permissions do not accept wildcards). Note the radio card needs LibVLC,
-which is not part of `org.freedesktop.Platform`; without it the radio reports an error state
-rather than crashing.
+What the EDNexus manifest grants, and what needs it:
+
+| Permission | Needed by |
+|---|---|
+| `--socket=x11`, `--share=ipc` | The window. Avalonia has no Wayland backend here and runs through XWayland. X11 needs IPC for shared memory. |
+| `--device=dri` | GPU rendering. |
+| `--share=network` | Lookups (Spansh, EDSM, Raven Colonial, Galnet), opt-in uploads (EDDN, Inara, Twitch card, crash reports), the update check and radio streams. |
+| `--socket=pulseaudio` | The mining alert sound (`MiningAlertSound` runs the runtime's `paplay`). |
+| `xdg-run/discord-ipc-0` | Discord Rich Presence, over the running Discord client's socket. |
+| `xdg-run/app/com.discordapp.Discord` | The same, when Discord itself is the Flatpak: its socket is in that directory. |
+| `~/.local/share/Steam/steamapps/compatdata/359320:ro` | The journals and keybinds, in the game's own Proton prefix (359320 is Elite Dangerous). |
+| `~/.steam/steam/steamapps/compatdata/359320:ro` | The same, where Steam's library is not in `~/.local/share/Steam` (`~/.steam/steam` is Steam's own link to it). |
+| `/run/media:ro` | The same, for games moved to a Steam Deck microSD card. The path includes the card's name, so it can't be narrower. |
+
+- Don't switch `x11` to `wayland` + `fallback-x11`: that withholds X11 on every Wayland session and the app
+  dies at startup with `XOpenDisplay failed`.
+- Only Discord's first socket is granted. A client uses `discord-ipc-1` and up only when another one already
+  holds `-0`, so a second Discord client running at the same time gets no presence.
+- A path that does not exist when the app starts is not mounted. After the game's first ever launch, or
+  if Discord was started later, restart EDNexus.
+- The radio card needs LibVLC, which is not part of `org.freedesktop.Platform`; without it the radio reports
+  an error state rather than crashing. Voice callouts are Windows-only.
+
+OrbitOS has its own list in its manifest.
 
 ## Journal detection under the sandbox (read this)
 
-The manifest grants **read-only** access to the Steam/Proton journal locations:
+The EDNexus manifest grants **read-only** access to the game's Proton prefix in the default Steam
+libraries, and to `/run/media` for games moved to a Steam Deck microSD card (see the table above).
 
-- `~/.local/share/Steam` and `~/.steam` — the default Deck/desktop libraries
-- `/run/media` — games moved to a Steam Deck microSD card
+Those grants expose the real journals at their host paths (e.g. `/home/deck/.local/share/Steam/...`).
+[`JournalPaths`](../../src/EDNexus.Core/Journal/JournalPaths.cs) builds its candidates from the host home:
+if `$HOME` is the app's private directory (`~/.var/app/<app-id>`) it strips that suffix first. It also scans
+`/run/media` for microSD Steam libraries. So auto-detection works under the sandbox with no manual
+folder picking.
 
-Inside a Flatpak, `$HOME` is redirected to the app's private dir
-(`~/.var/app/io.github.Signal_Thread.EDNexus`), whereas the grants above expose the real
-journals at their host paths (e.g. `/home/deck/.local/share/Steam/...`).
-[`JournalPaths`](../../src/EDNexus.Core/Journal/JournalPaths.cs) handles this: when `$FLATPAK_ID`
-is set it strips the `.var/app/<app-id>` suffix off `$HOME` to recover the real host home before
-building the Steam/Proton candidates, and it also scans `/run/media` for microSD Steam libraries.
-So auto-detection works out of the box under the sandbox — no manual folder picking needed.
-
-Users can still override with `EDNEXUS_JOURNAL_DIR` for non-standard setups. App settings are
-unaffected: they write to the private `$HOME`, which is persistent and writable.
+For a Steam library anywhere else, set `EDNEXUS_JOURNAL_DIR` and grant that folder to the app
+(`flatpak override --user --filesystem=<folder>:ro io.github.Signal_Thread.EDNexus`). App settings are
+unaffected: they are written under `~/.var/app/<app-id>`, which is persistent and writable.
