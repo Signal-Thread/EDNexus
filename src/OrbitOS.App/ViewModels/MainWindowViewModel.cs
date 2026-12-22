@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nexus.UI.Services;
 using Nexus.UI.Views;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.Telemetry;
 using OrbitOS.App.Views;
 
 namespace OrbitOS.App.ViewModels;

@@ -3,7 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using EDNexus.Core.Exploration;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using Xunit;
 
 namespace EDNexus.Tests.Exploration;

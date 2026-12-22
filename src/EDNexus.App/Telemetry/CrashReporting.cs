@@ -1,5 +1,5 @@
 using System.Reflection;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using Nexus.Core.Telemetry;

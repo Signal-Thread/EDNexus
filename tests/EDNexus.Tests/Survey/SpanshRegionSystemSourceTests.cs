@@ -1,11 +1,11 @@
 using System.Net;
 using System.Text.Json;
 using EDNexus.Core.Dev;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Survey;
 using EDNexus.Core.Trade;
 using EDNexus.Tests.Reporting;
-using EliteDangerous.Spansh;
+using SignalThread.Elite.Spansh;
 
 namespace EDNexus.Tests.Survey;
 

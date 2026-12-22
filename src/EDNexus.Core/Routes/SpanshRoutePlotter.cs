@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using EDNexus.Core.Trade;
-using EliteDangerous.Spansh;
+using SignalThread.Elite.Spansh;
 
 namespace EDNexus.Core.Routes;
 

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using EliteDangerous.Eddn;
+using SignalThread.Elite.Eddn;
 using Xunit;
 
 namespace EDNexus.Tests.Reporting;

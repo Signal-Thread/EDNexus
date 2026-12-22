@@ -12,7 +12,7 @@ namespace EDNexus.Plugins.Hosting;
 /// <see cref="IEDNexusPlugin"/> in the plugin and in the host are the same type. Anything else the
 /// plugin does not ship falls through to the default context (the BCL and the framework) — except
 /// the host's own assemblies (<c>EDNexus.*</c>, such as <c>EDNexus.Core</c>, and
-/// <c>EliteDangerous.*</c>): a plugin that references one without shipping its own copy fails
+/// <c>SignalThread.*</c>): a plugin that references one without shipping its own copy fails
 /// loudly instead of silently reaching into the host's internals. This isolates dependency
 /// versions; it is not a security boundary.
 /// </summary>
@@ -56,7 +56,7 @@ internal sealed class PluginLoadContext : AssemblyLoadContext
     internal static bool IsHostInternal(AssemblyName name)
         => name.Name is { } n
            && (n.StartsWith("EDNexus.", StringComparison.OrdinalIgnoreCase)
-               || n.StartsWith("EliteDangerous.", StringComparison.OrdinalIgnoreCase));
+               || n.StartsWith("SignalThread.", StringComparison.OrdinalIgnoreCase));
 
     protected override Assembly? Load(AssemblyName assemblyName)
     {

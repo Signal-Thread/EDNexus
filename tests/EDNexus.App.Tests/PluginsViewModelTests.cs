@@ -1,6 +1,6 @@
 using EDNexus.App.Services.Plugins;
 using EDNexus.App.ViewModels;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using EDNexus.Plugins.Abstractions;

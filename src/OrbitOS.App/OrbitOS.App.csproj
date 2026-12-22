@@ -2,8 +2,8 @@
 
   <!--
     OrbitOS: the Star Citizen desktop app, split out of EDNexus (ADR 0001). Built on the shared
-    Nexus.Core / Nexus.UI libraries and the StarCitizen.* game libraries; must never reference EDNexus.* or
-    EliteDangerous.* (tests/OrbitOS.App.Tests enforces this). The installer and Flatpak expect the
+    Nexus.Core / Nexus.UI libraries and the SignalThread.Orbit / StarCitizen.* game libraries; must never reference EDNexus.* or
+    SignalThread.Elite (tests/OrbitOS.App.Tests enforces this). The installer and Flatpak expect the
     executable to be OrbitOS(.exe), hence AssemblyName.
   -->
   <PropertyGroup>
@@ -36,7 +36,7 @@
     <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\packaging\notices\OrbitOS-THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="..\StarCitizen.Telemetry\Protos\LicenseRef-StarCitizen-Developer-Terms.txt"
+    <None Include="..\SignalThread.Orbit\Protos\LicenseRef-StarCitizen-Developer-Terms.txt"
           Link="LICENSES\LicenseRef-StarCitizen-Developer-Terms.txt"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
@@ -52,8 +52,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Nexus.Core\Nexus.Core.csproj" />
     <ProjectReference Include="..\Nexus.UI\Nexus.UI.csproj" />
-    <ProjectReference Include="..\StarCitizen.Telemetry\StarCitizen.Telemetry.csproj" />
-    <ProjectReference Include="..\StarCitizen.GameLog\StarCitizen.GameLog.csproj" />
+    <ProjectReference Include="..\SignalThread.Orbit\SignalThread.Orbit.csproj" />
     <ProjectReference Include="..\StarCitizen.Community\StarCitizen.Community.csproj" />
   </ItemGroup>
 

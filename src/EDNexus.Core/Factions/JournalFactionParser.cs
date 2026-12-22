@@ -1,6 +1,6 @@
 using System.Text.Json;
-using EDNexus.Core.Journal;
-using EliteDangerous.EliteBgs;
+using SignalThread.Elite.Journal;
+using SignalThread.Elite.EliteBgs;
 
 namespace EDNexus.Core.Factions;
 

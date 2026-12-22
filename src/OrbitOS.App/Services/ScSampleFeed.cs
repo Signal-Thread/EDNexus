@@ -1,6 +1,6 @@
 using Sc.Game.Telemetry.V1;
-using StarCitizen.GameLog;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.GameLog;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.Services;
 

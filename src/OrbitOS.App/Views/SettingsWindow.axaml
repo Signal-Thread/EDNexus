@@ -93,6 +93,8 @@
               <CheckBox x:Name="CommunityDataToggle" Content="Look up ship specs and trade prices online (off by default)" />
               <TextBlock Classes="hint"
                          Text="When on, the ship's class name (for example DRAK_Cutlass_Black) is sent to the Star Citizen Wiki API when you board a ship, and pressing Find trade routes downloads every UEX Corp price without sending anything about you; your position, balance and handle never leave this PC." />
+              <Button Content="Privacy policy ↗" Click="OnOpenPrivacyPolicy" HorizontalAlignment="Left"
+                      Padding="8,2" FontSize="11" ToolTip.Tip="Opens the privacy policy in your default browser." />
             </StackPanel>
           </Border>
         </StackPanel>

@@ -1,4 +1,4 @@
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.Services;
 

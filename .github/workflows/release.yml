@@ -149,11 +149,23 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Install Flatpak tooling
         if: steps.present.outputs.present == 'true'
+        env:
+          APP: ${{ matrix.app }}
         run: |
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install -y --user flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+          # The runtime each app's manifest names, so a bump there needs no change here.
+          RUNTIME="$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" "packaging/flatpak/io.github.Signal_Thread.$APP.yml")"
+          flatpak install -y --user flathub "org.freedesktop.Platform//$RUNTIME" "org.freedesktop.Sdk//$RUNTIME"
+      # Lists this version in the metainfo that goes into the bundle, when the tagged commit doesn't already
+      # (packaging/flatpak/README.md, "Release list"). A missing entry must never stop a release.
+      - name: Add this version to the metainfo release list
+        if: steps.present.outputs.present == 'true' && matrix.app == 'EDNexus'
+        continue-on-error: true
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: ./packaging/flatpak/add-release.sh "$VERSION"
       # Produces the self-contained payload tarball (for Flathub) and a standalone .flatpak
       # bundle users can sideload from the Release.
       - name: Build Flatpak bundle + payload

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Ranks;
 using Xunit;
 

@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    EXPERIMENTAL. Standalone Star Citizen library, published to NuGet as SignalThread.Orbit. No dependency on
+    EDNexus or OrbitOS. Two namespaces: Telemetry and GameLog. See docs/libraries.md.
+
+    Telemetry: client for the game's local telemetry service, plaintext gRPC
+    (sc.game.telemetry.v1.GameTelemetryService) that the game client serves on 127.0.0.1:2942 when
+    telemetry is on. No EDNexus dependency. ScTelemetryClient only reads (TelemetryStream); game actions
+    (ListTriggerableActions / TriggerGameAction) live apart in ScGameActions, for player-initiated presses
+    only. See docs/STAR_CITIZEN.md.
+
+    GameLog: reader for <install>\StarCitizen\<LIVE|PTU|...>\Game.log. It tails the text file the game writes
+    and turns the lines it recognises into typed events plus a small derived session state. It never touches
+    the game process (no memory reads, no injection, no network). Game.log is a debug log, not a public API:
+    CIG changes and removes lines between patches, so every recogniser is optional, unknown lines are ignored,
+    and nothing there may throw on unexpected input.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- NuGet package (#372). Our own brand, never a CIG trademark (Developer Terms s.3). -->
+    <PackageId>SignalThread.Orbit</PackageId>
+    <Description>Unofficial .NET library for tools that work with Star Citizen: a client for the local game telemetry service (sc.game.telemetry.v1 gRPC) with passphrase discovery, reconnect and a merged snapshot, optional player-initiated game actions, and a reader that turns the Game.log file into typed events and a session state. Not endorsed or supported by Roberts Space Industries or Cloud Imperium Games.</Description>
+    <PackageTags>star-citizen;telemetry;grpc;game-telemetry;sc-game-telemetry-v1;game-log;log-parser;unofficial</PackageTags>
+    <!--
+      Two licences in one assembly: our code is MIT, the vendored .proto files and the C# generated from them
+      are under the Star Citizen Developer Terms. A licence expression can't name a LicenseRef on nuget.org,
+      so the package carries PACKAGE-LICENSE.txt (MIT + the full Developer Terms) as its licence file, and
+      clears the repo-wide MIT expression from Directory.Build.props.
+    -->
+    <PackageLicenseExpression></PackageLicenseExpression>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
+  </PropertyGroup>
+
+  <Import Project="..\SignalThread.Packaging.props" />
+
+  <ItemGroup>
+    <None Include="PACKAGE-LICENSE.txt" Pack="true" PackagePath="LICENSE.txt" />
+    <None Include="Protos\LicenseRef-StarCitizen-Developer-Terms.txt" Pack="true" PackagePath="licenses" />
+    <None Include="Protos\sc\game\telemetry\v1\*.proto" Pack="true" PackagePath="licenses/protos/sc/game/telemetry/v1" />
+  </ItemGroup>
+
+  <!--
+    PACKAGE-LICENSE.txt embeds the Developer Terms verbatim. Fail the pack if someone updates the terms file
+    (new SDK release) without updating the combined licence too.
+  -->
+  <Target Name="ScCheckPackageLicense" BeforeTargets="GenerateNuspec">
+    <PropertyGroup>
+      <_ScCombinedLicense>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/PACKAGE-LICENSE.txt').Replace('&#13;', ''))</_ScCombinedLicense>
+      <_ScTermsLicense>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/Protos/LicenseRef-StarCitizen-Developer-Terms.txt').Replace('&#13;', ''))</_ScTermsLicense>
+    </PropertyGroup>
+    <Error Condition="!$(_ScCombinedLicense.Contains('$(_ScTermsLicense)'))"
+           Text="PACKAGE-LICENSE.txt does not contain the current Protos/LicenseRef-StarCitizen-Developer-Terms.txt verbatim. Paste the new terms into Part B of PACKAGE-LICENSE.txt." />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.37.0" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="Protos\sc\game\telemetry\v1\*.proto" ProtoRoot="Protos" GrpcServices="Client" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SignalThread.Orbit.Tests" />
+  </ItemGroup>
+
+</Project>

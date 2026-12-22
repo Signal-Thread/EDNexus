@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Standalone Elite Dangerous library, published to NuGet as SignalThread.Elite: the journal reader plus
+    clients for the community services (EDDN, EDSM, EliteBGS, Galnet, Inara, Raven Colonial, Spansh), one
+    namespace each. It has NO dependency on EDNexus or on any package: it moves and parses data, and leaves
+    deciding what to do with it to the caller. See docs/libraries.md.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <PackageId>SignalThread.Elite</PackageId>
+    <Description>Unofficial .NET library for Elite Dangerous tools: tails the player journal and status files into an event bus, and provides clients for EDDN, EDSM, EliteBGS, Galnet, Inara, Raven Colonial and Spansh. Not affiliated with or endorsed by Frontier Developments.</Description>
+    <PackageTags>elite-dangerous;journal;eddn;edsm;elitebgs;galnet;inara;spansh;unofficial</PackageTags>
+    <!-- Constructors, Dispose and self-named constants/record parameters carry no XML comment of their own. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+
+  <Import Project="..\SignalThread.Packaging.props" />
+
+  <ItemGroup>
+    <!-- EDNexus.Core shares two journal helpers that aren't public API: file ordering and Proton folders. -->
+    <InternalsVisibleTo Include="EDNexus.Core" />
+    <InternalsVisibleTo Include="EDNexus.Tests" />
+  </ItemGroup>
+
+</Project>

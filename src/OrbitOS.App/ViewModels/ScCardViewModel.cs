@@ -56,7 +56,7 @@ public sealed class ScVitalsCard(StarCitizenViewModel sc) : ScCardViewModel(sc, 
 
 /// <summary>The vehicle being flown.</summary>
 public sealed class ScFlightCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.flight", Resources.StarCitizenStrings.CardFlight,
-        s => [s.ShipName, s.Speed, s.FlightState]);
+        s => s.HasShip ? [s.ShipName, s.Speed, s.FlightState] : [s.ShipName]);   // the last speed is kept after leaving a vehicle
 
 /// <summary>Weapons, countermeasures and warning lights; only while the telemetry reports them.</summary>
 public sealed class ScCombatCard(StarCitizenViewModel sc)

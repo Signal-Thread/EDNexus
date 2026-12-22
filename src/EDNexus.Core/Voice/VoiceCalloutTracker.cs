@@ -1,7 +1,7 @@
 using EDNexus.Core.Carrier;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Exobio;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Mining;
 using EDNexus.Core.Overlay;
 using EDNexus.Core.Settings;

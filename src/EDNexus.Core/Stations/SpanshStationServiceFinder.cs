@@ -1,12 +1,12 @@
 using System.Text.Json;
 using EDNexus.Core.Trade;
-using EliteDangerous.Spansh;
+using SignalThread.Elite.Spansh;
 
 namespace EDNexus.Core.Stations;
 
 /// <summary>
 /// The engine-side <see cref="IStationServiceFinder"/> adapter over the reusable
-/// <see cref="EliteDangerous.Spansh"/> client. The library is pure transport; this applies the
+/// <see cref="SignalThread.Elite.Spansh"/> client. The library is pure transport; this applies the
 /// EDNexus policy on top: mapping the curated service catalogue onto the source's own field names
 /// and caching answers on disk so repeat lookups skip the network.
 /// </summary>

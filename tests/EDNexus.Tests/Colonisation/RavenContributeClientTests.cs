@@ -4,7 +4,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using EliteDangerous.RavenColonial;
+using SignalThread.Elite.RavenColonial;
 using Xunit;
 
 namespace EDNexus.Tests.Colonisation;

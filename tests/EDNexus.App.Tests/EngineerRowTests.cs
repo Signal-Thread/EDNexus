@@ -1,6 +1,6 @@
 using EDNexus.App.ViewModels;
 using EDNexus.Core.Engineering;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 
 namespace EDNexus.App.Tests;
 

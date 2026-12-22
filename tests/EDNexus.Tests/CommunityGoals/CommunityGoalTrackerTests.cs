@@ -1,6 +1,6 @@
 using System.Linq;
 using EDNexus.Core.CommunityGoals;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using Xunit;
 
 namespace EDNexus.Tests.CommunityGoals;

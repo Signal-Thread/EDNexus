@@ -45,7 +45,6 @@ public static class SiteSurveysStrings
     public static string StartOffered => Get(nameof(StartOffered));
     public static string NotKept => Get(nameof(NotKept));
 
-
     public static string SummaryNone => Get(nameof(SummaryNone));
 
     /// <summary>"{site} · points: {count}": the collapsed card.</summary>

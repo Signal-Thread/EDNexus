@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- OrbitOS only: like the app, these tests never reference EDNexus.* or EliteDangerous.*. -->
+    <!-- OrbitOS only: like the app, these tests never reference EDNexus.* or SignalThread.Elite. -->
     <ProjectReference Include="..\..\src\OrbitOS.App\OrbitOS.App.csproj" />
   </ItemGroup>
 

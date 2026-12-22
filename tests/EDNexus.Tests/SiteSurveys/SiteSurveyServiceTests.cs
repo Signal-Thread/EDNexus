@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using EDNexus.Core.Dev;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.SiteSurveys;
 using EDNexus.Core.State;
 using EDNexus.Core.Surface;

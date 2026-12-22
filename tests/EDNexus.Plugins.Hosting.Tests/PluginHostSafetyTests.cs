@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Runtime.Loader;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 using EDNexus.Plugins.Abstractions;
 using EDNexus.Plugins.Hosting.Bridge;
@@ -344,7 +344,7 @@ public class PluginHostSafetyTests
 
     // ---- host assemblies are not reachable from a plugin (PLG-9) ----------------------------
 
-    private static readonly byte[] CoreImage = File.ReadAllBytes(typeof(JournalEntry).Assembly.Location);
+    private static readonly byte[] CoreImage = File.ReadAllBytes(typeof(CommanderState).Assembly.Location);
 
     [Fact]
     public void LoadAll_PluginThatReferencesHostCoreWithoutShippingIt_FailsLoudly()
@@ -352,7 +352,7 @@ public class PluginHostSafetyTests
         using var dir = new TempDir();
         WriteFolder(dir.Path, "com.test.snoop", Manifest("com.test.snoop", "Snoop.dll", "Snoop.Plugin"),
             ("Snoop.dll", Compile("Snoop", PluginSource("Snoop",
-                initBody: "context.Log.Info(\"core \" + EDNexus.Core.Journal.JournalJson.Options.PropertyNameCaseInsensitive);"),
+                initBody: "context.Log.Info(\"core \" + typeof(EDNexus.Core.State.CommanderState).Name);"),
                 true, CoreImage)));
         var contexts = new RecordingContexts();
         using var host = contexts.Host(dir.Path);
@@ -386,7 +386,7 @@ public class PluginHostSafetyTests
     [InlineData("EDNexus.Core", true)]
     [InlineData("EDNexus.Plugins.Hosting", true)]
     [InlineData("edneXus.Whatever", true)]
-    [InlineData("EliteDangerous.Inara", true)]
+    [InlineData("SignalThread.Elite", true)]
     [InlineData("System.Text.Json", false)]
     [InlineData("Newtonsoft.Json", false)]
     [InlineData("EDNexusish", false)]

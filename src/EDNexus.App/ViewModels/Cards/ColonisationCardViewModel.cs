@@ -9,7 +9,7 @@ using EDNexus.App.Resources;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Dev;
 using EDNexus.Core.State;
-using EliteDangerous.RavenColonial;
+using SignalThread.Elite.RavenColonial;
 
 namespace EDNexus.App.ViewModels;
 

@@ -1,6 +1,6 @@
 using System.Linq;
 using EDNexus.Core.Colonisation;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using Xunit;
 
 namespace EDNexus.Tests.Colonisation;

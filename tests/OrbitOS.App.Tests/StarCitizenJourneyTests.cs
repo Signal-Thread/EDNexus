@@ -1,8 +1,8 @@
 using OrbitOS.App.ViewModels;
 using OrbitOS.App.Settings;
 using Sc.Game.Telemetry.V1;
-using StarCitizen.GameLog;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.GameLog;
+using SignalThread.Orbit.Telemetry;
 using Nexus.UI.Dashboard;
 using Nexus.Core.Dashboard;
 
