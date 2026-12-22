@@ -232,6 +232,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         ShowVitals(snap);
         ShowPerformance(snap);
         ShowActions(snap);
+        foreach (var card in _allCards)
+            if (card.IsCollapsed) card.RefreshCollapsedSummary();
     }
 
     private void ResetState()

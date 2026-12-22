@@ -46,6 +46,23 @@ public sealed class StarCitizenLayoutTests
     }
 
     [Fact]
+    public void Every_card_has_a_one_line_summary_with_no_data_and_with_the_samples()
+    {
+        var (empty, _, _) = Create();
+        Assert.All(empty.AllCards, c => Assert.False(string.IsNullOrWhiteSpace(c.CollapsedSummary), c.Id));
+
+        var settings = new OrbitOSSettings();
+        using var vm = new StarCitizenViewModel(() => settings, devMode: () => true, saveSettings: () => { });
+        foreach (var card in vm.AllCards) card.IsCollapsed = true;
+        var before = vm.AllCards.Single(c => c.Id == "sc.pilot").CollapsedSummary;
+        vm.Start();
+        vm.Refresh();
+
+        Assert.All(vm.AllCards, c => Assert.False(string.IsNullOrWhiteSpace(c.CollapsedSummary), c.Id));
+        Assert.NotEqual(before, vm.AllCards.Single(c => c.Id == "sc.pilot").CollapsedSummary);
+    }
+
+    [Fact]
     public void Collapsing_a_card_is_saved_and_restored_in_the_Star_Citizen_settings_only()
     {
         var (vm, settings, saves) = Create();

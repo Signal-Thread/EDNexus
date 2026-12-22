@@ -312,6 +312,8 @@
                       <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                               Command="{Binding ToggleCollapseCommand}" ToolTip.Tip="{x:Static res:StarCitizenStrings.CollapseTip}" />
                     </Grid>
+                    <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                               IsVisible="{Binding IsCollapsed}" />
                     <ContentControl Content="{Binding}" IsVisible="{Binding !IsCollapsed}" />
                   </StackPanel>
                 </Border>

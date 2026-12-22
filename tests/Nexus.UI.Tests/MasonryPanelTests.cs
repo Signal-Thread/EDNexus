@@ -71,6 +71,36 @@ public class MasonryPanelTests
         }
     }
 
+    [Theory]
+    [InlineData(false)] // comfortable first, then compact
+    [InlineData(true)]
+    public void Switching_density_never_moves_a_card(bool startCompact)
+    {
+        // What the density changes: every card's margin, padding and text height, all at once and unevenly.
+        var (panel, cards) = Build(80, 120, 60, 90, 70, 110, 40);
+        MasonryPanel.SetColumn(cards[3], 0); // placed by hand
+        MasonryPanel.SetColumnSpan(cards[4], 2);
+        double[] comfortable = [80, 120, 60, 90, 70, 110, 40], tight = [30, 110, 22, 40, 66, 50, 38];
+        void Apply(bool compact)
+        {
+            for (var i = 0; i < cards.Count; i++)
+            {
+                cards[i].Height = (compact ? tight : comfortable)[i];
+                cards[i].Margin = new Thickness(compact ? 4 : 8);
+                cards[i].Padding = new Thickness(compact ? 10 : 16);
+            }
+            Layout(panel, Wide);
+        }
+
+        Apply(startCompact);
+        var before = Columns(panel, cards);
+        for (var i = 0; i < 4; i++)
+        {
+            Apply(i % 2 == 0 ? !startCompact : startCompact);
+            Assert.Equal(before, Columns(panel, cards));
+        }
+    }
+
     [Fact]
     public void Narrowing_then_widening_restores_the_arrangement()
     {

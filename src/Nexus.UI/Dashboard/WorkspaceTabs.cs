@@ -129,6 +129,15 @@ public sealed class WorkspaceTabs
     /// <summary>The tabs in order. Rebuilt in place whenever the workspace list changes.</summary>
     public ObservableCollection<WorkspaceTabViewModel> Tabs { get; } = new();
 
+    /// <summary>
+    /// While true (compact density), cards newly put on a tab, and tabs reset to their defaults, start one column
+    /// wide. Cards already on a tab keep the width they have.
+    /// </summary>
+    public bool CompactWidths { get; set; }
+
+    private CardDefaults DefaultsOf(WorkspaceCard card)
+        => CompactWidths ? card.Defaults with { DefaultWidth = DashboardCard.NarrowWidth } : card.Defaults;
+
     /// <summary>Id of the tab shown.</summary>
     public string ActiveId => _session.ActiveId;
 
@@ -241,7 +250,7 @@ public sealed class WorkspaceTabs
     {
         // A card is never taken off its last tab: it would be on none until a restart put it back.
         if (!member && !IsElsewhere(card.Id, workspaceId)) return false;
-        if (!_session.SetMembership(workspaceId, card.Defaults, member, _onScreen())) return true;
+        if (!_session.SetMembership(workspaceId, DefaultsOf(card), member, _onScreen())) return true;
         if (string.Equals(workspaceId, _session.ActiveId, StringComparison.OrdinalIgnoreCase))
             _show(_session.Active.Cards);
         _save();
@@ -257,7 +266,7 @@ public sealed class WorkspaceTabs
         => (_modes?.DefaultCards(modeId) ?? Array.Empty<string>())
             .Select(id => _cards.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase)))
             .Where(c => c is not null)
-            .Select(c => c!.Defaults)
+            .Select(c => DefaultsOf(c!))
             .ToList();
 
     /// <summary>The tab for <paramref name="modeId"/>, created at the end with its default cards if missing.</summary>

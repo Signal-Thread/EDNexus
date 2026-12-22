@@ -270,4 +270,5 @@ public sealed partial class ScActionChoice : ObservableObject
 
 /// <summary>Buttons that press game actions the player picked; only while the Action pad setting is on.</summary>
 public sealed class ScActionPadCard(StarCitizenViewModel sc)
-    : ScCardViewModel(sc, "sc.actions", Resources.StarCitizenStrings.CardActions, applies: s => s.GameActionsAllowed);
+    : ScCardViewModel(sc, "sc.actions", Resources.StarCitizenStrings.CardActions,
+        s => [s.ActionStatus], applies: s => s.GameActionsAllowed);
