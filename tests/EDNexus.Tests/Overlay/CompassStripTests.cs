@@ -93,4 +93,13 @@ public class CompassStripTests
     [InlineData(1_204_000, "1,204 km")]
     public void Distances_are_short(double meters, string expected)
         => Assert.Equal(expected, CompassStrip.FormatDistance(meters));
+
+    [Theory]
+    [InlineData(100, 70)]    // clear on the left: centred
+    [InlineData(260, 230)]   // clear on the right: centred
+    [InlineData(180, 204)]   // dead ahead: beside the readout
+    [InlineData(195, 204)]
+    [InlineData(170, 96)]    // a little to the left: on that side
+    public void Marker_label_never_runs_under_the_readout(double markerX, double expectedLeft)
+        => Assert.Equal(expectedLeft, CompassStrip.LabelLeft(markerX, 60, 160, 200));
 }
