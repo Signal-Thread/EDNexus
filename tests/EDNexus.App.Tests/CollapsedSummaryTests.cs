@@ -136,6 +136,45 @@ public sealed class CollapsedSummaryTests : IDisposable
         Assert.NotEqual("No ship seen yet", ship.CollapsedSummary);
     }
 
+    private void Publish(string json)
+    {
+        Assert.True(JournalEntry.TryParse(json, historical: false, out var entry));
+        _host.Bus.Publish(entry);
+        Tick();
+    }
+
+    private void PublishGoals(params string[] goals)
+        => Publish($$"""{ "timestamp":"3310-01-01T00:00:00Z", "event":"CommunityGoal", "CurrentGoals":[ {{string.Join(",", goals)}} ] }""");
+
+    private static string CommunityGoal(int id, string title, DateTimeOffset expiry, bool complete = false)
+        => $$"""{ "CGID":{{id}}, "Title":"{{title}}", "Expiry":"{{expiry.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}}", "IsComplete":{{(complete ? "true" : "false")}} }""";
+
+    [Fact]
+    public void Community_goals_follow_a_deadline_that_moves()
+    {
+        var card = _cards.Single(c => c.Id == "community-goals");
+        PublishGoals(CommunityGoal(1, "Haul", DateTimeOffset.UtcNow.AddDays(2).AddHours(1)));
+        Assert.Contains("2d ", card.CollapsedSummary, StringComparison.Ordinal);
+
+        PublishGoals(CommunityGoal(1, "Haul", DateTimeOffset.UtcNow.AddDays(5).AddHours(1)));
+        Assert.Contains("5d ", card.CollapsedSummary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Finished_community_goals_are_not_counted_as_active()
+    {
+        var card = _cards.Single(c => c.Id == "community-goals");
+        var now = DateTimeOffset.UtcNow;
+        PublishGoals(CommunityGoal(1, "Expired", now.AddDays(-1)), CommunityGoal(2, "Done", now.AddDays(1), complete: true),
+            CommunityGoal(3, "Bounties", now.AddDays(3)), CommunityGoal(4, "Mining", now.AddDays(4)));
+        Assert.StartsWith("2 active · Bounties", card.CollapsedSummary, StringComparison.Ordinal);
+
+        PublishGoals(CommunityGoal(1, "Expired", now.AddDays(-1)), CommunityGoal(3, "Bounties", now.AddDays(3), complete: true),
+            CommunityGoal(4, "Mining", now.AddDays(4), complete: true));
+        Assert.DoesNotContain("active", card.CollapsedSummary, StringComparison.Ordinal);
+        Assert.DoesNotContain("remaining", card.CollapsedSummary, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Secondary_cards_are_real_cards_and_leave_most_of_the_dashboard_open()
     {

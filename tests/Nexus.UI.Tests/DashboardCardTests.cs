@@ -124,6 +124,28 @@ public class WorkspaceTabsTests
         Assert.All(session.Find(main)!.Cards, c => Assert.Equal(DashboardCard.WideWidth, c.Width));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_card_moved_by_a_reset_gets_the_width_the_density_gives(bool otherTab)
+    {
+        WorkspaceCard[] cards = [new("a", "A", DashboardCard.WideWidth), new("b", "B", DashboardCard.WideWidth)];
+        var session = new WorkspaceSession(cards.Select(c => c.Defaults), null);
+        IReadOnlyList<CardLayout> shown = session.Active.Cards;
+        var tabs = new WorkspaceTabs(session, cards, () => shown, l => shown = l, () => { }) { CompactWidths = true };
+        var main = session.ActiveId;
+        var home = main;
+        if (otherTab)
+        {
+            home = tabs.Add().Id;   // empty, so the reset below moves "b" here
+            tabs.CardPicker(home).Single(c => c.CardId == "a").IsMember = true;
+        }
+
+        Assert.True(tabs.ResetCards(main, [cards[0].Defaults]));
+
+        Assert.Equal(DashboardCard.NarrowWidth, session.Find(home)!.Cards.Single(c => c.Id == "b").Width);
+    }
+
     private static WorkspaceTabs Tabs(IWorkspaceModes? modes)
     {
         var session = new WorkspaceSession(Cards.Select(c => c.Defaults), null);

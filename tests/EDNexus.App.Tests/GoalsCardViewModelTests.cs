@@ -57,6 +57,20 @@ public sealed class GoalsCardViewModelTests
         return card;
     }
 
+    [Fact]
+    public void Collapsed_line_only_says_done_when_nothing_is_left()
+    {
+        _saved.ActiveGoalId = null;
+        var card = Card();
+        card.IsCollapsed = true;
+        Assert.Contains("3 to do", card.CollapsedSummary, StringComparison.Ordinal);
+
+        _saved = new GoalsSettings { Goals = [new Goal { Id = "g", Title = "T", Steps = [new GoalStep { Id = "s", Text = "x", IsDone = true }] }] };
+        card = Card();
+        card.IsCollapsed = true;
+        Assert.Equal(card.ActiveGoals.Count == 0, card.CollapsedSummary == "Every goal is done");
+    }
+
     private string SavedJson() => JsonSerializer.Serialize(_saved);
 
     [Fact]
