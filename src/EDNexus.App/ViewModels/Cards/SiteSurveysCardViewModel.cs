@@ -275,7 +275,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
     private static string FileName(SiteSurvey site)
         => string.Concat($"{site.Name} {site.Body}".Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' ? c : '-')) + ".ednexus-site.json";
 
-    private static Window? MainWindow => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+    private static Window? MainWindow => AppWindows.CardOwner;
 
     private static FilePickerFileType FileType => new("EDNexus site survey") { Patterns = ["*.json"] };
 

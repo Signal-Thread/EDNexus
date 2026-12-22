@@ -234,7 +234,9 @@
           </Style>
         </ItemsControl.Styles>
 
+        <!-- Also used by the pop-out windows (Nexus.UI's PopOutWindow), whose card host is an ItemsControl too. -->
         <ItemsControl.DataTemplates>
+          <dash:PoppedOutCardTemplate />
 
           <!-- Ship -->
           <DataTemplate DataType="vm:ShipCardViewModel">
