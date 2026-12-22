@@ -1,0 +1,49 @@
+name: Flatpak lint
+
+# Runs Flathub's own linter on the EDNexus manifest and metainfo (packaging/flatpak/README.md, "Linting").
+# Path-filtered because it needs the network (Flathub, GitHub, the homepage) and a large image.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packaging/flatpak/**'
+      - 'docs/assets/screenshots/**'
+      - '.github/workflows/flatpak-lint.yml'
+  pull_request:
+    paths:
+      - 'packaging/flatpak/**'
+      - 'docs/assets/screenshots/**'
+      - '.github/workflows/flatpak-lint.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ednexus:
+    runs-on: ubuntu-latest
+    env:
+      # ghcr.io/flathub-infra/flatpak-builder-lint:latest on 2026-12-22. Flathub publishes no version tags.
+      LINTER: ghcr.io/flathub-infra/flatpak-builder-lint@sha256:7df352e9424df9bbfdedf73d936762bb79485faeef384cf1a31aceac9f88f723
+      APP_ID: io.github.Signal_Thread.EDNexus
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint the manifest
+        run: docker run --rm -v "$PWD:/src:ro" -w /tmp "$LINTER" manifest "/src/packaging/flatpak/$APP_ID.yml"
+
+      # The linter downloads every screenshot, but Pages only serves a new one after the merge to main. So
+      # a copy of the metainfo is linted whose screenshot URLs point at the same files in this commit. No
+      # check is switched off: a screenshot that is not in docs/ still fails, and every other URL and tag
+      # is checked as written.
+      - name: Lint the metainfo
+        if: ${{ !cancelled() }}
+        env:
+          REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/lint"
+          sed "s#https://signal-thread.github.io/EDNexus/assets/#https://raw.githubusercontent.com/$REPO/$SHA/docs/assets/#" \
+            "packaging/flatpak/$APP_ID.metainfo.xml" > "$RUNNER_TEMP/lint/$APP_ID.metainfo.xml"
+          docker run --rm -v "$RUNNER_TEMP/lint:/src:ro" -w /tmp "$LINTER" appstream "/src/$APP_ID.metainfo.xml"

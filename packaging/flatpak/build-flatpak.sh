@@ -22,7 +22,6 @@ set -euo pipefail
 VERSION="${1:-0.1.0}"
 APP="${2:-EDNexus}"
 RUNTIME="linux-x64"
-RUNTIME_VERSION="24.08"
 FLATHUB_REPO="https://flathub.org/repo/flathub.flatpakrepo"
 
 # One entry per app. Add the next app here (and its manifest, .desktop, metainfo and launcher beside this script).
