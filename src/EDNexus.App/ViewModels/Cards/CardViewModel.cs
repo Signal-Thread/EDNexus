@@ -234,7 +234,7 @@ public abstract partial class CardViewModel : DashboardCard
         try
         {
             Update(state);
-            RefreshCollapsedSummary();
+            if (IsCollapsed) RefreshCollapsedSummary();   // hidden otherwise, and read again when the card collapses
             _consecutiveFailures = 0;
             return true;
         }
@@ -277,7 +277,7 @@ public abstract partial class CardViewModel : DashboardCard
 
     /// <summary>
     /// The card's one-line summary while collapsed, most useful part first (the end is trimmed on a narrow card).
-    /// Re-read after every <see cref="Update"/>, so it must be cheap; say something specific when there is no data.
+    /// Re-read after every <see cref="Update"/> while collapsed, so it must be cheap; say something specific when there is no data.
     /// </summary>
     protected abstract override string BuildCollapsedSummary();
 

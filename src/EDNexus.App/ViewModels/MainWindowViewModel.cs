@@ -103,6 +103,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _context.SaveCarrierSettings = carrier => _boot.ApplyCarrierSettings(carrier);
 
         ApplySavedLayout();
+        // Kept from the first run on, or the next start would take this for an existing install's untouched layout.
+        if (_boot.Store.IsNewInstall) SaveLayout();
         foreach (var card in _allCards) card.LayoutChanged += _ => SaveLayout();
 
         DevMode = _boot.Dev.Enabled;
@@ -350,8 +352,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IsCompact ? DashboardCard.NarrowWidth : c.DefaultWidth,
         _session.ActiveId == Workspace.DefaultId && EliteDashboard.SecondaryCards.Contains(c.Id)));
 
+    // Someone who already uses the app but never changed the layout keeps every card open.
     private IEnumerable<CardDefaults> AllCardDefaults()
-        => _allCards.Select(c => new CardDefaults(c.Id, c.DefaultWidth, EliteDashboard.SecondaryCards.Contains(c.Id)));
+        => _allCards.Select(c => new CardDefaults(c.Id, c.DefaultWidth,
+            _boot.Store.IsNewInstall && EliteDashboard.SecondaryCards.Contains(c.Id)));
 
     /// <summary>
     /// Resolve the saved workspaces (migrating a pre-workspace layout into a single default one) and

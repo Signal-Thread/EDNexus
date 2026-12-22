@@ -2572,6 +2572,13 @@
                     <Button Classes="mini" Content="{x:Static vm:GroundTargetsText.Add}" Command="{Binding OpenAddCommand}"
                             ToolTip.Tip="{x:Static vm:GroundTargetsText.AddTip}" />
                   </StackPanel>
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0"
+                        IsVisible="{Binding DeletedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Grid.Column="0" Classes="label" Text="{Binding DeletedText}" TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="mini" Margin="8,0,0,0" Content="{x:Static vm:GroundTargetsText.Undo}"
+                            Command="{Binding UndoDeleteCommand}" />
+                  </Grid>
                   <TextBlock Classes="label" Text="{x:Static vm:GroundTargetsText.SaveFailed}" Foreground="{StaticResource Bad}"
                              TextWrapping="Wrap" Margin="0,6,0,0" IsVisible="{Binding SaveFailed}" />
                 </StackPanel>

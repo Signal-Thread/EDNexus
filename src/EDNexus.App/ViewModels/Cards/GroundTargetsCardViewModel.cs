@@ -30,6 +30,9 @@ public sealed partial class GroundTargetsCardViewModel : CardViewModel
     [ObservableProperty] private bool _hasTargets;
     [ObservableProperty] private bool _saveFailed;
 
+    /// <summary>"Deleted {name}" while that can be undone, else empty.</summary>
+    [ObservableProperty] private string _deletedText = "";
+
     // ---- the tracked target's readout ----
 
     [ObservableProperty] private bool _hasActive;
@@ -72,6 +75,7 @@ public sealed partial class GroundTargetsCardViewModel : CardViewModel
                          .ThenBy(t => t.Body, StringComparer.OrdinalIgnoreCase))
                 Rows.Add(new GroundTargetRow(this, t, isActive: t.Id == active?.Id));
             HasTargets = Rows.Count > 0;
+            DeletedText = tracker.LastRemoved is { } gone ? string.Format(CultureInfo.CurrentCulture, Text.DeletedFormat, gone.Name) : "";
         }
 
         foreach (var row in Rows) row.Show(tracker.Fix(row.Target));
@@ -187,6 +191,13 @@ public sealed partial class GroundTargetsCardViewModel : CardViewModel
     {
         if (_editingId == target.Id) CloseForm();
         Context.Host.GroundTargets.Remove(target.Id);
+        Update(Context.Host.State);
+    }
+
+    [RelayCommand]
+    private void UndoDelete()
+    {
+        Context.Host.GroundTargets.UndoRemove();
         Update(Context.Host.State);
     }
 

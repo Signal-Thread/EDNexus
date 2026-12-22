@@ -28,6 +28,8 @@ public static class GroundTargetsText
     public const string Edit = "Edit…";
     public const string Copy = "Copy coordinates";
     public const string Delete = "Delete target";
+    public const string DeletedFormat = "Deleted {0}";
+    public const string Undo = "Undo";
 
     public const string BadCoordinates = "Enter a latitude and a longitude in degrees, such as -12.5042, 48.2210. Use a point for decimals.";
     public const string NeedBody = "Enter the name of the body these coordinates are on.";

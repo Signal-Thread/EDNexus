@@ -29,6 +29,12 @@ public abstract class SettingsFileStore
     public string Path => _path;
 
     /// <summary>
+    /// True when the load found no settings file and no backup: the app has not run here before. Lets a new
+    /// default reach new users without changing the app for those who never touched that setting.
+    /// </summary>
+    public bool IsNewInstall { get; private set; }
+
+    /// <summary>
     /// Loads the settings, falling back to the backup and then to defaults; never throws. When
     /// <paramref name="legacyPath"/> is given, a file found only there is first moved here (see
     /// <see cref="TryMigrateLegacyFile"/>). Assigns and persists <see cref="NexusSettings.InstallId"/>
@@ -38,6 +44,7 @@ public abstract class SettingsFileStore
     {
         if (legacyPath is not null) TryMigrateLegacyFile(_path, legacyPath);
 
+        IsNewInstall = !File.Exists(_path) && !File.Exists(BackupPath);
         var settings = LoadExisting<TSettings>(out var safeToPersist) ?? new TSettings();
 
         // Assign a stable anonymous id on first load and persist it. Skipped when the existing file
