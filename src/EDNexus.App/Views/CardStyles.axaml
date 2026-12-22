@@ -1,0 +1,141 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Elite-only styles for the contents of the dashboard's cards. Include it after Nexus.UI's DashboardStyles. -->
+  <!-- Exploration card biology rows: a species already collected is crossed out and dimmed. -->
+  <Style Selector="Grid.bio TextBlock.payout">
+    <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Grid.bio.collected TextBlock">
+    <Setter Property="TextDecorations" Value="Strikethrough" />
+    <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    <Setter Property="Opacity" Value="0.7" />
+  </Style>
+  <!-- Route card discovery marks: an undiscovered system takes the first-discovery amber. -->
+  <Style Selector="TextBlock.label.undiscovered">
+    <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <!-- Factions card: influence change up/down, and the EliteBGS-unavailable status line. -->
+  <Style Selector="TextBlock.label.up">
+    <Setter Property="Foreground" Value="{StaticResource Good}" />
+  </Style>
+  <Style Selector="TextBlock.label.down">
+    <Setter Property="Foreground" Value="{StaticResource Bad}" />
+  </Style>
+  <Style Selector="TextBlock.label.unavailable">
+    <Setter Property="Foreground" Value="{StaticResource Warning}" />
+  </Style>
+  <Style Selector="Button.dice">
+    <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="ToolTip.Tip" Value="Randomize this card" />
+  </Style>
+  <Style Selector="Button.devbar">
+    <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="Padding" Value="12,6" />
+  </Style>
+
+  <!-- Materials card row: the held/cap count and its bar turn Bad once a material is at its cap,
+       since further pickups of it are thrown away. -->
+  <Style Selector="TextBlock.matHeld">
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBlock.matHeld.full">
+    <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="ProgressBar.matBar">
+    <Setter Property="Foreground" Value="{StaticResource AmberDim}" />
+  </Style>
+  <Style Selector="ProgressBar.matBar.full">
+    <Setter Property="Foreground" Value="{StaticResource Bad}" />
+  </Style>
+
+  <!-- Engineers card status pill: dim by default, Good once unlocked, Bad when a referral or a bar
+       stands in the way. -->
+  <Style Selector="TextBlock.engPill">
+    <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.engPill.good">
+    <Setter Property="Foreground" Value="{StaticResource Good}" />
+  </Style>
+  <Style Selector="TextBlock.engPill.blocked">
+    <Setter Property="Foreground" Value="{StaticResource Bad}" />
+  </Style>
+  <Style Selector="TextBlock.engPill.barred">
+    <Setter Property="Foreground" Value="{StaticResource Bad}" />
+  </Style>
+
+  <!-- Shopping list: a commodity listed for sale on the own carrier, which someone could buy. -->
+  <Style Selector="TextBlock.forSale">
+    <Setter Property="Foreground" Value="{StaticResource Bad}" />
+  </Style>
+
+  <!-- Goals card: due status picks out the due text and a thin row edge / dot, never the whole row.
+       Warning = due within 24 hours, Bad = overdue. -->
+  <Style Selector="TextBlock.goalDue">
+    <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    <Setter Property="FontSize" Value="11" />
+  </Style>
+  <Style Selector="TextBlock.goalDue.soon">
+    <Setter Property="Foreground" Value="{StaticResource Warning}" />
+  </Style>
+  <Style Selector="TextBlock.goalDue.overdue">
+    <Setter Property="Foreground" Value="{StaticResource Bad}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.goalStep">
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.goalStep.next">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.goalStep.done">
+    <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    <Setter Property="TextDecorations" Value="Strikethrough" />
+  </Style>
+  <Style Selector="Border.goalEdge">
+    <Setter Property="BorderBrush" Value="{StaticResource SurfaceField}" />
+    <Setter Property="BorderThickness" Value="2,0,0,0" />
+  </Style>
+  <Style Selector="Border.goalEdge.soon">
+    <Setter Property="BorderBrush" Value="{StaticResource Warning}" />
+  </Style>
+  <Style Selector="Border.goalEdge.overdue">
+    <Setter Property="BorderBrush" Value="{StaticResource Bad}" />
+  </Style>
+  <Style Selector="Border.goalDot">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="{StaticResource CardBorder}" />
+  </Style>
+  <Style Selector="Border.goalDot.soon">
+    <Setter Property="Background" Value="{StaticResource Warning}" />
+  </Style>
+  <Style Selector="Border.goalDot.overdue">
+    <Setter Property="Background" Value="{StaticResource Bad}" />
+  </Style>
+  <Style Selector="Border.goalBadge">
+    <Setter Property="Background" Value="{StaticResource Warning}" />
+  </Style>
+  <Style Selector="Border.goalBadge.overdue">
+    <Setter Property="Background" Value="{StaticResource Bad}" />
+  </Style>
+</Styles>
