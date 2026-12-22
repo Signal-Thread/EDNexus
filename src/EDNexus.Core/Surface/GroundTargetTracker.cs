@@ -39,6 +39,7 @@ public sealed class GroundTargetTracker
     private readonly List<GroundTarget> _targets = [];
     private string? _activeId;
     private bool _arrivalGiven;
+    private Removed? _removed;
     private int _version;
 
     /// <summary>Raised when the tracked target is reached. See the remarks for when it can repeat.</summary>
@@ -152,14 +153,34 @@ public sealed class GroundTargetTracker
         }
     }
 
-    /// <summary>Forget a target.</summary>
+    /// <summary>Forget a target. Until the next change to the list, <see cref="UndoRemove"/> brings it back.</summary>
     public void Remove(string id)
     {
         lock (_gate)
         {
-            if (_targets.RemoveAll(t => t.Id == id) == 0) return;
+            var i = _targets.FindIndex(t => t.Id == id);
+            if (i < 0) return;
+            var removed = new Removed(_targets[i], i, _activeId == id, _arrivalGiven);
+            _targets.RemoveAt(i);
             if (_activeId == id) _activeId = null;
             Changed();
+            _removed = removed;
+        }
+    }
+
+    /// <summary>The target <see cref="UndoRemove"/> would bring back, or null.</summary>
+    public GroundTarget? LastRemoved { get { lock (_gate) return _removed?.Target; } }
+
+    /// <summary>Put the last removed target back where it was, tracked again if it was tracked. False when there is none.</summary>
+    public bool UndoRemove()
+    {
+        lock (_gate)
+        {
+            if (_removed is not { } r) return false;
+            _targets.Insert(Math.Min(r.Index, _targets.Count), r.Target);
+            if (r.WasActive) Activate(r.Target.Id, r.ArrivalGiven);
+            Changed();
+            return true;
         }
     }
 
@@ -256,6 +277,7 @@ public sealed class GroundTargetTracker
 
     private void Changed()
     {
+        _removed = null;
         _version++;
         Save();
     }
@@ -271,4 +293,6 @@ public sealed class GroundTargetTracker
             Targets = _targets.ToList(),
         });
     }
+
+    private sealed record Removed(GroundTarget Target, int Index, bool WasActive, bool ArrivalGiven);
 }
