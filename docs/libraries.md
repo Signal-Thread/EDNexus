@@ -79,10 +79,25 @@ git tag elite-lib-v0.1.0-preview.1 && git push origin elite-lib-v0.1.0-preview.1
 git tag orbit-lib-v0.1.0-preview.1 && git push origin orbit-lib-v0.1.0-preview.1   # SignalThread.Orbit
 ```
 
-It runs that library's tests, packs it with the version from the tag, uploads the `.nupkg`/`.snupkg` as a
-workflow artifact and pushes them to nuget.org. The push needs the `NUGET_API_KEY` Actions secret (a nuget.org
-API key with push rights on the glob `SignalThread.*`); without it the job stops after the artifact. A manual run packs
-only and never publishes. A published id or version can be unlisted but not deleted or renamed.
+The tag must point at a commit on `main`. The workflow runs that library's tests, packs it with the version from
+the tag and uploads the `.nupkg`/`.snupkg` as a workflow artifact. The publish job then waits for approval and
+pushes them to nuget.org. A manual run packs only and never publishes. A published id or version can be unlisted
+but not deleted or renamed.
+
+### One-time setup
+
+Publishing uses nuget.org [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing), so
+there is no API key to store or renew.
+
+1. On GitHub, **Settings → Environments → New environment**, named `nuget`:
+   - **Required reviewers**: the maintainer. Leave **Prevent self-review** off if they also push the tags.
+   - **Deployment branches and tags**: selected, with the tag rules `elite-lib-v*` and `orbit-lib-v*`.
+   - **Environment variables**: `NUGET_USER`, the nuget.org profile name (not the email address).
+2. On nuget.org, **username → Trusted Publishing**, add a policy:
+   - Repository owner `Signal-Thread`, repository `EDNexus`, workflow file `libraries.yml`, environment `nuget`.
+   - Scope: push new packages and package versions, glob pattern `SignalThread.*`.
+
+Until `NUGET_USER` exists on the environment, the publish job fails instead of publishing without approval.
 
 ## Follow-ups
 
