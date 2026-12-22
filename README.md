@@ -43,7 +43,7 @@ and folds that into a single live commander state that every feature reads from.
   scan data as you play.
 - **Exploration** — every body in the current system, from your own scans and Spansh, with estimated
   cartography and exobiology value; terraformable worlds and likely first-footfall bonuses stand out.
-- **Guardian site surveys** — a record of each Guardian site you visit, with a map drawn from the points you mark
+- **Site surveys** — a record of the Guardian sites and settlements you explore, with a map drawn from the points you mark
   there, and export/import to share one. EDNexus ships no site maps: see [`docs/SITE_SURVEYS.md`](docs/SITE_SURVEYS.md).
 - **EDDN & Inara integration** — opt-in, anonymized contributions to the
   [Elite Dangerous Data Network](https://github.com/EDCD/EDDN), and opt-in sync of your commander
