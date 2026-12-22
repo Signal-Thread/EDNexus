@@ -16,7 +16,7 @@ public static partial class SurfaceCoordinates
     [GeneratedRegex(@"^\s*(?<h1>[NSEWnsew])?\s*(?<v>[+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*°?\s*(?<h2>[NSEWnsew])?\s*$", RegexOptions.CultureInvariant, RegexTimeoutMs)]
     private static partial Regex Single();
 
-    [GeneratedRegex(@"^\d+,\d+$", RegexOptions.CultureInvariant, RegexTimeoutMs)]
+    [GeneratedRegex(@"^[+-]?\d+,\d+\s*°?\s*[EWew]?$", RegexOptions.CultureInvariant, RegexTimeoutMs)]
     private static partial Regex BareIntegerCommaPair();
 
     [GeneratedRegex(@"^(?<a>\S.*?[NSns]|[NSns]\s*[+-]?[\d.]+|[+-]?[\d.]+°?)\s+(?<b>\S.*)$", RegexOptions.CultureInvariant, RegexTimeoutMs)]
@@ -30,13 +30,15 @@ public static partial class SurfaceCoordinates
 
     /// <summary>
     /// Parse a "lat, lon" pair (comma or semicolon separated), or a whitespace-separated one such as
-    /// <c>12.5 S 40 W</c>. Each part may use any accepted form. A bare <c>12,5</c> (integers around a comma
-    /// with no space) is rejected as ambiguous: it is a decimal comma as often as it is a pair.
+    /// <c>12.5 S 40 W</c>. Each part may use any accepted form. A bare <c>12,5</c> or <c>-12,5° W</c>
+    /// (integers around a comma with no space) is rejected as ambiguous: it is a decimal comma as often as it
+    /// is a pair. A typographic minus sign, as web pages use, counts as a minus.
     /// </summary>
     public static bool TryParsePair(string? text, out double latitude, out double longitude)
     {
         latitude = longitude = 0;
         if (string.IsNullOrWhiteSpace(text) || text.Length > MaxInputLength) return false;
+        text = text.Replace('\u2212', '-');
         if (BareIntegerCommaPair().IsMatch(text.Trim())) return false;
 
         var parts = text.Split(new[] { ',', ';' }, StringSplitOptions.TrimEntries);

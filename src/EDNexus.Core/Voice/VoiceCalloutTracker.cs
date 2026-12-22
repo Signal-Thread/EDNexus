@@ -305,6 +305,10 @@ public sealed class VoiceCalloutTracker
             Raise(VoiceCalloutKind.CarrierLowBalance, CarrierText.Format(CarrierText.VoiceLowBalance, weeks));
     }
 
+    /// <summary>Speak a callout when the tracked ground target is reached; the tracker decides when that is, once per arrival.</summary>
+    public void AttachGroundTargets(Surface.GroundTargetTracker targets)
+        => targets.Arrived += t => Raise(VoiceCalloutKind.GroundTargetReached, $"Arrived at {t.Name}.");
+
     /// <summary>
     /// Time-driven carrier callouts, which no journal event marks: the booked jump locking in
     /// (<see cref="CarrierUpkeepTable.JumpLockdownLead"/> before departure) and the cooldown after it ending

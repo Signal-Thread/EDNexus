@@ -88,6 +88,9 @@ public sealed class EngineHost : IDisposable
     /// <summary>Exobiology: where each organic sample was taken, for the sampling guide (#185).</summary>
     public SampleSiteTracker SampleSites { get; }
 
+    /// <summary>The commander's ground targets: coordinates per body, the tracked one, and reaching it (#186).</summary>
+    public Surface.GroundTargetTracker GroundTargets { get; }
+
     /// <summary>
     /// Where the current play session starts and ends: the one definition every per-session total reuses.
     /// Its gap and active threshold come from <see cref="AppSettings.Session"/> when the host is built.
@@ -278,6 +281,12 @@ public sealed class EngineHost : IDisposable
             Bus, State,
             settings is null ? null : new SampleSiteStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
             reportingSuppressed);
+        // Same rules as the sample sites: after the StateTracker, saved only with settings, silent in developer mode.
+        GroundTargets = new Surface.GroundTargetTracker(
+            Bus, State,
+            settings is null ? null : new Surface.GroundTargetStore(Path.GetDirectoryName(SettingsStore.DefaultPath())!),
+            reportingSuppressed,
+            settings is null ? null : () => settings.GroundTargets.ArrivalRadiusMetres);
         PlaySession = new PlaySession(Bus, settings?.Session.ToOptions());
         // After Exobiology: the ledger reads each Vista Genomics sale off the tracker once it has handled it.
         Ledger = new SessionLedger(Bus, PlaySession, Exobiology, State);
@@ -309,6 +318,7 @@ public sealed class EngineHost : IDisposable
         // into their own state by the time this one's handler for it runs (see VoiceCalloutTracker's
         // remarks on ScanOrganic subscription order).
         VoiceCallouts = new VoiceCalloutTracker(Bus, State, Exobiology, Colonisation);
+        VoiceCallouts.AttachGroundTargets(GroundTargets);
         // After StateTracker and Colonisation, so state and the shopping list are current when it reads them.
         Modes = new Modes.ModeDetector(Bus, State, IsColonisationNeed);
         if (settings is not null) Modes.ReturnDelay = TimeSpan.FromSeconds(Math.Max(5, settings.Modes.ReturnDelaySeconds));
