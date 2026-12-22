@@ -94,6 +94,52 @@ public abstract partial class DashboardCard : ObservableObject
     protected static string JoinSummary(params string?[] parts)
         => string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p) && p != "—"));
 
+    private bool _dockedCollapsed;
+
+    /// <summary>
+    /// True while the card is shown in its own window instead of on the dashboard. Set through
+    /// <see cref="PopOut"/> and <see cref="DockBack"/>.
+    /// </summary>
+    [ObservableProperty] private bool _isPoppedOut;
+
+    /// <summary>
+    /// Whether the card is collapsed in the dashboard layout: what a layout saves. The same as
+    /// <see cref="IsCollapsed"/> except while the card is popped out, when it is always open in its window and this
+    /// is what it goes back to.
+    /// </summary>
+    public bool LayoutCollapsed => IsPoppedOut ? _dockedCollapsed : IsCollapsed;
+
+    /// <summary>Raised when the user asks to pop the card out, or to dock it back. <see cref="PopOuts"/> does it.</summary>
+    public event Action<DashboardCard>? PopOutToggleRequested;
+
+    /// <summary>Pop the card out into its own window, or dock it back.</summary>
+    [RelayCommand]
+    private void TogglePopOut() => PopOutToggleRequested?.Invoke(this);
+
+    /// <summary>Mark the card as out, open whatever its state on the dashboard. Its layout is not changed.</summary>
+    internal void PopOut()
+    {
+        if (IsPoppedOut) return;
+        _dockedCollapsed = IsCollapsed;
+        IsPoppedOut = true;
+        ApplyCollapsed(false);
+    }
+
+    /// <summary>Mark the card as back on the dashboard, collapsed or not as the layout has it.</summary>
+    internal void DockBack()
+    {
+        if (!IsPoppedOut) return;
+        IsPoppedOut = false;
+        ApplyCollapsed(_dockedCollapsed);
+    }
+
+    private void ApplyCollapsed(bool collapsed)
+    {
+        _applyingLayout = true;
+        try { IsCollapsed = collapsed; }
+        finally { _applyingLayout = false; }
+    }
+
     /// <summary>Glyph for the collapse toggle, so the header needs no bool-to-text converter.</summary>
     public string CollapseGlyph => IsCollapsed ? "▸" : "▾";
 
@@ -118,7 +164,9 @@ public abstract partial class DashboardCard : ObservableObject
         {
             IsVisible = visible;
             Width = width > 0 ? width : DefaultWidth;
-            IsCollapsed = collapsed;
+            // A card in its own window stays open there, whatever the page being shown says.
+            if (IsPoppedOut) _dockedCollapsed = collapsed;
+            else IsCollapsed = collapsed;
             Column = column;
         }
         finally

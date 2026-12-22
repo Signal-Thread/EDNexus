@@ -81,6 +81,10 @@ public sealed class SiteSurveyServiceTests : IDisposable
 
     [Theory]
     [InlineData("""{ "event":"ApproachSettlement", "Name":"Fermi Horizons", "BodyName":"B", "Latitude":1, "Longitude":2 }""")]
+    [InlineData("""{ "event":"ApproachSettlement", "Name":"$Settlement_Unflattened_TGMegaBarnacle:#index=1;", "Name_Localised":"Thargoid Spire Site", "MarketID":7, "BodyName":"B", "Latitude":1, "Longitude":2 }""")]
+    [InlineData("""{ "event":"ApproachSettlement", "Name":"Big Port", "MarketID":7, "StationServices":["dock","missions","rearm"], "BodyName":"B", "Latitude":1, "Longitude":2 }""")]
+    [InlineData("""{ "event":"ApproachSettlement", "Name":"Big Port", "MarketID":7, "StationServices":["Dock","Outfitting"], "BodyName":"B", "Latitude":1, "Longitude":2 }""")]
+    [InlineData("""{ "event":"ApproachSettlement", "Name":"No place", "MarketID":7, "StationServices":["dock"] }""")]
     [InlineData("""{ "event":"ApproachSettlement", "Name":"$Ancient:#index=1;" }""")]
     [InlineData("""{ "event":"ApproachSettlement", "Name":"$Ancient:#index=1;", "BodyName":"B", "Latitude":91, "Longitude":2 }""")]
     [InlineData("""{ "event":"ApproachSettlement", "Name":5, "BodyName":[], "Latitude":"x" }""")]
@@ -89,6 +93,139 @@ public sealed class SiteSurveyServiceTests : IDisposable
         var r = New();
         Publish(r, json);
         Assert.Empty(r.Service.Sites);
+        Assert.Null(r.Service.Draft);
+        Assert.Null(r.Service.Offer);
+    }
+
+    // The service list is the shape real journals carry for a landing at an on-foot settlement; names and ids are made up.
+    private const string SettlementServices = """["dock","autodock","blackmarket","commodities","contacts","missions","refuel","repair","engineer","missionsgenerated","facilitator","flightcontroller","stationoperations","searchrescue","stationMenu"]""";
+
+    private static void Settlement(Rig r, int id = 1, string name = "Synth Extraction Works", string? services = SettlementServices, string time = "2026-12-01T12:00:00Z", bool historical = false)
+        => Publish(r, $$"""{ "timestamp":"{{time}}", "event":"ApproachSettlement", "Name":"{{name}}", "MarketID":{{id}}, {{(services is null ? "" : $"\"StationServices\":{services}, \"StationEconomy\":\"$economy_Extraction;\", \"StationEconomy_Localised\":\"Extraction\",")}} "SystemAddress":42, "BodyID":3, "BodyName":"{{Body}}", "Latitude":-12.5, "Longitude":40.25 }""", historical);
+
+    [Fact]
+    public void Flying_past_settlements_keeps_no_record()
+    {
+        var r = New(saved: true);
+        Approach(r);
+        for (var i = 1; i <= 40; i++) Settlement(r, i, $"Synth {i}");
+
+        Assert.Equal(SiteKind.Guardian, r.Only.Kind);
+        Assert.Equal(("Synth 40", r.Service.SelectedId), (r.Service.Draft!.Name, r.Service.Draft.Id));
+        r.Service.SetNote(r.Service.Draft.Id, "");   // changes nothing, so keeps nothing
+        Assert.Single(r.Service.Sites);
+        r.Service.Dispose();
+        Assert.DoesNotContain("Synth 40", File.ReadAllText(Path.Combine(_dir, "site-surveys.json")));
+        Assert.Null(New(saved: true).Service.Draft);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_settlement_is_kept_with_its_first_point_or_note_and_reopened_later(bool point)
+    {
+        var r = New(saved: true);
+        Settlement(r);
+        var id = r.Service.Draft!.Id;
+        Settlement(r, time: "2026-12-01T12:00:30Z");   // the game repeats the event
+        Assert.Equal(id, r.Service.Draft.Id);
+        Stand(r, 50);
+        if (point) Assert.Equal(SitePositionProblem.None, r.Service.AddPoint(id, SitePointKind.DataPort, "Lab"));
+        else Assert.True(r.Service.SetNote(id, "Small layout, one pad"));
+
+        Assert.Null(r.Service.Draft);
+        Assert.Equal((id, SiteKind.Settlement, 1L, "Extraction"), (r.Only.Id, r.Only.Kind, r.Only.MarketId, r.Only.Economy));
+        Settlement(r, 2, "Elsewhere");
+        Settlement(r, name: "Synth Extraction Works +", time: "2026-12-02T12:00:00Z");   // same id, new name
+        Assert.Null(r.Service.Draft);
+        Assert.Equal((id, id, "Synth Extraction Works +"), (r.Only.Id, r.Service.SelectedId, r.Only.Name));
+        r.Service.Dispose();
+
+        var again = New(saved: true).Only;
+        Assert.Equal(r.Only.Points, again.Points);
+        Assert.Equal(r.Only with { Points = again.Points }, again);
+    }
+
+    [Fact]
+    public void Two_settlements_with_one_name_on_a_body_are_told_apart_by_market_id()
+    {
+        var r = New();
+        Settlement(r, 1);
+        r.Service.SetNote(r.Service.Draft!.Id, "one");
+        Settlement(r, 2);
+        r.Service.SetNote(r.Service.Draft!.Id, "two");
+        Assert.Equal(["one", "two"], r.Service.Sites.Select(s => s.Note));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("[]")]
+    [InlineData("\"dock\"")]
+    public void A_place_the_game_does_not_describe_is_only_surveyed_when_asked(string? services)
+    {
+        var r = New();
+        Settlement(r, services: services);
+        Assert.Empty(r.Service.Sites);
+        Assert.Null(r.Service.Draft);
+        Assert.Null(r.Service.SelectedId);
+
+        Assert.True(r.Service.StartOffered());
+        Assert.False(r.Service.StartOffered());
+        Assert.Equal((r.Only.Id, SiteKind.Settlement), (r.Service.SelectedId, r.Only.Kind));
+        Settlement(r, services: services, time: "2026-12-02T12:00:00Z");
+        Assert.Null(r.Service.Offer);
+        Assert.Equal(2, r.Only.LastVisited!.Value.Day);
+    }
+
+    [Fact]
+    public void A_restart_at_a_settlement_brings_the_draft_back_without_taking_the_selection()
+    {
+        var r = New(saved: true);
+        Approach(r);
+        Settlement(r, time: "2026-12-01T13:00:00Z");
+        r.Service.Flush();
+        var again = New(saved: true);
+        Approach(again, historical: true);
+        Settlement(again, time: "2026-12-01T13:00:00Z", historical: true);
+        Assert.Equal(again.Service.Draft!.Id, again.Service.SelectedId);   // it was the one shown
+
+        r.Service.SelectedId = r.Only.Id;
+        r.Service.Dispose();
+        again = New(saved: true);
+        Settlement(again, time: "2026-12-01T13:00:00Z", historical: true);
+        Assert.NotNull(again.Service.Draft);
+        Assert.Equal(again.Only.Id, again.Service.SelectedId);
+    }
+
+    [Fact]
+    public async Task A_settlement_survey_is_shared_like_any_other_and_fills_in_a_draft()
+    {
+        var a = New();
+        Settlement(a);
+        Stand(a, 60, 10);
+        a.Service.AddPoint(a.Service.Draft!.Id, SitePointKind.Console, "Main console");
+        var file = SiteSurveyFile.Write(a.Only);
+
+        var b = New();
+        Assert.True((await Import(b, file)).IsOk);
+        Assert.Equal((SiteKind.Settlement, 1L, "Extraction", SitePointKind.Console), (b.Only.Kind, b.Only.MarketId, b.Only.Economy, b.Only.Points[0].Kind));
+
+        var c = New();
+        Settlement(c);
+        var draft = c.Service.Draft!.Id;
+        Assert.Equal(1, (await Import(c, file)).Added);
+        Assert.Null(c.Service.Draft);
+        Assert.Equal((draft, draft), (c.Only.Id, c.Service.SelectedId));
+        Assert.NotNull(c.Only.LastVisited);
+
+        // The same checks as for a Guardian file, and a refusal leaves the draft alone.
+        var d = New();
+        Settlement(d);
+        var far = a.Only with { PlanetRadius = null, Points = [a.Only.Points[0], a.Only.Points[0] with { Id = Id1, Latitude = 50 }] };
+        Stand(d, 10);
+        Assert.Equal(SiteImportError.PointTooFar, (await Import(d, SiteSurveyFile.Write(far with { PlanetRadius = Radius }))).Error);
+        Assert.NotNull(d.Service.Draft);
+        Assert.Empty(d.Service.Sites);
     }
 
     [Fact]
@@ -256,6 +393,9 @@ public sealed class SiteSurveyServiceTests : IDisposable
         { FileWith(site: ",\"kind\":\"Moonbase\""), SiteImportError.UnknownSiteKind, 0 },
         { FileWith(site: ",\"kind\":\"0\""), SiteImportError.UnknownSiteKind, 0 },
         { FileWith(site: ",\"name\":\" \\u200b \""), SiteImportError.BadSite, 0 },
+        { FileWith(site: ",\"kind\":\"Settlement\",\"marketId\":0"), SiteImportError.BadSite, 0 },
+        { FileWith(site: ",\"kind\":\"Settlement\",\"marketId\":1.5"), SiteImportError.NotASurvey, 0 },
+        { FileWith(site: ",\"kind\":\"Settlement\",\"economy\":\"" + new string('n', SiteRules.MaxNameLength + 1) + "\""), SiteImportError.BadSite, 0 },
         { FileWith(site: ",\"latitude\":1e999"), SiteImportError.BadSite, 0 },
         { FileWith(site: ",\"planetRadius\":1"), SiteImportError.BadSite, 0 },
         { FileWith(site: ",\"note\":\"" + new string('n', SiteRules.MaxSiteNoteLength + 1) + "\""), SiteImportError.BadSite, 0 },
@@ -359,15 +499,17 @@ public sealed class SiteSurveyServiceTests : IDisposable
     }
 
     [Fact]
-    public void The_developer_sample_reopens_one_site_with_a_usable_position()
+    public void The_developer_sample_reopens_its_two_sites_with_a_usable_position()
     {
         var r = New();
         var dev = new DeveloperMode();
-        for (var i = 1; i <= 3; i++)
+        var rng = new Random(1);
+        for (var i = 1; i <= 20; i++)
         {
-            dev.Randomize(r.Bus, new Random(i), "site-surveys");
-            Assert.Equal(SitePositionProblem.None, r.Service.AddPoint(r.Only.Id, SitePointKind.Area));
+            dev.Randomize(r.Bus, rng, "site-surveys");
+            Assert.Equal(SitePositionProblem.None, r.Service.AddPoint(r.Service.SelectedId!, SitePointKind.Area));
         }
-        Assert.Equal(3, r.Only.Points.DistinctBy(p => p.Latitude).Count());
+        Assert.Equal([SiteKind.Guardian, SiteKind.Settlement], r.Service.Sites.Select(s => s.Kind).Order());
+        Assert.Equal(20, r.Service.Sites.SelectMany(s => s.Points).DistinctBy(p => p.Latitude).Count());
     }
 }

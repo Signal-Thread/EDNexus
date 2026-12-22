@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dash="clr-namespace:Nexus.UI.Dashboard"
+             xmlns:res="clr-namespace:Nexus.UI.Resources"
+             x:Class="Nexus.UI.Views.PoppedOutRow"
+             x:DataType="dash:DashboardCard">
+  <Border Classes="card" Padding="16,8">
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" Margin="0" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="1" Classes="label" Text="{x:Static res:SharedStrings.PoppedOutNote}" Margin="12,0"
+                 TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Classes="overflow" Command="{Binding TogglePopOutCommand}"
+              ToolTip.Tip="{x:Static res:SharedStrings.DockBack}"
+              AutomationProperties.Name="{x:Static res:SharedStrings.DockBack}">
+        <!-- An arrow into a tray: back into the dashboard. -->
+        <Path Data="M7,1 L7,8 M4,5.5 L7,8.5 L10,5.5 M1,8 L1,12 L13,12 L13,8" Width="14" Height="13"
+              Stroke="{StaticResource InkDim}" StrokeThickness="1.5" StrokeLineCap="Round" />
+      </Button>
+    </Grid>
+  </Border>
+</UserControl>
