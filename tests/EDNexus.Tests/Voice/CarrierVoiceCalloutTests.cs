@@ -3,7 +3,7 @@ using System.Linq;
 using EDNexus.Core.Carrier;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Exobio;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 using EDNexus.Core.Voice;
 using Xunit;

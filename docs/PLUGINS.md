@@ -185,13 +185,13 @@ A plugin is a normal .NET class library.
 
 - **Target `net10.0`.** The plugin loads into the host's runtime.
 - **Reference only `EDNexus.Plugins.Abstractions`** from EDNexus. Never `EDNexus.Core`,
-  `EDNexus.Plugins.Hosting`, or any other `EDNexus.*` / `EliteDangerous.*` assembly: the host
+  `EDNexus.Plugins.Hosting`, or any other `EDNexus.*` / `SignalThread.*` assembly: the host
   deliberately does not resolve those for plugins, and one that references them without shipping its
   own copy fails to load with a `FileLoadException` naming the assembly. `EDNexus.Plugins.Abstractions`
   itself is always bound to the **host's** copy, even if you bundle one, so mark the reference
   `Private=false`.
 - **Ship your own copy of every third-party library you use, and do not depend on the host's.** Only
-  the `EDNexus.*` and `EliteDangerous.*` name prefixes are blocked. A library you reference but do not
+  the `EDNexus.*` and `SignalThread.*` name prefixes are blocked. A library you reference but do not
   ship (Avalonia, say) is not refused: it resolves from the host process if the host happens to have
   it. That is not a contract. The host's own third-party libraries and their versions can change or
   disappear in any update, and the CLI harness and the desktop app carry different sets of them, so a

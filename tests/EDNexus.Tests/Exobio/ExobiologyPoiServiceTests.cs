@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using EDNexus.Core.Exobio;
 using EDNexus.Core.Trade;
 using EDNexus.Tests.Reporting;   // shared RecordingHandler test double
-using EliteDangerous.Edsm;
+using SignalThread.Elite.Edsm;
 using Xunit;
 
 namespace EDNexus.Tests.Exobio;

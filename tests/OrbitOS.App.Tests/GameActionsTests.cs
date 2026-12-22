@@ -3,7 +3,7 @@ using OrbitOS.App.Settings;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.Tests;
 

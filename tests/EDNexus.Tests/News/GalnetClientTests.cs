@@ -1,5 +1,5 @@
 using System.Linq;
-using EliteDangerous.Galnet;
+using SignalThread.Elite.Galnet;
 using Xunit;
 
 namespace EDNexus.Tests.News;

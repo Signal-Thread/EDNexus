@@ -9,7 +9,7 @@ namespace Nexus.Core.Tests;
 /// </summary>
 public class ArchitectureTests
 {
-    private static readonly string[] ForbiddenPrefixes = ["EDNexus", "OrbitOS", "StarCitizen", "EliteDangerous", "Avalonia"];
+    private static readonly string[] ForbiddenPrefixes = ["EDNexus", "OrbitOS", "StarCitizen", "SignalThread", "Avalonia"];
 
     private static Assembly NexusCore => typeof(NexusSettings).Assembly;
 
@@ -41,8 +41,8 @@ public class ArchitectureTests
     public void The_forbidden_list_catches_the_game_and_ui_assemblies()
     {
         Assert.True(IsForbidden("EDNexus.Core"));
-        Assert.True(IsForbidden("StarCitizen.GameLog"));
-        Assert.True(IsForbidden("EliteDangerous.Spansh"));
+        Assert.True(IsForbidden("SignalThread.Orbit"));
+        Assert.True(IsForbidden("SignalThread.Elite"));
         Assert.True(IsForbidden("Avalonia.Base"));
         Assert.False(IsForbidden("Nexus.Core"));
         Assert.False(IsForbidden("LibVLCSharp"));

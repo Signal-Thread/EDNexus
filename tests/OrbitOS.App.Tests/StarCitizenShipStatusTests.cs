@@ -1,7 +1,7 @@
 using OrbitOS.App.ViewModels;
 using OrbitOS.App.Settings;
 using Sc.Game.Telemetry.V1;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.Tests;
 

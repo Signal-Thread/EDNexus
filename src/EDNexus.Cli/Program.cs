@@ -8,7 +8,7 @@ using EDNexus.Core.Engineering;
 using EDNexus.Core.Exobio;
 using EDNexus.Core.Exploration;
 using EDNexus.Core.Factions;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Materials;
 using EDNexus.Core.Overlay;
@@ -196,8 +196,8 @@ var ledger = new SessionLedger(bus, playSession, exobio, state);
 using var lookupHttp = args.Contains("--lookup-system") ? new HttpClient { Timeout = TimeSpan.FromSeconds(20) } : null;
 var exploration = new SystemSurveyTracker(
     bus,
-    lookupHttp is null ? null : new SpanshSystemBodySource(new EliteDangerous.Spansh.SpanshClient(
-        new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookupHttp)));
+    lookupHttp is null ? null : new SpanshSystemBodySource(new SignalThread.Elite.Spansh.SpanshClient(
+        new SignalThread.Elite.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookupHttp)));
 // Route lookahead: offline unless --lookahead asks for it; never during the replay itself.
 var lookaheadOnline = args.Contains("--lookahead");
 using var lookaheadHttp = lookaheadOnline ? new HttpClient { Timeout = TimeSpan.FromSeconds(20) } : null;
@@ -205,15 +205,15 @@ var cacheRoot = Path.Combine(Path.GetDirectoryName(SettingsStore.DefaultPath())!
 var lookahead = new RouteDiscoveryLookahead(
     bus,
     lookaheadHttp is null ? null : new SpanshSystemDiscoverySource(
-        new EliteDangerous.Spansh.SpanshClient(
-            new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookaheadHttp),
+        new SignalThread.Elite.Spansh.SpanshClient(
+            new SignalThread.Elite.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, lookaheadHttp),
         new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery"), TimeSpan.FromDays(1)),
         new EDNexus.Core.Trade.DiskResponseCache(Path.Combine(cacheRoot, "system-discovery-unknown"), TimeSpan.FromHours(1))));
 // Factions: journal-only unless --elitebgs asks for the one EliteBGS request (never during the replay).
 var eliteBgsOnline = args.Contains("--elitebgs");
 using var eliteBgsHttp = eliteBgsOnline ? new HttpClient { Timeout = TimeSpan.FromSeconds(45) } : null;
-using var eliteBgsClient = eliteBgsHttp is null ? null : new EliteDangerous.EliteBgs.EliteBgsClient(
-    new EliteDangerous.EliteBgs.EliteBgsClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, eliteBgsHttp);
+using var eliteBgsClient = eliteBgsHttp is null ? null : new SignalThread.Elite.EliteBgs.EliteBgsClient(
+    new SignalThread.Elite.EliteBgs.EliteBgsClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, eliteBgsHttp);
 using var factions = new FactionInfluenceTracker(
     bus, eliteBgsClient is null ? null : new EliteBgsFactionSource(eliteBgsClient), debounce: TimeSpan.Zero);
 var explorationSession = new ExplorationSessionTally(bus);
@@ -231,8 +231,8 @@ var voiceCallouts = new VoiceCalloutTracker(bus, state, exobio, colonisation);
 using var surveyHttp = surveyRegion is not null ? new HttpClient { Timeout = TimeSpan.FromSeconds(30) } : null;
 var surveys = new EDNexus.Core.Survey.RegionSurveyService(
     bus,
-    surveyHttp is null ? null : new EDNexus.Core.Survey.SpanshRegionSystemSource(new EliteDangerous.Spansh.SpanshClient(
-        new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, surveyHttp)),
+    surveyHttp is null ? null : new EDNexus.Core.Survey.SpanshRegionSystemSource(new SignalThread.Elite.Spansh.SpanshClient(
+        new SignalThread.Elite.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, surveyHttp)),
     journalDirectory: dir);
 // In memory only: the harness never writes the app's fleet file.
 var fleet = new EDNexus.Core.Ship.FleetLoadoutCache(bus);
@@ -948,7 +948,7 @@ static async Task PrintRavenProject(string input, ColonisationTracker tracker, C
 {
     Console.WriteLine();
     Console.WriteLine("======== Raven Colonial project ========");
-    if (!EliteDangerous.RavenColonial.RavenBuildId.TryParse(input, out var buildId))
+    if (!SignalThread.Elite.RavenColonial.RavenBuildId.TryParse(input, out var buildId))
     {
         Console.WriteLine("  Not a Raven Colonial project link or build id.");
         return;
@@ -956,8 +956,8 @@ static async Task PrintRavenProject(string input, ColonisationTracker tracker, C
 
     Console.WriteLine($"  Build id  : {buildId}");
     using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-    var lookup = new RavenColonialProjectLookup(new EliteDangerous.RavenColonial.RavenColonialClient(
-        new EliteDangerous.RavenColonial.RavenColonialClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
+    var lookup = new RavenColonialProjectLookup(new SignalThread.Elite.RavenColonial.RavenColonialClient(
+        new SignalThread.Elite.RavenColonial.RavenColonialClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
     var result = await lookup.GetByIdAsync(buildId);
     if (result.Error is { } error) { Console.WriteLine($"  Lookup failed: {error}"); return; }
     if (result.Project is not { } project) { Console.WriteLine("  Raven Colonial has no project with that id."); return; }
@@ -988,8 +988,8 @@ static async Task PrintNearestServices(CommanderState s)
 
     Console.WriteLine($"  Measured from {system} via Spansh.");
     using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-    var finder = new SpanshStationServiceFinder(new EliteDangerous.Spansh.SpanshClient(
-        new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
+    var finder = new SpanshStationServiceFinder(new SignalThread.Elite.Spansh.SpanshClient(
+        new SignalThread.Elite.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
 
     foreach (var service in StationServices.All)
     {
@@ -1111,8 +1111,8 @@ static async Task PrintTradeRoute(CommanderState s, string[] args, int at)
     Console.WriteLine($"  {start.CargoCapacity} t cargo, {start.Capital:N0} cr, {hops} hops of <= {hopLy:0.#} ly, large pad {(request.RequiresLargePad ? "required" : "not required")}");
 
     using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-    var router = new SpanshTradeRouter(new EliteDangerous.Spansh.SpanshClient(
-        new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
+    var router = new SpanshTradeRouter(new SignalThread.Elite.Spansh.SpanshClient(
+        new SignalThread.Elite.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
     var result = await router.PlotAsync(request);
     if (!result.IsOk)
     {
@@ -1176,8 +1176,8 @@ static async Task PrintExplorationRoute(CommanderState s, string[] args, int at)
 
     Console.WriteLine($"  {mode} from {system} at {range:0.0} ly ({s.CargoTons:0} t cargo), radius {radius} ly, min value {minValue:N0} cr");
     using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-    var plotter = new SpanshRoutePlotter(new EliteDangerous.Spansh.SpanshClient(
-        new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
+    var plotter = new SpanshRoutePlotter(new SignalThread.Elite.Spansh.SpanshClient(
+        new SignalThread.Elite.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
     var outcome = await plotter.PlotDetailedAsync(new RoutePlotRequest(system, "", range, Mode: mode.Value)
     {
         Survey = new SurveyRouteOptions(RadiusLy: radius, MinValue: minValue),
@@ -1228,8 +1228,8 @@ static async Task PrintNearestBodies(CommanderState s, string[] args, int at)
     }
 
     using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-    var finder = new SpanshBodyFinder(new EliteDangerous.Spansh.SpanshClient(
-        new EliteDangerous.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
+    var finder = new SpanshBodyFinder(new SignalThread.Elite.Spansh.SpanshClient(
+        new SignalThread.Elite.Spansh.SpanshClientOptions { SoftwareName = "EDNexus.Cli", SoftwareVersion = "dev" }, http));
     var result = await finder.FindAsync(new BodySearchRequest(system, kind.Value));
     Console.WriteLine($"  {SpanshBodyFinder.SubTypeFor(kind.Value)} nearest {system} via {finder.SourceName}:");
     if (!result.IsOk)

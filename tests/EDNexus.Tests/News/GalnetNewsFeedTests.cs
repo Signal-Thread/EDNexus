@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using EDNexus.Core.News;
 using EDNexus.Core.Trade;
 using EDNexus.Tests.Reporting;   // reuse the shared RecordingHandler test double
-using EliteDangerous.Galnet;
+using SignalThread.Elite.Galnet;
 using Xunit;
 
 namespace EDNexus.Tests.News;

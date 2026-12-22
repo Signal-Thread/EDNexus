@@ -1,4 +1,4 @@
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Session;
 using Xunit;
 

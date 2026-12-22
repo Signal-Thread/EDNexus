@@ -1,7 +1,7 @@
 using System.Linq;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Engineering;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Odyssey;
 using EDNexus.Core.Settings;
 using EDNexus.Core.ShoppingList;

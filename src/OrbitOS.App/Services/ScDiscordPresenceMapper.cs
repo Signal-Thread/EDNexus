@@ -1,7 +1,7 @@
 using Nexus.Core;
 using Nexus.Core.Discord;
-using StarCitizen.GameLog;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.GameLog;
+using SignalThread.Orbit.Telemetry;
 using OrbitOS.App.Settings;
 
 namespace OrbitOS.App.Services;

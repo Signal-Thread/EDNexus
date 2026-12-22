@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text;
-using EliteDangerous.Inara;
+using SignalThread.Elite.Inara;
 using Xunit;
 
 namespace EDNexus.Tests.Reporting;

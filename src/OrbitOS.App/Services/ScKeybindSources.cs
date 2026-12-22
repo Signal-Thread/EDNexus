@@ -1,6 +1,6 @@
 using Nexus.Core.Backup;
 using Nexus.UI.Services;
-using StarCitizen.GameLog;
+using SignalThread.Orbit.GameLog;
 using OrbitOS.App.Settings;
 
 namespace OrbitOS.App.Services;

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using EDNexus.Core.Trade;
-using EliteDangerous.Galnet;
+using SignalThread.Elite.Galnet;
 
 namespace EDNexus.Core.News;
 

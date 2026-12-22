@@ -3,10 +3,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using EDNexus.Core.Navigation;
 using EDNexus.Tests.Reporting;   // reuse the shared RecordingHandler test double
-using EliteDangerous.Edsm;
-using EliteDangerous.Galnet;
-using EliteDangerous.RavenColonial;
-using EliteDangerous.Spansh;
+using SignalThread.Elite.Edsm;
+using SignalThread.Elite.Galnet;
+using SignalThread.Elite.RavenColonial;
+using SignalThread.Elite.Spansh;
 using Xunit;
 
 namespace EDNexus.Tests.Integrations;

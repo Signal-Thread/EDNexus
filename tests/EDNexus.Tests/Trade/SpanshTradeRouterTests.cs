@@ -8,7 +8,7 @@ using EDNexus.Core.Ship;
 using EDNexus.Core.State;
 using EDNexus.Core.Trade;
 using EDNexus.Tests.Reporting;
-using EliteDangerous.Spansh;
+using SignalThread.Elite.Spansh;
 using Xunit;
 
 namespace EDNexus.Tests.Trade;

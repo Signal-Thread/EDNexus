@@ -1,6 +1,6 @@
 using System.Text.Json;
 using EDNexus.Core.Trade;
-using EliteDangerous.Edsm;
+using SignalThread.Elite.Edsm;
 
 namespace EDNexus.Core.Navigation;
 

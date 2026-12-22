@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using EDNexus.Core.Carrier;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Routes;
 using EDNexus.Core.State;
 using Xunit;

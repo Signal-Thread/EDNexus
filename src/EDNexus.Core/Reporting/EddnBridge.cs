@@ -2,14 +2,14 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Settings;
-using EliteDangerous.Eddn;
+using SignalThread.Elite.Eddn;
 
 namespace EDNexus.Core.Reporting;
 
 /// <summary>
-/// Connects the journal event bus to the reusable <see cref="EliteDangerous.Eddn"/> client. It warms
+/// Connects the journal event bus to the reusable <see cref="SignalThread.Elite.Eddn"/> client. It warms
 /// the EDDN context from every event (including historical replay) so location augmentation is ready,
 /// but only uploads <b>live</b> events, and only while the EDDN reporter is enabled in settings.
 /// Contiguous runs of <c>FSSSignalDiscovered</c> events are coalesced into one message, as the

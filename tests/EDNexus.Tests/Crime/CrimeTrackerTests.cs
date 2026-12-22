@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using EDNexus.Core.Crime;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Session;
 using Xunit;
 

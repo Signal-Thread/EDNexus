@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using EDNexus.Core.Exobio;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Missions;
 using EDNexus.Core.State;
 using EDNexus.Core.Twitch;

@@ -1,5 +1,5 @@
 using System.Text;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using Xunit;
 
 namespace EDNexus.Tests.Journal;
@@ -30,6 +30,20 @@ public class JournalWatcherTests : IDisposable
     private void Append(string name, string raw) => File.AppendAllText(PathOf(name), raw, new UTF8Encoding(false));
 
     private JournalWatcher NewWatcher() => new(_dir, _bus);
+
+    [Fact]
+    public void A_fault_that_recurs_every_tick_is_reported_once()
+    {
+        Write(FirstName, Line("Fileheader"));
+        var watcher = NewWatcher();
+        var errors = new List<Exception>();
+        watcher.Error += errors.Add;
+        watcher.PollCompleted += () => throw new InvalidOperationException("tick " + Guid.NewGuid());
+
+        for (var i = 0; i < 3; i++) watcher.PollOnce();
+
+        Assert.IsType<InvalidOperationException>(Assert.Single(errors));
+    }
 
     // --- Malformed input (COR-5). ---
 

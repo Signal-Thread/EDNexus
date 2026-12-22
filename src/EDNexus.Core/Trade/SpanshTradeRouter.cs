@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using EliteDangerous.Spansh;
+using SignalThread.Elite.Spansh;
 
 namespace EDNexus.Core.Trade;
 

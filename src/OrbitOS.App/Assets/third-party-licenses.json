@@ -343,7 +343,7 @@
       "url": "https://github.com/cig-oss/starcitizen-sdk",
       "authors": "Cloud Imperium Games",
       "direct": true,
-      "note": "The vendored api.proto / types.proto compiled into StarCitizen.Telemetry.dll, under the Star Citizen Developer Terms (installed as LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt). Star Citizen is a trademark of Cloud Imperium Games; OrbitOS is unofficial and independent."
+      "note": "The vendored api.proto / types.proto compiled into SignalThread.Orbit.dll, under the Star Citizen Developer Terms (installed as LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt). Star Citizen is a trademark of Cloud Imperium Games; OrbitOS is unofficial and independent."
     },
     {
       "kind": "data",

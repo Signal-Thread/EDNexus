@@ -14,7 +14,7 @@ Star Citizen support is a separate app, OrbitOS, in the same repo and solution
 `dotnet run --project src/OrbitOS.App -- --sample` (sample data) and its headless harness with
 `dotnet run --project src/OrbitOS.Cli` (see [docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md#try-it)).
 Shared, game-agnostic code goes in `src/Nexus.Core` (and `src/Nexus.UI` for Avalonia pieces); `EDNexus.*` must
-not reference `StarCitizen.*` or `OrbitOS.*`, and OrbitOS must not reference `EDNexus.*` (architecture tests
+not reference `SignalThread.Orbit`, `StarCitizen.*` or `OrbitOS.*`, and OrbitOS must not reference `EDNexus.*` (architecture tests
 on both sides enforce it).
 SC-specific docs: [docs/ORBITOS.md](docs/ORBITOS.md); licence notices per app:
 [packaging/notices/README.md](packaging/notices/README.md).

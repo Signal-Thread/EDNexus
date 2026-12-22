@@ -1,5 +1,5 @@
 using System;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Powerplay;
 using EDNexus.Core.State;
 using Xunit;

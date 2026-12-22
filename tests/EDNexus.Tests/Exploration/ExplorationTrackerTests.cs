@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EDNexus.Core.Dev;
 using EDNexus.Core.Exploration;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Session;
 using Xunit;
 
