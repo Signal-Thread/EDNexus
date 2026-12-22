@@ -25,7 +25,7 @@
 <body>
 <main>
   <h1>Privacy policy</h1>
-  <p class="meta">EDNexus and OrbitOS, by Signal &amp; Thread. Effective 20 December 2026.</p>
+  <p class="meta">EDNexus and OrbitOS, by Signal &amp; Thread. Effective 22 December 2026.</p>
 
   <p>This policy covers four things: the <strong>EDNexus desktop app</strong> (for Elite Dangerous), the
   <strong>OrbitOS desktop app</strong> (for Star Citizen), the <strong>EDNexus Twitch
@@ -83,10 +83,12 @@
     <li><strong>Raven Colonial</strong>: when you dock at a colonisation depot, its system name and market id, unless
       switched off. Optional and off by default: your commander name with your deliveries, and, with your own API key,
       cargo changes in your own fleet carrier.</li>
-    <li><strong>Spansh and EDSM</strong>: the systems, ranges and filters of searches and routes you run, and a system's id
-      when you arrive there (switchable off).</li>
-    <li><strong>EliteBGS and EDAstro</strong>: not active yet. When added, they will be opt-in and receive only the public
-      lookup being made.</li>
+    <li><strong>Spansh and EDSM</strong>: what you search for (systems, ranges and filters). The trade route planner sends
+      your starting system and station, cargo space, credits and filters. A region survey sends its centre system and
+      radius, or the name of the region. Unless you switch it off, the app also looks up each system you arrive in and the
+      next systems on your route.</li>
+    <li><strong>EliteBGS</strong> (opt-in, off by default): the name of the system you arrive or dock in, to show faction
+      influence.</li>
     <li><strong>Galnet</strong>: a plain request for the public news feed.</li>
     <li><strong>Internet radio</strong> (SomaFM, Radio Sidewinder, Simulator Radio and similar stations): a normal stream
       request, only while you play a station.</li>
@@ -94,10 +96,14 @@
     <li><strong>Discord</strong>: Rich Presence goes to the Discord app on your own computer, not uploaded by EDNexus;
       options hide the system and your commander name.</li>
     <li><strong>The extension backend</strong>: the stream card, as described under Broadcasters above.</li>
+    <li><strong>Plugins</strong>: a plugin made by someone else runs only after you allow it. It can then use the network
+      itself, and what it sends is up to its author, not covered by this policy.</li>
   </ul>
   <p><strong>Data on your computer.</strong> Settings (including any API keys you enter), logs, caches and downloaded
   updates are stored in your user profile: <code>%LOCALAPPDATA%\EDNexus</code> on Windows, or the standard per-user data
   folders on Linux. They stay on your computer. The Windows uninstaller offers to delete them.</p>
+  <p><strong>Keybind backup</strong> (opt-in, off by default, in both apps) copies your game's keybind files to a folder you
+  choose, or by default to your OneDrive folder. If that folder is synced, your cloud provider receives the copies.</p>
 
   <h2>OrbitOS desktop app</h2>
   <p>OrbitOS reads Star Citizen's local telemetry service (on <code>127.0.0.1</code>) and its <code>Game.log</code>
@@ -109,9 +115,12 @@
       specs, and a plain download of commodity prices. Never your position, balance or handle.</li>
     <li><strong>Discord</strong> (opt-in, off by default): Rich Presence goes to the Discord app on your own computer;
       options hide the location and your handle. Never your aUEC balance.</li>
+    <li><strong>GitHub</strong>: a check for the latest release, only if automatic updates are on or you press Check for updates.</li>
     <li><strong>No crash reports or usage statistics.</strong> OrbitOS does not use Sentry.</li>
     <li><strong>The Twitch extension and its backend never receive Star Citizen data.</strong></li>
   </ul>
+  <p>OrbitOS keeps its settings, logs and downloaded updates in its own folder: <code>%LOCALAPPDATA%\OrbitOS</code> on
+  Windows, or the standard per-user data folders on Linux. The Windows uninstaller offers to delete them.</p>
 
   <h2>This website</h2>
   <p>This site is hosted on GitHub Pages. It uses no analytics, no cookies and no third-party scripts. GitHub, as the
