@@ -40,6 +40,47 @@ public class WorkspaceLayoutTests
         Assert.Equal(new[] { "a", "b", "c" }, only.Cards.Select(c => c.Id));
     }
 
+    private static readonly CardDefaults[] WithSecondary = [new("a", 452), new("b", 452, Collapsed: true), new("c", 452, Collapsed: true)];
+
+    [Fact]
+    public void Secondary_cards_start_collapsed_only_when_nothing_was_ever_saved()
+    {
+        foreach (var saved in new[] { null, new DashboardSettings(), new DashboardSettings { Compact = true } })
+        {
+            var fresh = Assert.Single(WorkspaceLayout.Resolve(WithSecondary, saved));
+            Assert.Equal(new[] { false, true, true }, fresh.Cards.Select(c => c.Collapsed));
+        }
+    }
+
+    [Fact]
+    public void A_saved_layout_keeps_its_open_cards_and_a_card_new_to_it_arrives_open()
+    {
+        // "b" is secondary but was saved open; "c" did not exist when the layout was saved.
+        var workspaces = new DashboardSettings { Workspaces = { new Workspace { Id = "w", Name = "W", Cards = { Card("a", 0), Card("b", 1) } } } };
+        var preWorkspace = new DashboardSettings { Cards = { Card("a", 0), Card("b", 1) } };
+
+        foreach (var saved in new[] { workspaces, preWorkspace })
+        {
+            var cards = WorkspaceLayout.Resolve(WithSecondary, saved).SelectMany(w => w.Cards).ToList();
+            Assert.Equal(3, cards.Count);
+            Assert.All(cards, c => Assert.False(c.Collapsed));
+        }
+    }
+
+    [Fact]
+    public void Density_round_trips_and_saving_the_layout_leaves_it_alone()
+    {
+        var settings = new DashboardSettings { Compact = true };
+        var session = new WorkspaceSession(WithSecondary, settings);
+        session.WriteTo(settings, session.Active.Cards);
+
+        var loaded = JsonSerializer.Deserialize<DashboardSettings>(JsonSerializer.Serialize(settings))!;
+
+        Assert.True(loaded.Compact);
+        Assert.Equal(new[] { false, true, true }, loaded.Workspaces.Single().Cards.Select(c => c.Collapsed));
+        Assert.False(JsonSerializer.Deserialize<DashboardSettings>("{}")!.Compact);
+    }
+
     [Fact]
     public void Order_and_width_persist_independently_per_workspace()
     {

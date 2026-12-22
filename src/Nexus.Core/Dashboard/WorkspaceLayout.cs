@@ -57,7 +57,8 @@ public static class WorkspaceLayout
             {
                 Id = Workspace.DefaultId,
                 Name = Workspace.DefaultName,
-                Cards = saved?.Cards ?? new List<CardLayout>(),
+                // Nothing saved at all is a new install: the shipped arrangement, secondary cards collapsed.
+                Cards = saved?.Cards is { Count: > 0 } legacy ? legacy : DashboardLayout.Defaults(knownList).ToList(),
             });
         }
 

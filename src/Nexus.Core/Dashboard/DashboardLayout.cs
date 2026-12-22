@@ -59,6 +59,14 @@ public sealed class DashboardSettings
 
     /// <summary>Id of the workspace shown on startup. Falls back to the first when missing or stale.</summary>
     public string? ActiveWorkspaceId { get; set; }
+
+    /// <summary>
+    /// Compact density: less padding and smaller text inside the cards. False is the comfortable default. It is a
+    /// way of drawing the layout, not part of it, so switching never changes a saved column, width or collapse.
+    /// Written only when on, so a settings file that never used it is saved back unchanged.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Compact { get; set; }
 }
 
 /// <summary>
@@ -69,7 +77,11 @@ public readonly record struct RetiredCard(string Id, string SuccessorId);
 
 /// <summary>A card as the app defines it, before any saved layout is applied.</summary>
 /// <param name="DefaultWidth">The width the card ships with, restored by "reset layout".</param>
-public readonly record struct CardDefaults(string Id, double DefaultWidth);
+/// <param name="Collapsed">
+/// Whether the card starts collapsed in a page laid out from scratch (<see cref="DashboardLayout.Defaults"/>).
+/// Never applied to a layout that was saved, nor to a card added to one.
+/// </param>
+public readonly record struct CardDefaults(string Id, double DefaultWidth, bool Collapsed = false);
 
 /// <summary>
 /// Reconciles a saved dashboard layout with the cards the app actually has.
@@ -151,7 +163,7 @@ public static class DashboardLayout
             Order = i,
             Visible = true,
             Width = c.DefaultWidth,
-            Collapsed = false,
+            Collapsed = c.Collapsed,
             Column = CardLayout.AutoColumn,
         }).ToList());
 
