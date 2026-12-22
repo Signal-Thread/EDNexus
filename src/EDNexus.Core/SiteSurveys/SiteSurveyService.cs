@@ -110,6 +110,15 @@ public sealed class SiteSurveyService : IDisposable
     public bool RemovePoint(string siteId, string pointId)
         => MutateSite(siteId, s => s.Points.Any(p => p.Id == pointId) ? s with { Points = s.Points.Where(p => p.Id != pointId).ToList() } : s);
 
+    /// <summary>Put a deleted point back at its place in the list. False when it is there, or the site is gone or full.</summary>
+    public bool RestorePoint(string siteId, SitePoint point, int index) => MutateSite(siteId, s =>
+    {
+        if (s.Points.Count >= SiteRules.MaxPoints || s.Points.Any(p => p.Id == point.Id)) return s;
+        var points = s.Points.ToList();
+        points.Insert(Math.Clamp(index, 0, points.Count), point);
+        return s with { Points = points };
+    });
+
     /// <summary>Replace the notes on a site.</summary>
     public bool SetNote(string siteId, string? note)
         => MutateSite(siteId, s => s with { Note = SiteRules.Clean(note, SiteRules.MaxSiteNoteLength, multiline: true) });

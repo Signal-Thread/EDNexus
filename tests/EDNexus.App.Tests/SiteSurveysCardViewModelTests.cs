@@ -72,6 +72,44 @@ public sealed class SiteSurveysCardViewModelTests : IDisposable
     }
 
     [Fact]
+    public void The_map_only_shows_when_there_is_something_on_it()
+    {
+        Approach();
+        Assert.False(_card.ShowMap);
+        Stand(1);   // on the body, but 17.5 km off
+        Assert.False(_card.ShowMap);
+        Stand(0.01);
+        Assert.True(_card.ShowMap);
+        _card.AddPointCommand.Execute(null);
+        Stand(0.01, body: "Sys A 2");
+        Assert.True(_card.ShowMap);
+    }
+
+    [Fact]
+    public void A_deleted_point_can_be_put_back_in_place()
+    {
+        Approach();
+        Stand(0.01);
+        foreach (var name in new[] { "One", "Two" })
+        {
+            _card.NewName = name;
+            _card.AddPointCommand.Execute(null);
+        }
+        var before = _host.SiteSurveys.Sites.Single().Points;
+
+        _card.Points[0].DeleteCommand.Execute(null);
+        Assert.Equal("Deleted One", _card.DeletedText);
+        _card.UndoDeleteCommand.Execute(null);
+        Assert.Equal(before, _host.SiteSurveys.Sites.Single().Points);
+        Assert.Equal(["One", "Two"], _card.Points.Select(p => p.Title));
+        Assert.Equal("", _card.DeletedText);
+
+        _card.Points[0].DeleteCommand.Execute(null);
+        _card.AddPointCommand.Execute(null);   // moving on drops the offer
+        Assert.Equal("", _card.DeletedText);
+    }
+
+    [Fact]
     public void An_added_point_is_listed_and_mapped_and_rows_survive_walking()
     {
         Approach();

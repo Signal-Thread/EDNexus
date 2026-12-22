@@ -61,7 +61,7 @@ when both have one.
 **Checks.** An imported file is not trusted. It is refused as a whole, with the reason, if it is over 2 MB, is not
 a survey, comes from a newer format, holds more than 500 points (counting those you already have), has a text over
 its limit (80 characters for a name, 500 for a point note, 2,000 for site notes), has a missing or out-of-range
-coordinate, or has a point more than 10 km from the site. Control and invisible formatting characters are removed
+coordinate, has points but no `planetRadius`, or has a point more than 10 km from the site. Control and invisible formatting characters are removed
 from text.
 
 ## What was checked against the game

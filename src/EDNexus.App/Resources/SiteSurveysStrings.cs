@@ -41,6 +41,7 @@ public static class SiteSurveysStrings
     public static string SaveFailed => Get(nameof(SaveFailed));
     public static string DevNotSaved => Get(nameof(DevNotSaved));
 
+    public static string Undo => Get(nameof(Undo));
     public static string SummaryNone => Get(nameof(SummaryNone));
 
     /// <summary>"{site} · points: {count}": the collapsed card.</summary>
@@ -73,6 +74,9 @@ public static class SiteSurveysStrings
 
     /// <summary>"Point {number} recorded."</summary>
     public static string PointAdded(int number) => Format(nameof(PointAdded), ("number", Count(number)));
+
+    /// <summary>"Deleted {name}"</summary>
+    public static string PointDeleted(string name) => Format(nameof(PointDeleted), ("name", name));
 
     /// <summary>"Exported to {file}."</summary>
     public static string Exported(string file) => Format(nameof(Exported), ("file", file));

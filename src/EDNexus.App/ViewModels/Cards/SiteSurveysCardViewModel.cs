@@ -29,6 +29,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
     private SurfacePosition? _seenPosition;
     private SiteSurvey? _site;
     private bool _syncing;
+    private (string SiteId, SitePoint Point, int Index)? _deleted;
 
     public SiteSurveysCardViewModel(DashboardContext context) : base(context, "site-surveys", Strings.Title, 452) { }
 
@@ -58,6 +59,9 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
     [ObservableProperty] private string _siteNote = "";
     [ObservableProperty] private SiteMap? _map;
 
+    /// <summary>Whether the map has anything on it: a point, or the commander at the site.</summary>
+    [ObservableProperty] private bool _showMap;
+
     [ObservableProperty] private SiteKindChoice? _newKind;
     [ObservableProperty] private string _newName = "";
     [ObservableProperty] private string _newNote = "";
@@ -69,12 +73,16 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
     [ObservableProperty] private string _positionText = "";
 
     [ObservableProperty] private string _status = "";
+
+    /// <summary>"Deleted {name}" while a deleted point can be put back, else empty.</summary>
+    [ObservableProperty] private string _deletedText = "";
     [ObservableProperty] private string _saveWarning = "";
 
     partial void OnSelectedChanged(SiteChoice? value)
     {
         if (_syncing || value is null || _service is null) return;
         _service.SelectedId = value.Id;
+        ForgetDeleted();
         Status = "";
         Refresh(Context.Host.State.Position);
     }
@@ -93,6 +101,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
     {
         _seenVersion = -1;
         Status = "";
+        ForgetDeleted();
     }
 
     private void Refresh(SurfacePosition? position)
@@ -138,6 +147,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
             Points.Clear();
             HasPoints = false;
             Map = null;
+            ShowMap = false;
             return;
         }
 
@@ -167,6 +177,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
         }
 
         Map = SiteMap.For(site, position);
+        ShowMap = Map.Points.Count > 0 || Map.Commander is { Outside: false };
         var problem = SiteRules.Check(site, position);
         CanAddPoint = problem == SitePositionProblem.None;
         var distance = position?.DistanceTo(site.Latitude, site.Longitude);
@@ -188,6 +199,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
         var problem = service.AddPoint(site.Id, kind.Kind, NewName, NewNote);
         if (problem == SitePositionProblem.None)
         {
+            ForgetDeleted();
             NewName = "";
             NewNote = "";
             Refresh(Context.Host.State.Position);
@@ -198,9 +210,26 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
 
     private void DeletePoint(string siteId, string pointId)
     {
+        if (Points.FirstOrDefault(r => r.Point.Id == pointId) is not { } row) return;
         if (_service?.RemovePoint(siteId, pointId) != true) return;
+        _deleted = (siteId, row.Point, row.Number - 1);
+        DeletedText = Strings.PointDeleted(row.Title);
         Status = "";
         Refresh(Context.Host.State.Position);
+    }
+
+    [RelayCommand]
+    private void UndoDelete()
+    {
+        if (_deleted is { } d) _service?.RestorePoint(d.SiteId, d.Point, d.Index);
+        ForgetDeleted();
+        Refresh(Context.Host.State.Position);
+    }
+
+    private void ForgetDeleted()
+    {
+        _deleted = null;
+        DeletedText = "";
     }
 
     [RelayCommand]
@@ -209,6 +238,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
         if (_service is not { } service || _site is not { } site) return;
         if (!await Confirm(Strings.ConfirmDelete(site.Name, site.Points.Count))) return;
         service.Remove(site.Id);
+        ForgetDeleted();
         Status = "";
         Refresh(Context.Host.State.Position);
     }
@@ -235,6 +265,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
         try
         {
             if (await PickImport() is not { } file) return;   // cancelled
+            ForgetDeleted();
             var service = Context.Host.SiteSurveys;
             SiteImportResult result;
             await using (file.Stream) result = await service.ImportAsync(file.Stream);

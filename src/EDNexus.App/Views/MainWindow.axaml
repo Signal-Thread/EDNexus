@@ -2740,7 +2740,7 @@
 
                   <StackPanel IsVisible="{Binding HasSite}">
                     <TextBlock Classes="label" Text="{Binding SiteDetail}" TextWrapping="Wrap" Margin="0,6,0,6" />
-                    <views:SiteMapView Map="{Binding Map}" Height="240" AutomationProperties.Name="{x:Static res:SiteSurveysStrings.MapName}" />
+                    <views:SiteMapView Map="{Binding Map}" Height="240" IsVisible="{Binding ShowMap}" AutomationProperties.Name="{x:Static res:SiteSurveysStrings.MapName}" />
 
                     <Grid ColumnDefinitions="130,*" Margin="0,8,0,0">
                       <ComboBox Grid.Column="0" ItemsSource="{Binding Kinds}" SelectedItem="{Binding NewKind}" HorizontalAlignment="Stretch"
@@ -2787,6 +2787,14 @@
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
                     </ScrollViewer>
+
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0"
+                          IsVisible="{Binding DeletedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <TextBlock Grid.Column="0" Classes="label" Text="{Binding DeletedText}" TextTrimming="CharacterEllipsis"
+                                 VerticalAlignment="Center" />
+                      <Button Grid.Column="1" Classes="mini" Margin="8,0,0,0" Content="{x:Static res:SiteSurveysStrings.Undo}"
+                              Command="{Binding UndoDeleteCommand}" />
+                    </Grid>
 
                     <TextBlock Classes="label" Text="{x:Static res:SiteSurveysStrings.SiteNoteLabel}" Margin="0,10,0,2" />
                     <TextBox Classes="field" Text="{Binding SiteNote}" AcceptsReturn="True" NewLine="&#10;" TextWrapping="Wrap" MaxHeight="120"

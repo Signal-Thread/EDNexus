@@ -33,6 +33,9 @@ public enum SiteImportError
     /// <summary>A point is further than <see cref="SiteRules.MaxDistanceMeters"/> from the site.</summary>
     PointTooFar,
 
+    /// <summary>It has points but no planet radius, so their distance from the site cannot be checked.</summary>
+    NoPlanetRadius,
+
     /// <summary>The commander already holds <see cref="SiteSurveyService.MaxSitesForImport"/> surveys.</summary>
     TooManySites,
 }
@@ -180,6 +183,7 @@ public static class SiteSurveyFile
                 || Text(p.Note, SiteRules.MaxPointNoteLength) is not { } pointNote
                 || p.Latitude is not double plat || p.Longitude is not double plon || !SiteRules.IsCoordinate(plat, plon))
                 return Fail(SiteImportError.BadPoint, i + 1);
+            if (survey.PlanetRadius is null) return Fail(SiteImportError.NoPlanetRadius);   // distances cannot be checked without it
             if (SiteRules.IsTooFar(survey, survey.PlanetRadius, plat, plon)) return Fail(SiteImportError.PointTooFar, i + 1);
 
             points.Add(new SitePoint

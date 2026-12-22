@@ -266,6 +266,7 @@ public sealed class SiteSurveyServiceTests : IDisposable
         { FileWith(points: Point("\"latitude\":1,\"longitude\":181")), SiteImportError.BadPoint, 1 },
         { FileWith(points: Point("\"latitude\":1,\"longitude\":2,\"name\":\"" + new string('n', SiteRules.MaxNameLength + 1) + "\"")), SiteImportError.BadPoint, 1 },
         { FileWith(points: Point("\"latitude\":10,\"longitude\":2")), SiteImportError.PointTooFar, 1 },
+        { FileWith(points: Point()).Replace(",\"planetRadius\":1000000", ""), SiteImportError.NoPlanetRadius, 0 },
         { FileWith(points: string.Join(",", Enumerable.Range(0, SiteRules.MaxPoints + 1).Select(_ => Point(id: Guid.NewGuid().ToString("N"))))), SiteImportError.TooManyPoints, 0 },
     };
 
