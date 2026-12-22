@@ -1,7 +1,7 @@
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Settings;
-using EliteDangerous.Eddn;
-using EliteDangerous.Inara;
+using SignalThread.Elite.Eddn;
+using SignalThread.Elite.Inara;
 
 namespace EDNexus.Core.Reporting;
 

@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 using EDNexus.Plugins.Abstractions;
 using static EDNexus.Plugins.Hosting.Tests.TestPackages;

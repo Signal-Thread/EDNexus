@@ -1,12 +1,12 @@
 using System.Text.Json;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Settings;
-using EliteDangerous.Inara;
+using SignalThread.Elite.Inara;
 
 namespace EDNexus.Core.Reporting;
 
 /// <summary>
-/// Connects the journal event bus to the reusable <see cref="EliteDangerous.Inara"/> client, honouring
+/// Connects the journal event bus to the reusable <see cref="SignalThread.Elite.Inara"/> client, honouring
 /// Inara's "don't spam us" guidance: events are accumulated into a batch and the batch is only sent on
 /// the moments that matter — <b>session start</b> (LoadGame), <b>docking</b>, <b>FSD jump</b>, and
 /// <b>session end</b> (Shutdown / dispose) — and never more than two requests in any rolling minute. It captures commander
@@ -15,7 +15,7 @@ namespace EDNexus.Core.Reporting;
 public sealed class InaraBridge : IAsyncDisposable
 {
     private static readonly TimeSpan SessionStartDebounce = TimeSpan.FromSeconds(8);
-    private static readonly TimeSpan MinInterval = EliteDangerous.Inara.InaraRateLimits.MinRequestInterval;
+    private static readonly TimeSpan MinInterval = SignalThread.Elite.Inara.InaraRateLimits.MinRequestInterval;
     private static readonly TimeSpan RetryBackoff = TimeSpan.FromMinutes(1);
 
     // A batch that hits transport/5xx errors is re-queued with exponential backoff up to this many times,

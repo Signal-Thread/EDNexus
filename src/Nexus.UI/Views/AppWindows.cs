@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Nexus.Core;
 
 namespace Nexus.UI.Views;
 
@@ -19,4 +21,14 @@ public static class AppWindows
             && !ReferenceEquals(main, window))
             window.Icon = icon;
     }
+
+    /// <summary>Open <paramref name="url"/> in the default browser. Best-effort: no browser registered must not crash the window.</summary>
+    public static void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception ex) { Trace.TraceWarning($"Could not open {url}: {ex.Message}"); }
+    }
+
+    /// <summary>Open the privacy policy (<see cref="AppIdentity.PrivacyPolicyUrl"/>) in the default browser.</summary>
+    public static void OpenPrivacyPolicy() => OpenUrl(AppIdentity.PrivacyPolicyUrl);
 }

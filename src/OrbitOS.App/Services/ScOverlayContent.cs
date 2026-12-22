@@ -1,7 +1,7 @@
 using System.Globalization;
 using Nexus.Core.Overlay;
-using StarCitizen.GameLog;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.GameLog;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.Services;
 

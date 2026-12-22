@@ -46,6 +46,20 @@ public sealed class StarCitizenLayoutTests
     }
 
     [Fact]
+    public void The_flight_line_drops_the_last_speed_once_out_of_a_vehicle()
+    {
+        var (vm, _, _) = Create();
+        var card = vm.AllCards.Single(c => c.Id == "sc.flight");
+        (vm.HasShip, vm.ShipName, vm.Speed, vm.FlightState) = (true, "Cutlass", "100 m/s", "Flying");
+        card.RefreshCollapsedSummary();
+        Assert.Equal("Cutlass · 100 m/s · Flying", card.CollapsedSummary);
+
+        (vm.HasShip, vm.ShipName) = (false, "Not in a vehicle");
+        card.RefreshCollapsedSummary();
+        Assert.Equal("Not in a vehicle", card.CollapsedSummary);
+    }
+
+    [Fact]
     public void Every_card_has_a_one_line_summary_with_no_data_and_with_the_samples()
     {
         var (empty, _, _) = Create();

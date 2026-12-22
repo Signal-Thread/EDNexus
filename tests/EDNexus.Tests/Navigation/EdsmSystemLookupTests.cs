@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using EDNexus.Core.Navigation;
 using EDNexus.Core.Trade;
 using EDNexus.Tests.Reporting;   // reuse the shared RecordingHandler test double
-using EliteDangerous.Edsm;
+using SignalThread.Elite.Edsm;
 using Xunit;
 
 namespace EDNexus.Tests.Navigation;

@@ -4,9 +4,9 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using EDNexus.Core.Colonisation;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
-using EliteDangerous.RavenColonial;
+using SignalThread.Elite.RavenColonial;
 using Xunit;
 
 namespace EDNexus.Tests.Colonisation;

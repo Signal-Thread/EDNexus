@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Reporting;
 using EDNexus.Core.Settings;
-using EliteDangerous.Eddn;
+using SignalThread.Elite.Eddn;
 using Xunit;
 
 namespace EDNexus.Tests.Reporting;

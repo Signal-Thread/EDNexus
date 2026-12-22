@@ -14,12 +14,12 @@ Star Citizen telemetry schemas
 ------------------------------
 The Star Citizen telemetry schemas (sc/game/telemetry/v1/api.proto and types.proto, from the Star
 Citizen SDK release sc-5.0.4, https://github.com/cig-oss/starcitizen-sdk) and the C# compiled from
-them into StarCitizen.Telemetry.dll (namespace Sc.Game.Telemetry.V1) are Copyright Cloud Imperium
+them into SignalThread.Orbit.dll (namespace Sc.Game.Telemetry.V1) are Copyright Cloud Imperium
 Games, licensed by Roberts Space Industries under the Star Citizen Developer Terms and Licence
 (LicenseRef-StarCitizen-Developer-Terms), not under the OrbitOS MIT licence. Recipients take that
 licence directly from Roberts Space Industries. The schemas are unmodified. The full licence text is
 installed next to the app as LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt; in the source tree it
-is src/StarCitizen.Telemetry/Protos/LicenseRef-StarCitizen-Developer-Terms.txt.
+is src/SignalThread.Orbit/Protos/LicenseRef-StarCitizen-Developer-Terms.txt.
 
 LGPL component (LibVLCSharp)
 ----------------------------

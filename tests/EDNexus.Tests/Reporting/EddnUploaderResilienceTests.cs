@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
-using EliteDangerous.Eddn;
+using SignalThread.Elite.Eddn;
 using Xunit;
 
 namespace EDNexus.Tests.Reporting;

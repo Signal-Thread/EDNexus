@@ -1,5 +1,5 @@
-using StarCitizen.GameLog;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.GameLog;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.ViewModels;
 

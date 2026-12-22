@@ -93,8 +93,12 @@ public sealed partial class GoalsCardViewModel : CardViewModel
     protected override string BuildCollapsedSummary()
     {
         if (!HasGoals) return "No goals yet";
-        if (Focused is not { } goal) return "Every goal is done";
-        return JoinSummary(OverdueCount > 0 ? $"{OverdueCount} overdue" : null, DueSoonCount > 0 ? $"{DueSoonCount} due soon" : null,
+        if (ActiveGoals.Count == 0) return "Every goal is done";
+        var overdue = OverdueCount > 0 ? $"{OverdueCount} overdue" : null;
+        var dueSoon = DueSoonCount > 0 ? $"{DueSoonCount} due soon" : null;
+        // Saved goals can be unfinished without any of them being the focused one.
+        if (Focused is not { } goal) return JoinSummary(overdue, dueSoon, $"{ActiveGoals.Count} to do", "none focused");
+        return JoinSummary(overdue, dueSoon,
             goal.Title, goal.ProgressText, Steps.FirstOrDefault(s => s.IsNext) is { } next ? $"next: {next.Text}" : null);
     }
 

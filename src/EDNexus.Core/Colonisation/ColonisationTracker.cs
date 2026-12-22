@@ -1,5 +1,5 @@
 using System.Text.Json;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 
 namespace EDNexus.Core.Colonisation;
@@ -286,7 +286,7 @@ public sealed class ColonisationTracker
     }
 
     private static string? RavenBuildIdOrNull(string? raw) =>
-        EliteDangerous.RavenColonial.RavenBuildId.TryParse(raw, out var id) ? id : null;
+        SignalThread.Elite.RavenColonial.RavenBuildId.TryParse(raw, out var id) ? id : null;
 
     private ColonisationSite? ActiveSiteLocked() =>
         _activeMarketId is long id && _sites.TryGetValue(id, out var s) ? s : null;

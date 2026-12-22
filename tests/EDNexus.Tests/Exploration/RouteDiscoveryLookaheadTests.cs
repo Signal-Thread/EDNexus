@@ -6,10 +6,10 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using EDNexus.Core.Exploration;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Trade;
 using EDNexus.Tests.Reporting;
-using EliteDangerous.Spansh;
+using SignalThread.Elite.Spansh;
 using Xunit;
 
 namespace EDNexus.Tests.Exploration;

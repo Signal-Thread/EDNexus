@@ -64,3 +64,4 @@ packaging/flatpak/publish/
 packaging/flatpak/repo-*/
 packaging/flatpak/build-dir-*/
 packaging/flatpak/.dev.*.yml
+packaging/flatpak/.flatpak-builder/

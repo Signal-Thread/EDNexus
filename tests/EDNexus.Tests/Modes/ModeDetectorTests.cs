@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Modes;
 using EDNexus.Core.State;
 using Xunit;

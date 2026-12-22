@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
-using EDNexus.Core.Journal;
-using EliteDangerous.Eddn;
+using SignalThread.Elite.Journal;
+using SignalThread.Elite.Eddn;
 
 namespace EDNexus.Core.Reporting;
 

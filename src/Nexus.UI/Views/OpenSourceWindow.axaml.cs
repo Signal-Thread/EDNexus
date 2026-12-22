@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Nexus.UI.Services;
@@ -41,8 +40,7 @@ public partial class OpenSourceWindow : Window
     {
         // SafeUrl is already restricted to http(s); anything else leaves Tag null and the button hidden.
         if (sender is not Button { Tag: string url }) return;
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
-        catch { /* Best-effort: no browser registered must not crash the window. */ }
+        AppWindows.OpenUrl(url);
     }
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();

@@ -45,6 +45,8 @@
                         Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="Which features are switched on, and counts such as radio plays, searches and route plots, plus the same random install id. Never what you typed or searched for, your commander name, systems, or journal contents." />
+              <Button Content="Privacy policy ↗" Click="OnOpenPrivacyPolicy" HorizontalAlignment="Left"
+                      Padding="8,2" FontSize="11" ToolTip.Tip="Opens the privacy policy in your default browser." />
               <TextBlock x:Name="StatusLine" Foreground="{StaticResource InkDim}" FontSize="11" TextWrapping="Wrap" />
             </StackPanel>
           </Border>

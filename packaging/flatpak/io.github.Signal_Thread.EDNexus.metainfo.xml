@@ -5,31 +5,74 @@
   <project_license>MIT</project_license>
   <name>EDNexus</name>
   <summary>Elite Dangerous commander console</summary>
-  <developer id="io.github.Signal_Thread">
+  <!-- Developer ids must be lowercase, unlike the app id. -->
+  <developer id="io.github.signal_thread">
     <name>Signal &amp; Thread</name>
   </developer>
   <description>
     <p>
-      EDNexus is a companion app for Elite Dangerous that reads your game journal to drive
-      market, trade-route, exobiology and colonisation tools.
+      EDNexus reads the journal Elite Dangerous already writes on your computer and puts trading,
+      exploration, exobiology, colonisation, mining, engineering and mission tracking on one
+      dashboard. It does not hook into the game.
     </p>
     <p>
-      On Linux it auto-detects the journals the game writes under Steam Proton, so it runs
-      alongside your existing install on both desktops and the Steam Deck — no need to run
-      the companion app itself through Wine.
+      It finds the journal the game writes under Steam Proton on its own, on desktops and on the
+      Steam Deck, including games installed on a microSD card.
+    </p>
+    <p>
+      The dashboard can also follow what you are doing, with a tab for each activity. Sharing data
+      with community services such as EDDN and Inara, and the Twitch stream card, are off until you
+      turn them on.
+    </p>
+    <p>
+      EDNexus is an independent, fan-made tool and is not affiliated with Frontier Developments.
     </p>
   </description>
   <launchable type="desktop-id">io.github.Signal_Thread.EDNexus.desktop</launchable>
-  <!-- TODO before a Flathub submission: Flathub REQUIRES at least one <screenshots> entry whose
-       <image> is a publicly reachable URL. None is listed because no screenshot is hosted yet. -->
-  <url type="homepage">https://github.com/Signal-Thread/EDNexus</url>
+  <!-- Rendered from sample data by tools/Screenshots ("store"); served by GitHub Pages from docs/ on main. -->
+  <screenshots>
+    <screenshot type="default">
+      <image>https://signal-thread.github.io/EDNexus/assets/screenshots/store-dashboard.png</image>
+      <caption>The dashboard, with one card per topic</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://signal-thread.github.io/EDNexus/assets/screenshots/store-trading.png</image>
+      <caption>Market prices where you are docked</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://signal-thread.github.io/EDNexus/assets/screenshots/store-onfoot.png</image>
+      <caption>On-foot materials and active missions</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://signal-thread.github.io/EDNexus/assets/screenshots/store-exploration.png</image>
+      <caption>Exploration session, region survey and route plotter</caption>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#ffb366</color>
+    <color type="primary" scheme_preference="dark">#8a4100</color>
+  </branding>
+  <url type="homepage">https://signal-thread.github.io/EDNexus/</url>
   <url type="bugtracker">https://github.com/Signal-Thread/EDNexus/issues</url>
-  <!-- Empty OARS rating = no mature content in any category. -->
-  <content_rating type="oars-1.1" />
+  <url type="vcs-browser">https://github.com/Signal-Thread/EDNexus</url>
+  <!-- social-info is "intense" (sharing information that lets others identify the user) because of two
+       opt-ins: the Twitch stream card shows commander details to a channel's viewers, and Inara
+       receives the commander's identity. There is no chat, and no mature content. -->
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-info">intense</content_attribute>
+  </content_rating>
+  <!-- Newest first. add-release.sh adds an entry; see "Release list" in README.md. -->
   <releases>
-    <release version="0.1.0" date="2026-07-07">
+    <release version="1.0.1" date="2026-12-21">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.0.1</url>
       <description>
-        <p>Initial Flatpak release.</p>
+        <p>No changes to EDNexus itself: this release fixes OrbitOS, which is published from the same tag.</p>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-12-20">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.0.0</url>
+      <description>
+        <p>EDNexus is now an Elite Dangerous app only. Its experimental Star Citizen mode moved to a separate app, OrbitOS.</p>
       </description>
     </release>
   </releases>

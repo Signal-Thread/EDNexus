@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using OrbitOS.App.Resources;
 using OrbitOS.App.Services;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.Telemetry;
 using Nexus.UI.Dashboard;
 
 namespace OrbitOS.App.ViewModels;

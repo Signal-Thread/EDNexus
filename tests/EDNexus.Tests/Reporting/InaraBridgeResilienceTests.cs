@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Reporting;
 using EDNexus.Core.Settings;
-using EliteDangerous.Inara;
+using SignalThread.Elite.Inara;
 using Xunit;
 
 namespace EDNexus.Tests.Reporting;

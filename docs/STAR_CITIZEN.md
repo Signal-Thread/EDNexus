@@ -7,12 +7,12 @@ is the developer view: where the data comes from, what each card shows and how t
 
 | Project | Role |
 |---|---|
-| `src/OrbitOS.App` | The desktop app (assembly `OrbitOS`), on `Nexus.Core` + `Nexus.UI` + `StarCitizen.*`. |
-| `src/OrbitOS.Cli` | The headless harness (see [Try it](#try-it)). References only `StarCitizen.*`. |
-| `src/StarCitizen.Telemetry`, `src/StarCitizen.GameLog`, `src/StarCitizen.Community` | The game libraries; only OrbitOS projects reference them. |
-| `tests/OrbitOS.*.Tests`, `tests/StarCitizen.*.Tests` | Tests for the above. |
+| `src/OrbitOS.App` | The desktop app (assembly `OrbitOS`), on `Nexus.Core` + `Nexus.UI` + `SignalThread.Orbit` + `StarCitizen.Community`. |
+| `src/OrbitOS.Cli` | The headless harness (see [Try it](#try-it)). References only `SignalThread.Orbit` and `StarCitizen.Community`. |
+| `src/SignalThread.Orbit`, `src/StarCitizen.Community` | The game libraries; only OrbitOS projects reference them. |
+| `tests/OrbitOS.*.Tests`, `tests/SignalThread.Orbit.Tests`, `tests/StarCitizen.Community.Tests` | Tests for the above. |
 
-OrbitOS references no `EDNexus.*` or `EliteDangerous.*` project, and EDNexus references no `StarCitizen.*` or
+OrbitOS references no `EDNexus.*` or `SignalThread.Elite` project, and EDNexus references no `SignalThread.Orbit`, `StarCitizen.*` or
 `OrbitOS.*` project; architecture tests on both sides enforce this. Shared code goes in `Nexus.Core` / `Nexus.UI`.
 
 Licence notices: OrbitOS ships [its own notices file](../packaging/notices/OrbitOS-THIRD-PARTY-NOTICES.txt)
@@ -45,7 +45,7 @@ keeps verbatim in its own settings file (`AppSettings.LegacyStarCitizen`, #408).
 
 Support and privacy contact: [support@signal-and-thread.com](mailto:support@signal-and-thread.com).
 
-The two readers below are standalone libraries, packed for NuGet as well: see [sc-libraries.md](sc-libraries.md)
+The two readers below are one standalone library, `SignalThread.Orbit`, published to NuGet: see [libraries.md](libraries.md)
 for the packages, their licences and what applications built on them must do.
 
 ## Where the data comes from
@@ -59,7 +59,7 @@ Star Citizen 5.0 documents this service officially: CIG publishes the schemas an
 ([cig-oss/starcitizen-sdk](https://github.com/cig-oss/starcitizen-sdk), developer portal:
 <https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/>). OrbitOS uses the official
 `api.proto` and `types.proto` (release `sc-5.0.4`), vendored unmodified in
-`src/StarCitizen.Telemetry/Protos/` under CIG's Star Citizen Developer Terms (see the README there).
+`src/SignalThread.Orbit/Protos/` under CIG's Star Citizen Developer Terms (see the README there).
 
 **Turn it on (5.0):** in the game, Options > Comms, FOIP, VR & Head Tracking > **Game Telemetry: Yes**
 (or `server.game.telemetry.enabled = 1` in `user.cfg`). Optional: **Game Telemetry Debug Info** for FPS,
@@ -119,7 +119,7 @@ refused before it is sent. `GameActionsGuardTests` fails the build if any other 
   balance (telemetry has the balance). HUD notifications (`SHUDEvent_OnNotification`) are the richest source.
 - Reading the text file is what every community tool does (StarLogs, all-slain, sc-log-tracker, VerseWatcher).
 
-`src/StarCitizen.GameLog` is a standalone library (no app dependency). `GameLogTailer` follows the file by
+`src/SignalThread.Orbit/GameLog` has no app dependency. `GameLogTailer` follows the file by
 polling and restarts when the game starts a new log; `GameLogParser` turns lines into typed events;
 `StarCitizenSession` is the one-writer derived state.
 
@@ -240,7 +240,7 @@ Set `STARCITIZEN_GAMELOG` to a Game.log (or its folder) to skip detection.
 - Game.log: checked against a real LIVE log (login, shard, location, jurisdiction, armistice,
   monitored space). Contracts, crime, injuries, quantum, party and shop formats come from public parsers
   (MIT: DimmaDont/all-slain, DefaultHahn/sc-log-tracker) and the synthetic fixture
-  (`tests/StarCitizen.GameLog.Tests/Fixtures/session.log`); confirm them in play on 5.0.
+  (`tests/SignalThread.Orbit.Tests/GameLog/Fixtures/session.log`); confirm them in play on 5.0.
 
 ## Next steps
 

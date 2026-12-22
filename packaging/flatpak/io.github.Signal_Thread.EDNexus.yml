@@ -6,7 +6,7 @@
 # switch this to com.signal_and_thread.EDNexus and rename the sibling files to match.
 app-id: io.github.Signal_Thread.EDNexus
 runtime: org.freedesktop.Platform
-runtime-version: '24.08'
+runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 command: ednexus
 
@@ -19,30 +19,20 @@ finish-args:
   - --socket=x11
   - --share=ipc
   - --device=dri
-  # EDNexus uploads to EDDN and queries Inara / EDSM / Spansh.
+  # Lookups (Spansh, EDSM, Galnet...), opt-in uploads (EDDN, Inara) and radio streams.
   - --share=network
-  # Radio card audio (LibVLC output) goes through PulseAudio / PipeWire-Pulse.
+  # The mining alert sound, played with the runtime's paplay.
   - --socket=pulseaudio
-  # Discord Rich Presence talks to the Discord client over a Unix socket in $XDG_RUNTIME_DIR. Flatpak
-  # filesystem permissions are literal paths (no wildcards), so grant each socket Discord can pick
-  # (discord-ipc-0 .. -9), plus the sandboxed Discord Flatpak's own directory.
+  # Discord Rich Presence: the client's socket in $XDG_RUNTIME_DIR (-0 is the first one a running
+  # client takes), or the Discord Flatpak's own directory.
   - --filesystem=xdg-run/discord-ipc-0
-  - --filesystem=xdg-run/discord-ipc-1
-  - --filesystem=xdg-run/discord-ipc-2
-  - --filesystem=xdg-run/discord-ipc-3
-  - --filesystem=xdg-run/discord-ipc-4
-  - --filesystem=xdg-run/discord-ipc-5
-  - --filesystem=xdg-run/discord-ipc-6
-  - --filesystem=xdg-run/discord-ipc-7
-  - --filesystem=xdg-run/discord-ipc-8
-  - --filesystem=xdg-run/discord-ipc-9
   - --filesystem=xdg-run/app/com.discordapp.Discord
-  # Read-only access to the Elite Dangerous journals the game writes under Proton.
-  # Steam Deck: the internal library lives under ~/.local/share/Steam; games moved to a
-  # microSD card are mounted under /run/media. These are the host paths — see the README
-  # "Journal detection under the sandbox" note, since $HOME is redirected inside Flatpak.
-  - --filesystem=~/.local/share/Steam:ro
-  - --filesystem=~/.steam:ro
+  # Read-only: the game's own Proton prefix (359320 is its Steam app id), which holds the journals
+  # and keybinds. ~/.steam/steam covers distributions whose library is not in ~/.local/share/Steam.
+  # Games moved to a Steam Deck microSD card are under /run/media, at a path that differs per card.
+  # README.md, "Sandbox permissions", justifies each grant.
+  - --filesystem=~/.local/share/Steam/steamapps/compatdata/359320:ro
+  - --filesystem=~/.steam/steam/steamapps/compatdata/359320:ro
   - --filesystem=/run/media:ro
 
 modules:
@@ -56,17 +46,18 @@ modules:
       - install -Dm644 io.github.Signal_Thread.EDNexus.desktop /app/share/applications/io.github.Signal_Thread.EDNexus.desktop
       - install -Dm644 io.github.Signal_Thread.EDNexus.metainfo.xml /app/share/metainfo/io.github.Signal_Thread.EDNexus.metainfo.xml
       - install -Dm644 ednexus-256.png /app/share/icons/hicolor/256x256/apps/io.github.Signal_Thread.EDNexus.png
+      - install -Dm644 -t /app/share/licenses/io.github.Signal_Thread.EDNexus app-payload/LICENSE.txt app-payload/THIRD-PARTY-NOTICES.txt
     sources:
       # Pre-built, self-contained linux-x64 publish, tarred with EDNexus.App at the archive
       # root. Produce it with build-flatpak.sh, upload as a GitHub Release asset, then paste
-      # the printed sha256 below. (For fast LOCAL iteration, swap this whole entry for:
+      # its url and the printed sha256 below. (For fast LOCAL iteration, swap this whole entry for:
       #   - type: dir
       #     path: publish
       #     dest: app-payload
       # after running build-flatpak.sh — no upload or checksum needed.)
       - type: archive
-        url: https://github.com/Signal-Thread/EDNexus/releases/download/v0.1.0/EDNexus-0.1.0-linux-x64.tar.gz
-        sha256: REPLACE_WITH_TARBALL_SHA256
+        url: https://github.com/Signal-Thread/EDNexus/releases/download/v1.0.1/EDNexus-1.0.1-linux-x64.tar.gz
+        sha256: bb0dc97c5f07671c689c2ff42d0caf929f5c8dce08cb0fe33de574e6e5bb7e83
         dest: app-payload
       - type: file
         path: ednexus

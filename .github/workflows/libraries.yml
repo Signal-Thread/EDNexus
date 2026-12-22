@@ -1,0 +1,142 @@
+name: Libraries
+
+# Packs and publishes the NuGet libraries, SignalThread.Elite and SignalThread.Orbit (#372, docs/libraries.md).
+# Separate from the apps' release (tags v*): each library has its own version.
+on:
+  push:
+    tags: ['elite-lib-v*', 'orbit-lib-v*']     # e.g. elite-lib-v0.1.0-preview.1
+  workflow_dispatch:
+    inputs:
+      library:
+        description: 'Library to pack (never published from a manual run)'
+        type: choice
+        options: [Elite, Orbit]
+        required: true
+
+# Publishing uses nuget.org Trusted Publishing: the publish job swaps its GitHub OIDC token for a key that
+# lasts an hour, so no API key is stored. The job runs in the "nuget" environment, whose required reviewer
+# approves each release. Setup: docs/libraries.md.
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.v.outputs.package }}-${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        shell: bash
+        # Passed through env (never interpolated into the script) and validated before any later step sees it.
+        env:
+          INPUT_LIBRARY: ${{ inputs.library }}
+          EVENT: ${{ github.event_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [[ "$EVENT" == "push" ]]; then
+            case "$GITHUB_REF_NAME" in
+              elite-lib-v*) LIBRARY=Elite ;;
+              orbit-lib-v*) LIBRARY=Orbit ;;
+            esac
+            VERSION="${GITHUB_REF_NAME#*-lib-v}"
+          else
+            LIBRARY="$INPUT_LIBRARY"
+            VERSION="0.1.0-ci.$RUN_NUMBER"
+          fi
+          case "$LIBRARY" in
+            Elite) TESTS=tests/EDNexus.Tests ;;             # the Elite library's tests live with the engine's
+            Orbit) TESTS=tests/SignalThread.Orbit.Tests ;;
+            *) echo "::error::Unknown library '$LIBRARY'"; exit 1 ;;
+          esac
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid version '$VERSION' (expected e.g. 0.1.0 or 0.1.0-preview.1)"
+            exit 1
+          fi
+          {
+            echo "package=SignalThread.$LIBRARY"
+            echo "tests=$TESTS"
+            echo "version=$VERSION"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0     # the next step needs main's history
+
+      # Anyone who can push a tag can start a release, so only accept commits that were merged.
+      - name: Check the tag is on main
+        if: github.event_name == 'push'
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points at a commit that is not on main"
+            exit 1
+          fi
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      # A package only ships from a commit whose library tests pass.
+      - name: Test
+        env:
+          TESTS: ${{ steps.v.outputs.tests }}
+        run: dotnet test --project "$TESTS" --configuration Release
+
+      # GITHUB_ACTIONS=true turns on ContinuousIntegrationBuild (src/SignalThread.Packaging.props), so the
+      # package is deterministic and SourceLink points at this commit.
+      - name: Pack
+        env:
+          PACKAGE: ${{ steps.v.outputs.package }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          dotnet pack "src/$PACKAGE" --configuration Release --output artifacts -p:Version="$VERSION"
+          ls -l artifacts
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.v.outputs.package }}-${{ steps.v.outputs.version }}
+          path: |
+            artifacts/*.nupkg
+            artifacts/*.snupkg
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      id-token: write     # the OIDC token NuGet/login exchanges
+    steps:
+      # GitHub creates a missing environment without any protection. NUGET_USER lives on the environment, so
+      # a release stops here until someone has set it up.
+      - name: Check the environment is set up
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          if [[ -z "$NUGET_USER" ]]; then
+            echo "::error::NUGET_USER is not set on the 'nuget' environment; see docs/libraries.md"
+            exit 1
+          fi
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.pack.outputs.artifact }}
+          path: artifacts
+
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        # Pushes the .nupkg and its .snupkg (symbols) beside it.
+        run: |
+          dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json --skip-duplicate
