@@ -1,6 +1,6 @@
 using EDNexus.Core.Discord;
 using EDNexus.Core.Exobio;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Overlay;
 using EDNexus.Core.Session;
 using EDNexus.Core.Settings;

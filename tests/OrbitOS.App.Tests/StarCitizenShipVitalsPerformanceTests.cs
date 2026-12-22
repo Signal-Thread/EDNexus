@@ -2,7 +2,7 @@ using OrbitOS.App.Services;
 using OrbitOS.App.ViewModels;
 using Nexus.Core.Overlay;
 using OrbitOS.App.Settings;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.Tests;
 

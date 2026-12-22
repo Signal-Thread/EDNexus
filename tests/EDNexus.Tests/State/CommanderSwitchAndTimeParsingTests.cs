@@ -1,7 +1,7 @@
 using System.Globalization;
 using EDNexus.Core.CommunityGoals;
 using EDNexus.Core.Exobio;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Missions;
 using EDNexus.Core.State;
 using Xunit;

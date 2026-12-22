@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 using EDNexus.Plugins.Abstractions;
 using EDNexus.Plugins.Hosting.Bridge;

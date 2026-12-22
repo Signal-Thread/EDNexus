@@ -1,12 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using OrbitOS.App.Services;
-using StarCitizen.GameLog;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.GameLog;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.ViewModels;
 
 // The tracked contract from telemetry (#377), on top of the Contracts card: giver, current objective, n/m
-// objectives and the time left. The details arrive once per revision and are latched by StarCitizen.Telemetry.
+// objectives and the time left. The details arrive once per revision and are latched by SignalThread.Orbit.Telemetry.
 // When all objectives are done the completion is handed to the earnings tracker, and the next contract payout
 // is shown against the contract's title.
 public sealed partial class StarCitizenViewModel

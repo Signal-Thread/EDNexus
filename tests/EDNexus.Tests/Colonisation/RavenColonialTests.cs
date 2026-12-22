@@ -4,7 +4,7 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using EDNexus.Core.Colonisation;
 using EDNexus.Tests.Reporting;   // reuse the shared RecordingHandler test double
-using EliteDangerous.RavenColonial;
+using SignalThread.Elite.RavenColonial;
 using Xunit;
 
 namespace EDNexus.Tests.Colonisation;

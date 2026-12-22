@@ -77,7 +77,7 @@ the pre-release in place.
 
 OrbitOS's own code is MIT ([LICENSE](../LICENSE)). The official telemetry schemas it uses are vendored
 unmodified under the Star Citizen Developer Terms and Licence (`LicenseRef-StarCitizen-Developer-Terms`,
-see `src/StarCitizen.Telemetry/Protos/`); they are not covered by the MIT licence. The app installs its
+see `src/SignalThread.Orbit/Protos/`); they are not covered by the MIT licence. The app installs its
 third-party notices ([packaging/notices/OrbitOS-THIRD-PARTY-NOTICES.txt](../packaging/notices/OrbitOS-THIRD-PARTY-NOTICES.txt))
 and the Developer Terms text next to itself; see [packaging/notices/README.md](../packaging/notices/README.md).
 

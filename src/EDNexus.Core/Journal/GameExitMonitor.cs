@@ -1,3 +1,5 @@
+using SignalThread.Elite.Journal;
+
 namespace EDNexus.Core.Journal;
 
 /// <summary>

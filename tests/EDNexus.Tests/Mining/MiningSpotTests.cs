@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Exobio;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Mining;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;

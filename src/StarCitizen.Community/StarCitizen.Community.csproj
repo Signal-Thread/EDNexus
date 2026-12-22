@@ -4,7 +4,7 @@
     EXPERIMENTAL. Standalone, application-agnostic HTTP clients for two community Star Citizen data
     sources: the Star Citizen Wiki API (api.star-citizen.wiki: ship specs) and the UEX Corp API 2.0
     (api.uexcorp.uk/2.0: commodity prices and terminals), plus pure trade/mining helpers over UEX prices.
-    Like the EliteDangerous.* libraries it has NO dependency on EDNexus.
+    Like the SignalThread.* libraries it has NO dependency on EDNexus.
 
     Both services are fan-run and change without notice: every parser is defensive, unknown fields are
     ignored, and no public method throws for network, HTTP or JSON problems (they return null / empty).

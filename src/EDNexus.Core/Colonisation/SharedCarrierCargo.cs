@@ -1,4 +1,4 @@
-using EliteDangerous.RavenColonial;
+using SignalThread.Elite.RavenColonial;
 
 namespace EDNexus.Core.Colonisation;
 

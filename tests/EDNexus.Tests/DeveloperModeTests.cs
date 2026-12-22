@@ -1,7 +1,7 @@
 using System.Linq;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Dev;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Mining;
 using EDNexus.Core.State;

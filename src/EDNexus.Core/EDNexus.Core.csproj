@@ -9,13 +9,7 @@
   <ItemGroup>
     <!-- Game-agnostic shared library (ADR 0001). -->
     <ProjectReference Include="..\Nexus.Core\Nexus.Core.csproj" />
-    <ProjectReference Include="..\EliteDangerous.Eddn\EliteDangerous.Eddn.csproj" />
-    <ProjectReference Include="..\EliteDangerous.Edsm\EliteDangerous.Edsm.csproj" />
-    <ProjectReference Include="..\EliteDangerous.EliteBgs\EliteDangerous.EliteBgs.csproj" />
-    <ProjectReference Include="..\EliteDangerous.Galnet\EliteDangerous.Galnet.csproj" />
-    <ProjectReference Include="..\EliteDangerous.Inara\EliteDangerous.Inara.csproj" />
-    <ProjectReference Include="..\EliteDangerous.RavenColonial\EliteDangerous.RavenColonial.csproj" />
-    <ProjectReference Include="..\EliteDangerous.Spansh\EliteDangerous.Spansh.csproj" />
+    <ProjectReference Include="..\SignalThread.Elite\SignalThread.Elite.csproj" />
   </ItemGroup>
 
   <ItemGroup>

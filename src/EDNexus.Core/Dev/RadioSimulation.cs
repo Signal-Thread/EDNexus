@@ -1,4 +1,4 @@
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using Nexus.Core.Radio;
 
 namespace EDNexus.Core.Dev;

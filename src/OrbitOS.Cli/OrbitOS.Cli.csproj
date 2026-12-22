@@ -2,8 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\StarCitizen.Community\StarCitizen.Community.csproj" />
-    <ProjectReference Include="..\StarCitizen.GameLog\StarCitizen.GameLog.csproj" />
-    <ProjectReference Include="..\StarCitizen.Telemetry\StarCitizen.Telemetry.csproj" />
+    <ProjectReference Include="..\SignalThread.Orbit\SignalThread.Orbit.csproj" />
   </ItemGroup>
 
   <ItemGroup>

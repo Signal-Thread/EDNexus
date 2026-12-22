@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using EDNexus.Core.Carrier;
 using EDNexus.Core.Colonisation;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 
 namespace EDNexus.Core.Holdings;

@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.ViewModels;
 

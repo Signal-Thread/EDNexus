@@ -135,19 +135,20 @@ Journal.*.log + *.json  ──►  JournalWatcher  ──►  JournalEventBus  �
 
 | Project | Role |
 |---|---|
-| `src/EDNexus.Core` | Engine + feature services. No UI dependencies. Elite Dangerous only: no `StarCitizen.*`/`OrbitOS.*` reference (`tests/EDNexus.App.Tests/ArchitectureTests.cs` enforces it for Core, App and Cli). `AppSettings.LegacyStarCitizen` keeps the old Star Citizen settings section verbatim for OrbitOS to import; never read or reshape it. |
-| `src/Nexus.Core` | Game-agnostic shared library (ADR 0001): settings file store and shared settings, updates, crash-report scrubbing, Discord RPC client, voice abstraction, keybind backup, radio. Must not reference `EDNexus.*`, `StarCitizen.*` or Avalonia (`tests/Nexus.Core.Tests` enforces it). |
-| `src/Nexus.UI` | Game-agnostic Avalonia library (ADR 0001): palettes (`Themes/Palettes`) and `AppTheme`, shared dashboard styles, `MasonryPanel`, the `DashboardCard` base and workspace tabs, dialogs, consent/info/open-source windows, and shell services (updates, log retention, UI exception policy, keybind backup, voice). Apps pass in what is theirs (`AppIdentity`, licence list, keybind sources, modes). Must not reference `EDNexus.*`, `EliteDangerous.*`, `StarCitizen.*` or `OrbitOS.*` (`tests/Nexus.UI.Tests` enforces it). |
+| `src/EDNexus.Core` | Engine + feature services. No UI dependencies. Elite Dangerous only: no `SignalThread.Orbit`/`StarCitizen.*`/`OrbitOS.*` reference (`tests/EDNexus.App.Tests/ArchitectureTests.cs` enforces it for Core, App and Cli). `AppSettings.LegacyStarCitizen` keeps the old Star Citizen settings section verbatim for OrbitOS to import; never read or reshape it. |
+| `src/Nexus.Core` | Game-agnostic shared library (ADR 0001): settings file store and shared settings, updates, crash-report scrubbing, Discord RPC client, voice abstraction, keybind backup, radio. Must not reference `EDNexus.*`, `SignalThread.*`, `StarCitizen.*` or Avalonia (`tests/Nexus.Core.Tests` enforces it). |
+| `src/Nexus.UI` | Game-agnostic Avalonia library (ADR 0001): palettes (`Themes/Palettes`) and `AppTheme`, shared dashboard styles, `MasonryPanel`, the `DashboardCard` base and workspace tabs, dialogs, consent/info/open-source windows, and shell services (updates, log retention, UI exception policy, keybind backup, voice). Apps pass in what is theirs (`AppIdentity`, licence list, keybind sources, modes). Must not reference `EDNexus.*`, `SignalThread.*`, `StarCitizen.*` or `OrbitOS.*` (`tests/Nexus.UI.Tests` enforces it). |
 | `src/EDNexus.App` | Avalonia 12 desktop UI (MVVM via CommunityToolkit.Mvvm). |
 | `src/EDNexus.Cli` | Headless harness for validation. |
-| `src/OrbitOS.Cli` | EXPERIMENTAL. Headless Star Citizen harness (Game.log replay, telemetry probe, Wiki/UEX lookups); references only `StarCitizen.*`. |
-| `src/OrbitOS.App` | The Star Citizen desktop app (ADR 0001), executable `OrbitOS`: built on `Nexus.Core`, `Nexus.UI` and `StarCitizen.*`, never `EDNexus.*`/`EliteDangerous.*` (`tests/OrbitOS.App.Tests` enforces it). `dotnet run --project src/OrbitOS.App -- --sample` starts it on sample data. Product docs: `docs/ORBITOS.md`; licence notices: `packaging/notices/` (only OrbitOS ships the Star Citizen Developer Terms); licence list: `src/OrbitOS.App/Assets/third-party-licenses.json` (`tools/Update-ThirdPartyLicenses.ps1 -Assets src/OrbitOS.App/obj/project.assets.json -Out src/OrbitOS.App/Assets/third-party-licenses.json`). |
+| `src/OrbitOS.Cli` | EXPERIMENTAL. Headless Star Citizen harness (Game.log replay, telemetry probe, Wiki/UEX lookups); references only `SignalThread.Orbit` and `StarCitizen.*`. |
+| `src/OrbitOS.App` | The Star Citizen desktop app (ADR 0001), executable `OrbitOS`: built on `Nexus.Core`, `Nexus.UI`, `SignalThread.Orbit` and `StarCitizen.*`, never `EDNexus.*`/`SignalThread.Elite` (`tests/OrbitOS.App.Tests` enforces it). `dotnet run --project src/OrbitOS.App -- --sample` starts it on sample data. Product docs: `docs/ORBITOS.md`; licence notices: `packaging/notices/` (only OrbitOS ships the Star Citizen Developer Terms); licence list: `src/OrbitOS.App/Assets/third-party-licenses.json` (`tools/Update-ThirdPartyLicenses.ps1 -Assets src/OrbitOS.App/obj/project.assets.json -Out src/OrbitOS.App/Assets/third-party-licenses.json`). |
 | `src/EDNexus.Ebs` | Twitch Extension Backend Service (ASP.NET): relays commander state to viewers. Being replaced by `ebs-worker/`; keep both in step until the cutover is done and this project is removed. |
 | `ebs-worker/` | The same EBS as a Cloudflare Worker (Hono + TypeScript + D1). Same HTTP contract. `cd ebs-worker && npm test`; see its README. Uses Wrangler (it has a Wrangler config). |
 | `extension/` | The Twitch extension frontend (vanilla HTML/CSS/JS, no build step). |
 | `src/EDNexus.Plugins.Abstractions`, `src/EDNexus.Plugins.Hosting` | Plugin SDK contract (plugins reference only this) and the plugin loader/installer/bridge. |
 | `src/StarCitizen.Community` | EXPERIMENTAL. Standalone clients for the Star Citizen Wiki API (ship specs) and UEX Corp API 2.0 (prices, terminals) with trade/mining helpers; see its README. |
-| `src/StarCitizen.GameLog` | EXPERIMENTAL. Standalone Star Citizen Game.log reader (events, tailer, session state); see `docs/STAR_CITIZEN.md`. |
+| `src/SignalThread.Elite` | Standalone Elite Dangerous library, published to NuGet: journal reader (`Journal`) and clients for EDDN, EDSM, EliteBGS, Galnet, Inara, Raven Colonial and Spansh. Public API: no reference to EDNexus. See [`docs/libraries.md`](docs/libraries.md) for packaging and releases. |
+| `src/SignalThread.Orbit` | EXPERIMENTAL. Standalone Star Citizen library, published to NuGet: telemetry client (`Telemetry`) and Game.log reader (`GameLog`); see `docs/STAR_CITIZEN.md` and `docs/libraries.md`. |
 | `samples/HelloCommander` | Sample plugin + template. Its build assembles `out/<id>/` (git-ignored); `tests/EDNexus.Samples.Tests` loads it through the real host. |
 
 Plugin authoring (manifest, capabilities, lifecycle/threading, packaging, SDK versioning) is
@@ -155,8 +156,8 @@ documented in **[`docs/PLUGINS.md`](docs/PLUGINS.md)**; the on-disk format spec 
 `src/EDNexus.Plugins.Hosting/PLUGIN_FORMAT.md`. Keep both in step with the code when you change the
 SDK or host: `docs/PLUGINS.md` says explicitly what is not implemented, so update it when that changes.
 
-Key types live in `src/EDNexus.Core`: `JournalWatcher`, `JournalEntry`, `JournalEventBus`,
-`StateTracker`, `CommanderState`, `EngineHost`.
+Key types: `JournalWatcher`, `JournalEntry` and `JournalEventBus` in `src/SignalThread.Elite/Journal`;
+`StateTracker`, `CommanderState` and `EngineHost` in `src/EDNexus.Core`.
 
 ## Design system
 

@@ -1,5 +1,5 @@
 using EDNexus.Cli;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 using EDNexus.Plugins.Hosting;
 using EDNexus.Plugins.Hosting.Tests;

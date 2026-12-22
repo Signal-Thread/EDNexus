@@ -16,7 +16,7 @@ into two apps that share game-agnostic code through libraries.
 | Shared libraries | `src/Nexus.Core` (no UI, no game types) and `src/Nexus.UI` (Avalonia shell pieces, no game types). Namespaces match the project names. |
 | SC app projects | `src/OrbitOS.App` (desktop), `src/OrbitOS.Cli` (headless harness), tests in `tests/OrbitOS.*.Tests`. |
 | Elite app | Keeps `EDNexus.*` names, ids and settings unchanged. |
-| SC game libraries | `StarCitizen.Telemetry`, `StarCitizen.GameLog`, `StarCitizen.Community` stay as they are (NuGet work in #372). Only OrbitOS projects reference them. |
+| SC game libraries | `StarCitizen.Telemetry`, `StarCitizen.GameLog`, `StarCitizen.Community` stay as they are (NuGet work in #372). Only OrbitOS projects reference them. *Update 2026-12-22: the first two are now one library, `SignalThread.Orbit`; `EliteDangerous.*` and the journal reader are now `SignalThread.Elite`. The same reference rules apply.* |
 | Repo layout | One repo, one solution (`EDNexus.slnx`), confirmed by the user on 2026-12-20. Shared code is a project reference, no internal NuGet feed. |
 | Release cadence | One tag (`v0.0.N`) builds and releases both apps. Assets are prefixed `EDNexus-` / `OrbitOS-`; each app's updater only takes its own prefix. The SC independence disclaimer goes only on OrbitOS assets/notes. |
 | Settings / data folder | OrbitOS uses its own folder (`OrbitOS` next to `EDNexus` under the same base, via `AppDataPaths`). On first run it copies a pre-release's `VerseNexus` folder if OrbitOS has no settings yet, otherwise imports SC settings from EDNexus (#408). |

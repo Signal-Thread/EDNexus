@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 using EDNexus.Tests.Reporting;   // shared RecordingHandler test double
-using EliteDangerous.Spansh;
+using SignalThread.Elite.Spansh;
 using Xunit;
 
 namespace EDNexus.Tests.Trade;

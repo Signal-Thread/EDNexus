@@ -1,6 +1,6 @@
 using System.Text.Json;
 using EDNexus.Core.Colonisation;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Mining;
 

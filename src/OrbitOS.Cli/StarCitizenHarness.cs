@@ -1,8 +1,8 @@
 using System.Globalization;
 using StarCitizen.Community.Uex;
 using StarCitizen.Community.Wiki;
-using StarCitizen.GameLog;
-using StarCitizen.Telemetry;
+using SignalThread.Orbit.GameLog;
+using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.Cli;
 

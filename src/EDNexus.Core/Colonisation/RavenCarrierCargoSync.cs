@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Threading.Channels;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
-using EliteDangerous.RavenColonial;
+using SignalThread.Elite.RavenColonial;
 
 namespace EDNexus.Core.Colonisation;
 
