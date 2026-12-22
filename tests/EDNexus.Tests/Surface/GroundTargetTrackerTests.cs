@@ -2,7 +2,7 @@ using System.Globalization;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Dev;
 using EDNexus.Core.Exobio;
-using EDNexus.Core.Journal;
+using SignalThread.Elite.Journal;
 using EDNexus.Core.Overlay.Widgets;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
