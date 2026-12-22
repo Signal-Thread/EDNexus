@@ -1,0 +1,19 @@
+EDNexus and your privacy
+
+EDNexus reads Elite Dangerous journal files on this computer and does its work locally.
+
+Off until you turn them on:
+- Crash reports and usage statistics
+- EDDN, Inara and EliteBGS
+- Sharing deliveries or fleet carrier cargo with Raven Colonial
+- Discord presence and the Twitch stream card
+- Automatic update downloads
+
+On from the start, and can be switched off in Settings:
+- System lookups on Spansh: the system you arrive in and the next systems on your route
+- Colonisation project lookups on Raven Colonial: the system name and market id of a construction depot you dock at
+
+Searches and route plots you run are sent to Spansh or EDSM. The Galnet card fetches the public news feed.
+
+This is a summary. The full privacy policy:
+https://signal-thread.github.io/EDNexus/privacy.html
