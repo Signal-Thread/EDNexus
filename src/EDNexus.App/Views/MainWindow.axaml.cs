@@ -35,6 +35,17 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DragLeaveEvent, (_, _) => ClearIndicator());
     }
 
+    private PopOutWindows? _popOutWindows;
+
+    /// <inheritdoc />
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        // Not before: placing the windows needs this one's monitor.
+        if (_popOutWindows is null && DataContext is MainWindowViewModel vm)
+            _popOutWindows = new PopOutWindows(this, CardHost, vm.PopOuts, "EDNexus", () => new CardStyles());
+    }
+
     /// <summary>
     /// A press on a card's title starts a drag. Only the title: everything else on a card is a
     /// control the commander is trying to use, and a dashboard that moves when you click a button

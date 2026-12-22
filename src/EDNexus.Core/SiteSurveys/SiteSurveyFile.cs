@@ -86,6 +86,8 @@ public static class SiteSurveyFile
             Kind = s.Kind.ToString(),
             Name = s.Name,
             Symbol = s.Symbol,
+            MarketId = s.MarketId,
+            Economy = s.Economy,
             System = s.System,
             SystemAddress = s.SystemAddress,
             Body = s.Body,
@@ -151,6 +153,8 @@ public static class SiteSurveyFile
         if (Text(s.Name, SiteRules.MaxNameLength) is not { Length: > 0 } name
             || Text(s.Body, SiteRules.MaxNameLength) is not { Length: > 0 } body
             || Text(s.Symbol, SiteRules.MaxNameLength) is not { } symbol
+            || Text(s.Economy, SiteRules.MaxNameLength) is not { } economy
+            || s.MarketId is <= 0
             || Text(s.System, SiteRules.MaxNameLength) is not { } system
             || Text(s.Note, SiteRules.MaxSiteNoteLength, multiline: true) is not { } note
             || s.Latitude is not double lat || s.Longitude is not double lon || !SiteRules.IsCoordinate(lat, lon)
@@ -162,6 +166,8 @@ public static class SiteSurveyFile
             Kind = siteKind,
             Name = name,
             Symbol = symbol.Length > 0 ? symbol : null,
+            MarketId = s.MarketId,
+            Economy = economy.Length > 0 ? economy : null,
             System = system.Length > 0 ? system : null,
             SystemAddress = s.SystemAddress,
             Body = body,
@@ -236,6 +242,8 @@ public static class SiteSurveyFile
         public string? Kind { get; set; }
         public string? Name { get; set; }
         public string? Symbol { get; set; }
+        public long? MarketId { get; set; }
+        public string? Economy { get; set; }
         public string? System { get; set; }
         public long? SystemAddress { get; set; }
         public string? Body { get; set; }

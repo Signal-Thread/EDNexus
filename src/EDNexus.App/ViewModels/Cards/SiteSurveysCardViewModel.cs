@@ -43,7 +43,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
     public Func<string, Task<bool>> Confirm { get; set; } =
         async message => MainWindow is { } window && await Dialogs.ConfirmAsync(window, message);
 
-    /// <summary>Every survey, most recently visited first.</summary>
+    /// <summary>The settlement approached last, if nothing is recorded there yet, then every survey, most recently visited first.</summary>
     public ObservableCollection<SiteChoice> Sites { get; } = new();
 
     /// <summary>The selected survey's points, numbered as on the map.</summary>
@@ -55,6 +55,13 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
     [ObservableProperty] private SiteChoice? _selected;
     [ObservableProperty] private bool _hasSite;
     [ObservableProperty] private bool _hasPoints;
+
+    /// <summary>Whether the site shown is a saved survey, not a settlement where nothing has been recorded.</summary>
+    [ObservableProperty] private bool _isKept;
+
+    /// <summary>What to do about the place approached last when the game did not say what it is; empty otherwise.</summary>
+    [ObservableProperty] private string _offerHint = "";
+
     [ObservableProperty] private string _siteDetail = "";
     [ObservableProperty] private string _siteNote = "";
     [ObservableProperty] private SiteMap? _map;
@@ -128,6 +135,9 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
     private void ShowSites(SiteSurveyService service)
     {
         var sites = service.Sites.OrderByDescending(s => s.LastVisited ?? DateTimeOffset.MinValue).ToList();
+        OfferHint = service.Offer is { } offer ? Strings.OfferHint(offer.Name) : "";
+        var draft = service.Draft;
+        if (draft is not null) sites.Insert(0, draft);
         var choices = sites.Select(s => new SiteChoice(s.Id, $"{s.Name} · {s.Body}")).ToList();
         if (!choices.SequenceEqual(Sites))
         {
@@ -142,6 +152,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
         var samePoints = sameSite && ReferenceEquals(site?.Points, _site?.Points);
         _site = site;
         HasSite = site is not null;
+        IsKept = site is not null && site.Id != draft?.Id;
         if (site is null)
         {
             Points.Clear();
@@ -151,7 +162,12 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
             return;
         }
 
-        SiteDetail = $"{SurfaceCoordinates.Format(site.Latitude, site.Longitude)} · {Strings.Visited(site.LastVisited)}";
+        SiteDetail = string.Join(" · ", new[]
+        {
+            site.Kind == SiteKind.Settlement ? Strings.Settlement(site.Economy) : "",
+            SurfaceCoordinates.Format(site.Latitude, site.Longitude),
+            IsKept ? Strings.Visited(site.LastVisited) : Strings.NotKept,
+        }.Where(t => t.Length > 0));
         SiteNote = site.Note;
         if (!sameSite || Kinds.Count == 0)
         {
@@ -233,6 +249,14 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
     }
 
     [RelayCommand]
+    private void StartOffered()
+    {
+        if (_service?.StartOffered() != true) return;
+        Status = "";
+        Refresh(Context.Host.State.Position);
+    }
+
+    [RelayCommand]
     private async Task DeleteSite()
     {
         if (_service is not { } service || _site is not { } site) return;
@@ -282,7 +306,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
     private static string FileName(SiteSurvey site)
         => string.Concat($"{site.Name} {site.Body}".Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' ? c : '-')) + ".ednexus-site.json";
 
-    private static Window? MainWindow => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+    private static Window? MainWindow => AppWindows.CardOwner;
 
     private static FilePickerFileType FileType => new("EDNexus site survey") { Patterns = ["*.json"] };
 

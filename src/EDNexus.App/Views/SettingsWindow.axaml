@@ -243,7 +243,7 @@
                       Padding="10,4" FontSize="12"
                       ToolTip.Tip="Load an arrangement exported from another machine" />
               <Button x:Name="ResetLayoutButton" Content="Reset" Click="OnResetLayout"
-                      Padding="10,4" FontSize="12" ToolTip.Tip="Restore the shipped order and widths, and hand placement back to automatic packing" />
+                      Padding="10,4" FontSize="12" ToolTip.Tip="Restore the shipped order and widths, hand placement back to automatic packing, and dock every popped-out card" />
             </StackPanel>
           </Grid>
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">

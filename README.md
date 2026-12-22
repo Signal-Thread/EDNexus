@@ -43,7 +43,7 @@ and folds that into a single live commander state that every feature reads from.
   scan data as you play.
 - **Exploration** — every body in the current system, from your own scans and Spansh, with estimated
   cartography and exobiology value; terraformable worlds and likely first-footfall bonuses stand out.
-- **Guardian site surveys** — a record of each Guardian site you visit, with a map drawn from the points you mark
+- **Site surveys** — a record of the Guardian sites and settlements you explore, with a map drawn from the points you mark
   there, and export/import to share one. EDNexus ships no site maps: see [`docs/SITE_SURVEYS.md`](docs/SITE_SURVEYS.md).
 - **EDDN & Inara integration** — opt-in, anonymized contributions to the
   [Elite Dangerous Data Network](https://github.com/EDCD/EDDN), and opt-in sync of your commander
@@ -58,6 +58,8 @@ and folds that into a single live commander state that every feature reads from.
   from the markets you visit) and remembered surface mining spots.
 - **Dashboard layout** — a collapsed card keeps a one-line live summary, and Settings has a compact density with
   tighter spacing that leaves every card in its column.
+  Right-click a card's title and choose Pop out to give it its own window, for a second monitor; closing that
+  window docks the card back. Windows left open return at the next start in the same place.
 - **Radio** — a background internet-radio player with station, volume and mute remembered.
 - **In-game overlay & voice callouts** — a transparent click-through HUD over the game and spoken
   callouts (fuel low, scan complete, shopping-list item acquired, carrier jump locked in, carrier ready to

@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EDNexus.Core.Dev;
@@ -183,8 +182,7 @@ public sealed partial class GalnetCardViewModel : CardViewModel
             return;
         }
 
-        var owner = (Avalonia.Application.Current?.ApplicationLifetime
-            as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        var owner = Nexus.UI.Views.AppWindows.CardOwner;
 
         var reader = new Views.GalnetWindow { DataContext = this };
         reader.Closed += (_, _) => _reader = null;

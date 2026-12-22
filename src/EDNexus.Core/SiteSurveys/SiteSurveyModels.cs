@@ -8,6 +8,9 @@ public enum SiteKind
 {
     /// <summary>Guardian ruins or a Guardian structure.</summary>
     Guardian,
+
+    /// <summary>A human settlement on a planet's surface.</summary>
+    Settlement,
 }
 
 /// <summary>What the commander marked. Saved and exported by name; never rename a value.</summary>
@@ -22,6 +25,15 @@ public enum SitePointKind
 
     /// <summary>A Guardian obelisk.</summary>
     Obelisk,
+
+    /// <summary>A console or terminal at a settlement.</summary>
+    Console,
+
+    /// <summary>A data port at a settlement.</summary>
+    DataPort,
+
+    /// <summary>Somewhere supplies are found at a settlement: a locker, a container, a shelf.</summary>
+    Supplies,
 
     /// <summary>Something to stay clear of.</summary>
     Hazard,
@@ -76,6 +88,12 @@ public sealed record SiteSurvey
     /// <summary>The journal's raw name symbol, when there was one.</summary>
     public string? Symbol { get; init; }
 
+    /// <summary>The journal's <c>MarketID</c>, when there was one: a settlement's own id. Guardian sites have none.</summary>
+    public long? MarketId { get; init; }
+
+    /// <summary>A settlement's economy as the game named it, in the game's language. The game does not report the layout.</summary>
+    public string? Economy { get; init; }
+
     /// <summary>Star system, when known.</summary>
     public string? System { get; init; }
 
@@ -127,6 +145,36 @@ public sealed record SiteSurveyData
 
     /// <summary>The surveyed sites, oldest record first.</summary>
     public IReadOnlyList<SiteSurvey> Sites { get; init; } = [];
+
+    /// <summary>
+    /// The settlement approached last, while nothing has been recorded there. Never saved: it joins
+    /// <see cref="Sites"/> with its first point or note, and the next approach replaces it.
+    /// </summary>
+    [JsonIgnore]
+    public SiteSurvey? Draft { get; init; }
+
+    /// <summary>
+    /// The place approached last, when the game did not say enough to tell what it is. Never saved, and only
+    /// surveyed if the commander asks.
+    /// </summary>
+    [JsonIgnore]
+    public SiteSurvey? Offer { get; init; }
+}
+
+/// <summary>What an <c>ApproachSettlement</c> event says about the place approached.</summary>
+public enum ApproachKind
+{
+    /// <summary>Not surveyed: a planetary port, a Thargoid site, a beacon, or an event without usable data.</summary>
+    Other,
+
+    /// <summary>A Guardian site.</summary>
+    Guardian,
+
+    /// <summary>A human settlement that is not a port.</summary>
+    Settlement,
+
+    /// <summary>A human place whose services the game did not list, so a settlement and a port look the same.</summary>
+    Unclear,
 }
 
 /// <summary>Why a point cannot be recorded at the current position.</summary>

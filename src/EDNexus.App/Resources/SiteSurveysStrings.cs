@@ -42,10 +42,21 @@ public static class SiteSurveysStrings
     public static string DevNotSaved => Get(nameof(DevNotSaved));
 
     public static string Undo => Get(nameof(Undo));
+    public static string StartOffered => Get(nameof(StartOffered));
+    public static string NotKept => Get(nameof(NotKept));
+
+
     public static string SummaryNone => Get(nameof(SummaryNone));
 
     /// <summary>"{site} · points: {count}": the collapsed card.</summary>
     public static string Summary(string site, int count) => Format(nameof(Summary), ("site", site), ("count", Count(count)));
+
+    /// <summary>"Settlement, {economy}", or without the economy when the game did not say.</summary>
+    public static string Settlement(string? economy)
+        => economy is null ? Get(nameof(Settlement)) : Format("SettlementEconomy", ("economy", economy));
+
+    /// <summary>That the game did not say what {name} is, and how to survey it anyway.</summary>
+    public static string OfferHint(string name) => Format(nameof(OfferHint), ("name", name));
 
     /// <summary>The name of a point kind.</summary>
     public static string Kind(SitePointKind kind) => Get("Kind" + kind);

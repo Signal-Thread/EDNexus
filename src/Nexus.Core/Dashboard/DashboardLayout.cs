@@ -67,6 +67,14 @@ public sealed class DashboardSettings
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Compact { get; set; }
+
+    /// <summary>
+    /// Cards shown in their own windows, now or earlier (see <see cref="PopOutCard"/>). They belong to the whole
+    /// dashboard rather than one workspace: a card that is out is out on every page. Null, and left out of the
+    /// file, until a card is first popped out.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<PopOutCard>? PopOuts { get; set; }
 }
 
 /// <summary>

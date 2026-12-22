@@ -106,6 +106,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // Kept from the first run on, or the next start would take this for an existing install's untouched layout.
         if (_boot.Store.IsNewInstall) SaveLayout();
         foreach (var card in _allCards) card.LayoutChanged += _ => SaveLayout();
+        PopOuts = new PopOuts(_allCards, _boot.Settings.Dashboard, _boot.ApplyWorkspaces);
+        PopOuts.Changed += RefreshSlot;
 
         DevMode = _boot.Dev.Enabled;
         UpdateJournalStatus();
@@ -183,6 +185,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>The tab strip: tabs, selection, and tab management. Bound by the main window.</summary>
     public WorkspaceTabs WorkspaceTabs { get; private set; } = null!; // set by ApplySavedLayout()
+
+    /// <summary>Which cards are in their own windows. The main window opens and closes the windows to match.</summary>
+    public PopOuts PopOuts { get; }
+
+    // The dashboard picks a card's template when the card is put in its list, so put it there again.
+    private void RefreshSlot(DashboardCard card)
+    {
+        var index = Cards.IndexOf((CardViewModel)card);
+        if (index >= 0) Cards[index] = Cards[index];
+    }
 
     /// <summary>
     /// True while the commander is dragging a card or renaming a tab; an automatic mode switch waits
@@ -284,6 +296,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void BringOnScreen(CardViewModel card)
     {
+        if (card.IsPoppedOut)
+        {
+            PopOuts.Activate(card);
+            return;
+        }
         if (Cards.Contains(card)) return;
         if (_session.FindContaining(card.Id) is { } home) SelectWorkspace(home.Id);
         else
@@ -301,17 +318,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var trade = _allCards.OfType<TradeCardViewModel>().FirstOrDefault();
         if (trade is null) return;
 
-        if (!Cards.Contains(trade))
-        {
-            if (_session.FindContaining(trade.Id) is { } home) SelectWorkspace(home.Id);
-            else
-            {
-                // On no page at all: put it on this one rather than lose the request.
-                WorkspaceLayout.SetMembership(_session.Active, new CardDefaults(trade.Id, trade.DefaultWidth), true);
-                Rearrange(_session.Active.Cards);
-            }
-        }
-
+        BringOnScreen(trade);
         trade.BeginBuySearch(commodity);
     }
 
@@ -416,7 +423,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Order = i,
             Visible = c.IsVisible,
             Width = c.Width,
-            Collapsed = c.IsCollapsed,
+            Collapsed = c.LayoutCollapsed,
             Column = c.Column,
         }).ToList();
 
@@ -458,10 +465,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         SaveLayout();
     }
 
-    /// <summary>Restore the shipped order, widths and visibility.</summary>
+    /// <summary>
+    /// Restore the shipped order, widths and visibility. Popped-out cards come back to the dashboard and their
+    /// windows' places are forgotten, so this is also the way out when a window cannot be found.
+    /// </summary>
     [RelayCommand]
     private void ResetLayout()
     {
+        PopOuts.Reset();
         Rearrange(DashboardLayout.Defaults(CardDefaults()));
         SaveLayout();
     }

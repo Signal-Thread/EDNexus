@@ -134,6 +134,54 @@ public sealed class SiteSurveysCardViewModelTests : IDisposable
         Assert.False(_card.HasPoints);
     }
 
+    private void Settlement(int id, string? services = "\"dock\",\"missions\"") => Publish(
+        $$"""{ "timestamp":"2026-12-01T12:{{id % 60:00}}:00Z", "event":"ApproachSettlement", "Name":"Works {{id}}", "MarketID":{{id}}, {{(services is null ? "" : $"\"StationServices\":[{services}], \"StationEconomy_Localised\":\"Agriculture\", \"StationEconomy\":\"x\",")}} "BodyName":"Sys A 1", "Latitude":0, "Longitude":0 }""");
+
+    [Fact]
+    public void A_settlement_shows_at_once_but_is_only_kept_when_something_is_recorded()
+    {
+        Settlement(1);
+        Assert.True(_card.HasSite);
+        Assert.False(_card.IsKept);
+        Assert.Equal("Settlement, Agriculture · 0.0000° N, 0.0000° E · Not saved until you add a point or a note", _card.SiteDetail);
+        Assert.Equal([SitePointKind.Console, SitePointKind.DataPort, SitePointKind.Supplies], _card.Kinds.Take(3).Select(k => k.Kind));
+
+        _card.SiteNote = "L";
+        _card.Update(_host.State);
+        Assert.True(_card.IsKept);
+        Assert.Equal("L", _card.SiteNote);
+        Assert.Contains("Last visited", _card.SiteDetail);
+    }
+
+    [Fact]
+    public void The_picker_holds_dozens_of_kept_records_latest_first_and_none_for_places_passed()
+    {
+        for (var i = 1; i <= 50; i++)
+        {
+            Settlement(i);
+            if (i % 2 == 0) _card.SiteNote = "kept";
+        }
+        Settlement(51);
+        Assert.Equal(26, _card.Sites.Count);
+        Assert.Equal(["Works 51 · Sys A 1", "Works 50 · Sys A 1", "Works 48 · Sys A 1"], _card.Sites.Take(3).Select(s => s.Text));
+
+        _card.Selected = _card.Sites.Single(s => s.Text.StartsWith("Works 2 "));
+        Assert.True(_card.IsKept);
+        Assert.Equal("kept", _card.SiteNote);
+    }
+
+    [Fact]
+    public void A_place_the_game_does_not_describe_is_offered()
+    {
+        Settlement(1, services: null);
+        Assert.False(_card.HasSite);
+        Assert.Contains("Works 1", _card.OfferHint);
+        _card.StartOfferedCommand.Execute(null);
+        Assert.True(_card.IsKept);
+        Assert.Equal("", _card.OfferHint);
+        Assert.StartsWith("Settlement · ", _card.SiteDetail);
+    }
+
     [Fact]
     public void Notes_belong_to_the_selected_site()
     {

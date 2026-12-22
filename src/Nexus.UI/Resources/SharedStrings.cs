@@ -21,6 +21,21 @@ public static class SharedStrings
     /// <summary>A collapsed card's summary when the card has nothing to say yet.</summary>
     public static string NoCardData => Get(nameof(NoCardData));
 
+    /// <summary>Card menu: show the card in its own window.</summary>
+    public static string PopOut => Get(nameof(PopOut));
+
+    /// <summary>Card menu and popped-out row: put the card back on the dashboard.</summary>
+    public static string DockBack => Get(nameof(DockBack));
+
+    /// <summary>Popped-out row's menu: bring the card's window to the front.</summary>
+    public static string ShowPopOut => Get(nameof(ShowPopOut));
+
+    /// <summary>What the dashboard says in place of a card that is popped out.</summary>
+    public static string PoppedOutNote => Get(nameof(PoppedOutNote));
+
+    /// <summary>Tooltip on the title of a card in its own window.</summary>
+    public static string PopOutHint => Get(nameof(PopOutHint));
+
     /// <summary>"{name} workspace": the screen-reader name of a tab.</summary>
     public static string TabAccessibleName(string name) => Get(nameof(TabAccessibleNameFormat)).Replace("{name}", name, StringComparison.Ordinal);
 
