@@ -24,8 +24,11 @@ public sealed class GroundTarget : SurfacePlace
 /// <summary>The saved ground targets (<c>ground-targets.json</c>).</summary>
 public sealed class GroundTargetData
 {
+    /// <summary>The format this build reads and writes.</summary>
+    public const int CurrentVersion = 1;
+
     /// <summary>File format version, for later migrations.</summary>
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = CurrentVersion;
 
     /// <summary>The target being tracked, if any.</summary>
     public string? ActiveId { get; set; }
@@ -37,20 +40,31 @@ public sealed class GroundTargetData
     public List<GroundTarget> Targets { get; set; } = [];
 }
 
-/// <summary>Reads and writes <c>ground-targets.json</c>, atomically, never throwing.</summary>
+/// <summary>
+/// Reads and writes <c>ground-targets.json</c>, atomically, never throwing. A file that cannot be used
+/// (damaged, or from another version) is moved aside; while one cannot be read or moved, nothing is saved.
+/// </summary>
 public sealed class GroundTargetStore
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
     private readonly object _gate = new();
+    private readonly Action<string, string> _move;
     private bool _unreadable;
 
     /// <param name="directory">The app data folder.</param>
-    public GroundTargetStore(string directory) => Path = System.IO.Path.Combine(directory, "ground-targets.json");
+    public GroundTargetStore(string directory) : this(directory, File.Move) { }
+
+    /// <summary>For tests: <paramref name="move"/> stands in for setting a bad file aside.</summary>
+    internal GroundTargetStore(string directory, Action<string, string> move)
+    {
+        Path = System.IO.Path.Combine(directory, "ground-targets.json");
+        _move = move;
+    }
 
     /// <summary>The file's full path (it may not exist yet).</summary>
     public string Path { get; }
 
-    /// <summary>The saved data, without entries that cannot be used; empty when there is none (a corrupt file is set aside).</summary>
+    /// <summary>The saved data, without entries that cannot be used; empty when there is none (an unusable file is set aside).</summary>
     public GroundTargetData Load()
     {
         lock (_gate)
@@ -59,7 +73,7 @@ public sealed class GroundTargetStore
             try
             {
                 if (!File.Exists(Path)) return new();
-                if (JsonSerializer.Deserialize<GroundTargetData>(File.ReadAllText(Path)) is { } data)
+                if (JsonSerializer.Deserialize<GroundTargetData>(File.ReadAllText(Path)) is { Version: GroundTargetData.CurrentVersion } data)
                 {
                     data.Targets = (data.Targets ?? [])
                         .Where(t => t is { Id.Length: > 0, Body.Length: > 0, Name: not null, StarSystem: not null }
@@ -106,7 +120,7 @@ public sealed class GroundTargetStore
 
     private void Quarantine()
     {
-        try { File.Move(Path, $"{Path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfff}"); }
-        catch { }
+        try { _move(Path, $"{Path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfff}"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _unreadable = true; }
     }
 }
