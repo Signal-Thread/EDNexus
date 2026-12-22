@@ -61,7 +61,7 @@ public sealed class DashboardSettings
     public string? ActiveWorkspaceId { get; set; }
 
     /// <summary>
-    /// Compact density: less padding and smaller text inside the cards. False is the comfortable default. It is a
+    /// Compact density: less padding in and around the cards. False is the comfortable default. It is a
     /// way of drawing the layout, not part of it, so switching never changes a saved column, width or collapse.
     /// Written only when on, so a settings file that never used it is saved back unchanged.
     /// </summary>

@@ -258,7 +258,7 @@
                                IsCheckedChanged="OnDensityChanged" />
                 </StackPanel>
                 <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                           Text="Compact tightens the spacing and text inside the cards. It applies at once and leaves every card in its column. While it is on, cards added to a tab, and layouts you reset, start one column wide." />
+                           Text="Compact tightens the spacing in and around the cards; most text keeps its size. It applies at once and leaves every card in its column. While it is on, cards added to a tab, and layouts you reset, start one column wide." />
               </StackPanel>
               <TextBlock x:Name="LayoutStatus" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
               <!-- No inner scroller: the dialog scrolls as a whole now, and a nested scroll region
