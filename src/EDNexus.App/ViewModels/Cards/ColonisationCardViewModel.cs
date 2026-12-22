@@ -133,6 +133,12 @@ public sealed partial class ColonisationCardViewModel : CardViewModel
 
     partial void OnHasColonisationChanged(bool value) => OnPropertyChanged(nameof(NoColonisation));
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => !HasColonisation ? "No construction site seen yet"
+            : ShowCombined ? CombinedSummary
+            : JoinSummary(ColonisationTitle, ColonisationStatus, ColonisationSummary);
+
     public override void Update(CommanderState s)
     {
         DevTools = FeatureFlags.DeveloperTools && Context.DevEnabled;

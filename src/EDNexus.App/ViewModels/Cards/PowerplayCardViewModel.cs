@@ -77,6 +77,12 @@ public sealed partial class PowerplayCardViewModel : CardViewModel
     public string PowersLabel => PowerplayText.PowersLabel;
     public string NoMeritsNote => PowerplayText.NoMeritsNote;
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => IsApplicable && Power.Length > 0
+            ? JoinSummary(Power, Rank, Merits, NextRank)
+            : PowerplayText.NotPledged;
+
     public override void Update(CommanderState s)
     {
         var culture = CultureInfo.CurrentCulture;

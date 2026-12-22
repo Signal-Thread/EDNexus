@@ -51,6 +51,10 @@ public sealed partial class EngineersCardViewModel : CardViewModel
     [RelayCommand]
     private void ClearQuery() => Query = "";
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => Summary == "—" ? "No engineers read yet" : Summary;
+
     public override void Update(CommanderState s) => Render();
 
     private void Render()

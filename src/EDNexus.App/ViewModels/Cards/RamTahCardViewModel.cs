@@ -46,6 +46,10 @@ public sealed partial class RamTahCardViewModel : CardViewModel
     /// <summary>Guardian sites and obelisk data pick-ups the commander recorded.</summary>
     public ObservableCollection<RamTahLocationLine> Locations { get; } = new();
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => HasActive ? Summary : "No active Ram Tah mission";
+
     public override void Update(CommanderState s)
     {
         var snap = Context.Host.RamTah.Snapshot(s);

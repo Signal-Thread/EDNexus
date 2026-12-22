@@ -56,6 +56,10 @@ public sealed partial class CargoCardViewModel : CardViewModel
 
     public ObservableCollection<CargoLine> Cargo { get; } = new();
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => Cargo.Count == 0 ? "Hold empty" : CargoSummary;
+
     public override void Update(CommanderState s)
     {
         var stolenTons = s.CargoStolen.Values.Sum();

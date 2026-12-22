@@ -349,6 +349,7 @@
     <Panel>
     <ScrollViewer>
       <ItemsControl x:Name="CardHost" ItemsSource="{Binding Cards}" Margin="12"
+                    Classes.compact="{Binding IsCompact}"
                     DragDrop.AllowDrop="True">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -382,6 +383,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="value" Text="{Binding Ship}" />
                   <TextBlock Classes="label" Text="Fuel" Margin="0,14,0,4" />
@@ -506,6 +509,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <Grid ColumnDefinitions="*,*,*">
                     <StackPanel Grid.Column="0">
@@ -616,6 +621,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <Grid ColumnDefinitions="*,*,*,*">
                     <StackPanel Grid.Column="0">
@@ -678,6 +685,8 @@
                   <Button Grid.Column="1" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
 
                   <!-- Ship / On-foot toggle -->
@@ -943,6 +952,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="value" Text="{Binding CargoSummary}" Margin="0,0,0,10" />
                   <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto"
@@ -1013,6 +1024,8 @@
                   <Button Grid.Column="1" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" Text="Plot a route between two systems." TextWrapping="Wrap" Margin="0,0,0,8" />
 
@@ -1236,6 +1249,8 @@
                   <Button Grid.Column="1" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
                     <RadioButton GroupName="TradeMode" Content="{x:Static res:TradeRouteStrings.ModeCommodity}" IsChecked="{Binding ModeCommodity}" />
@@ -1399,6 +1414,8 @@
                   <Button Grid.Column="1" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" Text="SERVICE" />
                   <ComboBox Classes="field" ItemsSource="{Binding Services}" SelectedItem="{Binding SelectedService}"
@@ -1503,6 +1520,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" IsVisible="{Binding NoColonisation}" TextWrapping="Wrap"
                              Text="No construction project known yet. Dock at a colonisation construction ship and open its Construction Services panel to load the depot; projects are remembered between sessions." />
@@ -1672,6 +1691,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <WrapPanel Margin="0,0,0,10">
                     <CheckBox IsChecked="{Binding LinkColonisation}" Foreground="{StaticResource Ink}"
@@ -1768,6 +1789,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" IsVisible="{Binding NoMarket}" TextWrapping="Wrap"
                              Text="No market data. Dock at a station and open the Commodities Market to load the board — EDNexus reads it and values your hold here." />
@@ -1845,6 +1868,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="big" Text="{Binding NameLine}" TextWrapping="Wrap" />
                   <TextBlock Classes="value" FontSize="13" Text="{Binding LocationLine}" TextWrapping="Wrap" Margin="0,4,0,0" />
@@ -1992,6 +2017,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
                     <StackPanel Grid.Column="0">
@@ -2077,6 +2104,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" IsVisible="{Binding NoExobio}" TextWrapping="Wrap"
                              Text="Nothing tracked yet. Jump into a system and honk to see its bodies and what they are worth; map a landable body with the DSS to see its biology." />
@@ -2271,6 +2300,8 @@
                   <Button Grid.Column="1" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
                     <TextBox Grid.Column="0" Classes="field" Text="{Binding Query}"
@@ -2355,6 +2386,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" IsVisible="{Binding NoMissions}" TextWrapping="Wrap"
                              Text="No missions held. Take some from a station's mission board — kill missions against the same faction stack, so one fight can clear several at once." />
@@ -2448,6 +2481,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" IsVisible="{Binding NoActive}" TextWrapping="Wrap"
                              Text="No Ram Tah missions held. Accept one and this card lists what it needs, how many you hold and what is still missing." />
@@ -2557,6 +2592,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" IsVisible="{Binding NoGoals}" TextWrapping="Wrap"
                              Text="No Community Goals nearby. They show up here once one is active at a system you're near, or as soon as you join one from a station's CG board." />
@@ -2608,6 +2645,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <!-- The finished session, pinned. -->
                   <Border IsVisible="{Binding HasSummary}" Background="{StaticResource AmberChipBg}" CornerRadius="4"
@@ -2704,6 +2743,8 @@
                   <Button Grid.Column="1" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" Text="{Binding Summary}" TextWrapping="Wrap" />
 
@@ -2749,6 +2790,8 @@
                   <Button Grid.Column="1" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" Text="{Binding NoSnapshotText}" TextWrapping="Wrap"
                              IsVisible="{Binding !HasData}" />
@@ -2832,6 +2875,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" Text="{x:Static res:RegionSurveyStrings.Intro}" TextWrapping="Wrap" Margin="0,0,0,8" />
 
@@ -2986,6 +3031,8 @@
                   <Button Grid.Column="1" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" Text="{Binding EmptyText}" TextWrapping="Wrap"
                              IsVisible="{Binding !HasData}" />
@@ -3102,6 +3149,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" Text="{Binding Summary}" TextWrapping="Wrap" />
 
@@ -3167,6 +3216,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Grid.Column="0" Classes="value" FontSize="16" FontWeight="SemiBold"
@@ -3286,6 +3337,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="value" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}"
                              Text="{Binding SystemName}" IsVisible="{Binding HasSystem}" />
@@ -3365,6 +3418,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="label" TextWrapping="Wrap"
                              IsVisible="{Binding Focused, Converter={x:Static ObjectConverters.IsNull}}"
@@ -3460,6 +3515,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <!-- The headline itself is the button: click anywhere on it to read the article. -->
                   <Button Command="{Binding OpenReaderCommand}" IsVisible="{Binding HasTicker}"
@@ -3516,6 +3573,8 @@
                   <Button Grid.Column="3" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
 
                   <!-- Status: badge + the station blurb, the error, or a hint. -->

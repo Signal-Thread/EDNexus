@@ -48,6 +48,12 @@ public sealed partial class FactionsCardViewModel : CardViewModel
     public string ConflictsHeader => FactionsText.ConflictsHeader;
     public string RetryLabel => FactionsText.Retry;
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => !HasSystem
+            ? FactionsText.NoSystem
+            : JoinSummary(SystemName, HasFactions ? null : EmptyNote, HasControlling ? $"{ControllingLabel} {ControllingFaction}" : null, Conflicts.FirstOrDefault());
+
     public override void Update(CommanderState state)
     {
         var tracker = Context.Host.Factions;

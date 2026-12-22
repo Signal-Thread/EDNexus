@@ -62,6 +62,12 @@ public sealed partial class ExplorationSessionCardViewModel : CardViewModel
     public string AllBodiesFoundText => Strings.Get("AllBodiesFound");
     public string BodyHeader => Strings.Get("BodyHeader");
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => HasData
+            ? JoinSummary(SessionValue, $"{SystemsLabel} {Systems}", $"{JumpsLabel} {Jumps}", $"{DistanceLabel} {Distance}")
+            : EmptyText;
+
     public override void Update(CommanderState s) => Show(Context.Host.ExplorationProgress.Snapshot);
 
     /// <summary>Fill the card from a snapshot. Internal so tests can drive it directly.</summary>

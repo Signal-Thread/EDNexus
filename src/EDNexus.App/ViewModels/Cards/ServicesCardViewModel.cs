@@ -82,6 +82,12 @@ public sealed partial class ServicesCardViewModel : CardViewModel
         SelectedFlavour = Flavours.Count > 0 ? Flavours[0] : null;
     }
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => Results.Count > 0
+            ? JoinSummary($"{SelectedService.Label}: {Results[0].Station}", Results[0].System, Results[0].Distance)
+            : Status.Length > 0 ? Status : "No service search yet";
+
     /// <summary>Pre-fill the reference system from live state, but never clobber what was typed.</summary>
     public override void Update(CommanderState s)
     {

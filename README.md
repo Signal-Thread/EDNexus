@@ -52,6 +52,8 @@ and folds that into a single live commander state that every feature reads from.
 - **Bounties** — a running tally of the bounties and fines on you, the five factions holding the most (unconfirmed amounts flagged, update 4.5), and what this session added.
 - **Mining** — prospector results, session yield, a "worth mining" price threshold (prices learned
   from the markets you visit) and remembered surface mining spots.
+- **Dashboard layout** — a collapsed card keeps a one-line live summary, and Settings has a compact density with
+  tighter spacing and smaller text that leaves every card in its column.
 - **Radio** — a background internet-radio player with station, volume and mute remembered.
 - **In-game overlay & voice callouts** — a transparent click-through HUD over the game and spoken
   callouts (fuel low, scan complete, shopping-list item acquired, carrier jump locked in, carrier ready to

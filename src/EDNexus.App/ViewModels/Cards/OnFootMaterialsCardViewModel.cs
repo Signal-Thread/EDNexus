@@ -15,6 +15,7 @@ namespace EDNexus.App.ViewModels;
 public sealed partial class OnFootMaterialsCardViewModel : CardViewModel
 {
     private string _signature = "";
+    private int _total;
 
     public OnFootMaterialsCardViewModel(DashboardContext context)
         : base(context, "onfoot-materials", "ON-FOOT MATERIALS", 452) { }
@@ -35,12 +36,19 @@ public sealed partial class OnFootMaterialsCardViewModel : CardViewModel
 
     partial void OnSelectedCategoryChanged(string value) => _signature = "";
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => _total == 0
+            ? "Locker and backpack empty"
+            : JoinSummary($"components {Components}", $"goods {Items}", $"data {Data}", $"consumables {Consumables}");
+
     public override void Update(CommanderState s)
     {
         Components = OnFootMaterialInventory.Total(s, "Components").ToString("N0");
         Items = OnFootMaterialInventory.Total(s, "Items").ToString("N0");
         Data = OnFootMaterialInventory.Total(s, "Data").ToString("N0");
         Consumables = OnFootMaterialInventory.Total(s, "Consumables").ToString("N0");
+        _total = s.OnFoot.TotalCount;
         Summary = $"{s.OnFoot.TotalCount:N0} total in locker and backpack";
 
         var stocks = OnFootMaterialInventory.Category(s, SelectedCategory);

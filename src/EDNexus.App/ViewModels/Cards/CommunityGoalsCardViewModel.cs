@@ -13,6 +13,7 @@ namespace EDNexus.App.ViewModels;
 public sealed partial class CommunityGoalsCardViewModel : CardViewModel
 {
     private string _signature = "";
+    private DateTimeOffset? _firstExpiry;
 
     public CommunityGoalsCardViewModel(DashboardContext context) : base(context, "community-goals", "COMMUNITY GOALS", 452) { }
 
@@ -24,6 +25,15 @@ public sealed partial class CommunityGoalsCardViewModel : CardViewModel
     partial void OnHasGoalsChanged(bool value) => OnPropertyChanged(nameof(NoGoals));
 
     public ObservableCollection<CommunityGoalLine> Goals { get; } = new();
+
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+    {
+        if (Goals.Count == 0) return "No active community goals";
+        var left = _firstExpiry - DateTimeOffset.UtcNow;
+        return JoinSummary(Goals.Count > 1 ? $"{Goals.Count} active" : null, Goals[0].Title,
+            left is { } l && l > TimeSpan.Zero ? $"{FormatTimeLeft(l)} left" : null);
+    }
 
     public override void Update(CommanderState s)
     {
@@ -45,6 +55,7 @@ public sealed partial class CommunityGoalsCardViewModel : CardViewModel
         _signature = signature;
 
         HasGoals = true;
+        _firstExpiry = active[0].Expiry;
 
         Goals.Clear();
         foreach (var goal in active)

@@ -16,6 +16,7 @@ internal static class PowerplayText
     public const string Title = "POWERPLAY";
 
     /// <summary>{0} = rank number.</summary>
+    public const string NotPledged = "Not pledged to a Power.";
     public const string RankFormat = "Rank {0}";
     public const string RankUnknown = "Rank unknown";
 

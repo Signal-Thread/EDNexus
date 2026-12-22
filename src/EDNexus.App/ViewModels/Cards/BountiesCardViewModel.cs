@@ -21,6 +21,8 @@ public sealed partial class BountiesCardViewModel : CardViewModel
     public const int TopCount = 5;
 
     private string _signature = "";
+    private long _bounty;
+    private long _fines;
 
     public BountiesCardViewModel(DashboardContext context) : base(context, "bounties", BountiesText.Title, 452) { }
 
@@ -40,6 +42,12 @@ public sealed partial class BountiesCardViewModel : CardViewModel
     public string FinesLabel => BountiesText.FinesLabel;
     public string SessionLabel => BountiesText.SessionLabel;
     public string TopHeader => BountiesText.TopHeader;
+
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => HasRecord
+            ? JoinSummary(BountiesText.Format(BountiesText.RowDetailFormat, _bounty, _fines), Summary)
+            : BountiesText.CleanRecord;
 
     public override void Update(CommanderState s)
     {
@@ -62,8 +70,8 @@ public sealed partial class BountiesCardViewModel : CardViewModel
             1 => BountiesText.Format(BountiesText.FactionsOneFormat, 1),
             _ => BountiesText.Format(BountiesText.FactionsManyFormat, all.Count),
         };
-        TotalBounty = BountiesText.Format(BountiesText.CreditsFormat, all.Sum(j => j.Bounty));
-        TotalFines = BountiesText.Format(BountiesText.CreditsFormat, all.Sum(j => j.Fine));
+        TotalBounty = BountiesText.Format(BountiesText.CreditsFormat, _bounty = all.Sum(j => j.Bounty));
+        TotalFines = BountiesText.Format(BountiesText.CreditsFormat, _fines = all.Sum(j => j.Fine));
         Session = sessionCrimes == 0
             ? BountiesText.SessionNone
             : BountiesText.Format(BountiesText.SessionFormat, sessionCrimes, sessionBounty, sessionFines);

@@ -38,6 +38,12 @@ public sealed partial class MiningCardViewModel : CardViewModel
 
     public ObservableCollection<ProspectRow> Prospects { get; } = new();
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => Prospects.Count > 0
+            ? JoinSummary(LatestWorthMining ? LatestSummary : null, SessionSummary)
+            : TodayValueText.Length > 0 ? TodayValueText : "Nothing prospected yet";
+
     public override void Update(CommanderState s)
     {
         LearnFromCurrentMarket();

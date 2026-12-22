@@ -63,6 +63,7 @@ public static class CarrierText
     /// <summary>{0} the booked destination, whose departure time has passed without an arrival being logged.</summary>
     public const string LocationExpected = "In {0} (the booked jump has departed; its arrival is not logged yet)";
     /// <summary>No placeholders.</summary>
+    public const string NoCarrier = "No fleet carrier seen yet";
     public const string LocationUnknown = "Location not reported yet";
     /// <summary>{0} destination, {1} departure (local time), {2} time left.</summary>
     public const string JumpBooked = "Jump booked to {0}, departs {1:HH:mm} (in {2})";

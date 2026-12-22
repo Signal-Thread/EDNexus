@@ -250,6 +250,16 @@
             <StackPanel Spacing="10">
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="Drag a card by its title to move it to another column or position on the dashboard — that arrangement is saved. The arrows move a card within its own column. Until you move one, cards are packed automatically into as many columns as the window is wide; a wide card claims two of those columns, a narrow one claims one. Collapsing a card from its header is remembered too. Export carries only the layout — never your Inara key — so it is safe to sync or share." />
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <TextBlock Text="Density" Foreground="{StaticResource Ink}" FontSize="13" VerticalAlignment="Center" />
+                  <RadioButton x:Name="ComfortableDensity" GroupName="Density" Content="Comfortable" Foreground="{StaticResource Ink}" />
+                  <RadioButton x:Name="CompactDensity" GroupName="Density" Content="Compact" Foreground="{StaticResource Ink}"
+                               IsCheckedChanged="OnDensityChanged" />
+                </StackPanel>
+                <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                           Text="Compact tightens the spacing and text inside the cards. It applies at once and leaves every card in its column. While it is on, cards added to a tab, and layouts you reset, start one column wide." />
+              </StackPanel>
               <TextBlock x:Name="LayoutStatus" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
               <!-- No inner scroller: the dialog scrolls as a whole now, and a nested scroll region
                    steals the wheel from the page it sits in. -->
