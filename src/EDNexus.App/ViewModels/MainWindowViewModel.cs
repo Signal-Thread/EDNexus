@@ -143,6 +143,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         new MarketCardViewModel(context),
         new CarrierCardViewModel(context),
         new MiningCardViewModel(context),
+        new GroundTargetsCardViewModel(context),
         new MissionsCardViewModel(context),
         new RamTahCardViewModel(context),
         new SessionCardViewModel(context),
@@ -1056,7 +1057,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 carrierRoute: _host.CarrierRoute);
             _boot.Overlay.Update(content);
             var sampling = _host.SampleSites.Guide(_host.Exobiology.ActiveScan, s.Position);
-            _boot.Overlay.UpdateWidgets(OverlayWidgetBuilder.Build(s, sampling: sampling));
+            var target = _host.GroundTargets.Active is { } active ? _host.GroundTargets.Fix(active) : null;
+            _boot.Overlay.UpdateWidgets(OverlayWidgetBuilder.Build(s, OverlayWidgetBuilder.TargetMarkers(target), sampling));
         }
     }
 

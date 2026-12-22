@@ -321,7 +321,7 @@
             <StackPanel Spacing="10">
               <CheckBox x:Name="VoiceToggle" Content="Speak callouts" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Announces fuel low, a completed exobiology scan, a colonisation shopping-list item fully aboard, and your fleet carrier's jump locking in, its cooldown ending and a low carrier balance. Windows only (SAPI) — a no-op on other platforms." />
+                         Text="Announces fuel low, a completed exobiology scan, a colonisation shopping-list item fully aboard, and your fleet carrier's jump locking in, its cooldown ending and a low carrier balance, being scanned with stolen cargo aboard, and reaching a ground target. Windows only (SAPI) — a no-op on other platforms." />
 
               <TextBlock Text="VOICE" Foreground="{StaticResource Ink}" FontSize="12" />
               <ComboBox x:Name="VoiceNameCombo" HorizontalAlignment="Stretch" PlaceholderText="System default" />
@@ -337,6 +337,12 @@
               <CheckBox x:Name="CarrierCooldownToggle" Content="Carrier ready to jump (cooldown over)" Foreground="{StaticResource Ink}" />
               <CheckBox x:Name="CarrierLowBalanceToggle" Content="Carrier balance low (threshold set on the Fleet carrier card)" Foreground="{StaticResource Ink}" />
               <CheckBox x:Name="ScannedWithStolenCargoToggle" Content="Scanned with stolen cargo aboard" Foreground="{StaticResource Ink}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <CheckBox x:Name="GroundTargetReachedToggle" Content="Ground target reached, within" Foreground="{StaticResource Ink}" />
+                <NumericUpDown x:Name="GroundTargetRadiusBox" Minimum="10" Maximum="10000" Increment="10" FormatString="0" Width="130"
+                               VerticalAlignment="Center" AutomationProperties.Name="Arrival radius in metres" />
+                <TextBlock Text="m" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+              </StackPanel>
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="One more callout fires when you arrive in a system: known planetary mining spots. It is set under Mining (&quot;Call out known planetary mining spots on arrival&quot;) and also needs Speak callouts on." />
 
