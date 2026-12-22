@@ -9,8 +9,9 @@ namespace EDNexus.Core.SiteSurveys;
 /// <see cref="CommanderState"/> (for the surface position and system name).
 /// </summary>
 /// <remarks>
-/// <para>An <c>ApproachSettlement</c> naming a surveyable site (<see cref="SiteRules.KindOf"/>) creates the
-/// site's record, or reopens the one it already has, and selects it.</para>
+/// <para>An <c>ApproachSettlement</c> naming a Guardian site (<see cref="SiteRules.KindOf"/>) creates the
+/// site's record, or reopens the one it already has, and selects it. A human settlement not surveyed before
+/// becomes the <see cref="Draft"/> instead, which is kept once a point or note is recorded there.</para>
 /// <para>Saves are debounced. Each one is a snapshot taken when the change was made, and a change made while
 /// <c>suppressed</c> (developer mode) takes none, so fabricated sites never reach the file.</para>
 /// <para>Thread-safe: bus handlers run on the watcher thread and the card on the UI thread.
@@ -66,6 +67,15 @@ public sealed class SiteSurveyService : IDisposable
     /// <summary>Every survey, oldest record first.</summary>
     public IReadOnlyList<SiteSurvey> Sites { get { lock (_gate) return _data.Sites; } }
 
+    /// <summary>The settlement approached last, while nothing has been recorded there; not saved and not in <see cref="Sites"/>.</summary>
+    public SiteSurvey? Draft { get { lock (_gate) return _data.Draft; } }
+
+    /// <summary>
+    /// The place approached last, when the game did not say whether it is a settlement or a port.
+    /// <see cref="StartOffered"/> surveys it as a settlement.
+    /// </summary>
+    public SiteSurvey? Offer { get { lock (_gate) return _data.Offer; } }
+
     /// <summary>True when the last save did not reach the disk.</summary>
     public bool SaveFailed { get { lock (_gate) return _saveFailed; } }
 
@@ -76,8 +86,11 @@ public sealed class SiteSurveyService : IDisposable
     public string? SelectedId
     {
         get { lock (_gate) return _data.SelectedId; }
-        set => Mutate(d => value == d.SelectedId || d.Sites.All(s => s.Id != value) ? null : d with { SelectedId = value });
+        set => Mutate(d => value == d.SelectedId || (d.Draft?.Id != value && d.Sites.All(s => s.Id != value)) ? null : d with { SelectedId = value });
     }
+
+    /// <summary>Keep a survey of the <see cref="Offer"/> and select it. False when there is none.</summary>
+    public bool StartOffered() => Mutate(d => d.Offer is { } site ? d with { Sites = [.. d.Sites, site], SelectedId = site.Id, Offer = null } : null);
 
     /// <summary>
     /// Record a point where the commander is standing right now. Returns why not when there is no usable
@@ -136,6 +149,9 @@ public sealed class SiteSurveyService : IDisposable
 
         Mutate(d =>
         {
+            // The place just approached is held already as far as merging goes, even with nothing recorded there.
+            if ((d.Draft ?? d.Offer) is { } here && SiteRules.IsSameSite(here, incoming))
+                d = d with { Sites = [.. d.Sites, here], Draft = null, Offer = null };
             if (d.Sites.FirstOrDefault(s => SiteRules.IsSameSite(s, incoming)) is not { } mine)
             {
                 if (d.Sites.Count >= MaxSitesForImport)
@@ -201,37 +217,49 @@ public sealed class SiteSurveyService : IDisposable
 
     private void OnApproach(JournalEntry e)
     {
-        if (SiteRules.FromApproach(e, _state.StarSystem) is not { } seen) return;
+        var kind = SiteRules.KindOf(e);
+        var seen = SiteRules.FromApproach(e, _state.StarSystem);
         Mutate(d =>
         {
-            // The start-up replay repeats approaches already applied last time.
-            if (e.IsHistorical && d.HandledThrough is { } done && e.Timestamp <= done) return null;
-            var through = d.HandledThrough is { } t && t > e.Timestamp ? t : e.Timestamp;
+            // Whatever this place is, the last one is no longer the one approached. A draft only goes away here.
+            var next = d with { Draft = null, Offer = null };
+            if (seen is null) return d.Draft is null && d.Offer is null ? null : next;
 
-            if (d.Sites.FirstOrDefault(s => SiteRules.IsSameSite(s, seen)) is not { } known)
+            // The start-up replay repeats approaches already applied last time.
+            var repeated = e.IsHistorical && d.HandledThrough is { } done && e.Timestamp <= done;
+            var known = d.Sites.FirstOrDefault(s => SiteRules.IsSameSite(s, seen));
+            if (known is null && kind != ApproachKind.Guardian)
+            {
+                // Commanders pass many settlements: nothing is kept until something is recorded there. Drafts
+                // are not saved, so a repeated approach brings one back, but it does not take the selection
+                // from a survey the commander had open.
+                var fresh = d.Draft is { } draft && SiteRules.IsSameSite(draft, seen) ? SiteRules.Reopen(draft, seen) : seen with { Id = Guid.NewGuid().ToString("N") };
+                if (kind == ApproachKind.Unclear) return next with { Offer = fresh };
+                var select = !repeated || d.Sites.All(s => s.Id != d.SelectedId);
+                return next with { Draft = fresh, SelectedId = select ? fresh.Id : d.SelectedId, HandledThrough = Through(d, e) };
+            }
+            if (repeated) return d.Draft is null && d.Offer is null ? null : next;
+
+            if (known is null)
             {
                 var added = seen with { Id = Guid.NewGuid().ToString("N") };
-                return d with { Sites = [.. d.Sites, added], SelectedId = added.Id, HandledThrough = through };
+                return next with { Sites = [.. d.Sites, added], SelectedId = added.Id, HandledThrough = Through(d, e) };
             }
-
-            // What the game says about the site wins over an older or imported record; what was recorded stays.
-            var reopened = known with
-            {
-                Name = seen.Name,
-                Symbol = seen.Symbol ?? known.Symbol,
-                System = seen.System ?? known.System,
-                SystemAddress = seen.SystemAddress ?? known.SystemAddress,
-                Latitude = seen.Latitude,
-                Longitude = seen.Longitude,
-                FirstVisited = known.FirstVisited ?? seen.FirstVisited,
-                LastVisited = known.LastVisited is { } last && last > e.Timestamp ? last : e.Timestamp,
-            };
-            return d with { Sites = d.Sites.Select(s => s.Id == known.Id ? reopened : s).ToList(), SelectedId = known.Id, HandledThrough = through };
+            var reopened = SiteRules.Reopen(known, seen);
+            return next with { Sites = d.Sites.Select(s => s.Id == known.Id ? reopened : s).ToList(), SelectedId = known.Id, HandledThrough = Through(d, e) };
         });
     }
 
+    private static DateTimeOffset Through(SiteSurveyData d, JournalEntry e) => d.HandledThrough is { } t && t > e.Timestamp ? t : e.Timestamp;
+
+    /// <summary>Change one survey. A draft that changes is kept from then on.</summary>
     private bool MutateSite(string siteId, Func<SiteSurvey, SiteSurvey> change) => Mutate(d =>
     {
+        if (d.Draft is { } draft && draft.Id == siteId)
+        {
+            var kept = change(draft);
+            return kept == draft ? null : d with { Sites = [.. d.Sites, kept], Draft = null };
+        }
         if (d.Sites.FirstOrDefault(s => s.Id == siteId) is not { } site) return null;
         var changed = change(site);
         return ReferenceEquals(changed, site) || changed == site ? null : d with { Sites = d.Sites.Select(s => s.Id == siteId ? changed : s).ToList() };
