@@ -34,6 +34,10 @@ public sealed class AppSettings : NexusSettings
     /// <summary>The mining card's price threshold and learned galactic-average prices.</summary>
     public MiningSettings Mining { get; set; } = new();
 
+    /// <summary>When a tracked ground target counts as reached.</summary>
+    public GroundTargetSettings GroundTargets { get => _groundTargets; set => _groundTargets = value ?? new(); }
+    private GroundTargetSettings _groundTargets = new();
+
     /// <summary>Colonisation card options (currently the shared-project lookup opt-out).</summary>
     public ColonisationSettings Colonisation { get; set; } = new();
 
@@ -414,17 +418,35 @@ public sealed class MiningSettings
     public List<KnownMiningSpot> KnownSpots { get; set; } = new();
 }
 
+/// <summary>Settings for ground targets. The targets themselves are saved in <c>ground-targets.json</c>.</summary>
+public sealed class GroundTargetSettings
+{
+    /// <summary>The arrival radius until the commander sets one, in metres.</summary>
+    public const int DefaultArrivalRadius = 100;
+
+    /// <summary>The smallest radius accepted: below this, position updates are too coarse to hit it.</summary>
+    public const int MinArrivalRadius = 10;
+
+    /// <summary>The largest radius accepted.</summary>
+    public const int MaxArrivalRadius = 10_000;
+
+    private int _arrivalRadiusMetres = DefaultArrivalRadius;
+
+    /// <summary>How close, in metres along the surface, counts as reaching the tracked target. Kept within the limits above.</summary>
+    public int ArrivalRadiusMetres
+    {
+        get => _arrivalRadiusMetres;
+        set => _arrivalRadiusMetres = Math.Clamp(value, MinArrivalRadius, MaxArrivalRadius);
+    }
+}
+
 /// <summary>
 /// One recorded planetary mining spot: a commodity refined from an SRV at a surface position. Units
 /// refined close to an existing spot for the same commodity fold into it (see <c>MiningSpotBook</c>).
 /// </summary>
-public sealed class KnownMiningSpot
+public sealed class KnownMiningSpot : Surface.SurfacePlace
 {
     public long? SystemAddress { get; set; }
-    public string StarSystem { get; set; } = "";
-    public string Body { get; set; } = "";
-    public double Latitude { get; set; }
-    public double Longitude { get; set; }
 
     /// <summary>Canonical commodity symbol (see <c>CommodityName</c>).</summary>
     public string Symbol { get; set; } = "";

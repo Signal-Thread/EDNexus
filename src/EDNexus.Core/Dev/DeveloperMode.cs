@@ -33,6 +33,8 @@ public sealed class DeveloperMode
         new ExobiologySampleSource(),
         // Only on request (Settings → Developer Options): it replaces the exploration sample's landing.
         new ExobioSamplingSampleSource(),
+        // Only on request (the card's own 🎲), for the same reason.
+        new GroundTargetsSampleSource(),
         new MissionsSampleSource(),
         new RamTahSampleSource(),
         new CommunityGoalSampleSource(),

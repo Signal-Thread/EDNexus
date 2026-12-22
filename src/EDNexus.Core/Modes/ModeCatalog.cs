@@ -39,7 +39,7 @@ public static class ModeCatalog
     {
         new ModeDefinition(ModeIds.Combat, 80, new[] { "ship", "bounties", "missions" }),
         new ModeDefinition(ModeIds.OnFoot, 70, new[] { "onfoot-materials", "missions", "ramtah" }),
-        new ModeDefinition(ModeIds.Exobio, 60, new[] { "exobio", "exploration-session" }),
+        new ModeDefinition(ModeIds.Exobio, 60, new[] { "exobio", "exploration-session", "ground-targets" }),
         new ModeDefinition(ModeIds.Mining, 50, new[] { "mining", "cargo", "market" }),
         new ModeDefinition(ModeIds.Carrier, 40, new[] { "carrier", "cargo", "market" }),
         new ModeDefinition(ModeIds.Hauling, 30, new[] { "colonisation", "shopping", "cargo" }),
