@@ -2705,6 +2705,8 @@
                   <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
                           Command="{Binding ToggleCollapseCommand}" />
                 </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Grid.Column="0" Classes="label" Text="{x:Static res:SiteSurveysStrings.Empty}" TextWrapping="Wrap" IsVisible="{Binding !HasSite}" />

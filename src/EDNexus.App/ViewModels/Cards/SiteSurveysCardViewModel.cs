@@ -86,6 +86,9 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
 
     public override void Update(CommanderState s) => Refresh(s.Position);
 
+    protected override string BuildCollapsedSummary()
+        => _site is { } site ? Strings.Summary($"{site.Name} · {site.Body}", site.Points.Count) : Strings.SummaryNone;
+
     public override void Reset()
     {
         _seenVersion = -1;

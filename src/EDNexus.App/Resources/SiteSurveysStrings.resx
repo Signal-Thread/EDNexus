@@ -157,6 +157,12 @@
   <data name="PointAdded" xml:space="preserve">
     <value>Point {number} recorded.</value>
   </data>
+  <data name="SummaryNone" xml:space="preserve">
+    <value>No sites surveyed yet</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>{site} · points: {count}</value>
+  </data>
   <data name="Exported" xml:space="preserve">
     <value>Exported to {file}.</value>
   </data>

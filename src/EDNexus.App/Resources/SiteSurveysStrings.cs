@@ -41,6 +41,11 @@ public static class SiteSurveysStrings
     public static string SaveFailed => Get(nameof(SaveFailed));
     public static string DevNotSaved => Get(nameof(DevNotSaved));
 
+    public static string SummaryNone => Get(nameof(SummaryNone));
+
+    /// <summary>"{site} · points: {count}": the collapsed card.</summary>
+    public static string Summary(string site, int count) => Format(nameof(Summary), ("site", site), ("count", Count(count)));
+
     /// <summary>The name of a point kind.</summary>
     public static string Kind(SitePointKind kind) => Get("Kind" + kind);
 
