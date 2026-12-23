@@ -200,6 +200,10 @@ by adding `Sc<Kind>` (e.g. `ScHungry`) to the voice `DisabledCallouts` in settin
 balance moved still claims it. Anything else is "Other" (fines, rentals, refuels, claims...). The rate appears
 after 5 minutes. A new Game.log starts a new earnings session.
 
+**Feed status**: the bar at the bottom shows where the data comes from. A problem the player can fix (a refused or
+missing passphrase, Game Telemetry off, Game.log missing while the game runs, or unreadable) is a line in the alerts.
+A game that isn't running, or a stale stream, is not.
+
 **Developer mode** (Settings → Developer options) replaces both feeds with `ScSampleFeed`: a random scenario
 through the real session/earnings/alert code, with a 🎲 Shuffle sample button on the dashboard for a new one.
 

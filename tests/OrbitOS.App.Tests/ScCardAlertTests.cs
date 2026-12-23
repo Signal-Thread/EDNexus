@@ -1,4 +1,5 @@
 using Nexus.UI.Dashboard;
+using OrbitOS.App.Resources;
 using OrbitOS.App.Settings;
 using OrbitOS.App.ViewModels;
 using Sc.Game.Telemetry.V1;
@@ -35,9 +36,9 @@ public class ScCardAlertTests
         var last = damaged with { IsStale = stale };
         vm.ShowStatus(status, last);
         vm.ShowTelemetry(last, live: status == ScTelemetryStatus.Connected);
-        Assert.False(vm.IsAlertCritical || vm.HullAlert || vm.HasAlerts);
-        Assert.Equal(CardAlert.None, vm.AlertLevel);
-        Assert.Empty(vm.AlertText);
+        // What is left is that no Game.log exists here, and only while telemetry says the game runs.
+        Assert.False(vm.IsAlertCritical || vm.HullAlert);
+        Assert.Equal(stale ? ["• " + StarCitizenStrings.ProblemNoGameLog] : [], vm.AlertLines);
 
         // Back again: nothing until a new frame says so, as the client still holds the last one from before.
         vm.ShowStatus(ScTelemetryStatus.Connected, damaged);
@@ -77,6 +78,42 @@ public class ScCardAlertTests
         ScAlert[] active = [new(ScAlertKind.HealthLow, "health", true), new(ScAlertKind.HullLow, "hull", true),
             new(ScAlertKind.ShieldsDown, "shields", true), new(threat, "threat", false)];
         Assert.Equal(threat, StarCitizenViewModel.MostUrgent(active, shieldsMayBeOff: false)?.Kind);
+    }
+
+    [Fact]
+    public void A_feed_problem_is_a_warning_line_that_lights_no_card_and_clears_itself()
+    {
+        using var vm = NewViewModel();
+        var snap = Frame(new(), 1, new VehicleState { Name = "Gladius", Health = 1 });
+        vm.ShowStatus(ScTelemetryStatus.NoPassphraseInGame, snap);
+        vm.ShowTelemetry(snap, live: false);
+
+        Assert.Equal(["• " + StarCitizenStrings.ProblemTelemetryOff], vm.AlertLines);
+        Assert.Equal(CardAlert.Warning, vm.AlertLevel);
+        Assert.Equal(StarCitizenStrings.ProblemTelemetryOff.ToUpperInvariant(), vm.AlertText);
+        Assert.All(vm.Cards, card => Assert.Equal(CardAlert.None, card.Alert));
+
+        vm.ShowStatus(ScTelemetryStatus.Connecting, snap);
+        vm.ShowTelemetry(snap, live: false);
+        Assert.False(vm.HasAlerts);
+        Assert.Empty(vm.AlertText);
+    }
+
+    [Fact]
+    public void Feed_problems_are_what_the_player_can_act_on()
+    {
+        static IReadOnlyList<string> Read(ScTelemetryStatus status,
+            bool hasPassphrase = true, bool hasLog = true, bool logFailing = false)
+            => StarCitizenViewModel.FeedProblems(status, hasPassphrase, hasLog, logFailing);
+
+        Assert.Empty(Read(ScTelemetryStatus.Connected));
+        Assert.Empty(Read(ScTelemetryStatus.Connecting, hasPassphrase: false, hasLog: false)); // the game is not running
+
+        Assert.Equal([StarCitizenStrings.ProblemNeedsPassphrase], Read(ScTelemetryStatus.Unauthenticated, hasPassphrase: false));
+        Assert.Equal([StarCitizenStrings.ProblemPassphraseRefused], Read(ScTelemetryStatus.Unauthenticated));
+        Assert.Equal([StarCitizenStrings.ProblemTelemetryOff], Read(ScTelemetryStatus.NoPassphraseInGame));
+        Assert.Equal([StarCitizenStrings.ProblemNoGameLog], Read(ScTelemetryStatus.Connected, hasLog: false));
+        Assert.Equal([StarCitizenStrings.ProblemGameLogUnreadable], Read(ScTelemetryStatus.Connecting, logFailing: true));
     }
 
     [Fact]

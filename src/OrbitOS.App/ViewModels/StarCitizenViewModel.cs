@@ -243,6 +243,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _earnings = new ScEarningsTracker();
         _alerts.Reset();
         _lastFrameBeforeDrop = null;
+        _feedProblems = [];
+        Volatile.Write(ref _logFailures, 0);
         _timeline.Clear();
         _telemetryEventsSeen = -1;
         _telemetryDeaths = _telemetryDowns = 0;
@@ -286,10 +288,15 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
                 try
                 {
                     var events = tailer.Poll();
+                    Volatile.Write(ref _logFailures, 0);
                     if (events.Count == 0) return;
                     lock (_logLock) _pendingLog = _pendingLog.Count == 0 ? events : [.. _pendingLog, .. events];
                 }
-                catch (Exception ex) { Trace.TraceWarning("Star Citizen: Game.log poll failed: " + ex.Message); }
+                catch (Exception ex)
+                {
+                    Interlocked.Increment(ref _logFailures);
+                    Trace.TraceWarning("Star Citizen: Game.log poll failed: " + ex.Message);
+                }
             });
         }
     }
@@ -383,6 +390,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         // A stale stream (open, but the game has built no new frame for a few seconds) shows its last values greyed.
         TelemetryLive = status == ScTelemetryStatus.Connected && !snap.IsStale;
         if (status != ScTelemetryStatus.Connected) _lastFrameBeforeDrop = snap.ReceivedAt;
+        _feedProblems = FeedProblems(status, hasPassphrase: LastPassphrase is not null,
+            hasLog: _tailer is not null, logFailing: Volatile.Read(ref _logFailures) >= LogFailuresBeforeAlert);
         TelemetryStatus = status switch
         {
             ScTelemetryStatus.Connected when snap.Frames == 0 => "Telemetry: connected, waiting for you to spawn",
@@ -392,8 +401,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             ScTelemetryStatus.Connected => $"Telemetry: live ({snap.Frames.ToString("N0", Inv)} frames)" + (snap.Game is { MenuOpen: true } ? ", menu open" : ""),
             ScTelemetryStatus.Connecting => $"Telemetry: waiting for the game on port {_telemetryPort}",
             ScTelemetryStatus.Unauthenticated when LastPassphrase is null =>
-                "Telemetry: the game wants its passphrase. Turn on Game Telemetry in the game, or paste the passphrase in Settings > Game",
-            ScTelemetryStatus.Unauthenticated => "Telemetry: " + (_telemetry?.LastError ?? ScTelemetryPassphrase.Hint) + " Paste it in Settings > Game",
+                "Telemetry: the game wants its passphrase. Turn on Game Telemetry in the game, or paste the passphrase in Settings",
+            ScTelemetryStatus.Unauthenticated => "Telemetry: " + (_telemetry?.LastError ?? ScTelemetryPassphrase.Hint) + " Paste it in Settings",
             ScTelemetryStatus.NoPassphraseInGame => "Telemetry: " + (_telemetry?.LastError ?? "the game has no passphrase yet"),
             _ => "Telemetry: off",
         };
@@ -482,7 +491,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         // stays lit; they return if they still hold.
         IReadOnlyList<ScAlert> active = TelemetryLive && snap.ReceivedAt != _lastFrameBeforeDrop
             && snap.Game?.IsLoadingOrMenu != true ? _alerts.Active : [];
-        var lines = active.OrderByDescending(x => x.Critical).Select(x => (x.Critical ? "⚠ " : "• ") + x.Text).ToList();
+        var lines = active.OrderByDescending(x => x.Critical).Select(x => (x.Critical ? "⚠ " : "• ") + x.Text)
+            .Concat(_feedProblems.Select(x => "• " + x)).ToList();
         HasAlerts = lines.Count > 0;
         SyncLines(AlertLines, lines, ref _alertsKey);
         LightFrames(active, ShieldsMayBeOff(snap.Vehicle));
