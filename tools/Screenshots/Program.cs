@@ -99,6 +99,8 @@ if (vm.CommanderName is "—" or "")
 // Hide the developer-mode bar and per-card dice for the picture only; developer mode itself stays on.
 // Likewise the marker on the simulated radio.
 vm.RadioIsSimulated = false;
+// And the Site Surveys note that developer mode does not save.
+vm.Cards.OfType<SiteSurveysCardViewModel>().Single().SaveWarning = "";
 // The status line would show the temp folder (and so the local user name): show the usual wording.
 vm.DevMode = false;
 vm.JournalStatus = "● Watching  Elite Dangerous journal";
