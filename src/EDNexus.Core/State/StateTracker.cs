@@ -449,6 +449,8 @@ public sealed class StateTracker
         if (e.GetInt64("Flags") is long hpFlags)
         {
             _state.HardpointsDeployed = ShipStatusFlags.HardpointsDeployed(hpFlags);
+            _state.IsOverheating = ShipStatusFlags.IsOverheating(hpFlags);
+            _state.IsBeingInterdicted = ShipStatusFlags.IsBeingInterdicted(hpFlags);
             UpdatePosition(e, hpFlags);
         }
 

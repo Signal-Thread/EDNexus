@@ -39,10 +39,19 @@
   <SolidColorBrush x:Key="Ink" Color="#FFE7E9EE" />
   <SolidColorBrush x:Key="InkDim" Color="#FF8A909C" />
 
+  <!-- Holographic look: the bright edge of the brand accent (wireframe lines, chamfered corners, dial tips) and
+       the unlit part of a dial or bar. -->
+  <SolidColorBrush x:Key="HoloTint" Color="#FFFFC48A" />
+  <SolidColorBrush x:Key="GaugeTrack" Color="#FF2A221C" />
+
   <SolidColorBrush x:Key="Good" Color="#FF5FD08B" />
   <SolidColorBrush x:Key="Bad" Color="#FFE0654F" />
   <!-- Low-alpha wash of Bad for error bars that must be seen while playing (the carrier-sharing stop). -->
   <SolidColorBrush x:Key="BadChipBg" Color="#33E0654F" />
+  <!-- Critical alert: frames and the header chip. Redder than Bad, which sits too close to the orange accent to
+       mean "alarm" on a whole frame. -->
+  <SolidColorBrush x:Key="Alarm" Color="#FFFF4A3D" />
+  <SolidColorBrush x:Key="AlarmChipBg" Color="#33FF4A3D" />
   <!-- Caution/stale-data state; distinct from Amber so a warning never reads as the brand accent. -->
   <SolidColorBrush x:Key="Warning" Color="#FFE0A33C" />
   <!-- Low-alpha washes of Warning and Good: the overlay sampling radar's exclusion rings (still too close / cleared). -->

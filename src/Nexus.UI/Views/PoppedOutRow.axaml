@@ -1,10 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Nexus.UI.Controls"
              xmlns:dash="clr-namespace:Nexus.UI.Dashboard"
              xmlns:res="clr-namespace:Nexus.UI.Resources"
              x:Class="Nexus.UI.Views.PoppedOutRow"
              x:DataType="dash:DashboardCard">
-  <Border Classes="card" Padding="16,8">
+  <controls:CardFrame Classes="card" Padding="16,8">
     <Grid ColumnDefinitions="Auto,*,Auto">
       <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" Margin="0" VerticalAlignment="Center" />
       <TextBlock Grid.Column="1" Classes="label" Text="{x:Static res:SharedStrings.PoppedOutNote}" Margin="12,0"
@@ -17,5 +18,5 @@
               Stroke="{StaticResource InkDim}" StrokeThickness="1.5" StrokeLineCap="Round" />
       </Button>
     </Grid>
-  </Border>
+  </controls:CardFrame>
 </UserControl>

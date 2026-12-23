@@ -940,6 +940,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (EngineUnavailable) return;
         _dev.Randomize(_host.Bus, _rng);
+        // The voice sample always ends on an almost empty tank, which would turn every card's frame red every time.
+        _dev.Randomize(_host.Bus, _rng, "ship");
         Refresh();
     }
 
@@ -1060,6 +1062,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // Every card, not just the ones on the active workspace: this is what keeps their state live
         // across a workspace switch (hidden cards were always updated too).
         foreach (var card in _allCards) card.TryUpdate(s, OnCardUpdateFailed);
+        ShowAlerts(DashboardAlerts.Read(s));
 
         // Carrier jump lock-in and cooldown-over callouts are timed, not logged, so they run on this clock.
         _host.VoiceCallouts.Tick(DateTimeOffset.UtcNow);
@@ -1076,6 +1079,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var target = _host.GroundTargets.Active is { } active ? _host.GroundTargets.Fix(active) : null;
             _boot.Overlay.UpdateWidgets(OverlayWidgetBuilder.Build(s, OverlayWidgetBuilder.TargetMarkers(target), sampling));
         }
+    }
+
+    /// <summary>The most urgent alert that holds right now, for the chip in the header; empty for none.</summary>
+    [ObservableProperty] private string _alertText = "";
+
+    /// <summary>Whether <see cref="AlertText"/> is a critical one, which turns every card's frame red.</summary>
+    [ObservableProperty] private bool _isAlertCritical;
+
+    private void ShowAlerts(IReadOnlyList<DashboardAlert> alerts)
+    {
+        IsAlertCritical = CardAlerts.Apply(_allCards, [.. alerts.Select(a => ((string?)a.CardId, a.Critical))]) == CardAlert.Critical;
+        AlertText = alerts.Count > 0 ? alerts[0].Text : "";
     }
 
     private void OnCardUpdateFailed(CardViewModel card, Exception ex, int failures, bool paused)

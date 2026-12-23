@@ -69,6 +69,12 @@ public abstract partial class DashboardCard : ObservableObject
     /// <summary>Whether the dashboard shows the card: the user wants it, and it applies.</summary>
     public bool IsShown => IsVisible && IsApplicable;
 
+    /// <summary>
+    /// How the card's frame is lit right now. Set for all cards together by <see cref="CardAlerts.Apply"/>, never
+    /// persisted.
+    /// </summary>
+    [ObservableProperty] private CardAlert _alert;
+
     private string? _collapsedSummary;
 
     /// <summary>

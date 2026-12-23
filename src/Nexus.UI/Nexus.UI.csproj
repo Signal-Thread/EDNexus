@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Barlow Semi Condensed (OFL 1.1, licence beside it): headers, tabs and readouts. -->
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Nexus.UI.Tests" />
   </ItemGroup>
 

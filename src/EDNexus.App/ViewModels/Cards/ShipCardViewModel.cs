@@ -18,6 +18,8 @@ public sealed partial class ShipCardViewModel : CardViewModel
     [ObservableProperty] private string _ship = "—";
     [ObservableProperty] private string _fuel = "—";
     [ObservableProperty] private double _fuelFraction;
+    [ObservableProperty] private string _fuelPercent = "—";
+    [ObservableProperty] private bool _isFuelLow;
     [ObservableProperty] private string? _exportStatus;
 
     // Fleet: every ship the commander owns, from the engine's FleetLoadoutCache.
@@ -41,6 +43,7 @@ public sealed partial class ShipCardViewModel : CardViewModel
     [ObservableProperty] private string _powerDeployed = "—";
     [ObservableProperty] private string _powerNote = "";
     [ObservableProperty] private double _powerFraction;
+    [ObservableProperty] private string _powerPercent = "—";
     [ObservableProperty] private bool _hasPowerNote;
     [ObservableProperty] private string _powerHeading = "Power";
 
@@ -57,6 +60,8 @@ public sealed partial class ShipCardViewModel : CardViewModel
         _hasTank = s.FuelCapacity > 0;
         Fuel = s.FuelCapacity > 0 ? $"{s.FuelMain:0.0} / {s.FuelCapacity:0.0} t" : $"{s.FuelMain:0.0} t";
         FuelFraction = s.FuelCapacity > 0 ? Math.Clamp(s.FuelMain / s.FuelCapacity, 0, 1) : 0;
+        FuelPercent = _hasTank ? $"{FuelFraction * 100:0}%" : "—";
+        IsFuelLow = _hasTank && FuelFraction <= DashboardAlerts.FuelLow;
         UpdateJump(s);
         UpdatePower(s);
         UpdateFleet();
@@ -91,6 +96,7 @@ public sealed partial class ShipCardViewModel : CardViewModel
         {
             PowerRetracted = PowerDeployed = "—";
             PowerNote = "";
+            PowerPercent = "—";
             PowerFraction = 0;
             HasPowerNote = false;
             return;
@@ -100,6 +106,7 @@ public sealed partial class ShipCardViewModel : CardViewModel
         PowerDeployed = FormatPower(power.DeployedDraw, power.Capacity);
         var draw = power.Draw(s.HardpointsDeployed);
         PowerFraction = Math.Clamp(draw / power.Capacity, 0, 1);
+        PowerPercent = $"{draw / power.Capacity * 100:0}%";
         var overloaded = power.DeployedDraw > power.Capacity;
         PowerNote = overloaded
             ? "Deploying hardpoints overloads the power plant."

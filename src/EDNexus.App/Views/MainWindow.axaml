@@ -37,16 +37,24 @@
   <DockPanel LastChildFill="True">
 
     <!-- Header -->
-    <Border DockPanel.Dock="Top" Background="{StaticResource Surface100}" BorderBrush="{StaticResource CardBorder}"
-            BorderThickness="0,0,0,1" Padding="20,14">
+    <Border DockPanel.Dock="Top" Background="{StaticResource Surface100}" Padding="20,14,20,10">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-          <TextBlock Foreground="{StaticResource Ink}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center">
+          <TextBlock Foreground="{StaticResource Ink}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"
+                     FontFamily="{StaticResource HudFont}" LetterSpacing="1">
             <Run Text="ED" Foreground="{StaticResource AmberBrush}" /><Run Text="Nexus" />
           </TextBlock>
           <TextBlock Text="COMMANDER CONSOLE" Foreground="{StaticResource InkDim}" FontSize="11"
-                     LetterSpacing="1" VerticalAlignment="Center" Margin="4,3,0,0" />
+                     LetterSpacing="1" VerticalAlignment="Center" Margin="4,3,0,0"
+                     IsVisible="{Binding AlertText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
         </StackPanel>
+
+        <!-- The most urgent alert; the frames of the cards light up with it. -->
+        <Border Grid.Column="1" Classes="alertChip" Classes.critical="{Binding IsAlertCritical}" Margin="16,0"
+                IsVisible="{Binding AlertText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                AutomationProperties.LiveSetting="Assertive">
+          <TextBlock Text="{Binding AlertText}" />
+        </Border>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14"
                     HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -98,6 +106,8 @@
         </StackPanel>
       </Grid>
     </Border>
+
+    <controls:HudLine DockPanel.Dock="Top" />
 
     <!-- Workspace tab strip (#196): click to switch, Ctrl+1..9, right-click for the tab menu. -->
     <Border DockPanel.Dock="Top" Background="{StaticResource Surface100}" BorderBrush="{StaticResource CardBorder}"
@@ -240,7 +250,7 @@
 
           <!-- Ship -->
           <DataTemplate DataType="vm:ShipCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -255,18 +265,20 @@
                            IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="value" Text="{Binding Ship}" />
-                  <TextBlock Classes="label" Text="Fuel" Margin="0,14,0,4" />
-                  <Grid ColumnDefinitions="*,Auto">
-                    <ProgressBar Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding FuelFraction}"
-                                 Height="8" Foreground="{StaticResource AmberBrush}"
-                                 Background="{StaticResource SurfaceRaised}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Classes="value" FontSize="13" Margin="12,0,0,0"
-                               Text="{Binding Fuel}" />
+                  <!-- A made-up ship, not the one being flown: decoration beside the two dials. -->
+                  <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,10,0,0">
+                    <controls:HudDial Grid.Column="0" Fraction="{Binding FuelFraction}" Text="{Binding FuelPercent}"
+                                      Caption="FUEL" IsWarning="{Binding IsFuelLow}" ToolTip.Tip="{Binding Fuel}" />
+                    <controls:HudDial Grid.Column="1" Fraction="{Binding PowerFraction}" Text="{Binding PowerPercent}"
+                                      Caption="POWER" Margin="10,0,0,0" ToolTip.Tip="{Binding PowerHeading}" />
+                    <controls:HologramShip Grid.Column="2" Model="Explorer" Height="112" Margin="12,0,0,0" />
                   </Grid>
-                  <TextBlock Classes="label" Text="Jump range" Margin="0,14,0,0" />
+                  <TextBlock Classes="label" Text="Jump range" Margin="0,12,0,0" />
                   <TextBlock Classes="big" Text="{Binding JumpRangeNow}" />
                   <TextBlock Classes="label" Text="{Binding JumpRangeDetail}" TextWrapping="Wrap" />
-                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,10,0,0">
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,10,0,0">
+                    <TextBlock Grid.Row="3" Classes="label" Text="Fuel" Margin="0,0,12,2" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Fuel}" />
                     <TextBlock Grid.Row="0" Classes="label" Text="Fuel range" Margin="0,0,12,2" />
                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding JumpsPerTank}" />
                     <TextBlock Grid.Row="1" Classes="label" Text="Mass" Margin="0,0,12,2" />
@@ -275,9 +287,7 @@
                     <TextBlock Grid.Row="2" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding Cargo}" />
                   </Grid>
                   <TextBlock Classes="label" Margin="0,14,0,4" Text="{Binding PowerHeading}" />
-                  <ProgressBar Minimum="0" Maximum="1" Value="{Binding PowerFraction}" Height="8"
-                               Foreground="{StaticResource AmberBrush}" Background="{StaticResource SurfaceRaised}" />
-                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="0,6,0,0">
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
                     <TextBlock Grid.Row="0" Classes="label" Text="Retracted" Margin="0,0,12,2" />
                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="value" FontSize="13" Text="{Binding PowerRetracted}" />
                     <TextBlock Grid.Row="1" Classes="label" Text="Deployed" Margin="0,0,12,2" />
@@ -361,12 +371,12 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Materials -->
           <DataTemplate DataType="vm:MaterialsCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -473,12 +483,12 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- On-foot materials -->
           <DataTemplate DataType="vm:OnFootMaterialsCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -541,12 +551,12 @@
                   </ScrollViewer>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Engineering -->
           <DataTemplate DataType="vm:EngineeringCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -804,12 +814,12 @@
 
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Cargo -->
           <DataTemplate DataType="vm:CargoCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -880,12 +890,12 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Route plotter -->
           <DataTemplate DataType="vm:RouteCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -1105,12 +1115,12 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Trade finder -->
           <DataTemplate DataType="vm:TradeCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -1268,14 +1278,14 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Nearest services: where to go for a material trader, shipyard, Vista Genomics etc.
                The flavour picker matters: a material trader deals in exactly one of Raw/Manufactured/
                Encoded, so "nearest trader" without it is a 2-in-3 wasted trip. -->
           <DataTemplate DataType="vm:ServicesCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -1372,12 +1382,12 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Colonisation -->
           <DataTemplate DataType="vm:ColonisationCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -1543,12 +1553,12 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Shopping list -->
           <DataTemplate DataType="vm:ShoppingListCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -1641,12 +1651,12 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Market -->
           <DataTemplate DataType="vm:MarketCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -1672,7 +1682,7 @@
                       </StackPanel>
                       <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <TextBlock Text="{Binding MarketHoldValue}" Foreground="{StaticResource AmberBrush}"
-                                   FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                   FontSize="22" FontWeight="SemiBold" FontFamily="{StaticResource HudFont}" HorizontalAlignment="Right" />
                         <TextBlock Classes="label" Text="hold value here" HorizontalAlignment="Right" />
                       </StackPanel>
                     </Grid>
@@ -1719,13 +1729,13 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Fleet carrier: the commander's own carrier in one place. Hidden until its CarrierStats is
                seen (IsApplicable). Every sentence and label comes from CarrierText. -->
           <DataTemplate DataType="vm:CarrierCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -1753,7 +1763,7 @@
                              IsVisible="{Binding !HasFinance}" />
                   <StackPanel IsVisible="{Binding HasFinance}">
                     <TextBlock Text="{Binding BalanceText}" Foreground="{StaticResource AmberBrush}"
-                               FontSize="22" FontWeight="SemiBold" />
+                               FontSize="22" FontWeight="SemiBold" FontFamily="{StaticResource HudFont}" />
                     <TextBlock Classes="label" Text="{Binding ReserveText}" TextWrapping="Wrap" />
                   </StackPanel>
                   <TextBlock Classes="value" FontSize="13" Text="{Binding UpkeepText}" TextWrapping="Wrap" Margin="0,4,0,0"
@@ -1867,14 +1877,14 @@
                   </ItemsControl>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Mining: what a prospected asteroid turned up, with anything above the credit threshold
                called out — deep-core motherlodes separately from the rest of the deposit list, since
                that is the one distinction the journal actually lets EDNexus draw. -->
           <DataTemplate DataType="vm:MiningCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -1956,12 +1966,12 @@
                   </ScrollViewer>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Exploration: the system's bodies and their value, then biology underfoot -->
           <DataTemplate DataType="vm:ExplorationCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -2058,6 +2068,8 @@
 
                   <!-- What is on this body. -->
                   <StackPanel IsVisible="{Binding HasBody}">
+                    <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel VerticalAlignment="Center">
                     <TextBlock Classes="big" Text="{Binding BodyName}" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
                       <TextBlock Classes="value" FontSize="13" VerticalAlignment="Center"
@@ -2073,6 +2085,9 @@
                                IsVisible="{Binding BodyGenera, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Classes="value" FontSize="13" Margin="0,4,0,0" Text="{Binding BodyValue}"
                                IsVisible="{Binding BodyValue, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <controls:HologramPlanet Grid.Column="1" Seed="{Binding BodyName}" Width="104" Height="104" Margin="12,0,0,0" />
+                    </Grid>
 
                     <!-- Mapped: a row per genus. Unmapped: the species the body's physics can grow. -->
                     <StackPanel IsVisible="{Binding HasPredictions}" Margin="0,8,0,0">
@@ -2156,12 +2171,12 @@
                   </Grid>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Engineers: one line each, searchable by module / blueprint / name, click a row for details -->
           <DataTemplate DataType="vm:EngineersCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -2238,12 +2253,12 @@
                   </ScrollViewer>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Missions — the stacks currently held, then where to hand them in. -->
           <DataTemplate DataType="vm:MissionsCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -2332,13 +2347,13 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Ground Targets — named coordinates on a body: a readout for the tracked one, then every target with
                distance and bearing while the commander is on its body. -->
           <DataTemplate DataType="vm:GroundTargetsCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -2450,13 +2465,13 @@
                              TextWrapping="Wrap" Margin="0,6,0,0" IsVisible="{Binding SaveFailed}" />
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Ram Tah — what the active Ram Tah missions need against what is held, how recent ones
                ended, Guardian items on hand, and where sites / obelisk data were found. -->
           <DataTemplate DataType="vm:RamTahCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -2561,14 +2576,14 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Site Surveys: the Guardian sites and settlements the commander has visited, the points marked at each and a
                north-up map of them. Text comes from SiteSurveysStrings.resx. Export, import and delete sit
                behind the "⋯" menus. -->
           <DataTemplate DataType="vm:SiteSurveysCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -2673,13 +2688,13 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Community Goals — every active goal seen nearby: tier reached, contribution vs
                total, current top-tier bonus, and time remaining. -->
           <DataTemplate DataType="vm:CommunityGoalsCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -2725,14 +2740,14 @@
                   </ScrollViewer>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Session — net and credits per active hour, a breakdown by activity with each one's own rate,
                and, once a session ends live, its summary pinned on top until dismissed. Text comes from
                EDNexus.Core.Session.SessionStrings so it can be translated. -->
           <DataTemplate DataType="vm:SessionCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -2828,13 +2843,13 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Ranks — one row per pilot ladder: current rank name and progress to the next tier.
                Elite ranks are picked out in amber and drop the bar, which has nothing left to fill. -->
           <DataTemplate DataType="vm:RanksCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -2875,13 +2890,13 @@
                   </ItemsControl>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Stats — lifetime figures from the login Statistics snapshot: wealth and time played up top,
                credits earned per activity (bars scaled to the top earner), then highlight groups. -->
           <DataTemplate DataType="vm:StatsCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -2955,14 +2970,14 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Region Survey — a sphere or boxel survey with progress from the journal and the nearest system
                still to do. All text comes from RegionSurveyStrings.resx; only the 25 nearest unfinished systems
                are listed, so a large survey never builds thousands of rows. -->
           <DataTemplate DataType="vm:RegionSurveyCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -3115,14 +3130,14 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Exploration Session — this session's estimated scan and mapping value with jumps, distance and
                systems; the current system's share; and the facts about the body last scanned or approached.
                All text comes from ExplorationSessionCardStrings.resx. -->
           <DataTemplate DataType="vm:ExplorationSessionCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -3229,14 +3244,14 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Bounties — running tally of the bounties and fines on the commander: totals, this session's
                crimes, and the five factions holding the most. Unconfirmed amounts (waiting for an
                authority scan, update 4.5) are flagged in the warning colour. -->
           <DataTemplate DataType="vm:BountiesCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -3296,14 +3311,14 @@
                   <TextBlock Classes="label" FontSize="11" Text="{Binding More}" IsVisible="{Binding HasMore}" />
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Powerplay — pledge, rank progress, merits this session/cycle by activity with the tick
                countdown, and the current system's Powerplay state. Only shown while pledged; rows the
                journal leaves out are hidden rather than shown as zero. -->
           <DataTemplate DataType="vm:PowerplayCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -3416,7 +3431,7 @@
                   </Border>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Factions — the current system's minor factions: influence (bar + percent), change since the
@@ -3424,7 +3439,7 @@
                Journal data first; a status line says what the optional EliteBGS enrichment did, in the
                Warning colour with a Retry button when EliteBGS is unavailable. -->
           <DataTemplate DataType="vm:FactionsCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -3495,7 +3510,7 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Goals — the focused goal's step checklist (next step emphasised, due dates yellow within
@@ -3503,7 +3518,7 @@
                badge counting what needs attention. No 🎲: goals have no journal event, so developer
                mode swaps in sample goals instead (and never saves them). -->
           <DataTemplate DataType="vm:GoalsCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -3593,14 +3608,14 @@
                           ToolTip.Tip="Open the goals window to add, edit, reorder and focus goals" />
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Galnet — a one-line ticker cycling the latest headlines; the whole line opens the
                reader window. No 🎲: the card has no journal sample source, so developer mode swaps
                the whole feed for the offline generator instead. -->
           <DataTemplate DataType="vm:GalnetCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -3647,14 +3662,14 @@
                   </Grid>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
           <!-- Space Radio — the full player: status (pulsing LIVE dot, BUFFERING, OFFLINE with the
                reason), transport, station picker and volume/mute. In developer mode it and the title bar
                drive an in-memory simulation (tagged SIMULATED) that the 🎲 steps through every state; no audio. -->
           <DataTemplate DataType="vm:RadioCardViewModel">
-            <Border Classes="card">
+            <controls:CardFrame Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto">
                   <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -3734,7 +3749,7 @@
                   </Grid>
                 </StackPanel>
               </StackPanel>
-            </Border>
+            </controls:CardFrame>
           </DataTemplate>
 
         </ItemsControl.DataTemplates>

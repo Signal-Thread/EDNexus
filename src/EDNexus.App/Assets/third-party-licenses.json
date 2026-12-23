@@ -291,6 +291,16 @@
     },
     {
       "kind": "font",
+      "name": "Barlow Semi Condensed",
+      "version": null,
+      "license": "OFL-1.1",
+      "url": "https://github.com/jpt/barlow",
+      "authors": "The Barlow Project Authors",
+      "direct": true,
+      "note": "Bundled in Nexus.UI for headers, tabs and readouts."
+    },
+    {
+      "kind": "font",
       "name": "Inter",
       "version": null,
       "license": "OFL-1.1",

@@ -87,6 +87,12 @@ if (!vm.JournalStatus.StartsWith('●') || !vm.JournalStatus.Contains(journal.Fu
 Pump(TimeSpan.FromMilliseconds(500));
 vm.RandomizeAllCommand.Execute(null);
 Pump(TimeSpan.FromSeconds(2));
+// Pictures of the usual look: a sample that raises an alert would turn every card's frame red.
+for (var i = 0; i < 40 && vm.AlertText.Length > 0; i++)
+{
+    vm.RandomizeCardCommand.Execute("ship");
+    Pump(TimeSpan.FromMilliseconds(50));
+}
 
 // The status line says "Watching" even when the engine's start failed and was only logged, so
 // check that the sample events actually reached the dashboard before saving anything.

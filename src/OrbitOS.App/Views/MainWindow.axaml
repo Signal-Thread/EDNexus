@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:OrbitOS.App.ViewModels"
+        xmlns:controls="clr-namespace:Nexus.UI.Controls;assembly=Nexus.UI"
         xmlns:views="clr-namespace:OrbitOS.App.Views"
         x:Class="OrbitOS.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -29,16 +30,23 @@
   <DockPanel LastChildFill="True">
 
     <!-- Header: the product name, the RSI handle and aUEC from the feeds, About and Settings. -->
-    <Border DockPanel.Dock="Top" Background="{StaticResource Surface100}" BorderBrush="{StaticResource CardBorder}"
-            BorderThickness="0,0,0,1" Padding="20,14">
+    <Border DockPanel.Dock="Top" Background="{StaticResource Surface100}" Padding="20,14,20,10">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-          <TextBlock Foreground="{StaticResource Ink}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center">
+          <TextBlock Foreground="{StaticResource Ink}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"
+                     FontFamily="{StaticResource HudFont}" LetterSpacing="1">
             <Run Text="Orbit" Foreground="{StaticResource AmberBrush}" /><Run Text="OS" />
           </TextBlock>
           <TextBlock Text="{Binding VersionText}" Foreground="{StaticResource InkDim}" FontSize="11"
                      LetterSpacing="1" VerticalAlignment="Center" Margin="4,3,0,0" />
         </StackPanel>
+
+        <!-- The most urgent alert; the frames of the cards light up with it. -->
+        <Border Grid.Column="1" Classes="alertChip" Classes.critical="{Binding StarCitizen.IsAlertCritical}" Margin="16,0"
+                IsVisible="{Binding StarCitizen.AlertText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                AutomationProperties.LiveSetting="Assertive">
+          <TextBlock Text="{Binding StarCitizen.AlertText}" />
+        </Border>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14"
                     HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -61,6 +69,8 @@
         </StackPanel>
       </Grid>
     </Border>
+
+    <controls:HudLine DockPanel.Dock="Top" />
 
     <!-- Update bar (appears when an update has been downloaded and verified). -->
     <Border DockPanel.Dock="Bottom" Background="{StaticResource UpdateBarBg}" BorderBrush="{StaticResource CardBorder}"

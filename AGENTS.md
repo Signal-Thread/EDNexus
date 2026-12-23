@@ -169,6 +169,9 @@ ad hoc. The actual token values live in code, not just the doc:
 
 - Desktop: `src/Nexus.UI/Themes/Palettes/Orange.axaml` (a global `ResourceDictionary` merged in
   `App.axaml`; `Blue.axaml` beside it has the same keys) — reference brushes with `{StaticResource ...}`, never a literal hex color.
+- Desktop frames: put a card in `<controls:CardFrame Classes="card">` (a banner without a `DashboardCard` behind it
+  drops the class), never a `Border`. Its frame is lit by `CardAlerts.Apply`: a warning lights one card, a critical alert
+  every card. Headers, tabs and readouts use `{StaticResource HudFont}` (`src/Nexus.UI/Themes/Fonts.axaml`).
 - Extension: `extension/css/tokens.css`, imported by both `extension/css/card.css` and
   `extension/css/config.css` — reference `var(--ednx-...)`, never a literal hex color.
 - Brand assets (logo, app icon, the overlay's outline icon set) live under `assets/` in this repo

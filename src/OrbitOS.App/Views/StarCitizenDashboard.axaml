@@ -13,8 +13,9 @@
        DashboardStyles the main window includes; the Blue palette colours them. -->
   <UserControl.Styles>
     <Style Selector="TextBlock.scHeader">
+      <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
       <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="15" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="LetterSpacing" Value="2" />
       <Setter Property="Margin" Value="0,0,0,10" />
@@ -24,17 +25,9 @@
       <Setter Property="FontSize" Value="14" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style Selector="Border.sccard">
-      <Setter Property="Background" Value="{StaticResource CardBg}" />
-      <Setter Property="BorderBrush" Value="{StaticResource CardBorder}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="16" />
-      <Setter Property="Margin" Value="8" />
-      <Setter Property="VerticalAlignment" Value="Top" />
-    </Style>
     <!-- Ship status display: shield faces and hull, numbers first; arcs only hint at which side is which. -->
     <Style Selector="StackPanel.readout TextBlock.caption">
+      <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
       <Setter Property="Foreground" Value="{StaticResource InkDim}" />
       <Setter Property="FontSize" Value="10" />
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -42,6 +35,7 @@
       <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
     <Style Selector="StackPanel.readout TextBlock.number">
+      <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
       <Setter Property="FontSize" Value="22" />
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -82,8 +76,15 @@
       <Setter Property="Stroke" Value="{StaticResource InkDim}" />
       <Setter Property="Opacity" Value="0.35" />
     </Style>
+    <Style Selector="controls|HologramShip.warn">
+      <Setter Property="Accent" Value="{StaticResource Warning}" />
+    </Style>
+    <Style Selector="controls|HologramShip.bad">
+      <Setter Property="Accent" Value="{StaticResource Bad}" />
+    </Style>
     <!-- Combat card loadout diagram: hardpoint tiles and countermeasure pips. -->
     <Style Selector="StackPanel.loadout TextBlock.caption">
+      <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
       <Setter Property="Foreground" Value="{StaticResource InkDim}" />
       <Setter Property="FontSize" Value="10" />
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -154,6 +155,7 @@
       <Setter Property="Margin" Value="0,0,4,4" />
     </Style>
     <Style Selector="Border.lamp TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
       <Setter Property="Foreground" Value="{StaticResource Good}" />
       <Setter Property="FontSize" Value="11" />
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -197,6 +199,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="ProgressBar.scBar">
+      <Setter Property="Background" Value="{StaticResource GaugeTrack}" />
       <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
       <Setter Property="MinHeight" Value="6" />
       <Setter Property="Height" Value="6" />
@@ -252,7 +255,7 @@
       <ScrollViewer>
         <StackPanel Margin="12">
           <!-- Feed status -->
-          <Border Classes="sccard" Width="NaN" HorizontalAlignment="Stretch" Padding="16,10">
+          <controls:CardFrame Width="NaN" HorizontalAlignment="Stretch" Padding="16,10">
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="4">
                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -267,11 +270,11 @@
                       IsVisible="{Binding IsSampleData}" VerticalAlignment="Center"
                       ToolTip.Tip="Developer mode: a new random Star Citizen scenario on every card" />
             </Grid>
-          </Border>
+          </controls:CardFrame>
 
           <!-- Alerts: conditions that hold right now -->
-          <Border Classes="sccard" Width="NaN" HorizontalAlignment="Stretch" Padding="16,10"
-                  BorderBrush="{StaticResource Warning}" IsVisible="{Binding HasAlerts}">
+          <controls:CardFrame Width="NaN" HorizontalAlignment="Stretch" Padding="16,10"
+                  Alert="{Binding AlertLevel}" IsVisible="{Binding HasAlerts}">
             <StackPanel>
               <TextBlock Classes="scHeader" Text="ALERTS" Foreground="{StaticResource Warning}" Margin="0,0,0,6" />
               <ItemsControl ItemsSource="{Binding AlertLines}">
@@ -285,7 +288,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </StackPanel>
-          </Border>
+          </controls:CardFrame>
 
           <!-- Cards: each only as tall as its own content, packed into as many columns as the window fits. -->
           <ItemsControl x:Name="ScCardHost" ItemsSource="{Binding Cards}" DragDrop.AllowDrop="True">
@@ -303,7 +306,7 @@
             </ItemsControl.Styles>
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="vm:ScCardViewModel">
-                <Border Classes="card">
+                <controls:CardFrame Classes="card">
                   <StackPanel>
                     <Grid ColumnDefinitions="*,Auto,Auto">
                       <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
@@ -316,13 +319,13 @@
                                IsVisible="{Binding IsCollapsed}" />
                     <ContentControl Content="{Binding}" IsVisible="{Binding !IsCollapsed}" />
                   </StackPanel>
-                </Border>
+                </controls:CardFrame>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
             <ItemsControl.DataTemplates>
                 <DataTemplate DataType="vm:ScPilotCard">
                   <StackPanel>
-                                <TextBlock Text="{Binding Sc.Handle}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <TextBlock Text="{Binding Sc.Handle}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" FontFamily="{StaticResource HudFont}" Margin="0,0,0,10" />
                     <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
                       <TextBlock Grid.Row="0" Classes="label" Text="aUEC" VerticalAlignment="Center" />
                       <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Balance}" />
@@ -349,30 +352,28 @@
                 </DataTemplate>
                 <DataTemplate DataType="vm:ScVitalsCard">
                   <StackPanel>
-                                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
-                      <TextBlock Grid.Row="0" Classes="label" Text="Health" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Health}" />
-                      <TextBlock Grid.Row="1" Classes="label" Text="Oxygen" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Oxygen}" />
-                      <TextBlock Grid.Row="2" Classes="label" Text="Hunger" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Hunger}" />
-                      <TextBlock Grid.Row="3" Classes="label" Text="Thirst" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Thirst}" />
-                      <TextBlock Grid.Row="4" Classes="label" Text="Body temp" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.BodyTemperature}" />
-                      <TextBlock Grid.Row="5" Classes="label" Text="Heart rate" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="5" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.HeartRate}" />
-                      <TextBlock Grid.Row="6" Classes="label" Text="Gravity" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="6" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Gravity}" />
-                      <TextBlock Grid.Row="7" Classes="label" Text="Outside" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="7" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Outside}" />
-                      <TextBlock Grid.Row="8" Classes="label" Text="Pressure" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="8" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Pressure}" />
-                      <TextBlock Grid.Row="9" Classes="label" Text="Radiation" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="9" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Radiation}"
+                    <UniformGrid Rows="1" Margin="0,0,0,10">
+                      <controls:HudDial Fraction="{Binding Sc.HealthFraction}" Text="{Binding Sc.Health}" Caption="HEALTH" IsWarning="{Binding Sc.HealthAlert}" />
+                      <controls:HudDial Fraction="{Binding Sc.OxygenFraction}" Text="{Binding Sc.Oxygen}" Caption="OXYGEN" IsWarning="{Binding Sc.OxygenAlert}" />
+                      <controls:HudDial Fraction="{Binding Sc.HungerFraction}" Text="{Binding Sc.Hunger}" Caption="HUNGER" IsWarning="{Binding Sc.HungerAlert}" />
+                      <controls:HudDial Fraction="{Binding Sc.ThirstFraction}" Text="{Binding Sc.Thirst}" Caption="THIRST" IsWarning="{Binding Sc.ThirstAlert}" />
+                    </UniformGrid>
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Body temp" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.BodyTemperature}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Heart rate" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.HeartRate}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="Gravity" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Gravity}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="Outside" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Outside}" />
+                      <TextBlock Grid.Row="4" Classes="label" Text="Pressure" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Pressure}" />
+                      <TextBlock Grid.Row="5" Classes="label" Text="Radiation" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="5" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Radiation}"
                                  Classes.warn="{Binding Sc.RadiationWarning}" />
-                      <TextBlock Grid.Row="10" Classes="label" Text="Intoxication" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="10" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Intoxication}"
+                      <TextBlock Grid.Row="6" Classes="label" Text="Intoxication" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="6" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Intoxication}"
                                  Classes.warn="{Binding Sc.IntoxicationWarning}" />
                     </Grid>
 
@@ -380,30 +381,28 @@
                 </DataTemplate>
                 <DataTemplate DataType="vm:ScFlightCard">
                   <StackPanel>
-                                <TextBlock Text="{Binding Sc.ShipName}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Sc.ShipName}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" FontFamily="{StaticResource HudFont}" TextWrapping="Wrap" />
                     <TextBlock Classes="label" Text="{Binding Sc.ShipMaker}" Margin="0,2,0,10" />
                     <StackPanel IsVisible="{Binding Sc.HasShip}">
-                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
-                      <TextBlock Grid.Row="0" Classes="label" Text="Hull" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.ShipHealth}" />
-                      <TextBlock Grid.Row="1" Classes="label" Text="Shields" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Shields}" />
-                      <TextBlock Grid.Row="2" Classes="label" Text="Speed" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Speed}" />
-                      <TextBlock Grid.Row="3" Classes="label" Text="Altitude" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Altitude}" />
-                      <TextBlock Grid.Row="4" Classes="label" Text="Heading" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Heading}" />
-                      <TextBlock Grid.Row="5" Classes="label" Text="Hydrogen" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="5" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Hydrogen}" />
-                      <TextBlock Grid.Row="6" Classes="label" Text="Quantum fuel" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="6" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.QuantumFuel}" />
-                      <TextBlock Grid.Row="7" Classes="label" Text="Flight" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="7" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.FlightState}" />
-                      <TextBlock Grid.Row="8" Classes="label" Text="Master mode" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="8" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.MasterMode}" />
-                      <TextBlock Grid.Row="9" Classes="label" Text="Systems" VerticalAlignment="Center" />
-                      <TextBlock Grid.Row="9" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Systems}" />
+                    <UniformGrid Rows="1" Margin="0,0,0,10">
+                      <controls:HudDial Fraction="{Binding Sc.HullFraction}" Text="{Binding Sc.ShipHealth}" Caption="HULL" IsWarning="{Binding Sc.HullAlert}" />
+                      <controls:HudDial Fraction="{Binding Sc.ShieldFraction}" Text="{Binding Sc.Shields}" Caption="SHIELDS" IsWarning="{Binding Sc.ShieldAlert}" />
+                      <controls:HudDial Fraction="{Binding Sc.HydrogenFraction}" Text="{Binding Sc.Hydrogen}" Caption="HYDROGEN" IsWarning="{Binding Sc.HydrogenAlert}" />
+                      <controls:HudDial Fraction="{Binding Sc.QuantumFuelFraction}" Text="{Binding Sc.QuantumFuel}" Caption="QUANTUM" IsWarning="{Binding Sc.QuantumFuelAlert}" />
+                    </UniformGrid>
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Speed" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Speed}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Altitude" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Altitude}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="Heading" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Heading}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="Flight" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.FlightState}" />
+                      <TextBlock Grid.Row="4" Classes="label" Text="Master mode" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="4" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.MasterMode}" />
+                      <TextBlock Grid.Row="5" Classes="label" Text="Systems" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="5" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.Systems}" />
                     </Grid>
                     <!-- Ship view (#380): boost, g-meter, VTOL/doors, IFCS switches and the warning panel. -->
                     <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" Margin="0,6,0,0">
@@ -544,10 +543,9 @@
                                   Classes.down="{Binding Sc.ShieldBack.IsUnknown}"
                                   IsVisible="{Binding Sc.IsFrontBackShield}" Data="M 153.7,86.4 A 74,74 0 0 1 6.3,86.4" />
                             </Canvas>
-                            <!-- Generic top-down hull, nose up. Not any particular ship. -->
-                            <Path Width="92" Height="128" Stretch="Uniform" Stroke="{StaticResource InkDim}" StrokeThickness="1.5"
-                                  StrokeJoin="Round" Fill="{StaticResource CardBg}" Opacity="0.6"
-                                  Data="M50,4 L60,40 L66,62 L96,92 L96,104 L64,98 L60,120 L70,132 L30,132 L40,120 L36,98 L4,104 L4,92 L34,62 L40,40 Z" />
+                            <!-- Generic hull seen from above, nose up. Not any particular ship. -->
+                            <controls:HologramShip Classes.warn="{Binding Sc.HullReadout.IsWarn}" Classes.bad="{Binding Sc.HullReadout.IsBad}"
+                                                   Yaw="180" Pitch="72" Width="118" Height="118" />
                             <Border Background="{StaticResource CardBg}" CornerRadius="4" Padding="4,0"
                                     HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,10,0,0">
                               <StackPanel Classes="readout small" Classes.warn="{Binding Sc.HullReadout.IsWarn}" Classes.bad="{Binding Sc.HullReadout.IsBad}"
@@ -744,7 +742,7 @@
                 </DataTemplate>
                 <DataTemplate DataType="vm:ScEarningsCard">
                   <StackPanel>
-                                <TextBlock Text="{Binding Sc.EarningsNet}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Sc.EarningsNet}" Foreground="{StaticResource Ink}" FontSize="20" FontWeight="SemiBold" FontFamily="{StaticResource HudFont}" />
                     <TextBlock Classes="scvalue" Text="{Binding Sc.EarningsRate}" Foreground="{StaticResource AmberBrush}" Margin="0,2,0,4" />
                     <TextBlock Classes="label" Text="{Binding Sc.EarningsDetail}" TextWrapping="Wrap" Margin="0,0,0,8" />
                     <ItemsControl ItemsSource="{Binding Sc.EarningsLines}">

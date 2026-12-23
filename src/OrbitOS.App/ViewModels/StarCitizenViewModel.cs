@@ -432,6 +432,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             Oxygen = Pct(a.Oxygen?.Fraction);
             Hunger = Pct(a.Hunger?.Fraction);
             Thirst = Pct(a.Thirst?.Fraction);
+            (HealthFraction, OxygenFraction) = (a.Health?.Fraction, a.Oxygen?.Fraction);
+            (HungerFraction, ThirstFraction) = (a.Hunger?.Fraction, a.Thirst?.Fraction);
             BodyTemperature = a.BodyTemperature is { Current: not 0 } bt ? $"{bt.Current.ToString("0.0", Inv)} °C" : None;
             HeartRate = a.HeartRate > 0 ? $"{a.HeartRate.ToString("0", Inv)} bpm" : None;
             Gravity = $"{a.Gravity.ToString("0.00", Inv)} g";
@@ -448,6 +450,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             ShipMaker = v.Manufacturer.Length > 0 ? $"{v.Manufacturer} · {v.Type}" : v.Type;
             ShipHealth = Pct(v.Health);
             Shields = v.Shields is { } s ? Pct(s) : None;
+            (HullFraction, ShieldFraction) = (v.Health, v.Shields);
+            (HydrogenFraction, QuantumFuelFraction) = (v.HydrogenFuel, v.QuantumFuel);
             Speed = $"{v.Speed.ToString("N0", Inv)} m/s";
             Altitude = v.IsLanded ? "Landed" : v.Altitude is { } alt ? Distance(alt) : "In space";
             Heading = $"{((v.Heading % 360 + 360) % 360).ToString("000", Inv)}°";
@@ -473,6 +477,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         var lines = _alerts.Active.OrderByDescending(x => x.Critical).Select(x => (x.Critical ? "⚠ " : "• ") + x.Text).ToList();
         HasAlerts = lines.Count > 0;
         SyncLines(AlertLines, lines, ref _alertsKey);
+        LightFrames(_alerts.Active);
     }
 
     private void ShowSession()

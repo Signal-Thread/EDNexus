@@ -1,5 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Nexus.UI.Controls"
+        xmlns:dash="clr-namespace:Nexus.UI.Dashboard">
 
   <!--
     Dashboard chrome shared by every app: the card frame and header, labels and values, the collapse toggle,
@@ -9,20 +11,86 @@
       <StyleInclude Source="avares://Nexus.UI/Themes/DashboardStyles.axaml" />
   -->
 
-  <Style Selector="Border.card">
+  <!-- The frame every card and panel sits in: chamfered, a quiet hairline with brand-coloured corners. A warning
+       lights the card it is about; a critical alert turns every frame red. -->
+  <Style Selector="controls|CardFrame">
     <Setter Property="Background" Value="{StaticResource CardBg}" />
     <Setter Property="BorderBrush" Value="{StaticResource CardBorder}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="CornerBrush" Value="{StaticResource AmberBrush}" />
     <Setter Property="Padding" Value="16" />
     <Setter Property="Margin" Value="8" />
     <Setter Property="VerticalAlignment" Value="Top" />
   </Style>
+  <Style Selector="controls|CardFrame.card" x:DataType="dash:DashboardCard">
+    <Setter Property="Alert" Value="{Binding Alert}" />
+  </Style>
+  <Style Selector="controls|CardFrame:warning">
+    <Setter Property="BorderBrush" Value="{StaticResource Warning}" />
+    <Setter Property="CornerBrush" Value="{StaticResource Warning}" />
+  </Style>
+  <Style Selector="controls|CardFrame:alarm, controls|CardFrame:critical">
+    <Setter Property="BorderBrush" Value="{StaticResource Alarm}" />
+    <Setter Property="CornerBrush" Value="{StaticResource Alarm}" />
+  </Style>
+  <!-- The stepped line under the window header. -->
+  <Style Selector="controls|HudLine">
+    <Setter Property="Stroke" Value="{StaticResource AmberBrush}" />
+    <Setter Property="Fill" Value="{StaticResource Surface100}" />
+  </Style>
+  <!-- The most urgent alert, in the window header, so it is seen whatever the dashboard is scrolled to. -->
+  <Style Selector="Border.alertChip">
+    <Setter Property="Background" Value="{StaticResource OverlayWarnFill}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Warning}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Padding" Value="14,5" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.alertChip TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource Warning}" />
+    <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="2" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="Border.alertChip.critical">
+    <Setter Property="Background" Value="{StaticResource AlarmChipBg}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Alarm}" />
+  </Style>
+  <Style Selector="Border.alertChip.critical TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource Alarm}" />
+  </Style>
+  <!-- Dials, and the wireframe ship and planet drawings. -->
+  <Style Selector="controls|HudDial">
+    <Setter Property="Accent" Value="{StaticResource AmberBrush}" />
+    <Setter Property="Tip" Value="{StaticResource HoloTint}" />
+    <Setter Property="Track" Value="{StaticResource GaugeTrack}" />
+    <Setter Property="Ink" Value="{StaticResource Ink}" />
+    <Setter Property="CaptionInk" Value="{StaticResource InkDim}" />
+    <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
+  </Style>
+  <Style Selector="controls|HudDial:warning">
+    <Setter Property="Accent" Value="{StaticResource Warning}" />
+    <Setter Property="Tip" Value="{StaticResource Warning}" />
+    <Setter Property="Ink" Value="{StaticResource Warning}" />
+  </Style>
+  <Style Selector="controls|HologramShip, controls|HologramPlanet">
+    <Setter Property="Accent" Value="{StaticResource AmberBrush}" />
+    <Setter Property="Highlight" Value="{StaticResource HoloTint}" />
+    <Setter Property="Shade" Value="{StaticResource CardBg}" />
+  </Style>
+  <!-- Square ends on every bar, like the dials. -->
+  <Style Selector="ProgressBar">
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
   <!-- The title doubles as the card's drag handle (the app's dashboard view runs the drag) — hence the hand
      cursor and the tip. Dragging anywhere else would fight the controls on the card. -->
   <Style Selector="TextBlock.cardHeader">
+    <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
     <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontSize" Value="15" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Margin" Value="0,0,0,10" />
     <Setter Property="LetterSpacing" Value="2" />
@@ -48,6 +116,7 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="TextBlock.big">
+    <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
     <Setter Property="Foreground" Value="{StaticResource Ink}" />
     <Setter Property="FontSize" Value="22" />
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -66,33 +135,37 @@
   </Style>
   <!-- Workspace tab strip -->
   <Style Selector="Button.tab">
+    <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{StaticResource InkDim}" />
     <Setter Property="Padding" Value="14,6" />
-    <Setter Property="CornerRadius" Value="4,4,0,0" />
+    <Setter Property="CornerRadius" Value="2,2,0,0" />
     <Setter Property="BorderThickness" Value="0,0,0,2" />
     <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="LetterSpacing" Value="1" />
   </Style>
   <Style Selector="Button.tab.active">
     <Setter Property="Foreground" Value="{StaticResource Ink}" />
     <Setter Property="BorderBrush" Value="{StaticResource AmberBrush}" />
-    <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
+    <Setter Property="Background" Value="{StaticResource AmberChipBg}" />
   </Style>
   <Style Selector="TextBox.field">
     <Setter Property="Background" Value="{StaticResource SurfaceField}" />
     <Setter Property="Foreground" Value="{StaticResource Ink}" />
     <Setter Property="BorderBrush" Value="{StaticResource CardBorder}" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CornerRadius" Value="2" />
     <Setter Property="Padding" Value="8,5" />
     <Setter Property="FontSize" Value="13" />
   </Style>
   <Style Selector="Button.action">
+    <Setter Property="FontFamily" Value="{StaticResource HudFont}" />
     <Setter Property="Background" Value="{StaticResource AmberBrush}" />
     <Setter Property="Foreground" Value="{StaticResource OnBrand}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Padding" Value="14,6" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CornerRadius" Value="2" />
   </Style>
   <Style Selector="Button.action:disabled">
     <Setter Property="Background" Value="{StaticResource AmberDim}" />
@@ -101,7 +174,7 @@
     <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
     <Setter Property="Foreground" Value="{StaticResource Ink}" />
     <Setter Property="Padding" Value="8,4" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CornerRadius" Value="2" />
     <Setter Property="FontSize" Value="12" />
   </Style>
   <!-- Declutter: a row or card shows its one or two main actions; everything else sits behind a "⋯"
@@ -112,7 +185,7 @@
     <Setter Property="Padding" Value="6,0" />
     <Setter Property="MinWidth" Value="26" />
     <Setter Property="Height" Value="22" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CornerRadius" Value="2" />
     <Setter Property="FontSize" Value="14" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -183,11 +256,12 @@
        change; colours do not. Margins of the host, and the panel's column sizes, must stay out of this: they
        decide how many columns fit, and switching density must not move a card to another column. Last in the
        file, so these win over the comfortable values above. -->
-  <Style Selector="ItemsControl.compact Border.card">
+  <Style Selector="ItemsControl.compact controls|CardFrame.card">
     <Setter Property="Padding" Value="10" />
     <Setter Property="Margin" Value="4" />
   </Style>
   <Style Selector="ItemsControl.compact TextBlock.cardHeader">
+    <Setter Property="FontSize" Value="13" />
     <Setter Property="Margin" Value="0,0,0,4" />
   </Style>
   <Style Selector="ItemsControl.compact TextBlock.cardSummary">

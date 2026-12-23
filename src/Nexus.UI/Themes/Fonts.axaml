@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Barlow Semi Condensed for headers, tabs and readouts (bundled in Assets/Fonts); Inter covers glyphs it lacks
+       and stays the font for everything else. Merge beside the palette in App.axaml. -->
+  <FontFamily x:Key="HudFont">avares://Nexus.UI/Assets/Fonts#Barlow Semi Condensed, fonts:Inter#Inter</FontFamily>
+
+</ResourceDictionary>

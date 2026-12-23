@@ -126,6 +126,14 @@ public sealed class CommanderState : ObservableObject
     /// <summary>Whether hardpoints are deployed, from the <c>Status.json</c> flags. Weapons only draw power while this is set.</summary>
     public bool HardpointsDeployed { get => _hardpointsDeployed; set => Set(ref _hardpointsDeployed, value); }
 
+    private bool _isOverheating;
+    /// <summary>Whether the ship is over 100% heat, from the <c>Status.json</c> flags.</summary>
+    public bool IsOverheating { get => _isOverheating; set => Set(ref _isOverheating, value); }
+
+    private bool _isBeingInterdicted;
+    /// <summary>Whether the ship is being interdicted, from the <c>Status.json</c> flags.</summary>
+    public bool IsBeingInterdicted { get => _isBeingInterdicted; set => Set(ref _isBeingInterdicted, value); }
+
     private Ship.ShipPowerProfile? _power;
     /// <summary>The current ship's power plant output and module draw, derived from the last <c>Loadout</c>. Null until one is seen.</summary>
     public Ship.ShipPowerProfile? Power { get => _power; set => Set(ref _power, value); }
