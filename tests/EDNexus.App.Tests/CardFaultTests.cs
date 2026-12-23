@@ -21,6 +21,8 @@ public sealed class CardFaultTests
             Updates++;
             if (Throw) throw new InvalidOperationException("odd state");
         }
+
+        protected override string BuildCollapsedSummary() => $"{Updates} updates";
     }
 
     private sealed class FatalCard : CardViewModel
@@ -28,6 +30,8 @@ public sealed class CardFaultTests
         public FatalCard() : base(NoContext(), "fatal", "FATAL", 452) { }
 
         public override void Update(CommanderState state) => throw new OutOfMemoryException();
+
+        protected override string BuildCollapsedSummary() => "";
     }
 
     [Fact]

@@ -89,6 +89,19 @@ public sealed partial class GoalsCardViewModel : CardViewModel
 
     private DateTimeOffset Now => _clock();
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+    {
+        if (!HasGoals) return "No goals yet";
+        if (ActiveGoals.Count == 0) return "Every goal is done";
+        var overdue = OverdueCount > 0 ? $"{OverdueCount} overdue" : null;
+        var dueSoon = DueSoonCount > 0 ? $"{DueSoonCount} due soon" : null;
+        // Saved goals can be unfinished without any of them being the focused one.
+        if (Focused is not { } goal) return JoinSummary(overdue, dueSoon, $"{ActiveGoals.Count} to do", "none focused");
+        return JoinSummary(overdue, dueSoon,
+            goal.Title, goal.ProgressText, Steps.FirstOrDefault(s => s.IsNext) is { } next ? $"next: {next.Text}" : null);
+    }
+
     /// <summary>Ignores <paramref name="state"/>; re-evaluates due dates and rebuilds only on a change.</summary>
     public override void Update(CommanderState state)
     {

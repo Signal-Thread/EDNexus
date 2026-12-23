@@ -28,6 +28,12 @@ public sealed partial class MarketCardViewModel : CardViewModel
 
     partial void OnHasMarketChanged(bool value) => OnPropertyChanged(nameof(NoMarket));
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => !HasMarket
+            ? "No market opened yet"
+            : JoinSummary(MarketTitle, MarketHoldValue == "—" ? null : $"hold worth {MarketHoldValue}", MarketSummary);
+
     public override void Update(CommanderState s)
     {
         var snap = Context.Host.Market.Current;

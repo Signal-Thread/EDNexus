@@ -181,6 +181,8 @@ public partial class SettingsWindow : Window
         _dashboard = dashboard;
         DashboardSection.IsVisible = dashboard is not null;
         ModesSection.IsVisible = dashboard is not null;
+        CompactDensity.IsChecked = dashboard?.IsCompact == true;
+        ComfortableDensity.IsChecked = CompactDensity.IsChecked != true;
         LoadModes();
         if (dashboard is not null) CardList.ItemsSource = dashboard.Cards;
         _crashConsentAtOpen = boot.Settings.CrashReportingEnabled;
@@ -957,6 +959,12 @@ public partial class SettingsWindow : Window
     private void OnResetWidgetPositions(object? sender, RoutedEventArgs e) => _boot?.ResetOverlayWidgetPositions();
 
     // --- Dashboard layout ---
+
+    /// <summary>Density applies to the dashboard behind this window at once, like the rest of this section.</summary>
+    private void OnDensityChanged(object? sender, RoutedEventArgs e)
+    {
+        if (_dashboard is not null) _dashboard.IsCompact = CompactDensity.IsChecked == true;
+    }
 
     private void OnMoveCardUp(object? sender, RoutedEventArgs e) => MoveCard(sender, up: true);
 

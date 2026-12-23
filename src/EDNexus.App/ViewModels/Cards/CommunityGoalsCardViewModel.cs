@@ -13,6 +13,7 @@ namespace EDNexus.App.ViewModels;
 public sealed partial class CommunityGoalsCardViewModel : CardViewModel
 {
     private string _signature = "";
+    private IReadOnlyList<CommunityGoal> _tracked = [];
 
     public CommunityGoalsCardViewModel(DashboardContext context) : base(context, "community-goals", "COMMUNITY GOALS", 452) { }
 
@@ -25,6 +26,17 @@ public sealed partial class CommunityGoalsCardViewModel : CardViewModel
 
     public ObservableCollection<CommunityGoalLine> Goals { get; } = new();
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+    {
+        if (_tracked.Count == 0) return "No active community goals";
+        // The tracker keeps goals that have finished, so their reward can still be read. Soonest to end comes first.
+        var now = DateTimeOffset.UtcNow;
+        var open = _tracked.Where(g => !g.IsComplete && !g.Rewarded && !(g.TimeLeft(now) <= TimeSpan.Zero)).ToList();
+        var first = open.Count > 0 ? open[0] : _tracked[0];
+        return JoinSummary(open.Count > 1 ? $"{open.Count} active" : null, first.Title, TimeNote(first, now));
+    }
+
     public override void Update(CommanderState s)
     {
         var tracker = Context.Host.CommunityGoals;
@@ -32,7 +44,7 @@ public sealed partial class CommunityGoalsCardViewModel : CardViewModel
 
         if (active.Count == 0)
         {
-            if (HasGoals) { HasGoals = false; Goals.Clear(); _signature = ""; }
+            if (HasGoals) { HasGoals = false; Goals.Clear(); _tracked = []; _signature = ""; }
             return;
         }
 
@@ -40,11 +52,12 @@ public sealed partial class CommunityGoalsCardViewModel : CardViewModel
 
         // Rebuild only when something actually moved: the dashboard ticks four times a second.
         var signature = string.Join("|", active.Select(g =>
-            $"{g.CGID}:{g.PlayerContribution}:{g.CurrentTotal}:{g.TierReached}:{g.Joined}:{g.Rewarded}"));
+            $"{g.CGID}:{g.PlayerContribution}:{g.CurrentTotal}:{g.TierReached}:{g.Joined}:{g.Rewarded}:{g.IsComplete}:{g.Expiry}"));
         if (signature == _signature) return;
         _signature = signature;
 
         HasGoals = true;
+        _tracked = active;
 
         Goals.Clear();
         foreach (var goal in active)
@@ -67,17 +80,7 @@ public sealed partial class CommunityGoalsCardViewModel : CardViewModel
                 ? goal.PlayerInTopRank == true ? $"Top rank · {band}th percentile" : $"{band}th percentile"
                 : "";
 
-            string timeNote;
-            if (goal.Rewarded)
-                timeNote = goal.RewardAmount is { } reward
-                    ? $"Reward collected · {reward:N0} cr" + (goal.RewardBonus is { } bonus and > 0 ? $" +{bonus:N0} cr bonus" : "")
-                    : "Reward collected";
-            else if (goal.IsComplete)
-                timeNote = "Goal complete";
-            else if (goal.TimeLeft(now) is { } left)
-                timeNote = left <= TimeSpan.Zero ? "Expired" : $"{FormatTimeLeft(left)} remaining";
-            else
-                timeNote = "";
+            var timeNote = TimeNote(goal, now);
 
             Goals.Add(new CommunityGoalLine(
                 Title: goal.Title,
@@ -97,8 +100,21 @@ public sealed partial class CommunityGoalsCardViewModel : CardViewModel
     public override void Reset()
     {
         _signature = "";
+        _tracked = [];
         Goals.Clear();
         Context.Host.CommunityGoals.Clear();
+    }
+
+    /// <summary>The reward, that the goal is over, or the time left; empty when the game gave no end time.</summary>
+    private static string TimeNote(CommunityGoal goal, DateTimeOffset now)
+    {
+        if (goal.Rewarded)
+            return goal.RewardAmount is { } reward
+                ? $"Reward collected · {reward:N0} cr" + (goal.RewardBonus is { } bonus and > 0 ? $" +{bonus:N0} cr bonus" : "")
+                : "Reward collected";
+        if (goal.IsComplete) return "Goal complete";
+        if (goal.TimeLeft(now) is not { } left) return "";
+        return left <= TimeSpan.Zero ? "Expired" : $"{FormatTimeLeft(left)} remaining";
     }
 
     private static string FormatTimeLeft(TimeSpan left)

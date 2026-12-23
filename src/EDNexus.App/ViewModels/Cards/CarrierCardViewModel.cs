@@ -75,6 +75,12 @@ public sealed partial class CarrierCardViewModel : CardViewModel
     public string FinanceUnknownText => CarrierText.FinanceUnknown;
     public string NoRouteText => CarrierText.RouteNone;
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => NameLine.Length == 0
+            ? CarrierText.NoCarrier
+            : JoinSummary(ShowDecommission ? DecommissionText : null, NameLine, JumpLine.Length > 0 ? JumpLine : LocationLine, LowBalanceText);
+
     public override void Update(CommanderState s)
     {
         var host = Context.Host;

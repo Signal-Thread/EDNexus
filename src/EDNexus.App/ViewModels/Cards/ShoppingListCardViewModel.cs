@@ -69,6 +69,15 @@ public sealed partial class ShoppingListCardViewModel : CardViewModel
         _signature = "";   // re-project on the next tick
     }
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+    {
+        var missing = Rows.Where(r => !r.Satisfied).ToList();
+        if (missing.Count == 0) return HasRows || IsAllDone ? "Everything on the list is held" : "Nothing on the list";
+        return JoinSummary(missing.Count == 1 ? "1 item to get" : $"{missing.Count} items to get",
+            string.Join(", ", missing.Take(3).Select(r => $"{r.Name} {r.StillNeeded:N0}")));
+    }
+
     public override void Update(CommanderState s)
     {
         var settings = Context.GetShoppingSettings();

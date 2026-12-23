@@ -18,6 +18,9 @@ public static class SharedStrings
     /// <summary>Dialogs: confirm button.</summary>
     public static string Confirm => Get(nameof(Confirm));
 
+    /// <summary>A collapsed card's summary when the card has nothing to say yet.</summary>
+    public static string NoCardData => Get(nameof(NoCardData));
+
     /// <summary>"{name} workspace": the screen-reader name of a tab.</summary>
     public static string TabAccessibleName(string name) => Get(nameof(TabAccessibleNameFormat)).Replace("{name}", name, StringComparison.Ordinal);
 

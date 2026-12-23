@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nexus.Core.Dashboard;
+using Nexus.UI.Resources;
 
 namespace Nexus.UI.Dashboard;
 
@@ -68,6 +69,31 @@ public abstract partial class DashboardCard : ObservableObject
     /// <summary>Whether the dashboard shows the card: the user wants it, and it applies.</summary>
     public bool IsShown => IsVisible && IsApplicable;
 
+    private string? _collapsedSummary;
+
+    /// <summary>
+    /// The one line shown in place of the card's content while it is collapsed. Never empty: a card with nothing
+    /// to say yet reads "No data yet" unless it supplies its own wording.
+    /// </summary>
+    public string CollapsedSummary => _collapsedSummary ??= ComposeSummary();
+
+    /// <summary>The card's own one-line summary of what it shows right now; blank falls back to "No data yet".</summary>
+    protected virtual string BuildCollapsedSummary() => "";
+
+    /// <summary>Re-read the summary, raising a change only when the text differs. Call after the card's data moved.</summary>
+    public void RefreshCollapsedSummary() => SetProperty(ref _collapsedSummary, ComposeSummary(), nameof(CollapsedSummary));
+
+    private string ComposeSummary()
+    {
+        // One line whatever the source text holds, so the line can never grow the card.
+        var line = string.Join(' ', BuildCollapsedSummary().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return line.Length > 0 ? line : SharedStrings.NoCardData;
+    }
+
+    /// <summary>Joins the parts of a summary with " · ", leaving out blank ones and "—" placeholders.</summary>
+    protected static string JoinSummary(params string?[] parts)
+        => string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p) && p != "—"));
+
     /// <summary>Glyph for the collapse toggle, so the header needs no bool-to-text converter.</summary>
     public string CollapseGlyph => IsCollapsed ? "▸" : "▾";
 
@@ -108,6 +134,8 @@ public abstract partial class DashboardCard : ObservableObject
 
     partial void OnIsCollapsedChanged(bool value)
     {
+        // An app may skip refreshing the line while it is hidden, so read it again as it appears.
+        if (value) RefreshCollapsedSummary();
         OnPropertyChanged(nameof(CollapseGlyph));
         RaiseLayoutChanged();
     }

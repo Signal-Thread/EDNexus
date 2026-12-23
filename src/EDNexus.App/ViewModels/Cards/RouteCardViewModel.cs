@@ -123,6 +123,13 @@ public sealed partial class RouteCardViewModel : CardViewModel
         };
     }
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => RouteHasPlan
+            ? JoinSummary($"Next {RouteNextSystem}", $"stop {RouteStepIndex + 1} of {RouteHops.Count}")
+            : RouteBusy ? RouteStatus
+            : "No route plotted";
+
     /// <summary>Pre-fill the origin from live state, and track the ship FSD / carrier fuel the plot needs.</summary>
     public override void Update(CommanderState s)
     {

@@ -51,6 +51,9 @@
   <data name="TabModeAccessibleNameFormat" xml:space="preserve">
     <value>{name} workspace, activity mode</value>
   </data>
+  <data name="NoCardData" xml:space="preserve">
+    <value>No data yet</value>
+  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>

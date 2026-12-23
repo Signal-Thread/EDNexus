@@ -97,6 +97,10 @@ public sealed partial class RegionSurveyCardViewModel : CardViewModel
 
     public override bool CanRandomize => true;
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => HasSurvey ? JoinSummary(ProgressText, HasNext ? NextName : null, RegionText) : "No survey defined yet";
+
     public override void Update(CommanderState s)
     {
         if (Centre.Length == 0 && s.StarSystem is { Length: > 0 } sys) Centre = sys;

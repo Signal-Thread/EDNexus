@@ -234,6 +234,7 @@ public abstract partial class CardViewModel : DashboardCard
         try
         {
             Update(state);
+            if (IsCollapsed) RefreshCollapsedSummary();   // hidden otherwise, and read again when the card collapses
             _consecutiveFailures = 0;
             return true;
         }
@@ -273,6 +274,12 @@ public abstract partial class CardViewModel : DashboardCard
 
     /// <summary>Pull fresh values from the latest state snapshot. Called on the UI thread each tick.</summary>
     public abstract void Update(CommanderState state);
+
+    /// <summary>
+    /// The card's one-line summary while collapsed, most useful part first (the end is trimmed on a narrow card).
+    /// Re-read after every <see cref="Update"/> while collapsed, so it must be cheap; say something specific when there is no data.
+    /// </summary>
+    protected abstract override string BuildCollapsedSummary();
 
     /// <summary>Drop any cached diff/collection state so the next update rebuilds from scratch.</summary>
     public virtual void Reset() { }

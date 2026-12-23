@@ -121,6 +121,13 @@ public sealed partial class EngineeringCardViewModel : CardViewModel
 
     partial void OnHasGoalsChanged(bool value) => OnPropertyChanged(nameof(NoGoals));
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => OnFootMode
+            ? OnFootHasPin ? JoinSummary(OnFootPinnedTitle, OnFootMaterialsSummary) : "No suit or weapon pinned"
+            : _goals.Count == 0 ? "No engineering goals"
+            : JoinSummary(_goals.Count == 1 ? "1 goal" : $"{_goals.Count} goals", MaterialsSummary);
+
     public override void Update(CommanderState s)
     {
         UpdateOnFoot(s);

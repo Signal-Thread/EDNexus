@@ -191,6 +191,13 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>Persist the dashboard density (compact or comfortable).</summary>
+    public void ApplyCompactDensity(bool compact)
+    {
+        Settings.Dashboard.Compact = compact;
+        Store.Save(Settings);
+    }
+
     /// <summary>
     /// Persist the workspaces and which one is active. The session has already been synced with the
     /// on-screen arrangement (see <see cref="WorkspaceSession.WriteTo"/>).

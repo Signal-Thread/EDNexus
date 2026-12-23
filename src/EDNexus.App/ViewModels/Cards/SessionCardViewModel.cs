@@ -53,6 +53,10 @@ public sealed partial class SessionCardViewModel : CardViewModel
     /// <summary>One row per category with lines: earnings first, then outgoings.</summary>
     public ObservableCollection<SessionCategoryRow> Rows { get; } = new();
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => HasSession ? JoinSummary(Net, PerHour, Duration) : Status;
+
     public override void Update(CommanderState state)
     {
         var ledger = Context.Host.Ledger;

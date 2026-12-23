@@ -22,6 +22,12 @@ public sealed partial class MissionsCardViewModel : CardViewModel
 {
     private string _signature = "";
 
+    // For the collapsed summary: read every tick, since its countdown runs on between rebuilds of the lists.
+    private int _activeCount;
+    private int _readyCount;
+    private int _expiredCount;
+    private TimeSpan? _nextExpiry;
+
     // The open War Board window, so a second click focuses it rather than stacking windows.
     private Window? _warBoard;
 
@@ -43,6 +49,16 @@ public sealed partial class MissionsCardViewModel : CardViewModel
     /// <summary>Every active mission individually, for the War Board — the card itself only shows stacks.</summary>
     public ObservableCollection<MissionLine> AllMissions { get; } = new();
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+    {
+        if (!HasMissions) return "No active missions";
+        return JoinSummary($"{_activeCount} active",
+            _expiredCount > 0 ? $"{_expiredCount} expired" : null,
+            _nextExpiry is { } next ? $"next expiry {TimeLeftFormatter.Format(next)}" : null,
+            _readyCount > 0 ? $"{_readyCount} ready to hand in" : null);
+    }
+
     public override void Update(CommanderState s)
     {
         var tracker = Context.Host.Missions;
@@ -61,6 +77,12 @@ public sealed partial class MissionsCardViewModel : CardViewModel
             }
             return;
         }
+
+        _activeCount = active.Count;
+        _readyCount = active.Count(m => m.ReadyToTurnIn);
+        var timesLeft = active.Select(m => m.TimeLeft(DateTimeOffset.UtcNow)).ToList();
+        _expiredCount = timesLeft.Count(t => t <= TimeSpan.Zero);
+        _nextExpiry = timesLeft.Where(t => t > TimeSpan.Zero).Min();
 
         var stacks = tracker.Stacks;
         var turnIns = tracker.TurnIns;

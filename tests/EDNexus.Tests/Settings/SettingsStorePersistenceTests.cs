@@ -33,6 +33,24 @@ public class SettingsStorePersistenceTests : IDisposable
     }
 
     [Fact]
+    public void Only_the_first_ever_load_is_a_new_install()
+    {
+        var first = NewStore();
+        first.Load();
+        Assert.True(first.IsNewInstall);
+
+        var second = NewStore();
+        second.Load();
+        Assert.False(second.IsNewInstall);
+
+        second.Save(second.Load());   // now there is a backup too
+        File.Delete(SettingsPath);
+        var restored = NewStore();
+        restored.Load();
+        Assert.False(restored.IsNewInstall);
+    }
+
+    [Fact]
     public void Save_leaves_no_temp_file_behind()
     {
         var store = NewStore();

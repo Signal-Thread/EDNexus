@@ -17,6 +17,8 @@ public sealed partial class MaterialsCardViewModel : CardViewModel
 {
     private string _signature = "";
     private string? _selectedSymbol;
+    private int _total;
+    private int _atCap;
 
     public MaterialsCardViewModel(DashboardContext context) : base(context, "materials", "MATERIALS", 452) { }
 
@@ -48,6 +50,12 @@ public sealed partial class MaterialsCardViewModel : CardViewModel
         ClearTrade();
     }
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => _total == 0
+            ? "No materials held"
+            : JoinSummary(_atCap > 0 ? $"{_atCap} at cap" : null, $"raw {RawMaterials}", $"manufactured {ManufacturedMaterials}", $"encoded {EncodedMaterials}");
+
     public override void Update(CommanderState s)
     {
         var m = s.Materials;
@@ -58,6 +66,8 @@ public sealed partial class MaterialsCardViewModel : CardViewModel
 
         // Capped materials are the actionable bit: until they come down, further pickups are binned.
         var capped = MaterialInventory.AtCap(s);
+        _total = m.TotalCount;
+        _atCap = capped.Count;
         HasCapWarning = capped.Count > 0;
         CapWarning = capped.Count switch
         {

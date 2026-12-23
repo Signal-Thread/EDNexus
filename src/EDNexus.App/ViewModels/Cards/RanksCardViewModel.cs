@@ -25,6 +25,13 @@ public sealed partial class RanksCardViewModel : CardViewModel
     /// <summary>One row per tracked ladder, in ladder order.</summary>
     public ObservableCollection<RankRow> Ranks { get; } = new();
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+    {
+        var next = Ranks.Where(r => r.ShowBar && r.Fraction > 0).MaxBy(r => r.Fraction);
+        return JoinSummary(Ranks.Count == 0 ? "No ranks read yet" : Summary, next is null ? null : $"closest: {next.Label} {next.Name} {next.Progress}");
+    }
+
     public override void Update(CommanderState s)
     {
         var all = Context.Host.Ranks.All;

@@ -13,7 +13,7 @@ public class ModeTabsTests
 {
     private static readonly WorkspaceCard[] Cards =
         new[] { "ship", "bounties", "missions", "session", "market", "trade", "cargo", "route", "colonisation", "shopping",
-                "carrier", "exploration-session", "exobio", "mining", "materials", "engineers" }
+                "carrier", "exploration-session", "exobio", "mining", "materials", "engineers", "survey" }
         .Select(id => new WorkspaceCard(id, id.ToUpperInvariant(), 452)).ToArray();
 
     private static (WorkspaceSession, WorkspaceTabs) Rig(params Workspace[] pages)
@@ -42,6 +42,17 @@ public class ModeTabsTests
         Assert.Null(session.Workspaces[1].ModeId);
         Assert.Equal(ModeCatalog.All.Count + 2, session.Workspaces.Count);
         Assert.All(ModeCatalog.All, m => Assert.NotNull(session.FindMode(m.Id)));
+    }
+
+    [Fact]
+    public void Mode_tabs_open_their_secondary_cards()
+    {
+        var (session, tabs) = Rig();
+        tabs.ApplyModes(new ModeSettings { Enabled = true });
+
+        var cards = ModeCatalog.All.SelectMany(m => session.FindMode(m.Id)!.Cards).ToList();
+        Assert.Contains(cards, c => EliteDashboard.SecondaryCards.Contains(c.Id));
+        Assert.All(cards, c => Assert.False(c.Collapsed));
     }
 
     [Fact]

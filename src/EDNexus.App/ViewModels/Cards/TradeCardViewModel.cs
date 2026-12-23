@@ -36,6 +36,13 @@ public sealed partial class TradeCardViewModel : CardViewModel
 
     public ObservableCollection<TradeResultLine> TradeResults { get; } = new();
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => ModeRoute
+            ? RouteHasResults ? RouteSummary : RouteStatus.Length > 0 ? RouteStatus : "No trade route plotted"
+            : TradeResults.Count > 0 ? JoinSummary(TradeResults[0].Station, TradeResults[0].System, TradeResults[0].Price, TradeResults[0].Distance)
+            : TradeStatus.Length > 0 ? TradeStatus : "No trade search yet";
+
     /// <summary>
     /// Pre-fill the reference system and commodity from live state, but only while a field is still
     /// empty — never clobber what the commander has typed. Limpets are skipped when guessing the

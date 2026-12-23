@@ -29,6 +29,14 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="ToolTip.Tip" Value="Drag by the title to move this card to another column or position" />
   </Style>
+  <!-- The one line a collapsed card shows. Fixed height, one line, trimmed: a live update never moves a card. -->
+  <Style Selector="TextBlock.cardSummary">
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
   <Style Selector="TextBlock.label">
     <Setter Property="Foreground" Value="{StaticResource InkDim}" />
     <Setter Property="FontSize" Value="12" />
@@ -169,5 +177,26 @@
         </KeyFrame>
       </Animation>
     </Style.Animations>
+  </Style>
+
+  <!-- Compact density: the "compact" class on the card host. Only spacing and sizes from the design system's type scale
+       change; colours do not. Margins of the host, and the panel's column sizes, must stay out of this: they
+       decide how many columns fit, and switching density must not move a card to another column. Last in the
+       file, so these win over the comfortable values above. -->
+  <Style Selector="ItemsControl.compact Border.card">
+    <Setter Property="Padding" Value="10" />
+    <Setter Property="Margin" Value="4" />
+  </Style>
+  <Style Selector="ItemsControl.compact TextBlock.cardHeader">
+    <Setter Property="Margin" Value="0,0,0,4" />
+  </Style>
+  <Style Selector="ItemsControl.compact TextBlock.cardSummary">
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="ItemsControl.compact TextBlock.value">
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="ItemsControl.compact TextBlock.big">
+    <Setter Property="FontSize" Value="18" />
   </Style>
 </Styles>

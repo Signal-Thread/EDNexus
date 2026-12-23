@@ -46,6 +46,12 @@ public sealed partial class StatsCardViewModel : CardViewModel
     public string NoEarningsText => Strings.NoEarnings;
     public string HighlightsHeader => Strings.HighlightsHeader;
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => !HasData
+            ? Strings.NoSnapshot
+            : JoinSummary(HasWealth ? $"{Strings.TotalWealth} {Wealth}" : null, HasTimePlayed ? $"{Strings.TimePlayed} {TimePlayed}" : null, SnapshotNote);
+
     public override void Update(CommanderState s)
     {
         var stats = Context.Host.Statistics.Latest;

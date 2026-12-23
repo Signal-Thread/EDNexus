@@ -53,6 +53,10 @@ public sealed partial class RadioCardViewModel : CardViewModel
     /// <summary>True while the card shows the developer-mode simulation rather than the real player.</summary>
     [ObservableProperty] private bool _isSimulated;
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => JoinSummary(StatusLabel, SelectedStation?.Name ?? StatusDetail, NowPlaying);
+
     /// <summary>
     /// The radio has nothing to do with commander state. The tick just re-reads the player snapshot,
     /// which keeps the card in step with the title bar, media keys, and background stream events.

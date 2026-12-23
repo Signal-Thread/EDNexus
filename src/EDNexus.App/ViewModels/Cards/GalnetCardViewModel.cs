@@ -98,6 +98,12 @@ public sealed partial class GalnetCardViewModel : CardViewModel
         UnreadCount = Headlines.Count(h => h.IsUnread);
     }
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => Headlines.Count > 0
+            ? JoinSummary(UnreadCount > 0 ? $"{UnreadCount} unread" : null, Headlines[0].Title)
+            : NewsStatus.Length > 0 ? NewsStatus : "No headlines yet";
+
     /// <summary>
     /// The feed has nothing to do with commander state, so the tick only kicks off the first load and
     /// then paces the ticker — riding the dashboard's clock rather than starting a timer of its own.

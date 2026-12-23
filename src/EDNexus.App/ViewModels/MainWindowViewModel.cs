@@ -93,39 +93,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             () => _boot.Settings.Goals,
             goals => _boot.ApplyGoals(goals));
         _context.Usage = _boot.Usage;
-        _allCards = new List<CardViewModel>
-        {
-            // First by default: it took over the Location card, which used to lead the dashboard.
-            new ExplorationCardViewModel(_context),
-            new ExplorationSessionCardViewModel(_context),
-            new RegionSurveyCardViewModel(_context),
-            new ShipCardViewModel(_context),
-            new MaterialsCardViewModel(_context),
-            new OnFootMaterialsCardViewModel(_context),
-            new EngineeringCardViewModel(_context),
-            new EngineersCardViewModel(_context),
-            new CargoCardViewModel(_context),
-            new RouteCardViewModel(_context),
-            new TradeCardViewModel(_context),
-            new ServicesCardViewModel(_context),
-            new ColonisationCardViewModel(_context),
-            new ShoppingListCardViewModel(_context),
-            new MarketCardViewModel(_context),
-            new CarrierCardViewModel(_context),
-            new MiningCardViewModel(_context),
-            new MissionsCardViewModel(_context),
-            new RamTahCardViewModel(_context),
-            new SessionCardViewModel(_context),
-            new GoalsCardViewModel(_context),
-            new CommunityGoalsCardViewModel(_context),
-            new RanksCardViewModel(_context),
-            new BountiesCardViewModel(_context),
-            new StatsCardViewModel(_context),
-            new PowerplayCardViewModel(_context),
-            new FactionsCardViewModel(_context),
-            new GalnetCardViewModel(_context),
-            new RadioCardViewModel(_context),
-        };
+        _allCards = CreateCards(_context);
+        _isCompact = boot.Settings.Dashboard.Compact;
 
         Cards = new ObservableCollection<CardViewModel>();
         _context.FindToBuy = FindToBuy;
@@ -134,6 +103,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _context.SaveCarrierSettings = carrier => _boot.ApplyCarrierSettings(carrier);
 
         ApplySavedLayout();
+        // Kept from the first run on, or the next start would take this for an existing install's untouched layout.
+        if (_boot.Store.IsNewInstall) SaveLayout();
         foreach (var card in _allCards) card.LayoutChanged += _ => SaveLayout();
 
         DevMode = _boot.Dev.Enabled;
@@ -152,6 +123,41 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             });
         };
     }
+
+    /// <summary>Every card the dashboard has, in the shipped order. A new card is registered here.</summary>
+    internal static List<CardViewModel> CreateCards(DashboardContext context) => new()
+    {
+        // First by default: it took over the Location card, which used to lead the dashboard.
+        new ExplorationCardViewModel(context),
+        new ExplorationSessionCardViewModel(context),
+        new RegionSurveyCardViewModel(context),
+        new ShipCardViewModel(context),
+        new MaterialsCardViewModel(context),
+        new OnFootMaterialsCardViewModel(context),
+        new EngineeringCardViewModel(context),
+        new EngineersCardViewModel(context),
+        new CargoCardViewModel(context),
+        new RouteCardViewModel(context),
+        new TradeCardViewModel(context),
+        new ServicesCardViewModel(context),
+        new ColonisationCardViewModel(context),
+        new ShoppingListCardViewModel(context),
+        new MarketCardViewModel(context),
+        new CarrierCardViewModel(context),
+        new MiningCardViewModel(context),
+        new MissionsCardViewModel(context),
+        new RamTahCardViewModel(context),
+        new SessionCardViewModel(context),
+        new GoalsCardViewModel(context),
+        new CommunityGoalsCardViewModel(context),
+        new RanksCardViewModel(context),
+        new BountiesCardViewModel(context),
+        new StatsCardViewModel(context),
+        new PowerplayCardViewModel(context),
+        new FactionsCardViewModel(context),
+        new GalnetCardViewModel(context),
+        new RadioCardViewModel(context),
+    };
 
     /// <summary>
     /// The cards on the active workspace, in display order. This is what the dashboard binds to;
@@ -329,10 +335,25 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     // --- Dashboard layout: order, visibility, width and collapse, persisted per card. ---
 
-    // The cards on the active page: what reset and import operate on.
-    private IEnumerable<CardDefaults> CardDefaults() => Cards.Select(c => new CardDefaults(c.Id, c.DefaultWidth));
+    /// <summary>Compact density is on. The card host takes its "compact" style class from this.</summary>
+    [ObservableProperty] private bool _isCompact;
 
-    private IEnumerable<CardDefaults> AllCardDefaults() => _allCards.Select(c => new CardDefaults(c.Id, c.DefaultWidth));
+    partial void OnIsCompactChanged(bool value)
+    {
+        WorkspaceTabs.CompactWidths = value;
+        _boot.ApplyCompactDensity(value);
+    }
+
+    // The cards on the active page: what reset and import operate on. Secondary cards collapse on the Main page
+    // only: on any other the commander, or the activity, asked for exactly these cards.
+    private IEnumerable<CardDefaults> CardDefaults() => Cards.Select(c => new CardDefaults(c.Id,
+        IsCompact ? DashboardCard.NarrowWidth : c.DefaultWidth,
+        _session.ActiveId == Workspace.DefaultId && EliteDashboard.SecondaryCards.Contains(c.Id)));
+
+    // Someone who already uses the app but never changed the layout keeps every card open.
+    private IEnumerable<CardDefaults> AllCardDefaults()
+        => _allCards.Select(c => new CardDefaults(c.Id, c.DefaultWidth,
+            _boot.Store.IsNewInstall && EliteDashboard.SecondaryCards.Contains(c.Id)));
 
     /// <summary>
     /// Resolve the saved workspaces (migrating a pre-workspace layout into a single default one) and
@@ -346,7 +367,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Rearrange(_session.Active.Cards);
         WorkspaceTabs = new WorkspaceTabs(_session,
             _allCards.Select(c => new WorkspaceCard(c.Id, c.Title, c.DefaultWidth)).ToList(),
-            CurrentLayout, Rearrange, SaveLayout, EliteWorkspaceModes.Instance);
+            CurrentLayout, Rearrange, SaveLayout, EliteWorkspaceModes.Instance) { CompactWidths = IsCompact };
         WorkspaceTabs.Changed += () => WorkspacesChanged?.Invoke();
 
         _modeSwitcher = new ModeSwitcher(new ModeSwitchTarget(this), () => _boot.Settings.Modes);

@@ -57,7 +57,8 @@ public static class WorkspaceLayout
             {
                 Id = Workspace.DefaultId,
                 Name = Workspace.DefaultName,
-                Cards = saved?.Cards ?? new List<CardLayout>(),
+                // Nothing saved at all: the shipped arrangement.
+                Cards = saved?.Cards is { Count: > 0 } legacy ? legacy : DashboardLayout.Defaults(knownList).ToList(),
             });
         }
 

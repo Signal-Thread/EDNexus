@@ -129,6 +129,15 @@ public sealed partial class ExplorationCardViewModel : CardViewModel
     partial void OnHasScanChanged(bool value) => OnPropertyChanged(nameof(NoExobio));
     partial void OnHasSamplesChanged(bool value) => OnPropertyChanged(nameof(NoExobio));
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => NoExobio ? "No system seen yet"
+            : HasScan ? JoinSummary(ScanSpecies, ScanProgress, ScanValue)
+            : SurfaceFocus ? JoinSummary(BodyName, BodySignals, BodyValue)
+            : HasSystem ? JoinSummary(SystemName, HasDiscoveryBadge ? DiscoveryBadge : null, BodiesFound, $"{UnclaimedMap} left to map")
+            : HasLocation ? JoinSummary(SystemName, LocationStatus)
+            : JoinSummary(PendingValue, PendingSummary);
+
     public override void Update(CommanderState s)
     {
         UpdateSystem(Context.Host.Exploration.Current);

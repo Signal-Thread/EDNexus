@@ -13,6 +13,8 @@ public sealed partial class ShipCardViewModel : CardViewModel
 {
     public ShipCardViewModel(DashboardContext context) : base(context, "ship", "SHIP", 452) { }
 
+    private string? _shipType;   // null until a ship is seen; for the collapsed summary
+    private bool _hasTank;
     [ObservableProperty] private string _ship = "—";
     [ObservableProperty] private string _fuel = "—";
     [ObservableProperty] private double _fuelFraction;
@@ -42,9 +44,17 @@ public sealed partial class ShipCardViewModel : CardViewModel
     [ObservableProperty] private bool _hasPowerNote;
     [ObservableProperty] private string _powerHeading = "Power";
 
+    /// <inheritdoc />
+    protected override string BuildCollapsedSummary()
+        => _shipType is null
+            ? "No ship seen yet"
+            : JoinSummary(_shipType, _hasTank ? $"fuel {FuelFraction * 100:0}%" : null, Cargo == "—" ? null : $"hold {Cargo}");
+
     public override void Update(CommanderState s)
     {
         Ship = FormatShip(s);
+        _shipType = string.IsNullOrEmpty(s.Ship) ? null : ShipCatalog.DisplayName(s.Ship) ?? s.Ship;
+        _hasTank = s.FuelCapacity > 0;
         Fuel = s.FuelCapacity > 0 ? $"{s.FuelMain:0.0} / {s.FuelCapacity:0.0} t" : $"{s.FuelMain:0.0} t";
         FuelFraction = s.FuelCapacity > 0 ? Math.Clamp(s.FuelMain / s.FuelCapacity, 0, 1) : 0;
         UpdateJump(s);
