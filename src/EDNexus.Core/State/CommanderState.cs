@@ -119,6 +119,16 @@ public sealed class CommanderState : ObservableObject
     private double _fuelCapacity;
     public double FuelCapacity { get => _fuelCapacity; set => Set(ref _fuelCapacity, value); }
 
+    private bool _hasFuelReading;
+    /// <summary>
+    /// Whether <see cref="FuelMain"/> is a reading rather than its initial 0: false until the game reports the ship's
+    /// tank, and again once it stops reporting a ship (the main menu, or the game closing).
+    /// </summary>
+    public bool HasFuelReading { get => _hasFuelReading; set => Set(ref _hasFuelReading, value); }
+
+    /// <summary>How full the main tank is (0 to 1), or null while the reading or the tank's size is not known.</summary>
+    public double? FuelFraction => HasFuelReading && FuelCapacity > 0 ? Math.Clamp(FuelMain / FuelCapacity, 0, 1) : null;
+
     private double _cargoTons;
     public double CargoTons { get => _cargoTons; set => Set(ref _cargoTons, value); }
 

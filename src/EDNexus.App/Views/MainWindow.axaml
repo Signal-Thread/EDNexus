@@ -270,7 +270,7 @@
                     <controls:HudDial Grid.Column="0" Fraction="{Binding FuelFraction}" Text="{Binding FuelPercent}"
                                       Caption="FUEL" IsWarning="{Binding IsFuelLow}" ToolTip.Tip="{Binding Fuel}" />
                     <controls:HudDial Grid.Column="1" Fraction="{Binding PowerFraction}" Text="{Binding PowerPercent}"
-                                      Caption="POWER" Margin="10,0,0,0" ToolTip.Tip="{Binding PowerHeading}" />
+                                      Caption="POWER" IsWarning="{Binding IsPowerOverloaded}" Margin="10,0,0,0" ToolTip.Tip="{Binding PowerHeading}" />
                     <controls:HologramShip Grid.Column="2" Model="Explorer" Height="112" Margin="12,0,0,0" />
                   </Grid>
                   <TextBlock Classes="label" Text="Jump range" Margin="0,12,0,0" />

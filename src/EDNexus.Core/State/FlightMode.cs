@@ -75,6 +75,9 @@ public static class ShipStatusFlags
     /// <summary>Whether the flags say the ship is being interdicted.</summary>
     public static bool IsBeingInterdicted(long flags) => (flags & BeingInterdicted) != 0;
 
+    /// <summary>Whether the flags say the commander is in an SRV or a fighter, away from the ship's own tank.</summary>
+    public static bool InSrvOrFighter(long flags) => (flags & (InSrv | InFighter)) != 0;
+
     /// <summary>
     /// The flight mode the flags describe, or <c>null</c> when they describe none (no ship, fighter,
     /// SRV or suit: the main menu, a loading screen, a taxi). A caller keeps what it already knew

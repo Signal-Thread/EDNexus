@@ -26,9 +26,10 @@ public static class DashboardAlerts
         if (s.IsBeingInterdicted) alerts.Add(new(AlertStrings.Interdiction, ship, true));
         if (s.IsOverheating) alerts.Add(new(AlertStrings.Overheating, ship, true));
 
-        // Docked or landed there is no hurry, so an empty tank stays a warning.
-        var fuel = s.FuelCapacity > 0 ? s.FuelMain / s.FuelCapacity : 1;
-        if (fuel <= FuelCritical && s.Flight is not (FlightMode.Docked or FlightMode.Landed or FlightMode.OnFoot))
+        // Only a ship in flight can be stranded; docked, landed, in an SRV or on foot it stays a warning.
+        var fuel = s.FuelFraction ?? 1;
+        if (fuel <= FuelCritical
+            && s.Flight is FlightMode.InSpace or FlightMode.NearSurface or FlightMode.Supercruise or FlightMode.Hyperspace)
             alerts.Add(new(AlertStrings.FuelCritical, ship, true));
         else if (fuel <= FuelLow)
             alerts.Add(new(AlertStrings.FuelLow, ship, false));

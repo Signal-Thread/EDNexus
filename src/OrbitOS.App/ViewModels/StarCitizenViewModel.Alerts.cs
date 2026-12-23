@@ -51,17 +51,19 @@ public sealed partial class StarCitizenViewModel
 
     /// <summary>
     /// Whether an alert turns every frame red. Fewer than are <see cref="ScAlert.Critical"/>, which decides how one is
-    /// spoken: being on suit oxygen is worth saying once, but lasts for the whole of a normal walk outside.
+    /// spoken: being on suit oxygen is worth saying once, but lasts for the whole of a normal walk outside. Nor do shields
+    /// that are down on a <paramref name="parked"/> ship (landed or powered off), where they may simply be switched off.
     /// </summary>
-    internal static bool LightsEveryFrame(ScAlertKind kind) => kind is ScAlertKind.HealthLow or ScAlertKind.OxygenLow
+    internal static bool LightsEveryFrame(ScAlertKind kind, bool parked = false)
+        => !(parked && kind == ScAlertKind.ShieldsDown) && kind is ScAlertKind.HealthLow or ScAlertKind.OxygenLow
         or ScAlertKind.Downed or ScAlertKind.Overdosed or ScAlertKind.HullLow or ScAlertKind.ShieldsDown
         or ScAlertKind.MissileWarning or ScAlertKind.HitWarning or ScAlertKind.CollisionWarning;
 
-    private void LightFrames(IReadOnlyList<ScAlert> active)
+    private void LightFrames(IReadOnlyList<ScAlert> active, bool parked)
     {
-        AlertLevel = CardAlerts.Apply(_allCards, [.. active.Select(a => (CardFor(a.Kind), LightsEveryFrame(a.Kind)))]);
+        AlertLevel = CardAlerts.Apply(_allCards, [.. active.Select(a => (CardFor(a.Kind), LightsEveryFrame(a.Kind, parked)))]);
         IsAlertCritical = AlertLevel == CardAlert.Critical;
-        AlertText = active.OrderByDescending(a => LightsEveryFrame(a.Kind)).ThenByDescending(a => a.Critical)
+        AlertText = active.OrderByDescending(a => LightsEveryFrame(a.Kind, parked)).ThenByDescending(a => a.Critical)
             .FirstOrDefault()?.Text.ToUpper(System.Globalization.CultureInfo.CurrentCulture) ?? "";
 
         var kinds = active.Select(a => a.Kind).ToHashSet();
