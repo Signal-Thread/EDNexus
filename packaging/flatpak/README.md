@@ -83,7 +83,8 @@ flatpak run --command=flatpak-builder-lint org.flatpak.Builder appstream \
   io.github.Signal_Thread.EDNexus.metainfo.xml
 ```
 
-`.github/workflows/flatpak-lint.yml` runs both on changes to this folder or the screenshots. The linter
+`.github/workflows/flatpak-lint.yml` runs both on changes to this folder or the screenshots. It also builds,
+installs and starts both apps' bundles, so a runtime bump is tried before a release. The linter
 downloads each screenshot, and GitHub Pages serves a new one only after it reaches `main`, so CI lints a
 copy of the metainfo whose screenshot URLs point at the same files in the commit under test. Locally, a
 screenshot that is not on `main` yet is reported as `screenshot-image-not-found`; add `--no-net` to
