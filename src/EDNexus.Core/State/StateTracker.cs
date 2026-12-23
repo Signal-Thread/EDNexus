@@ -112,6 +112,7 @@ public sealed class StateTracker
         // Where the previous commander was heading must never be published under the new one's name.
         _state.Flight = FlightMode.Unknown;
         _state.JumpDestination = null;
+        _state.HasFuelReading = false;
         ClearPledge();
     }
 
@@ -449,12 +450,22 @@ public sealed class StateTracker
         if (e.GetInt64("Flags") is long hpFlags)
         {
             _state.HardpointsDeployed = ShipStatusFlags.HardpointsDeployed(hpFlags);
+            _state.IsOverheating = ShipStatusFlags.IsOverheating(hpFlags);
+            _state.IsBeingInterdicted = ShipStatusFlags.IsBeingInterdicted(hpFlags);
             UpdatePosition(e, hpFlags);
         }
 
-        if (e.Raw.TryGetProperty("Fuel", out var fuel)
+        // No flags at all is the menu or a closed game: the last reading no longer describes anything.
+        if (e.GetInt64("Flags") is 0 && (e.GetInt64("Flags2") ?? 0) == 0) _state.HasFuelReading = false;
+
+        // In an SRV or a fighter the figure is not trusted to be the ship's tank, so the ship keeps its last reading.
+        if (!ShipStatusFlags.InSrvOrFighter(e.GetInt64("Flags") ?? 0)
+            && e.Raw.TryGetProperty("Fuel", out var fuel)
             && fuel.TryGetProperty("FuelMain", out var fm) && fm.TryGetDouble(out var main))
+        {
             _state.FuelMain = main;
+            _state.HasFuelReading = true;
+        }
         if (e.GetDouble("Cargo") is double cargo) _state.CargoTons = cargo;
         if (e.GetInt64("Balance") is long balance) _state.Balance = balance;
     }

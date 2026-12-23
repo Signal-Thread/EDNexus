@@ -81,6 +81,6 @@ public class OverlayVisibilityTests
     {
         var c = Content();
         Assert.True(c.SameAs(c));
-        Assert.True(OverlayContent.Empty.SameAs(new OverlayContent(null, null, 0, 0, null, 0, Array.Empty<OverlayShortfallLine>(), null)));
+        Assert.True(OverlayContent.Empty.SameAs(new OverlayContent(null, null, null, 0, null, 0, Array.Empty<OverlayShortfallLine>(), null)));
     }
 }

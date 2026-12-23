@@ -31,7 +31,7 @@ public class OverlayContentBuilderTests
     [Fact]
     public void Fuel_low_flips_once_capacity_and_main_are_known()
     {
-        var state = new CommanderState { FuelCapacity = 32, FuelMain = 6 };
+        var state = new CommanderState { FuelCapacity = 32, FuelMain = 6, HasFuelReading = true };
 
         var content = OverlayContentBuilder.Build(state, null, null, null);
 
@@ -40,9 +40,18 @@ public class OverlayContentBuilderTests
     }
 
     [Fact]
+    public void Fuel_the_game_has_not_reported_is_unknown_rather_than_low()
+    {
+        var content = OverlayContentBuilder.Build(new CommanderState { FuelCapacity = 32 }, null, null, null);
+
+        Assert.Null(content.FuelMain);
+        Assert.False(content.FuelLow);
+    }
+
+    [Fact]
     public void Fuel_above_threshold_is_not_low()
     {
-        var state = new CommanderState { FuelCapacity = 32, FuelMain = 20 };
+        var state = new CommanderState { FuelCapacity = 32, FuelMain = 20, HasFuelReading = true };
 
         var content = OverlayContentBuilder.Build(state, null, null, null);
 

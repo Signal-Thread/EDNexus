@@ -30,7 +30,7 @@ public class PaletteTests
     {
         var orange = Palette("Orange");
         var blue = Palette("Blue");
-        foreach (var key in new[] { "Good", "Bad", "BadChipBg", "Warning", "OverlayWarnFill", "OverlayGoodFill" })
+        foreach (var key in new[] { "Good", "Bad", "BadChipBg", "Warning", "OverlayWarnFill", "OverlayGoodFill", "Alarm", "AlarmChipBg" })
             Assert.Equal(orange[key], blue[key]);
     }
 

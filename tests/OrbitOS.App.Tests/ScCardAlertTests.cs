@@ -1,0 +1,117 @@
+using Nexus.UI.Dashboard;
+using OrbitOS.App.Settings;
+using OrbitOS.App.ViewModels;
+using Sc.Game.Telemetry.V1;
+using SignalThread.Orbit.Telemetry;
+
+namespace OrbitOS.App.Tests;
+
+public class ScCardAlertTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 12, 20, 6, 0, 0, TimeSpan.Zero);
+
+    private static ScTelemetrySnapshot Frame(ScTelemetryState state, ulong sequence, VehicleState vehicle, GameState game = GameState.InGame)
+        => state.Apply(new TelemetryStreamResponse
+        {
+            Header = new FrameHeader { Sequence = sequence, GameTimeUnixMs = T0.ToUnixTimeMilliseconds() },
+            Game = new GameFrame { State = game },
+            Vehicle = new VehicleFrame { State = vehicle },
+        }, T0);
+
+    private static StarCitizenViewModel NewViewModel()
+        => new(() => new OrbitOSSettings { UseCommunityData = false }) { Clock = () => T0 };
+
+    [Theory]
+    [InlineData(ScTelemetryStatus.Connecting, false)] // the game was closed
+    [InlineData(ScTelemetryStatus.Connected, true)]   // the stream is open, but the game has stalled
+    public void Alerts_go_out_when_telemetry_stops_and_return_with_it(ScTelemetryStatus status, bool stale)
+    {
+        using var vm = NewViewModel();
+        var damaged = Frame(new(), 1, new VehicleState { Name = "Gladius", Health = 0.1f });
+        vm.ShowLiveSnapshot(damaged);
+        Assert.True(vm.IsAlertCritical);
+        Assert.True(vm.HullAlert);
+
+        var last = damaged with { IsStale = stale };
+        vm.ShowStatus(status, last);
+        vm.ShowTelemetry(last, live: status == ScTelemetryStatus.Connected);
+        Assert.False(vm.IsAlertCritical || vm.HullAlert || vm.HasAlerts);
+        Assert.Equal(CardAlert.None, vm.AlertLevel);
+        Assert.Empty(vm.AlertText);
+
+        // Back again: nothing until a new frame says so, as the client still holds the last one from before.
+        vm.ShowStatus(ScTelemetryStatus.Connected, damaged);
+        vm.ShowTelemetry(damaged, live: true);
+        Assert.Equal(stale, vm.IsAlertCritical);
+
+        vm.ShowLiveSnapshot(damaged with { ReceivedAt = T0.AddSeconds(1) });
+        Assert.True(vm.IsAlertCritical);
+    }
+
+    [Theory]
+    [InlineData(VehicleMasterMode.Scm, true)]
+    [InlineData(VehicleMasterMode.Navigation, false)]
+    public void Shields_at_zero_turn_everything_red_except_in_nav_mode(VehicleMasterMode mode, bool critical)
+    {
+        using var vm = NewViewModel();
+        var state = new ScTelemetryState();
+        VehicleState Ship(float shields) => new()
+        {
+            Name = "Gladius", Health = 1, Shields = new VehicleShields { Level = shields },
+            MasterMode = new VehicleMasterModeState { Mode = mode },
+        };
+        vm.ShowLiveSnapshot(Frame(state, 1, Ship(1)));
+        vm.ShowLiveSnapshot(Frame(state, 2, Ship(0)));
+
+        Assert.Equal(critical, vm.IsAlertCritical);
+        Assert.True(vm.ShieldAlert);
+        Assert.Equal("SHIELDS DOWN", vm.AlertText);
+    }
+
+    [Theory]
+    [InlineData(ScAlertKind.MissileWarning)]
+    [InlineData(ScAlertKind.CollisionWarning)]
+    [InlineData(ScAlertKind.HitWarning)]
+    public void The_header_puts_an_incoming_threat_before_damage_already_done(ScAlertKind threat)
+    {
+        ScAlert[] active = [new(ScAlertKind.HealthLow, "health", true), new(ScAlertKind.HullLow, "hull", true),
+            new(ScAlertKind.ShieldsDown, "shields", true), new(threat, "threat", false)];
+        Assert.Equal(threat, StarCitizenViewModel.MostUrgent(active, shieldsMayBeOff: false)?.Kind);
+    }
+
+    [Fact]
+    public void Alerts_go_out_in_the_main_menu()
+    {
+        using var vm = NewViewModel();
+        var state = new ScTelemetryState();
+        var ship = new VehicleState { Name = "Gladius", Health = 0.1f };
+        vm.ShowLiveSnapshot(Frame(state, 1, ship));
+        Assert.True(vm.IsAlertCritical);
+
+        vm.ShowLiveSnapshot(Frame(state, 2, ship, GameState.FrontEnd));
+        Assert.False(vm.IsAlertCritical || vm.HasAlerts);
+    }
+
+    [Fact]
+    public void Shields_down_when_they_may_be_off_light_only_its_card()
+    {
+        Assert.True(StarCitizenViewModel.LightsEveryFrame(ScAlertKind.ShieldsDown));
+        Assert.False(StarCitizenViewModel.LightsEveryFrame(ScAlertKind.ShieldsDown, shieldsMayBeOff: true));
+        Assert.True(StarCitizenViewModel.LightsEveryFrame(ScAlertKind.HullLow, shieldsMayBeOff: true));
+    }
+
+    [Fact]
+    public void Every_alert_that_lights_all_frames_names_the_card_it_is_about()
+        => Assert.All(Enum.GetValues<ScAlertKind>().Where(kind => StarCitizenViewModel.LightsEveryFrame(kind)),
+            kind => Assert.NotNull(StarCitizenViewModel.CardFor(kind)));
+
+    [Theory]
+    [InlineData(ScAlertKind.AirNotBreathable)] // any walk outside in a suit
+    [InlineData(ScAlertKind.CrimeStatRaised)]  // lasts for hours
+    [InlineData(ScAlertKind.HydrogenLow)]
+    public void Long_lasting_conditions_light_one_card(ScAlertKind kind)
+    {
+        Assert.False(StarCitizenViewModel.LightsEveryFrame(kind));
+        Assert.NotNull(StarCitizenViewModel.CardFor(kind));
+    }
+}

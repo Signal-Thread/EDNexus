@@ -31,7 +31,7 @@ public sealed record OverlayCarrierStatus(OverlayCarrierPhase Phase, string? Des
 /// </summary>
 /// <param name="StarSystem">The system the commander is currently in, or null before the first Location/FSDJump.</param>
 /// <param name="NextJumpSystem">The next waypoint on the plotted route, or null when no route is active.</param>
-/// <param name="FuelMain">Main tank fuel, in tonnes.</param>
+/// <param name="FuelMain">Main tank fuel, in tonnes, or null while the game has not reported it.</param>
 /// <param name="FuelCapacity">Main tank capacity, in tonnes. 0 means unknown (no Loadout seen yet).</param>
 /// <param name="BioSignalBody">Name of the body the commander is currently at, if it carries biological signals.</param>
 /// <param name="BioSignalCount">Biological signal count for <paramref name="BioSignalBody"/>. 0 when none/unknown.</param>
@@ -48,7 +48,7 @@ public sealed record OverlayCarrierStatus(OverlayCarrierPhase Phase, string? Des
 public sealed record OverlayContent(
     string? StarSystem,
     string? NextJumpSystem,
-    double FuelMain,
+    double? FuelMain,
     double FuelCapacity,
     string? BioSignalBody,
     int BioSignalCount,
@@ -59,13 +59,13 @@ public sealed record OverlayContent(
 {
     /// <summary>An empty snapshot — nothing known yet, shown before the engine has any state.</summary>
     public static OverlayContent Empty { get; } =
-        new(null, null, 0, 0, null, 0, Array.Empty<OverlayShortfallLine>(), null, null);
+        new(null, null, null, 0, null, 0, Array.Empty<OverlayShortfallLine>(), null, null);
 
-    /// <summary>Fuel remaining as a 0..1 fraction of capacity. 0 when capacity is unknown.</summary>
-    public double FuelPercent => FuelCapacity > 0 ? Math.Clamp(FuelMain / FuelCapacity, 0, 1) : 0;
+    /// <summary>Fuel remaining as a 0..1 fraction of capacity. 0 when either is unknown.</summary>
+    public double FuelPercent => FuelMain is { } fuel && FuelCapacity > 0 ? Math.Clamp(fuel / FuelCapacity, 0, 1) : 0;
 
     /// <summary>True once fuel has dropped to a quarter of the tank or below.</summary>
-    public bool FuelLow => FuelCapacity > 0 && FuelPercent <= 0.25;
+    public bool FuelLow => FuelMain is not null && FuelCapacity > 0 && FuelPercent <= 0.25;
 
     /// <summary>True when the current body is known to carry at least one biological signal.</summary>
     public bool HasBioSignals => BioSignalCount > 0;

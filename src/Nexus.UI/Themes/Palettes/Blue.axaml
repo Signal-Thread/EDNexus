@@ -29,7 +29,14 @@
   <SolidColorBrush x:Key="Ink" Color="#FFE3EDF8" />
   <SolidColorBrush x:Key="InkDim" Color="#FF7F93AB" />
 
+  <!-- Holographic look: the bright edge of the brand accent (wireframe lines, chamfered corners, dial tips) and
+       the unlit part of a dial or bar. -->
+  <SolidColorBrush x:Key="HoloTint" Color="#FFA9D8FF" />
+  <SolidColorBrush x:Key="GaugeTrack" Color="#FF16273A" />
+
   <SolidColorBrush x:Key="Good" Color="#FF5FD08B" />
+  <SolidColorBrush x:Key="Alarm" Color="#FFFF4A3D" />
+  <SolidColorBrush x:Key="AlarmChipBg" Color="#33FF4A3D" />
   <SolidColorBrush x:Key="Bad" Color="#FFE0654F" />
   <SolidColorBrush x:Key="BadChipBg" Color="#33E0654F" />
   <SolidColorBrush x:Key="Warning" Color="#FFE0A33C" />

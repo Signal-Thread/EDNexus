@@ -14,10 +14,11 @@ public sealed partial class ShipCardViewModel : CardViewModel
     public ShipCardViewModel(DashboardContext context) : base(context, "ship", "SHIP", 452) { }
 
     private string? _shipType;   // null until a ship is seen; for the collapsed summary
-    private bool _hasTank;
     [ObservableProperty] private string _ship = "—";
     [ObservableProperty] private string _fuel = "—";
-    [ObservableProperty] private double _fuelFraction;
+    [ObservableProperty] private double? _fuelFraction;
+    [ObservableProperty] private string _fuelPercent = "—";
+    [ObservableProperty] private bool _isFuelLow;
     [ObservableProperty] private string? _exportStatus;
 
     // Fleet: every ship the commander owns, from the engine's FleetLoadoutCache.
@@ -40,7 +41,9 @@ public sealed partial class ShipCardViewModel : CardViewModel
     [ObservableProperty] private string _powerRetracted = "—";
     [ObservableProperty] private string _powerDeployed = "—";
     [ObservableProperty] private string _powerNote = "";
-    [ObservableProperty] private double _powerFraction;
+    [ObservableProperty] private double? _powerFraction;
+    [ObservableProperty] private bool _isPowerOverloaded;
+    [ObservableProperty] private string _powerPercent = "—";
     [ObservableProperty] private bool _hasPowerNote;
     [ObservableProperty] private string _powerHeading = "Power";
 
@@ -48,15 +51,17 @@ public sealed partial class ShipCardViewModel : CardViewModel
     protected override string BuildCollapsedSummary()
         => _shipType is null
             ? "No ship seen yet"
-            : JoinSummary(_shipType, _hasTank ? $"fuel {FuelFraction * 100:0}%" : null, Cargo == "—" ? null : $"hold {Cargo}");
+            : JoinSummary(_shipType, FuelFraction is { } fuel ? $"fuel {fuel * 100:0}%" : null, Cargo == "—" ? null : $"hold {Cargo}");
 
     public override void Update(CommanderState s)
     {
         Ship = FormatShip(s);
         _shipType = string.IsNullOrEmpty(s.Ship) ? null : ShipCatalog.DisplayName(s.Ship) ?? s.Ship;
-        _hasTank = s.FuelCapacity > 0;
-        Fuel = s.FuelCapacity > 0 ? $"{s.FuelMain:0.0} / {s.FuelCapacity:0.0} t" : $"{s.FuelMain:0.0} t";
-        FuelFraction = s.FuelCapacity > 0 ? Math.Clamp(s.FuelMain / s.FuelCapacity, 0, 1) : 0;
+        var tons = s.HasFuelReading ? $"{s.FuelMain:0.0}" : "—";
+        Fuel = s.FuelCapacity > 0 ? $"{tons} / {s.FuelCapacity:0.0} t" : s.HasFuelReading ? $"{tons} t" : tons;
+        FuelFraction = s.FuelFraction;
+        FuelPercent = FuelFraction is { } fuel ? $"{fuel * 100:0}%" : "—";
+        IsFuelLow = FuelFraction <= DashboardAlerts.FuelLow;
         UpdateJump(s);
         UpdatePower(s);
         UpdateFleet();
@@ -91,7 +96,9 @@ public sealed partial class ShipCardViewModel : CardViewModel
         {
             PowerRetracted = PowerDeployed = "—";
             PowerNote = "";
-            PowerFraction = 0;
+            PowerPercent = "—";
+            PowerFraction = null;
+            IsPowerOverloaded = false;
             HasPowerNote = false;
             return;
         }
@@ -100,6 +107,8 @@ public sealed partial class ShipCardViewModel : CardViewModel
         PowerDeployed = FormatPower(power.DeployedDraw, power.Capacity);
         var draw = power.Draw(s.HardpointsDeployed);
         PowerFraction = Math.Clamp(draw / power.Capacity, 0, 1);
+        IsPowerOverloaded = draw > power.Capacity;
+        PowerPercent = $"{draw / power.Capacity * 100:0}%";
         var overloaded = power.DeployedDraw > power.Capacity;
         PowerNote = overloaded
             ? "Deploying hardpoints overloads the power plant."

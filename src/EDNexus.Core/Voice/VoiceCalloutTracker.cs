@@ -89,8 +89,7 @@ public sealed class VoiceCalloutTracker
     /// </summary>
     private void OnStatus(JournalEntry e)
     {
-        if (_state.FuelCapacity <= 0) return;
-        var fraction = _state.FuelMain / _state.FuelCapacity;
+        if (_state.FuelFraction is not { } fraction) return;
         var low = fraction <= FuelLowThreshold;
 
         bool justCrossed;

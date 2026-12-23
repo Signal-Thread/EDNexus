@@ -52,7 +52,9 @@ public static class ShipStatusFlags
     private const long Landed = 1L << 1;
     private const long HardpointsOut = 1L << 6;
     private const long Supercruise = 1L << 4;
+    private const long OverHeating = 1L << 20;
     private const long HasLatLong = 1L << 21;
+    private const long BeingInterdicted = 1L << 23;
     private const long InMainShip = 1L << 24;
     private const long InFighter = 1L << 25;
     private const long InSrv = 1L << 26;
@@ -66,6 +68,15 @@ public static class ShipStatusFlags
 
     /// <summary>Whether the flags say hardpoints are deployed.</summary>
     public static bool HardpointsDeployed(long flags) => (flags & HardpointsOut) != 0;
+
+    /// <summary>Whether the flags say the ship is overheating (over 100%).</summary>
+    public static bool IsOverheating(long flags) => (flags & OverHeating) != 0;
+
+    /// <summary>Whether the flags say the ship is being interdicted.</summary>
+    public static bool IsBeingInterdicted(long flags) => (flags & BeingInterdicted) != 0;
+
+    /// <summary>Whether the flags say the commander is in an SRV or a fighter, away from the ship's own tank.</summary>
+    public static bool InSrvOrFighter(long flags) => (flags & (InSrv | InFighter)) != 0;
 
     /// <summary>
     /// The flight mode the flags describe, or <c>null</c> when they describe none (no ship, fighter,

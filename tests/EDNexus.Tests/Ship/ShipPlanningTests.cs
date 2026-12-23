@@ -81,4 +81,22 @@ public class ShipPlanningTests
         bus.Publish(Parse("""{ "event": "Status", "Flags": 0 }"""));
         Assert.False(state.HardpointsDeployed);
     }
+
+    [Fact]
+    public void State_tracks_overheating_and_interdiction_from_the_flags()
+    {
+        var bus = new JournalEventBus();
+        var state = new CommanderState();
+        _ = new StateTracker(bus, state);
+        bus.Publish(Parse("""{ "event": "Status", "Flags": 1048576 }"""));
+        Assert.True(state.IsOverheating);
+        Assert.False(state.IsBeingInterdicted);
+
+        bus.Publish(Parse("""{ "event": "Status", "Flags": 8388608 }"""));
+        Assert.False(state.IsOverheating);
+        Assert.True(state.IsBeingInterdicted);
+
+        bus.Publish(Parse("""{ "event": "Status", "Flags": 0 }"""));
+        Assert.False(state.IsBeingInterdicted);
+    }
 }

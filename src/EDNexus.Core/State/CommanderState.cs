@@ -119,12 +119,30 @@ public sealed class CommanderState : ObservableObject
     private double _fuelCapacity;
     public double FuelCapacity { get => _fuelCapacity; set => Set(ref _fuelCapacity, value); }
 
+    private bool _hasFuelReading;
+    /// <summary>
+    /// Whether <see cref="FuelMain"/> is a reading rather than its initial 0: false until the game reports the ship's
+    /// tank, and again once it stops reporting a ship (the main menu, or the game closing).
+    /// </summary>
+    public bool HasFuelReading { get => _hasFuelReading; set => Set(ref _hasFuelReading, value); }
+
+    /// <summary>How full the main tank is (0 to 1), or null while the reading or the tank's size is not known.</summary>
+    public double? FuelFraction => HasFuelReading && FuelCapacity > 0 ? Math.Clamp(FuelMain / FuelCapacity, 0, 1) : null;
+
     private double _cargoTons;
     public double CargoTons { get => _cargoTons; set => Set(ref _cargoTons, value); }
 
     private bool _hardpointsDeployed;
     /// <summary>Whether hardpoints are deployed, from the <c>Status.json</c> flags. Weapons only draw power while this is set.</summary>
     public bool HardpointsDeployed { get => _hardpointsDeployed; set => Set(ref _hardpointsDeployed, value); }
+
+    private bool _isOverheating;
+    /// <summary>Whether the ship is over 100% heat, from the <c>Status.json</c> flags.</summary>
+    public bool IsOverheating { get => _isOverheating; set => Set(ref _isOverheating, value); }
+
+    private bool _isBeingInterdicted;
+    /// <summary>Whether the ship is being interdicted, from the <c>Status.json</c> flags.</summary>
+    public bool IsBeingInterdicted { get => _isBeingInterdicted; set => Set(ref _isBeingInterdicted, value); }
 
     private Ship.ShipPowerProfile? _power;
     /// <summary>The current ship's power plant output and module draw, derived from the last <c>Loadout</c>. Null until one is seen.</summary>

@@ -46,6 +46,17 @@ public class VoiceCalloutTrackerTests
     }
 
     [Fact]
+    public void A_Status_without_a_fuel_reading_is_not_an_empty_tank()
+    {
+        var (bus, _, _, raised) = NewTracker();
+
+        Publish(bus, """{ "timestamp":"2026-01-01T00:00:00Z", "event":"Loadout", "FuelCapacity":{"Main":32} }""");
+        Publish(bus, """{ "timestamp":"2026-01-01T00:00:01Z", "event":"Status", "Flags":0 }""");
+
+        Assert.Empty(raised);
+    }
+
+    [Fact]
     public void Fuel_above_threshold_does_not_raise_a_callout()
     {
         var (bus, _, _, raised) = NewTracker();

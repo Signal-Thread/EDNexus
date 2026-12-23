@@ -38,6 +38,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     private Task? _tailTask;
     private ScSampleFeed? _sample;
     private bool _runningDev;
+    private DateTimeOffset? _lastFrameBeforeDrop;   // reconnected, the client still holds this frame until a new one arrives
     private IReadOnlyList<GameLogEvent> _pendingLog = [];
     private readonly object _logLock = new();
     private readonly List<(DateTimeOffset At, string Text)> _timeline = new();
@@ -241,6 +242,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _session = new StarCitizenSession();
         _earnings = new ScEarningsTracker();
         _alerts.Reset();
+        _lastFrameBeforeDrop = null;
         _timeline.Clear();
         _telemetryEventsSeen = -1;
         _telemetryDeaths = _telemetryDowns = 0;
@@ -376,10 +378,11 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void ShowStatus(ScTelemetryStatus status, ScTelemetrySnapshot snap)
+    internal void ShowStatus(ScTelemetryStatus status, ScTelemetrySnapshot snap)
     {
         // A stale stream (open, but the game has built no new frame for a few seconds) shows its last values greyed.
         TelemetryLive = status == ScTelemetryStatus.Connected && !snap.IsStale;
+        if (status != ScTelemetryStatus.Connected) _lastFrameBeforeDrop = snap.ReceivedAt;
         TelemetryStatus = status switch
         {
             ScTelemetryStatus.Connected when snap.Frames == 0 => "Telemetry: connected, waiting for you to spawn",
@@ -396,7 +399,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         };
     }
 
-    private void ShowTelemetry(ScTelemetrySnapshot snap, bool live)
+    internal void ShowTelemetry(ScTelemetrySnapshot snap, bool live)
     {
         if (_runningDev) TelemetryLive = true;
 
@@ -422,7 +425,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
                 catch (Exception ex) { Trace.TraceWarning("Star Citizen: alert callout failed: " + ex.Message); }
             }
         }
-        ShowAlerts();
+        ShowAlerts(snap);
 
         if (snap.Actor is { } a)
         {
@@ -432,6 +435,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             Oxygen = Pct(a.Oxygen?.Fraction);
             Hunger = Pct(a.Hunger?.Fraction);
             Thirst = Pct(a.Thirst?.Fraction);
+            (HealthFraction, OxygenFraction) = (a.Health?.Fraction, a.Oxygen?.Fraction);
+            (HungerFraction, ThirstFraction) = (a.Hunger?.Fraction, a.Thirst?.Fraction);
             BodyTemperature = a.BodyTemperature is { Current: not 0 } bt ? $"{bt.Current.ToString("0.0", Inv)} °C" : None;
             HeartRate = a.HeartRate > 0 ? $"{a.HeartRate.ToString("0", Inv)} bpm" : None;
             Gravity = $"{a.Gravity.ToString("0.00", Inv)} g";
@@ -448,6 +453,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             ShipMaker = v.Manufacturer.Length > 0 ? $"{v.Manufacturer} · {v.Type}" : v.Type;
             ShipHealth = Pct(v.Health);
             Shields = v.Shields is { } s ? Pct(s) : None;
+            (HullFraction, ShieldFraction) = (v.Health, v.Shields);
+            (HydrogenFraction, QuantumFuelFraction) = (v.HydrogenFuel, v.QuantumFuel);
             Speed = $"{v.Speed.ToString("N0", Inv)} m/s";
             Altitude = v.IsLanded ? "Landed" : v.Altitude is { } alt ? Distance(alt) : "In space";
             Heading = $"{((v.Heading % 360 + 360) % 360).ToString("000", Inv)}°";
@@ -468,11 +475,17 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void ShowAlerts()
+    private void ShowAlerts(ScTelemetrySnapshot snap)
     {
-        var lines = _alerts.Active.OrderByDescending(x => x.Critical).Select(x => (x.Critical ? "⚠ " : "• ") + x.Text).ToList();
+        // The monitor holds its alerts while there is nothing to judge them by (the game closed or stalled, no
+        // new frame since reconnecting, a loading screen, the main menu). They may be long over by then, so nothing
+        // stays lit; they return if they still hold.
+        IReadOnlyList<ScAlert> active = TelemetryLive && snap.ReceivedAt != _lastFrameBeforeDrop
+            && snap.Game?.IsLoadingOrMenu != true ? _alerts.Active : [];
+        var lines = active.OrderByDescending(x => x.Critical).Select(x => (x.Critical ? "⚠ " : "• ") + x.Text).ToList();
         HasAlerts = lines.Count > 0;
         SyncLines(AlertLines, lines, ref _alertsKey);
+        LightFrames(active, ShieldsMayBeOff(snap.Vehicle));
     }
 
     private void ShowSession()

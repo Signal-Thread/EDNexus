@@ -132,6 +132,35 @@ public class FlightModeTests
     }
 
     [Fact]
+    public void Fuel_is_unknown_until_the_game_reports_the_tank_and_again_once_it_closes()
+    {
+        var (bus, state) = Tracked();
+        state.FuelCapacity = 32;
+        Publish(bus, Status(0));
+        Assert.Null(state.FuelFraction);
+
+        Publish(bus, """{"timestamp":"2026-10-17T01:20:01Z","event":"Status","Flags":16777216,"Fuel":{"FuelMain":8}}""");
+        Assert.Equal(0.25, state.FuelFraction);
+
+        Publish(bus, Status(0));
+        Assert.Null(state.FuelFraction);
+    }
+
+    [Theory]
+    [InlineData(25)] // fighter
+    [InlineData(26)] // SRV
+    public void An_empty_main_tank_reported_away_from_the_ship_leaves_its_fuel_alone(int bit)
+    {
+        var (bus, state) = Tracked();
+        state.FuelCapacity = 32;
+        Publish(bus, """{"timestamp":"2026-10-17T01:20:01Z","event":"Status","Flags":16777216,"Fuel":{"FuelMain":24}}""");
+
+        Publish(bus, $$$"""{"timestamp":"2026-10-17T01:20:02Z","event":"Status","Flags":{{{Bit(bit)}}},"Fuel":{"FuelMain":0}}""");
+
+        Assert.Equal(0.75, state.FuelFraction);
+    }
+
+    [Fact]
     public void A_hyperspace_jump_remembers_its_destination_until_arrival()
     {
         var (bus, state) = Tracked();

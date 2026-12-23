@@ -7,6 +7,7 @@
       <ResourceDictionary.MergedDictionaries>
         <!-- OrbitOS is blue on black; the palettes live in Nexus.UI and share their keys with EDNexus's orange. -->
         <ResourceInclude Source="avares://Nexus.UI/Themes/Palettes/Blue.axaml" />
+        <ResourceInclude Source="avares://Nexus.UI/Themes/Fonts.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>
