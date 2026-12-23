@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
-using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EDNexus.Core.Dev;
@@ -260,8 +259,7 @@ public sealed partial class GoalsCardViewModel : CardViewModel
             return;
         }
 
-        var owner = (Avalonia.Application.Current?.ApplicationLifetime
-            as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        var owner = Nexus.UI.Views.AppWindows.CardOwner;
 
         var window = new Views.GoalsWindow { DataContext = this };
         window.Closed += (_, _) => _manager = null;

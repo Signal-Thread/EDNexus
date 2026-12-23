@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:Nexus.UI.Resources"
+        x:Class="Nexus.UI.Views.PopOutWindow"
+        MinWidth="320" MinHeight="160"
+        Background="{StaticResource Surface0}">
+  <Window.Styles>
+    <StyleInclude Source="avares://Nexus.UI/Themes/DashboardStyles.axaml" />
+  </Window.Styles>
+
+  <!-- An ItemsControl holding one card, with the dashboard as its data context, like the dashboard's own card host:
+       the card templates look the shell up through their parent ItemsControl, and compact density keys on its class. -->
+  <ScrollViewer>
+    <ItemsControl x:Name="CardHost" Margin="4" Focusable="True" FocusAdorner="{x:Null}">
+      <ItemsControl.Styles>
+        <!-- A card in its own window is always open, and is not dragged between columns. -->
+        <Style Selector="Button.collapse">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="TextBlock.cardHeader">
+          <Setter Property="Cursor" Value="Arrow" />
+          <Setter Property="ToolTip.Tip" Value="{x:Static res:SharedStrings.PopOutHint}" />
+        </Style>
+      </ItemsControl.Styles>
+    </ItemsControl>
+  </ScrollViewer>
+</Window>

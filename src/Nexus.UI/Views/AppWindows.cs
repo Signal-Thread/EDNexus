@@ -22,6 +22,16 @@ public static class AppWindows
             window.Icon = icon;
     }
 
+    /// <summary>
+    /// The window a card should open its dialogs and reader windows over: the popped-out card's own while that is
+    /// in front, else the main window (null when there is none, as in tests). A window opened over a minimized
+    /// dashboard would not be seen.
+    /// </summary>
+    public static Window? CardOwner
+        => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime) is { } desktop
+            ? desktop.Windows.OfType<PopOutWindow>().FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow
+            : null;
+
     /// <summary>Open <paramref name="url"/> in the default browser. Best-effort: no browser registered must not crash the window.</summary>
     public static void OpenUrl(string url)
     {

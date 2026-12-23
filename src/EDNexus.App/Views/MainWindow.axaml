@@ -9,6 +9,7 @@
         xmlns:carrier="clr-namespace:EDNexus.Core.Carrier;assembly=EDNexus.Core"
         xmlns:stations="clr-namespace:EDNexus.Core.Stations;assembly=EDNexus.Core"
         xmlns:session="clr-namespace:EDNexus.Core.Session;assembly=EDNexus.Core"
+        xmlns:sites="clr-namespace:EDNexus.Core.SiteSurveys;assembly=EDNexus.Core"
         x:Class="EDNexus.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="EDNexus — Commander Console"
@@ -30,142 +31,7 @@
   <Window.Styles>
     <!-- Shared card chrome, tabs, buttons and fields (Nexus.UI); the Elite-only styles follow and win ties. -->
     <StyleInclude Source="avares://Nexus.UI/Themes/DashboardStyles.axaml" />
-    <!-- Exploration card biology rows: a species already collected is crossed out and dimmed. -->
-    <Style Selector="Grid.bio TextBlock.payout">
-      <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="Grid.bio.collected TextBlock">
-      <Setter Property="TextDecorations" Value="Strikethrough" />
-      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
-      <Setter Property="Opacity" Value="0.7" />
-    </Style>
-    <!-- Route card discovery marks: an undiscovered system takes the first-discovery amber. -->
-    <Style Selector="TextBlock.label.undiscovered">
-      <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <!-- Factions card: influence change up/down, and the EliteBGS-unavailable status line. -->
-    <Style Selector="TextBlock.label.up">
-      <Setter Property="Foreground" Value="{StaticResource Good}" />
-    </Style>
-    <Style Selector="TextBlock.label.down">
-      <Setter Property="Foreground" Value="{StaticResource Bad}" />
-    </Style>
-    <Style Selector="TextBlock.label.unavailable">
-      <Setter Property="Foreground" Value="{StaticResource Warning}" />
-    </Style>
-    <Style Selector="Button.dice">
-      <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
-      <Setter Property="Foreground" Value="{StaticResource Ink}" />
-      <Setter Property="Width" Value="26" />
-      <Setter Property="Height" Value="22" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="VerticalAlignment" Value="Top" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="ToolTip.Tip" Value="Randomize this card" />
-    </Style>
-    <Style Selector="Button.devbar">
-      <Setter Property="Background" Value="{StaticResource SurfaceRaised}" />
-      <Setter Property="Foreground" Value="{StaticResource Ink}" />
-      <Setter Property="Padding" Value="12,6" />
-    </Style>
-
-    <!-- Materials card row: the held/cap count and its bar turn Bad once a material is at its cap,
-         since further pickups of it are thrown away. -->
-    <Style Selector="TextBlock.matHeld">
-      <Setter Property="Foreground" Value="{StaticResource Ink}" />
-      <Setter Property="FontSize" Value="12" />
-    </Style>
-    <Style Selector="TextBlock.matHeld.full">
-      <Setter Property="Foreground" Value="{StaticResource Bad}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="ProgressBar.matBar">
-      <Setter Property="Foreground" Value="{StaticResource AmberDim}" />
-    </Style>
-    <Style Selector="ProgressBar.matBar.full">
-      <Setter Property="Foreground" Value="{StaticResource Bad}" />
-    </Style>
-
-    <!-- Engineers card status pill: dim by default, Good once unlocked, Bad when a referral or a bar
-         stands in the way. -->
-    <Style Selector="TextBlock.engPill">
-      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
-      <Setter Property="FontSize" Value="10" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="TextBlock.engPill.good">
-      <Setter Property="Foreground" Value="{StaticResource Good}" />
-    </Style>
-    <Style Selector="TextBlock.engPill.blocked">
-      <Setter Property="Foreground" Value="{StaticResource Bad}" />
-    </Style>
-    <Style Selector="TextBlock.engPill.barred">
-      <Setter Property="Foreground" Value="{StaticResource Bad}" />
-    </Style>
-
-    <!-- Shopping list: a commodity listed for sale on the own carrier, which someone could buy. -->
-    <Style Selector="TextBlock.forSale">
-      <Setter Property="Foreground" Value="{StaticResource Bad}" />
-    </Style>
-
-    <!-- Goals card: due status picks out the due text and a thin row edge / dot, never the whole row.
-         Warning = due within 24 hours, Bad = overdue. -->
-    <Style Selector="TextBlock.goalDue">
-      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
-      <Setter Property="FontSize" Value="11" />
-    </Style>
-    <Style Selector="TextBlock.goalDue.soon">
-      <Setter Property="Foreground" Value="{StaticResource Warning}" />
-    </Style>
-    <Style Selector="TextBlock.goalDue.overdue">
-      <Setter Property="Foreground" Value="{StaticResource Bad}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="TextBlock.goalStep">
-      <Setter Property="Foreground" Value="{StaticResource Ink}" />
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-    <Style Selector="TextBlock.goalStep.next">
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="TextBlock.goalStep.done">
-      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
-      <Setter Property="TextDecorations" Value="Strikethrough" />
-    </Style>
-    <Style Selector="Border.goalEdge">
-      <Setter Property="BorderBrush" Value="{StaticResource SurfaceField}" />
-      <Setter Property="BorderThickness" Value="2,0,0,0" />
-    </Style>
-    <Style Selector="Border.goalEdge.soon">
-      <Setter Property="BorderBrush" Value="{StaticResource Warning}" />
-    </Style>
-    <Style Selector="Border.goalEdge.overdue">
-      <Setter Property="BorderBrush" Value="{StaticResource Bad}" />
-    </Style>
-    <Style Selector="Border.goalDot">
-      <Setter Property="Width" Value="8" />
-      <Setter Property="Height" Value="8" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Background" Value="{StaticResource CardBorder}" />
-    </Style>
-    <Style Selector="Border.goalDot.soon">
-      <Setter Property="Background" Value="{StaticResource Warning}" />
-    </Style>
-    <Style Selector="Border.goalDot.overdue">
-      <Setter Property="Background" Value="{StaticResource Bad}" />
-    </Style>
-    <Style Selector="Border.goalBadge">
-      <Setter Property="Background" Value="{StaticResource Warning}" />
-    </Style>
-    <Style Selector="Border.goalBadge.overdue">
-      <Setter Property="Background" Value="{StaticResource Bad}" />
-    </Style>
+    <StyleInclude Source="avares://EDNexus.App/Views/CardStyles.axaml" />
   </Window.Styles>
 
   <DockPanel LastChildFill="True">
@@ -368,7 +234,9 @@
           </Style>
         </ItemsControl.Styles>
 
+        <!-- Also used by the pop-out windows (Nexus.UI's PopOutWindow), whose card host is an ItemsControl too. -->
         <ItemsControl.DataTemplates>
+          <dash:PoppedOutCardTemplate />
 
           <!-- Ship -->
           <DataTemplate DataType="vm:ShipCardViewModel">
@@ -2690,6 +2558,118 @@
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
                     </ScrollViewer>
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
+          <!-- Site Surveys: the Guardian sites and settlements the commander has visited, the points marked at each and a
+               north-up map of them. Text comes from SiteSurveysStrings.resx. Export, import and delete sit
+               behind the "⋯" menus. -->
+          <DataTemplate DataType="vm:SiteSurveysCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="label" Text="{x:Static res:SiteSurveysStrings.Empty}" TextWrapping="Wrap" IsVisible="{Binding !HasSite}" />
+                    <ComboBox Grid.Column="0" ItemsSource="{Binding Sites}" SelectedItem="{Binding Selected}" HorizontalAlignment="Stretch"
+                              IsVisible="{Binding HasSite}" AutomationProperties.Name="{x:Static res:SiteSurveysStrings.SurveyPicker}" />
+                    <Button Grid.Column="1" Classes="overflow" Content="⋯" Margin="6,0,0,0" VerticalAlignment="Top"
+                            ToolTip.Tip="{x:Static res:SiteSurveysStrings.MoreActions}" AutomationProperties.Name="{x:Static res:SiteSurveysStrings.MoreActions}">
+                      <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                          <MenuItem Header="{x:Static res:SiteSurveysStrings.StartOffered}" Icon="+" Command="{Binding StartOfferedCommand}"
+                                    IsVisible="{Binding OfferHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                          <MenuItem Header="{x:Static res:SiteSurveysStrings.Import}" Icon="↓" Command="{Binding ImportCommand}" />
+                          <MenuItem Header="{x:Static res:SiteSurveysStrings.Export}" Icon="↑" Command="{Binding ExportCommand}" IsVisible="{Binding IsKept}" />
+                          <Separator IsVisible="{Binding IsKept}" />
+                          <MenuItem Classes="danger" Header="{x:Static res:SiteSurveysStrings.DeleteSite}" Icon="✕" Command="{Binding DeleteSiteCommand}"
+                                    IsVisible="{Binding IsKept}" />
+                        </MenuFlyout>
+                      </Button.Flyout>
+                    </Button>
+                  </Grid>
+
+                  <TextBlock Classes="label" Text="{Binding OfferHint}" TextWrapping="Wrap" Margin="0,6,0,0"
+                             IsVisible="{Binding OfferHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="label" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0"
+                             IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="label" Text="{Binding SaveWarning}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource Warning}"
+                             IsVisible="{Binding SaveWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                  <StackPanel IsVisible="{Binding HasSite}">
+                    <TextBlock Classes="label" Text="{Binding SiteDetail}" TextWrapping="Wrap" Margin="0,6,0,6" />
+                    <views:SiteMapView Map="{Binding Map}" Height="240" IsVisible="{Binding ShowMap}" AutomationProperties.Name="{x:Static res:SiteSurveysStrings.MapName}" />
+
+                    <Grid ColumnDefinitions="130,*" Margin="0,8,0,0">
+                      <ComboBox Grid.Column="0" ItemsSource="{Binding Kinds}" SelectedItem="{Binding NewKind}" HorizontalAlignment="Stretch"
+                                ToolTip.Tip="{x:Static res:SiteSurveysStrings.KindTip}" AutomationProperties.Name="{x:Static res:SiteSurveysStrings.KindTip}" />
+                      <TextBox Grid.Column="1" Classes="field" Margin="8,0,0,0" Text="{Binding NewName}" MaxLength="{x:Static sites:SiteRules.MaxNameLength}"
+                               PlaceholderText="{x:Static res:SiteSurveysStrings.NamePlaceholder}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                      <TextBox Grid.Column="0" Classes="field" Text="{Binding NewNote}" MaxLength="{x:Static sites:SiteRules.MaxPointNoteLength}"
+                               PlaceholderText="{x:Static res:SiteSurveysStrings.NotePlaceholder}" />
+                      <Button Grid.Column="1" Classes="action" Margin="8,0,0,0" Content="{x:Static res:SiteSurveysStrings.AddPoint}" ToolTip.Tip="{x:Static res:SiteSurveysStrings.AddPointTip}"
+                              Command="{Binding AddPointCommand}" />
+                    </Grid>
+                    <TextBlock Classes="label" Text="{Binding PositionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+
+                    <TextBlock Classes="label" Text="{x:Static res:SiteSurveysStrings.PointsHeader}" Margin="0,10,0,4" />
+                    <TextBlock Classes="label" Text="{x:Static res:SiteSurveysStrings.NoPoints}" TextWrapping="Wrap" IsVisible="{Binding !HasPoints}" />
+                    <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasPoints}">
+                      <ItemsControl ItemsSource="{Binding Points}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:SitePointRow">
+                            <Grid ColumnDefinitions="26,*,Auto,Auto,Auto" Margin="0,3">
+                              <TextBlock Grid.Column="0" Classes="value" FontSize="12" Text="{Binding Number}" Foreground="{StaticResource AmberBrush}" />
+                              <StackPanel Grid.Column="1">
+                                <TextBlock Classes="value" FontSize="13" Text="{Binding Title}" TextWrapping="Wrap" />
+                                <TextBlock Classes="label" Text="{Binding Detail}" TextWrapping="Wrap"
+                                           IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
+                              <Border Grid.Column="2" Background="{StaticResource AmberChipBg}" CornerRadius="3" Padding="5,1" Margin="6,0,0,0"
+                                      VerticalAlignment="Center" IsVisible="{Binding Imported}" ToolTip.Tip="{x:Static res:SiteSurveysStrings.ImportedMarkTip}">
+                                <TextBlock Text="{x:Static res:SiteSurveysStrings.ImportedMark}" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}" />
+                              </Border>
+                              <TextBlock Grid.Column="3" Classes="value" FontSize="12" Text="{Binding Range}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                              <Button Grid.Column="4" Classes="overflow" Content="⋯" Margin="4,0,0,0" ToolTip.Tip="{x:Static res:SiteSurveysStrings.MorePointActions}"
+                                      AutomationProperties.Name="{x:Static res:SiteSurveysStrings.MorePointActions}">
+                                <Button.Flyout>
+                                  <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Classes="danger" Header="{x:Static res:SiteSurveysStrings.DeletePoint}" Icon="✕" Command="{Binding DeleteCommand}" />
+                                  </MenuFlyout>
+                                </Button.Flyout>
+                              </Button>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0"
+                          IsVisible="{Binding DeletedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <TextBlock Grid.Column="0" Classes="label" Text="{Binding DeletedText}" TextTrimming="CharacterEllipsis"
+                                 VerticalAlignment="Center" />
+                      <Button Grid.Column="1" Classes="mini" Margin="8,0,0,0" Content="{x:Static res:SiteSurveysStrings.Undo}"
+                              Command="{Binding UndoDeleteCommand}" />
+                    </Grid>
+
+                    <TextBlock Classes="label" Text="{x:Static res:SiteSurveysStrings.SiteNoteLabel}" Margin="0,10,0,2" />
+                    <TextBox Classes="field" Text="{Binding SiteNote}" AcceptsReturn="True" NewLine="&#10;" TextWrapping="Wrap" MaxHeight="120"
+                             MaxLength="{x:Static sites:SiteRules.MaxSiteNoteLength}" PlaceholderText="{x:Static res:SiteSurveysStrings.SiteNotePlaceholder}" />
                   </StackPanel>
                 </StackPanel>
               </StackPanel>

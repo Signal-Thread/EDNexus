@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Player-facing text for the Site Surveys card. Translations go in sibling files
+  (SiteSurveysStrings.de.resx, ...), which the build turns into satellite assemblies.
+  Placeholders are named ({name}, {count}...) and filled by SiteSurveysStrings, so a
+  translation can reorder them.
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Title" xml:space="preserve">
+    <value>SITE SURVEYS</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Approach a Guardian site or a settlement and a survey of it opens here. Mark what you find and it is drawn on a map. EDNexus ships no site maps: you see only what you or people you import from have recorded.</value>
+  </data>
+  <data name="Import" xml:space="preserve">
+    <value>Import a survey file…</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Export this survey…</value>
+  </data>
+  <data name="DeleteSite" xml:space="preserve">
+    <value>Delete this survey</value>
+  </data>
+  <data name="MoreActions" xml:space="preserve">
+    <value>More survey actions</value>
+  </data>
+  <data name="SurveyPicker" xml:space="preserve">
+    <value>Survey shown</value>
+  </data>
+  <data name="KindTip" xml:space="preserve">
+    <value>What you are marking</value>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>Name (optional)</value>
+  </data>
+  <data name="NotePlaceholder" xml:space="preserve">
+    <value>Note (optional)</value>
+  </data>
+  <data name="AddPoint" xml:space="preserve">
+    <value>Add point here</value>
+  </data>
+  <data name="AddPointTip" xml:space="preserve">
+    <value>Record a point where you are standing</value>
+  </data>
+  <data name="PointsHeader" xml:space="preserve">
+    <value>RECORDED POINTS</value>
+  </data>
+  <data name="NoPoints" xml:space="preserve">
+    <value>No points yet. Stand where something is and add it.</value>
+  </data>
+  <data name="ImportedMark" xml:space="preserve">
+    <value>IMPORTED</value>
+  </data>
+  <data name="ImportedMarkTip" xml:space="preserve">
+    <value>From a survey file, not your own visit</value>
+  </data>
+  <data name="MorePointActions" xml:space="preserve">
+    <value>More actions for this point</value>
+  </data>
+  <data name="DeletePoint" xml:space="preserve">
+    <value>Delete point</value>
+  </data>
+  <data name="SiteNoteLabel" xml:space="preserve">
+    <value>SITE NOTES</value>
+  </data>
+  <data name="SiteNotePlaceholder" xml:space="preserve">
+    <value>Anything worth remembering about this site</value>
+  </data>
+  <data name="MapName" xml:space="preserve">
+    <value>Map of the recorded points, north up</value>
+  </data>
+  <data name="MapNorth" xml:space="preserve">
+    <value>N</value>
+  </data>
+  <data name="MapRings" xml:space="preserve">
+    <value>Rings: {inner}, {outer}</value>
+  </data>
+  <data name="MapNoScale" xml:space="preserve">
+    <value>No scale yet</value>
+  </data>
+  <data name="KindArea" xml:space="preserve">
+    <value>Area visited</value>
+  </data>
+  <data name="KindItem" xml:space="preserve">
+    <value>Item found</value>
+  </data>
+  <data name="KindObelisk" xml:space="preserve">
+    <value>Obelisk</value>
+  </data>
+  <data name="KindConsole" xml:space="preserve">
+    <value>Console</value>
+  </data>
+  <data name="KindDataPort" xml:space="preserve">
+    <value>Data port</value>
+  </data>
+  <data name="KindSupplies" xml:space="preserve">
+    <value>Supplies</value>
+  </data>
+  <data name="KindHazard" xml:space="preserve">
+    <value>Hazard</value>
+  </data>
+  <data name="KindOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="NoPosition" xml:space="preserve">
+    <value>Needs a surface position: land, drive or walk at the site. The game is not reporting one now.</value>
+  </data>
+  <data name="OtherBody" xml:space="preserve">
+    <value>You are on another body. This site is on {body}.</value>
+  </data>
+  <data name="TooFar" xml:space="preserve">
+    <value>You are {distance} from this site. Points can be added within {limit}.</value>
+  </data>
+  <data name="Full" xml:space="preserve">
+    <value>This survey is full ({max} points).</value>
+  </data>
+  <data name="Here" xml:space="preserve">
+    <value>{distance} from the site’s logged position, bearing {bearing}</value>
+  </data>
+  <data name="VisitedOn" xml:space="preserve">
+    <value>Last visited {date}</value>
+  </data>
+  <data name="NotKept" xml:space="preserve">
+    <value>Not saved until you add a point or a note</value>
+  </data>
+  <data name="Settlement" xml:space="preserve">
+    <value>Settlement</value>
+  </data>
+  <data name="SettlementEconomy" xml:space="preserve">
+    <value>Settlement, {economy}</value>
+  </data>
+  <data name="StartOffered" xml:space="preserve">
+    <value>Start a survey here</value>
+  </data>
+  <data name="OfferHint" xml:space="preserve">
+    <value>The game did not say whether {name} is a settlement or a port. To survey it, choose “Start a survey here” in the ⋯ menu.</value>
+  </data>
+  <data name="NotVisited" xml:space="preserve">
+    <value>Imported, not visited yet</value>
+  </data>
+  <data name="PointAdded" xml:space="preserve">
+    <value>Point {number} recorded.</value>
+  </data>
+  <data name="PointDeleted" xml:space="preserve">
+    <value>Deleted {name}</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="SummaryNone" xml:space="preserve">
+    <value>No sites surveyed yet</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>{site} · points: {count}</value>
+  </data>
+  <data name="Exported" xml:space="preserve">
+    <value>Exported to {file}.</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Could not export: {error}</value>
+  </data>
+  <data name="ImportFailed" xml:space="preserve">
+    <value>Could not read the file: {error}</value>
+  </data>
+  <data name="Imported" xml:space="preserve">
+    <value>Imported {name}. New points: {count}.</value>
+  </data>
+  <data name="ImportedSome" xml:space="preserve">
+    <value>Imported {name}. New points: {count}. Already held and left as they were: {skipped}.</value>
+  </data>
+  <data name="ErrTooLarge" xml:space="preserve">
+    <value>Not imported: the file is larger than {limit} MB.</value>
+  </data>
+  <data name="ErrNotASurvey" xml:space="preserve">
+    <value>Not imported: this is not an EDNexus site survey file.</value>
+  </data>
+  <data name="ErrNewerVersion" xml:space="preserve">
+    <value>Not imported: the file was made by a newer version of EDNexus.</value>
+  </data>
+  <data name="ErrUnknownSiteKind" xml:space="preserve">
+    <value>Not imported: this version of EDNexus does not survey that kind of site.</value>
+  </data>
+  <data name="ErrBadSite" xml:space="preserve">
+    <value>Not imported: the site’s name, body or position is missing or out of range.</value>
+  </data>
+  <data name="ErrTooManyPoints" xml:space="preserve">
+    <value>Not imported: that would be more than {max} points at one site.</value>
+  </data>
+  <data name="ErrBadPoint" xml:space="preserve">
+    <value>Not imported: point {number} in the file is incomplete or out of range.</value>
+  </data>
+  <data name="ErrPointTooFar" xml:space="preserve">
+    <value>Not imported: point {number} in the file is more than {limit} from the site.</value>
+  </data>
+  <data name="ErrNoPlanetRadius" xml:space="preserve">
+    <value>Not imported: the file has points but not the planet's radius, so their distance from the site cannot be checked.</value>
+  </data>
+  <data name="ErrTooManySites" xml:space="preserve">
+    <value>Not imported: you already have {max} surveys. Delete one first.</value>
+  </data>
+  <data name="ConfirmDelete" xml:space="preserve">
+    <value>Delete the survey of {name} and its recorded points ({count})? This cannot be undone.</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>Your surveys could not be saved to disk. Check the EDNexus settings folder; changes will be lost when the app closes.</value>
+  </data>
+  <data name="DevNotSaved" xml:space="preserve">
+    <value>Developer mode is on: changes here are not saved.</value>
+  </data>
+</root>
