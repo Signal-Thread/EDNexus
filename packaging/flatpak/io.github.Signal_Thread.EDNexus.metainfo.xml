@@ -63,6 +63,19 @@
   </content_rating>
   <!-- Newest first. add-release.sh adds an entry; see "Release list" in README.md. -->
   <releases>
+    <release version="1.1.0" date="2026-12-23">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.1.0</url>
+      <description>
+        <p>New on the dashboard:</p>
+        <ul>
+          <li>Collapsed cards show a live one-line summary, and a Compact setting fits more on screen.</li>
+          <li>Ground targets give the bearing and distance to coordinates on a planet, with a cue on arrival.</li>
+          <li>Site surveys record and map what you find at Guardian sites and settlements.</li>
+          <li>Any card can be popped out into its own window.</li>
+        </ul>
+        <p>Site surveys have not been tried in the live game yet, and pop-out windows have not been tried on Windows with several monitors.</p>
+      </description>
+    </release>
     <release version="1.0.1" date="2026-12-21">
       <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.0.1</url>
       <description>

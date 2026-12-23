@@ -15,8 +15,8 @@ public sealed class SiteSurveySampleSource : JournalSampleSource
     private const double RadiusMetres = 1_450_000;
     private const double SiteLatitude = -31.7421;
     private const double SiteLongitude = 128.9308;
-    private const string System = "Dev Survey AB-C d1-0";
-    private const string Body = "Dev Survey AB-C d1-0 2 a";
+    private const string System = "Synuefai KR-W d1-37";
+    private const string Body = "Synuefai KR-W d1-37 2 a";
 
     public override string CardKey => "site-surveys";
     public override string DisplayName => "Site surveys";
@@ -31,7 +31,7 @@ public sealed class SiteSurveySampleSource : JournalSampleSource
             {
                 if (settlement)
                 {
-                    o["Name"] = "Dev Survey Extraction Works";
+                    o["Name"] = "Okafor Extraction Works";
                     o["MarketID"] = 9_190_000_001;
                     o["StationServices"] = new JsonArray("dock", "autodock", "commodities", "contacts", "missions", "refuel", "repair");
                     o["StationEconomy"] = "$economy_Extraction;";
