@@ -62,8 +62,9 @@ class ExtensionAssetHandler(http.server.SimpleHTTPRequestHandler):
 
     def end_headers(self) -> None:
         # Echo the caller's origin rather than "*": Private Network Access preflights are stricter
-        # about wildcards than ordinary CORS.
-        origin = self.headers.get("Origin") or "*"
+        # about wildcards than ordinary CORS. A folded request header keeps its line breaks when
+        # parsed, so strip them: echoed as is, they would break out of this response header.
+        origin = (self.headers.get("Origin") or "*").replace("\r", "").replace("\n", "")
         self.send_header("Access-Control-Allow-Origin", origin)
         self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
