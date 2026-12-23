@@ -40,12 +40,13 @@ public sealed partial class StarCitizenViewModel
     private const int LogFailuresBeforeAlert = 3;
 
     private int _logFailures;
+    private volatile bool _hasLog;
     private IReadOnlyList<string> _feedProblems = [];
 
     /// <summary>
     /// What is wrong with the feeds, for the alerts. Neither the game not running nor a stream that stands still
     /// (loading, or alt-tabbed to look at this very window) is a problem; the status bar says so. A missing Game.log only
-    /// is one while telemetry shows the game running on this computer.
+    /// is one while the game answers on the telemetry port, even if just to refuse: then it runs on this computer.
     /// </summary>
     internal static IReadOnlyList<string> FeedProblems(
         ScTelemetryStatus status, bool hasPassphrase, bool hasLog, bool logFailing)
@@ -55,7 +56,8 @@ public sealed partial class StarCitizenViewModel
             problems.Add(hasPassphrase ? StarCitizenStrings.ProblemPassphraseRefused : StarCitizenStrings.ProblemNeedsPassphrase);
         if (status == ScTelemetryStatus.NoPassphraseInGame) problems.Add(StarCitizenStrings.ProblemTelemetryOff);
         if (logFailing) problems.Add(StarCitizenStrings.ProblemGameLogUnreadable);
-        else if (!hasLog && status == ScTelemetryStatus.Connected) problems.Add(StarCitizenStrings.ProblemNoGameLog);
+        else if (!hasLog && status is ScTelemetryStatus.Connected or ScTelemetryStatus.Unauthenticated
+            or ScTelemetryStatus.NoPassphraseInGame) problems.Add(StarCitizenStrings.ProblemNoGameLog);
         return problems;
     }
 

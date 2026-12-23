@@ -162,6 +162,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _ = Task.Run(() => client.RunAsync(ct));
 
         var path = string.IsNullOrWhiteSpace(settings.GameLogPath) ? GameLogPaths.Resolve() : settings.GameLogPath;
+        _hasLog = path is not null;
+        Volatile.Write(ref _logFailures, 0);
         if (path is not null)
         {
             _tailer = new GameLogTailer(path);
@@ -282,22 +284,25 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
 
         // One poll in flight at a time; the first one replays the whole file, so it must not block the UI.
         if (_tailer is { } tailer && (_tailTask is null || _tailTask.IsCompleted))
+            _tailTask = Task.Run(() => PollGameLog(tailer));
+    }
+
+    /// <summary>Reads what is new in Game.log, and notes whether the file is there and readable for the alerts.</summary>
+    internal void PollGameLog(GameLogTailer tailer)
+    {
+        try
         {
-            _tailTask = Task.Run(() =>
-            {
-                try
-                {
-                    var events = tailer.Poll();
-                    Volatile.Write(ref _logFailures, 0);
-                    if (events.Count == 0) return;
-                    lock (_logLock) _pendingLog = _pendingLog.Count == 0 ? events : [.. _pendingLog, .. events];
-                }
-                catch (Exception ex)
-                {
-                    Interlocked.Increment(ref _logFailures);
-                    Trace.TraceWarning("Star Citizen: Game.log poll failed: " + ex.Message);
-                }
-            });
+            var events = tailer.Poll();
+            _hasLog = tailer.OpenError is not (FileNotFoundException or DirectoryNotFoundException);
+            if (_hasLog && tailer.OpenError is not null) Interlocked.Increment(ref _logFailures);
+            else Volatile.Write(ref _logFailures, 0);
+            if (events.Count == 0) return;
+            lock (_logLock) _pendingLog = _pendingLog.Count == 0 ? events : [.. _pendingLog, .. events];
+        }
+        catch (Exception ex)
+        {
+            Interlocked.Increment(ref _logFailures);
+            Trace.TraceWarning("Star Citizen: Game.log poll failed: " + ex.Message);
         }
     }
 
@@ -391,7 +396,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         TelemetryLive = status == ScTelemetryStatus.Connected && !snap.IsStale;
         if (status != ScTelemetryStatus.Connected) _lastFrameBeforeDrop = snap.ReceivedAt;
         _feedProblems = FeedProblems(status, hasPassphrase: LastPassphrase is not null,
-            hasLog: _tailer is not null, logFailing: Volatile.Read(ref _logFailures) >= LogFailuresBeforeAlert);
+            hasLog: _hasLog, logFailing: Volatile.Read(ref _logFailures) >= LogFailuresBeforeAlert);
         TelemetryStatus = status switch
         {
             ScTelemetryStatus.Connected when snap.Frames == 0 => "Telemetry: connected, waiting for you to spawn",

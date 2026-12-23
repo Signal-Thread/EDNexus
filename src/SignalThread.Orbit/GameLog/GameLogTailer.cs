@@ -25,18 +25,31 @@ public sealed class GameLogTailer
     /// <summary>True when the last <see cref="Poll"/> started over because the game began a new log.</summary>
     public bool SessionRestarted { get; private set; }
 
-    /// <summary>Reads everything new and returns the events it completes. A missing file yields nothing.</summary>
+    /// <summary>
+    /// Why the last <see cref="Poll"/> could not open the log, or null when it could: a <see cref="FileNotFoundException"/>
+    /// or <see cref="DirectoryNotFoundException"/> when there is none, anything else when it is there but not readable.
+    /// </summary>
+    public Exception? OpenError { get; private set; }
+
+    /// <summary>
+    /// Reads everything new and returns the events it completes. A file that is missing or cannot be opened yields
+    /// nothing; <see cref="OpenError"/> says why.
+    /// </summary>
     public IReadOnlyList<GameLogEvent> Poll()
     {
         SessionRestarted = false;
+        OpenError = null;
         var events = new List<GameLogEvent>();
         FileStream fs;
         try
         {
             fs = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         }
-        catch (IOException) { return events; }
-        catch (UnauthorizedAccessException) { return events; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            OpenError = ex;
+            return events;
+        }
 
         using (fs)
         {

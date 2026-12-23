@@ -1,8 +1,10 @@
+using System.Globalization;
 using Nexus.UI.Dashboard;
 using OrbitOS.App.Resources;
 using OrbitOS.App.Settings;
 using OrbitOS.App.ViewModels;
 using Sc.Game.Telemetry.V1;
+using SignalThread.Orbit.GameLog;
 using SignalThread.Orbit.Telemetry;
 
 namespace OrbitOS.App.Tests;
@@ -88,9 +90,9 @@ public class ScCardAlertTests
         vm.ShowStatus(ScTelemetryStatus.NoPassphraseInGame, snap);
         vm.ShowTelemetry(snap, live: false);
 
-        Assert.Equal(["• " + StarCitizenStrings.ProblemTelemetryOff], vm.AlertLines);
+        Assert.Equal(["• " + StarCitizenStrings.ProblemTelemetryOff, "• " + StarCitizenStrings.ProblemNoGameLog], vm.AlertLines);
         Assert.Equal(CardAlert.Warning, vm.AlertLevel);
-        Assert.Equal(StarCitizenStrings.ProblemTelemetryOff.ToUpperInvariant(), vm.AlertText);
+        Assert.Equal(StarCitizenStrings.ProblemTelemetryOff.ToUpper(CultureInfo.CurrentCulture), vm.AlertText);
         Assert.All(vm.Cards, card => Assert.Equal(CardAlert.None, card.Alert));
 
         vm.ShowStatus(ScTelemetryStatus.Connecting, snap);
@@ -113,7 +115,49 @@ public class ScCardAlertTests
         Assert.Equal([StarCitizenStrings.ProblemPassphraseRefused], Read(ScTelemetryStatus.Unauthenticated));
         Assert.Equal([StarCitizenStrings.ProblemTelemetryOff], Read(ScTelemetryStatus.NoPassphraseInGame));
         Assert.Equal([StarCitizenStrings.ProblemNoGameLog], Read(ScTelemetryStatus.Connected, hasLog: false));
+        // The game answered, so it runs; the telemetry problem stays first.
+        Assert.Equal([StarCitizenStrings.ProblemPassphraseRefused, StarCitizenStrings.ProblemNoGameLog],
+            Read(ScTelemetryStatus.Unauthenticated, hasLog: false));
+        Assert.Equal([StarCitizenStrings.ProblemTelemetryOff, StarCitizenStrings.ProblemNoGameLog],
+            Read(ScTelemetryStatus.NoPassphraseInGame, hasLog: false));
         Assert.Equal([StarCitizenStrings.ProblemGameLogUnreadable], Read(ScTelemetryStatus.Connecting, logFailing: true));
+    }
+
+    [Fact]
+    public void Game_log_problems_follow_what_each_poll_found()
+    {
+        var dir = Directory.CreateTempSubdirectory("orbitos-log-");
+        try
+        {
+            using var vm = NewViewModel();
+            var snap = Frame(new(), 1, new VehicleState { Name = "Gladius", Health = 1 });
+            IReadOnlyList<string> LinesAfterPoll(GameLogTailer tailer)
+            {
+                vm.PollGameLog(tailer);
+                vm.ShowStatus(ScTelemetryStatus.Connected, snap);
+                vm.ShowTelemetry(snap, live: true);
+                return [.. vm.AlertLines];
+            }
+
+            // A path set in Settings whose file does not exist, then appears (empty), then goes away.
+            var path = Path.Combine(dir.FullName, "Game.log");
+            var log = new GameLogTailer(path);
+            Assert.Equal(["• " + StarCitizenStrings.ProblemNoGameLog], LinesAfterPoll(log));
+            File.WriteAllText(path, "");
+            Assert.Empty(LinesAfterPoll(log));
+            File.Delete(path);
+            Assert.Equal(["• " + StarCitizenStrings.ProblemNoGameLog], LinesAfterPoll(log));
+
+            // Something is there that cannot be opened (a folder, here): a problem from the third time in a row.
+            var unreadable = new GameLogTailer(dir.FullName);
+            Assert.Empty(LinesAfterPoll(unreadable));
+            Assert.Empty(LinesAfterPoll(unreadable));
+            Assert.Equal(["• " + StarCitizenStrings.ProblemGameLogUnreadable], LinesAfterPoll(unreadable));
+
+            File.WriteAllText(path, "");
+            Assert.Empty(LinesAfterPoll(log));
+        }
+        finally { dir.Delete(recursive: true); }
     }
 
     [Fact]
