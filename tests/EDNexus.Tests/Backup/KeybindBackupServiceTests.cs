@@ -64,6 +64,44 @@ public class KeybindBackupServiceTests : IDisposable
         Assert.Equal(KeybindBackupOutcome.Saved, result.Outcome);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("<Root><Forward")]
+    public void A_half_saved_file_neither_becomes_a_snapshot_nor_pushes_out_a_good_one(string soFar)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows can tell that another program has the file open.");
+        var binds = Write("Bindings/Custom.4.2.binds", "<Root/>");
+        var service = NewService();
+        var good = service.Backup(Backups, KeybindSources.EliteDangerous, EliteFiles(), keep: 1);
+        _now = _now.AddMinutes(2);
+
+        KeybindBackupResult during;
+        using (var game = new FileStream(binds, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
+        {
+            game.Write(System.Text.Encoding.UTF8.GetBytes(soFar));
+            game.Flush();
+            during = service.Backup(Backups, KeybindSources.EliteDangerous, EliteFiles(), keep: 1);
+        }
+
+        Assert.Equal(KeybindBackupOutcome.Failed, during.Outcome);
+        Assert.Equal("<Root/>", File.ReadAllText(Path.Combine(good.SnapshotFolder!, "Custom.4.2.binds")));
+
+        File.WriteAllText(binds, "<Root><Forward/></Root>");
+        Assert.Equal(KeybindBackupOutcome.Saved, service.Backup(Backups, KeybindSources.EliteDangerous, EliteFiles(), keep: 1).Outcome);
+    }
+
+    [Fact]
+    public void A_broken_file_nobody_is_writing_does_not_stop_the_backup()
+    {
+        Write("Bindings/Old.3.0.binds", "<Root><Forward");
+        Write("Bindings/Custom.4.2.binds", "<Root/>");
+
+        var result = NewService().Backup(Backups, KeybindSources.EliteDangerous, EliteFiles(), 5);
+
+        Assert.Equal(KeybindBackupOutcome.Saved, result.Outcome);
+        Assert.Equal(2, result.FileCount);
+    }
+
     [Fact]
     public void Unchanged_files_make_no_new_snapshot_and_a_change_does()
     {

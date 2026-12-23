@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Xml;
 
 namespace Nexus.Core.Backup;
 
@@ -53,7 +54,7 @@ public sealed class KeybindBackupService
             // the bytes that land in the snapshot.
             var contents = files
                 .OrderBy(f => f.RelativePath, StringComparer.Ordinal)
-                .Select(f => (f.RelativePath, Bytes: ReadShared(f.FullPath)))
+                .Select(f => (f.RelativePath, Bytes: ReadSettled(f.FullPath)))
                 .ToList();
             var fingerprint = Fingerprint(contents);
 
@@ -85,19 +86,43 @@ public sealed class KeybindBackupService
 
     /// <summary>
     /// Reads a game file without getting in the game's way: it may write, replace or delete the file meanwhile
-    /// (<see cref="File.ReadAllBytes(string)"/> would make such a write fail on Windows). A file that changed
-    /// during the read is an error, so a half-written one is left for the next run.
+    /// (<see cref="File.ReadAllBytes(string)"/> would make such a write fail on Windows). Throws when the file is
+    /// being saved right now, so a half-written one is left for the next run.
     /// </summary>
+    private static byte[] ReadSettled(string path)
+    {
+        var bytes = ReadShared(path);
+        if (!bytes.AsSpan().SequenceEqual(ReadShared(path)))
+            throw new IOException($"{Path.GetFileName(path)} changed while it was being read.");
+        // Cut short: either the game is part-way through saving it, or it is simply broken. Reading without write
+        // sharing tells them apart on Windows (it fails while a writer has the file open), and a file that is just
+        // broken must not stop the backup of all the others.
+        return LooksCutShort(bytes) ? File.ReadAllBytes(path) : bytes;
+    }
+
     private static byte[] ReadShared(string path)
     {
-        var modified = File.GetLastWriteTimeUtc(path);
         using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        var length = fs.Length;
         using var bytes = new MemoryStream();
         fs.CopyTo(bytes);
-        if (bytes.Length != length || fs.Length != length || File.GetLastWriteTimeUtc(path) != modified)
-            throw new IOException($"{Path.GetFileName(path)} changed while it was being read.");
         return bytes.ToArray();
+    }
+
+    /// <summary>True for an empty file and for XML that is not well formed; other text can't be judged.</summary>
+    private static bool LooksCutShort(byte[] bytes)
+    {
+        using var decoder = new StreamReader(new MemoryStream(bytes), Encoding.UTF8);
+        var text = decoder.ReadToEnd().TrimStart();
+        if (text.Length == 0) return true;
+        if (text[0] != '<') return false;
+        try
+        {
+            using var xml = XmlReader.Create(new StringReader(text),
+                new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
+            while (xml.Read()) { }
+            return false;
+        }
+        catch (XmlException) { return true; }
     }
 
     /// <summary>Completed snapshot folders of a game, newest first.</summary>
