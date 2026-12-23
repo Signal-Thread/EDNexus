@@ -53,7 +53,7 @@ public sealed class KeybindBackupService
             // the bytes that land in the snapshot.
             var contents = files
                 .OrderBy(f => f.RelativePath, StringComparer.Ordinal)
-                .Select(f => (f.RelativePath, Bytes: File.ReadAllBytes(f.FullPath)))
+                .Select(f => (f.RelativePath, Bytes: ReadShared(f.FullPath)))
                 .ToList();
             var fingerprint = Fingerprint(contents);
 
@@ -81,6 +81,23 @@ public sealed class KeybindBackupService
         {
             return new(game, KeybindBackupOutcome.Failed, files.Count, null, ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Reads a game file without getting in the game's way: it may write, replace or delete the file meanwhile
+    /// (<see cref="File.ReadAllBytes(string)"/> would make such a write fail on Windows). A file that changed
+    /// during the read is an error, so a half-written one is left for the next run.
+    /// </summary>
+    private static byte[] ReadShared(string path)
+    {
+        var modified = File.GetLastWriteTimeUtc(path);
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var length = fs.Length;
+        using var bytes = new MemoryStream();
+        fs.CopyTo(bytes);
+        if (bytes.Length != length || fs.Length != length || File.GetLastWriteTimeUtc(path) != modified)
+            throw new IOException($"{Path.GetFileName(path)} changed while it was being read.");
+        return bytes.ToArray();
     }
 
     /// <summary>Completed snapshot folders of a game, newest first.</summary>

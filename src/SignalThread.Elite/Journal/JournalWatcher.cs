@@ -200,7 +200,7 @@ public sealed partial class JournalWatcher
     private void ReadNewLines(string path)
     {
         FileStream fs;
-        try { fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); }
+        try { fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return; }
 
         using (fs)
@@ -393,7 +393,7 @@ public sealed partial class JournalWatcher
 
     private static string ReadAllTextShared(string path)
     {
-        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(fs, Encoding.UTF8);
         return reader.ReadToEnd();
     }
