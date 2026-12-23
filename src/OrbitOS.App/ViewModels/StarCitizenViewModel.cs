@@ -38,6 +38,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     private Task? _tailTask;
     private ScSampleFeed? _sample;
     private bool _runningDev;
+    private DateTimeOffset? _lastFrameBeforeDrop;   // reconnected, the client still holds this frame until a new one arrives
     private IReadOnlyList<GameLogEvent> _pendingLog = [];
     private readonly object _logLock = new();
     private readonly List<(DateTimeOffset At, string Text)> _timeline = new();
@@ -241,6 +242,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _session = new StarCitizenSession();
         _earnings = new ScEarningsTracker();
         _alerts.Reset();
+        _lastFrameBeforeDrop = null;
         _timeline.Clear();
         _telemetryEventsSeen = -1;
         _telemetryDeaths = _telemetryDowns = 0;
@@ -380,6 +382,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     {
         // A stale stream (open, but the game has built no new frame for a few seconds) shows its last values greyed.
         TelemetryLive = status == ScTelemetryStatus.Connected && !snap.IsStale;
+        if (status != ScTelemetryStatus.Connected) _lastFrameBeforeDrop = snap.ReceivedAt;
         TelemetryStatus = status switch
         {
             ScTelemetryStatus.Connected when snap.Frames == 0 => "Telemetry: connected, waiting for you to spawn",
@@ -474,13 +477,15 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
 
     private void ShowAlerts(ScTelemetrySnapshot snap)
     {
-        // The monitor holds its alerts while there is nothing to judge them by (the game closed or stalled, a loading
-        // screen, the main menu). They may be long over by then, so nothing stays lit; they return if they still hold.
-        IReadOnlyList<ScAlert> active = TelemetryLive && snap.Game?.IsLoadingOrMenu != true ? _alerts.Active : [];
+        // The monitor holds its alerts while there is nothing to judge them by (the game closed or stalled, no
+        // new frame since reconnecting, a loading screen, the main menu). They may be long over by then, so nothing
+        // stays lit; they return if they still hold.
+        IReadOnlyList<ScAlert> active = TelemetryLive && snap.ReceivedAt != _lastFrameBeforeDrop
+            && snap.Game?.IsLoadingOrMenu != true ? _alerts.Active : [];
         var lines = active.OrderByDescending(x => x.Critical).Select(x => (x.Critical ? "⚠ " : "• ") + x.Text).ToList();
         HasAlerts = lines.Count > 0;
         SyncLines(AlertLines, lines, ref _alertsKey);
-        LightFrames(active, parked: snap.Vehicle is { } v && (v.IsLanded || v.Powered == false));
+        LightFrames(active, ShieldsMayBeOff(snap.Vehicle));
     }
 
     private void ShowSession()

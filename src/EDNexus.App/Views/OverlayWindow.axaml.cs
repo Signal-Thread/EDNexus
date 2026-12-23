@@ -47,7 +47,7 @@ public partial class OverlayWindow : Window
             NextJumpLine.IsVisible = false;
         }
 
-        FuelLine.Text = content.FuelCapacity > 0
+        FuelLine.Text = content is { FuelMain: not null, FuelCapacity: > 0 }
             ? $"Fuel: {content.FuelMain:N1} / {content.FuelCapacity:N1} t ({content.FuelPercent:P0})"
             : "Fuel: —";
         FuelLine.Foreground = content.FuelLow ? _fuelLowBrush : _fuelOkBrush;

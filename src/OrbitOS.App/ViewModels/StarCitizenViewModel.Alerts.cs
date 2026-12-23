@@ -52,19 +52,37 @@ public sealed partial class StarCitizenViewModel
     /// <summary>
     /// Whether an alert turns every frame red. Fewer than are <see cref="ScAlert.Critical"/>, which decides how one is
     /// spoken: being on suit oxygen is worth saying once, but lasts for the whole of a normal walk outside. Nor do shields
-    /// that are down on a <paramref name="parked"/> ship (landed or powered off), where they may simply be switched off.
+    /// that are down while <paramref name="shieldsMayBeOff"/>: that is no emergency.
     /// </summary>
-    internal static bool LightsEveryFrame(ScAlertKind kind, bool parked = false)
-        => !(parked && kind == ScAlertKind.ShieldsDown) && kind is ScAlertKind.HealthLow or ScAlertKind.OxygenLow
+    internal static bool LightsEveryFrame(ScAlertKind kind, bool shieldsMayBeOff = false)
+        => !(shieldsMayBeOff && kind == ScAlertKind.ShieldsDown) && kind is ScAlertKind.HealthLow or ScAlertKind.OxygenLow
         or ScAlertKind.Downed or ScAlertKind.Overdosed or ScAlertKind.HullLow or ScAlertKind.ShieldsDown
         or ScAlertKind.MissileWarning or ScAlertKind.HitWarning or ScAlertKind.CollisionWarning;
 
-    private void LightFrames(IReadOnlyList<ScAlert> active, bool parked)
+    /// <summary>
+    /// Whether the ship may have switched its shields off itself: landed, powered down, or in NAV mode, which
+    /// deactivates them (CIG's Master Modes guide).
+    /// </summary>
+    internal static bool ShieldsMayBeOff(ScVehicle? v)
+        => v is { IsLanded: true } or { Powered: false } or { MasterModeKind: ScMasterMode.Navigation };
+
+    /// <summary>How far up the header an alert goes: what is about to hit the ship before what is already wrong with it.</summary>
+    private static int Urgency(ScAlert alert, bool shieldsMayBeOff) => alert.Kind switch
     {
-        AlertLevel = CardAlerts.Apply(_allCards, [.. active.Select(a => (CardFor(a.Kind), LightsEveryFrame(a.Kind, parked)))]);
+        ScAlertKind.MissileWarning or ScAlertKind.CollisionWarning or ScAlertKind.HitWarning => 3,
+        _ when LightsEveryFrame(alert.Kind, shieldsMayBeOff) => 2,
+        _ => alert.Critical ? 1 : 0,
+    };
+
+    /// <summary>The alert the header shows, or null for none.</summary>
+    internal static ScAlert? MostUrgent(IReadOnlyList<ScAlert> active, bool shieldsMayBeOff)
+        => active.MaxBy(a => Urgency(a, shieldsMayBeOff));
+
+    private void LightFrames(IReadOnlyList<ScAlert> active, bool shieldsMayBeOff)
+    {
+        AlertLevel = CardAlerts.Apply(_allCards, [.. active.Select(a => (CardFor(a.Kind), LightsEveryFrame(a.Kind, shieldsMayBeOff)))]);
         IsAlertCritical = AlertLevel == CardAlert.Critical;
-        AlertText = active.OrderByDescending(a => LightsEveryFrame(a.Kind, parked)).ThenByDescending(a => a.Critical)
-            .FirstOrDefault()?.Text.ToUpper(System.Globalization.CultureInfo.CurrentCulture) ?? "";
+        AlertText = MostUrgent(active, shieldsMayBeOff)?.Text.ToUpper(System.Globalization.CultureInfo.CurrentCulture) ?? "";
 
         var kinds = active.Select(a => a.Kind).ToHashSet();
         HealthAlert = kinds.Contains(ScAlertKind.HealthLow);

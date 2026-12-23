@@ -890,7 +890,7 @@ static void PrintOverlay(CommanderState s, ExobiologyTracker exobio, Colonisatio
     Console.WriteLine("\n======== Overlay preview ========");
     Console.WriteLine($"  System    : {content.StarSystem ?? "(unknown)"}");
     Console.WriteLine($"  Next jump : {content.NextJumpSystem ?? "(no route plotted)"}");
-    Console.WriteLine($"  Fuel      : {content.FuelMain:0.0}{(content.FuelCapacity > 0 ? $" / {content.FuelCapacity:0.0}" : "")} t"
+    Console.WriteLine($"  Fuel      : {content.FuelMain?.ToString("0.0") ?? "-"}{(content.FuelCapacity > 0 ? $" / {content.FuelCapacity:0.0}" : "")} t"
                       + (content.FuelLow ? "  ⚠ LOW" : ""));
     if (content.HasBioSignals)
         Console.WriteLine($"  Bio       : {content.BioSignalCount} signal(s) on {content.BioSignalBody}");

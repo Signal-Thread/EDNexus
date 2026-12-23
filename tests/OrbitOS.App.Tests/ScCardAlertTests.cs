@@ -39,8 +39,44 @@ public class ScCardAlertTests
         Assert.Equal(CardAlert.None, vm.AlertLevel);
         Assert.Empty(vm.AlertText);
 
-        vm.ShowLiveSnapshot(damaged);
+        // Back again: nothing until a new frame says so, as the client still holds the last one from before.
+        vm.ShowStatus(ScTelemetryStatus.Connected, damaged);
+        vm.ShowTelemetry(damaged, live: true);
+        Assert.Equal(stale, vm.IsAlertCritical);
+
+        vm.ShowLiveSnapshot(damaged with { ReceivedAt = T0.AddSeconds(1) });
         Assert.True(vm.IsAlertCritical);
+    }
+
+    [Theory]
+    [InlineData(VehicleMasterMode.Scm, true)]
+    [InlineData(VehicleMasterMode.Navigation, false)]
+    public void Shields_at_zero_turn_everything_red_except_in_nav_mode(VehicleMasterMode mode, bool critical)
+    {
+        using var vm = NewViewModel();
+        var state = new ScTelemetryState();
+        VehicleState Ship(float shields) => new()
+        {
+            Name = "Gladius", Health = 1, Shields = new VehicleShields { Level = shields },
+            MasterMode = new VehicleMasterModeState { Mode = mode },
+        };
+        vm.ShowLiveSnapshot(Frame(state, 1, Ship(1)));
+        vm.ShowLiveSnapshot(Frame(state, 2, Ship(0)));
+
+        Assert.Equal(critical, vm.IsAlertCritical);
+        Assert.True(vm.ShieldAlert);
+        Assert.Equal("SHIELDS DOWN", vm.AlertText);
+    }
+
+    [Theory]
+    [InlineData(ScAlertKind.MissileWarning)]
+    [InlineData(ScAlertKind.CollisionWarning)]
+    [InlineData(ScAlertKind.HitWarning)]
+    public void The_header_puts_an_incoming_threat_before_damage_already_done(ScAlertKind threat)
+    {
+        ScAlert[] active = [new(ScAlertKind.HealthLow, "health", true), new(ScAlertKind.HullLow, "hull", true),
+            new(ScAlertKind.ShieldsDown, "shields", true), new(threat, "threat", false)];
+        Assert.Equal(threat, StarCitizenViewModel.MostUrgent(active, shieldsMayBeOff: false)?.Kind);
     }
 
     [Fact]
@@ -57,11 +93,11 @@ public class ScCardAlertTests
     }
 
     [Fact]
-    public void Shields_down_on_a_parked_ship_light_only_its_card()
+    public void Shields_down_when_they_may_be_off_light_only_its_card()
     {
         Assert.True(StarCitizenViewModel.LightsEveryFrame(ScAlertKind.ShieldsDown));
-        Assert.False(StarCitizenViewModel.LightsEveryFrame(ScAlertKind.ShieldsDown, parked: true));
-        Assert.True(StarCitizenViewModel.LightsEveryFrame(ScAlertKind.HullLow, parked: true));
+        Assert.False(StarCitizenViewModel.LightsEveryFrame(ScAlertKind.ShieldsDown, shieldsMayBeOff: true));
+        Assert.True(StarCitizenViewModel.LightsEveryFrame(ScAlertKind.HullLow, shieldsMayBeOff: true));
     }
 
     [Fact]

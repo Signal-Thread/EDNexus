@@ -63,7 +63,7 @@ public static class OverlayContentBuilder
         return new OverlayContent(
             StarSystem: state.StarSystem,
             NextJumpSystem: NextJumpSystem(route, carrierRoute),
-            FuelMain: state.FuelMain,
+            FuelMain: state.HasFuelReading ? state.FuelMain : null,
             FuelCapacity: state.FuelCapacity,
             BioSignalBody: currentBodySignals is { SignalCount: > 0 } ? currentBodySignals.BodyName : null,
             BioSignalCount: currentBodySignals?.SignalCount ?? 0,

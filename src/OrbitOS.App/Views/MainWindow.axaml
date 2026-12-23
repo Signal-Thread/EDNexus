@@ -43,9 +43,8 @@
 
         <!-- The most urgent alert; the frames of the cards light up with it. -->
         <Border Grid.Column="1" Classes="alertChip" Classes.critical="{Binding StarCitizen.IsAlertCritical}" Margin="16,0"
-                IsVisible="{Binding StarCitizen.AlertText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                AutomationProperties.LiveSetting="Assertive">
-          <TextBlock Text="{Binding StarCitizen.AlertText}" />
+                IsVisible="{Binding StarCitizen.AlertText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding StarCitizen.AlertText}" AutomationProperties.LiveSetting="Assertive" />
         </Border>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14"

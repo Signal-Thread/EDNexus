@@ -51,9 +51,8 @@
 
         <!-- The most urgent alert; the frames of the cards light up with it. -->
         <Border Grid.Column="1" Classes="alertChip" Classes.critical="{Binding IsAlertCritical}" Margin="16,0"
-                IsVisible="{Binding AlertText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                AutomationProperties.LiveSetting="Assertive">
-          <TextBlock Text="{Binding AlertText}" />
+                IsVisible="{Binding AlertText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding AlertText}" AutomationProperties.LiveSetting="Assertive" />
         </Border>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14"
@@ -2071,7 +2070,7 @@
                     <Grid ColumnDefinitions="*,Auto">
                     <StackPanel VerticalAlignment="Center">
                     <TextBlock Classes="big" Text="{Binding BodyName}" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                    <WrapPanel ItemSpacing="8" LineSpacing="4" Margin="0,4,0,0">
                       <TextBlock Classes="value" FontSize="13" VerticalAlignment="Center"
                                  Foreground="{StaticResource AmberBrush}" Text="{Binding BodySignals}" />
                       <Border IsVisible="{Binding IsFirstDiscovery}" BorderBrush="{StaticResource AmberBrush}"
@@ -2080,7 +2079,7 @@
                         <TextBlock Text="FIRST FOOTFALL · ×5" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"
                                    Foreground="{StaticResource AmberBrush}" />
                       </Border>
-                    </StackPanel>
+                    </WrapPanel>
                     <TextBlock Classes="label" Text="{Binding BodyGenera}" TextWrapping="Wrap" Margin="0,2,0,0"
                                IsVisible="{Binding BodyGenera, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Classes="value" FontSize="13" Margin="0,4,0,0" Text="{Binding BodyValue}"

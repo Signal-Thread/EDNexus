@@ -331,7 +331,8 @@ public sealed class ShipSampleSource : JournalSampleSource
             }),
             Event("Status", o =>
             {
-                o["Flags"] = rng.Next(2) == 0 ? 0L : 1L << 6;   // hardpoints retracted / deployed
+                var hardpoints = rng.Next(2) == 0 ? 0L : 1L << 6;   // retracted / deployed
+                o["Flags"] = hardpoints | (rng.Next(6) == 0 ? 1L << 20 : 0L);   // now and then overheating, a critical alert
                 o["Fuel"] = new JsonObject { ["FuelMain"] = main };
                 o["Cargo"] = Math.Round(rng.NextDouble() * 64, 0);
                 o["Balance"] = credits;
