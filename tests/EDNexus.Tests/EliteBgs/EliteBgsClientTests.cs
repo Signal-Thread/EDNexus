@@ -275,6 +275,21 @@ public class EliteBgsClientTests
     }
 
     [Fact]
+    public async Task A_lookup_straight_after_an_uncached_one_sends_a_new_request()
+    {
+        // A finished request must stop being shared before its caller resumes. Many rounds, because
+        // the window is a few instructions wide.
+        const int rounds = 5000;
+        var h = new Handler(_ => Json("""{ "docs": [ { "title": "Sol" } ] }"""));
+        using var client = NewClient(h);
+
+        for (var i = 0; i < rounds; i++)
+            await client.GetSystemAsync("Sol", TestContext.Current.CancellationToken);
+
+        Assert.Equal(rounds, h.Calls);
+    }
+
+    [Fact]
     public async Task A_near_match_only_reply_is_not_cached_as_a_definitive_miss()
     {
         var h = new Handler(_ => Json("""{ "docs": [ { "name": "Sol Workers" } ], "hasNextPage": true }"""));

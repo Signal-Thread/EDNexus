@@ -138,9 +138,12 @@ public sealed class EliteBgsClient : IDisposable
             var url = $"{_baseUrl}{path}?name={Uri.EscapeDataString(trimmed)}";
             _ = Task.Run(async () =>
             {
-                try { owner.SetResult(await FetchAsync(key, url, trimmed, parseDoc, _lifetime.Token).ConfigureAwait(false)); }
-                catch (Exception ex) { owner.SetResult(EliteBgsResult<T>.Failure(ex.Message)); }
-                finally { lock (_gate) _inflight.Remove(key); }
+                EliteBgsResult<T> result;
+                try { result = await FetchAsync(key, url, trimmed, parseDoc, _lifetime.Token).ConfigureAwait(false); }
+                catch (Exception ex) { result = EliteBgsResult<T>.Failure(ex.Message); }
+                // Before the result is published, so a caller that asks again at once gets a new request.
+                lock (_gate) _inflight.Remove(key);
+                owner.SetResult(result);
             });
         }
 
