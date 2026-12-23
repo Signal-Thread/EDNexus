@@ -45,6 +45,21 @@ public class JournalWatcherTests : IDisposable
         Assert.IsType<InvalidOperationException>(Assert.Single(errors));
     }
 
+    [Fact]
+    public void The_journal_can_be_renamed_while_it_is_being_read()
+    {
+        // Handlers run while the file is open. Only Windows refuses the rename when the reader's share flags do.
+        Write(FirstName, Line("Fileheader"));
+        Exception? error = null;
+        _bus.SubscribeAny(_ => error = Record.Exception(() => File.Move(PathOf(FirstName), PathOf("moved.log"))));
+
+        NewWatcher().Replay();
+
+        Assert.Single(_seen);
+        Assert.Null(error);
+        Assert.True(File.Exists(PathOf("moved.log")));
+    }
+
     // --- Malformed input (COR-5). ---
 
     [Fact]
