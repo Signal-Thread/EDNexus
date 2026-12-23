@@ -51,6 +51,20 @@ public class KeybindBackupServiceTests : IDisposable
     }
 
     [Fact]
+    public void A_file_the_game_has_open_for_writing_is_still_backed_up()
+    {
+        // Sharing is mutual: a read that tolerates an open writer also lets the game open the file to write.
+        // Only Windows refuses this when the reader's share flags do.
+        var binds = Write("Bindings/Custom.4.2.binds", "<Root/>");
+        using var game = new FileStream(binds, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+
+        var result = NewService().Backup(Backups, KeybindSources.EliteDangerous, EliteFiles(), 5);
+
+        Assert.Null(result.Error);
+        Assert.Equal(KeybindBackupOutcome.Saved, result.Outcome);
+    }
+
+    [Fact]
     public void Unchanged_files_make_no_new_snapshot_and_a_change_does()
     {
         var binds = Write("Bindings/Custom.4.2.binds", "<Root/>");
