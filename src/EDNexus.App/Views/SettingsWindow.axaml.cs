@@ -234,6 +234,8 @@ public partial class SettingsWindow : Window
         CarrierCooldownToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierCooldownOver));
         CarrierLowBalanceToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierLowBalance));
         ScannedWithStolenCargoToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.ScannedWithStolenCargo));
+        GroundTargetReachedToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.GroundTargetReached));
+        GroundTargetRadiusBox.Value = boot.Settings.GroundTargets.ArrivalRadiusMetres;
 
         _radioEnabledAtOpen = boot.Settings.Radio.RadioEnabled;
         RadioToggle.IsChecked = _radioEnabledAtOpen;
@@ -446,6 +448,8 @@ public partial class SettingsWindow : Window
                 VoiceNameCombo.SelectedItem as string,
                 (int)VoiceVolumeSlider.Value,
                 DisabledCalloutNames());
+            // Blank keeps the saved radius.
+            if (GroundTargetRadiusBox.Value is { } radius) _boot.ApplyGroundTargetRadius((int)radius);
             // The radio player owns its own persistence; the dashboard routes this to the real player.
             var radioEnabled = RadioToggle.IsChecked == true;
             if (radioEnabled != _radioEnabledAtOpen) _dashboard?.ApplyRadioEnabled(radioEnabled);
@@ -497,6 +501,7 @@ public partial class SettingsWindow : Window
         if (CarrierCooldownToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierCooldownOver);
         if (CarrierLowBalanceToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierLowBalance);
         if (ScannedWithStolenCargoToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.ScannedWithStolenCargo);
+        if (GroundTargetReachedToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.GroundTargetReached);
     }
 
     /// <summary>Speak a short sample line through the currently selected voice/volume, without saving.</summary>

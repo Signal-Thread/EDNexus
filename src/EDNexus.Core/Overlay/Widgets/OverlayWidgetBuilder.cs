@@ -1,5 +1,6 @@
 using EDNexus.Core.Exobio;
 using EDNexus.Core.State;
+using EDNexus.Core.Surface;
 
 namespace EDNexus.Core.Overlay.Widgets;
 
@@ -33,6 +34,12 @@ public static class OverlayWidgetBuilder
         if (SamplingRadarWidgetState.From(sampling, state.Position) is { } radar) states.Add(radar);
         return states.Count == 0 ? OverlayWidgetFrame.Empty : new OverlayWidgetFrame(states);
     }
+
+    /// <summary>The compass marker for the tracked ground target, or none when the commander is not on its body.</summary>
+    public static IReadOnlyList<CompassMarker> TargetMarkers(GroundTargetFix? fix)
+        => fix is null ? [] : [new CompassMarker(fix.Bearing, ShortLabel(fix.Target.Name), fix.DistanceMeters, CompassMarkerKind.Target)];
+
+    private static string ShortLabel(string name) => name.Length <= 14 ? name : name[..13].TrimEnd() + "…";
 
     /// <summary>A compass marker per earlier sample ("S1", "S2"), coloured by whether it is still too close.</summary>
     private static IEnumerable<CompassMarker> SampleMarkers(SamplingGuide? guide)

@@ -376,6 +376,13 @@ public sealed class Bootstrap
         Store.Save(Settings);
     }
 
+    /// <summary>Persist how close, in metres, counts as reaching a ground target (read live on every position).</summary>
+    public void ApplyGroundTargetRadius(int metres)
+    {
+        Settings.GroundTargets.ArrivalRadiusMetres = metres;
+        Store.Save(Settings);
+    }
+
     /// <summary>
     /// Persist whether the overlay is shown only while Elite Dangerous (or EDNexus) is in front, and apply it
     /// to the live window.

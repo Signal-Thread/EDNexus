@@ -96,6 +96,22 @@ public static class CompassStrip
         return placed;
     }
 
+    /// <summary>
+    /// Left edge of a label centred under its marker, moved beside the heading readout when it would run
+    /// under it: that is exactly where the label of a target dead ahead falls.
+    /// </summary>
+    /// <param name="markerX">The marker's horizontal position.</param>
+    /// <param name="labelWidth">The label's width.</param>
+    /// <param name="readoutLeft">The readout box's left edge.</param>
+    /// <param name="readoutRight">The readout box's right edge.</param>
+    public static double LabelLeft(double markerX, double labelWidth, double readoutLeft, double readoutRight)
+    {
+        const double gap = 4;
+        var left = markerX - labelWidth / 2;
+        if (left + labelWidth <= readoutLeft - gap || left >= readoutRight + gap) return left;
+        return markerX < (readoutLeft + readoutRight) / 2 ? readoutLeft - gap - labelWidth : readoutRight + gap;
+    }
+
     /// <summary>A heading as the strip's centre readout shows it: whole degrees, 000–359.</summary>
     public static string FormatHeading(double heading)
         => ((int)Math.Round(GreatCircle.NormalizeDegrees(heading)) % 360).ToString("000", System.Globalization.CultureInfo.InvariantCulture);

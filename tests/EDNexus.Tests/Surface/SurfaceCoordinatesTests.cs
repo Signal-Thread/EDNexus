@@ -74,6 +74,7 @@ public class SurfaceCoordinatesTests
     [InlineData("S12.5 W40", -12.5, -40)]
     [InlineData("N 12.5 E 40", 12.5, 40)]
     [InlineData("12.5° N, 40.25° E", 12.5, 40.25)]
+    [InlineData("−12.5042, 48.221", -12.5042, 48.221)]   // typographic minus
     public void Pair_parses(string text, double lat, double lon)
     {
         Assert.True(SurfaceCoordinates.TryParsePair(text, out var la, out var lo));
@@ -90,6 +91,9 @@ public class SurfaceCoordinatesTests
     [InlineData("12, 200")]
     [InlineData("12 E, 40 N")]   // swapped axes
     [InlineData("12,5")]         // ambiguous decimal comma, not a pair
+    [InlineData("-12,5")]
+    [InlineData("12,5° W")]
+    [InlineData("12,5 40,2")]
     public void Pair_rejects_bad_input(string? text)
         => Assert.False(SurfaceCoordinates.TryParsePair(text, out _, out _));
 

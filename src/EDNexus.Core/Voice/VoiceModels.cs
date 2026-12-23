@@ -26,6 +26,9 @@ public enum VoiceCalloutKind
 
     /// <summary>An authority scan of the ship (cargo, crime or unknown) while stolen cargo is aboard.</summary>
     ScannedWithStolenCargo,
+
+    /// <summary>Within the arrival radius of the tracked ground target.</summary>
+    GroundTargetReached,
 }
 
 /// <summary>One spoken callout: which kind of moment it was, and the text to speak.</summary>

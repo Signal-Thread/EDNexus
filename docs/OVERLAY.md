@@ -100,7 +100,29 @@ markers and card line can be checked without the game.
 ## Compass markers
 
 `CompassMarker` (bearing, label, distance, kind) is how position-aware features put something on the
-compass: earlier exobiology samples (#185), a coordinate target (#186), points of interest. A marker
+compass: earlier exobiology samples (#185), the tracked ground target (#186), points of interest. A marker
 outside the field of view is pinned to the nearer edge as a chevron, so the commander still knows which
-way to turn. Pass markers to `OverlayWidgetBuilder.Build(state, markers)`, with bearings recomputed
+way to turn. A marker about dead ahead is drawn above the ticks with its label beside the heading readout,
+which would otherwise cover both. Pass markers to `OverlayWidgetBuilder.Build(state, markers)`, with bearings recomputed
 from the current position each tick.
+
+## Ground targets
+
+The Ground Targets card holds named coordinates per body: **Mark here** saves the current position, **Add…**
+takes typed or pasted ones (`-12.5042, 48.2210`, `12.5 S 48.2 E`, `12.5° S, 48.2° E`; ambiguous text such as
+`12,5` is refused). One target is tracked at a time. While the commander is on its body, in a ship, an SRV or
+on foot, the card shows distance, bearing and which way to turn, and the compass carries its marker.
+
+`GroundTargetTracker` raises the arrival cue once, on the first live position within the arrival radius
+(100 m by default, 10 m to 10 km). It can be given again after the commander has gone beyond 1.5 times the
+radius, been on another body, or picked the target again. A target made with **Mark here** gives no cue until
+the commander has left and come back. Distance is measured along the surface, so altitude does not count, and
+the game updates its position about once a second, so a fast pass over a small radius can miss it. The cue is
+a voice callout (Settings → Overlay & Voice → "Ground target reached", where the radius is also set); the card
+shows "Reached" on every platform.
+
+Targets are saved to `ground-targets.json` beside `settings.json`, with the tracked one and whether its cue
+has been given. Nothing is sent anywhere.
+
+In developer mode the card's 🎲 puts the commander at a random distance from a sample site, sometimes inside
+the radius.

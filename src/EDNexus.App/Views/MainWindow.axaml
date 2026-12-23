@@ -2467,6 +2467,124 @@
             </Border>
           </DataTemplate>
 
+          <!-- Ground Targets — named coordinates on a body: a readout for the tracked one, then every target with
+               distance and bearing while the commander is on its body. -->
+          <DataTemplate DataType="vm:GroundTargetsCardViewModel">
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="cardHeader" Text="{Binding Title}" />
+                  <Button Grid.Column="1" Classes="dice" Content="🎲" Margin="0,0,6,0"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DevMode}"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RandomizeCardCommand}"
+                          CommandParameter="{Binding Id}" />
+                  <Button Grid.Column="2" Classes="collapse" Content="{Binding CollapseGlyph}"
+                          Command="{Binding ToggleCollapseCommand}" />
+                </Grid>
+                <TextBlock Classes="cardSummary" Text="{Binding CollapsedSummary}" ToolTip.Tip="{Binding CollapsedSummary}"
+                           IsVisible="{Binding IsCollapsed}" />
+                <StackPanel IsVisible="{Binding !IsCollapsed}">
+                  <TextBlock Classes="label" Text="{x:Static vm:GroundTargetsText.Empty}" TextWrapping="Wrap"
+                             IsVisible="{Binding !HasTargets}" />
+
+                  <Border Background="{StaticResource SurfaceField}" CornerRadius="4" Padding="10,8" Margin="0,0,0,6"
+                          IsVisible="{Binding HasActive}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Classes="value" FontSize="14" Text="{Binding ActiveName}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="label" Text="{Binding ActiveDetail}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Classes="big" Text="{Binding ActiveDistance}" HorizontalAlignment="Right" />
+                        <TextBlock Classes="label" Text="{x:Static vm:GroundTargetsText.Reached}" HorizontalAlignment="Right"
+                                   Foreground="{StaticResource Good}" IsVisible="{Binding IsReached}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+
+                  <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GroundTargetRow">
+                          <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3">
+                            <Button Grid.Column="0" Classes="copyText" Command="{Binding TrackCommand}" HorizontalAlignment="Stretch"
+                                    ToolTip.Tip="{Binding TrackTip}">
+                              <Grid ColumnDefinitions="18,*">
+                                <TextBlock Grid.Column="0" Text="{Binding Glyph}" FontSize="12" VerticalAlignment="Top"
+                                           Foreground="{StaticResource AmberBrush}" />
+                                <StackPanel Grid.Column="1">
+                                  <TextBlock Classes="value" FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Classes="label" FontSize="11" Text="{Binding Where}" TextWrapping="Wrap" />
+                                </StackPanel>
+                              </Grid>
+                            </Button>
+                            <TextBlock Grid.Column="1" Classes="value" FontSize="12" Text="{Binding Range}" Margin="10,0,4,0"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="2" Classes="overflow" Content="⋯" ToolTip.Tip="{x:Static vm:GroundTargetsText.More}"
+                                    AutomationProperties.Name="{x:Static vm:GroundTargetsText.More}">
+                              <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                  <MenuItem Header="{x:Static vm:GroundTargetsText.Track}" Icon="◉"
+                                            IsVisible="{Binding !IsActive}" Command="{Binding TrackCommand}" />
+                                  <MenuItem Header="{x:Static vm:GroundTargetsText.StopTracking}" Icon="○"
+                                            IsVisible="{Binding IsActive}" Command="{Binding StopTrackingCommand}" />
+                                  <MenuItem Header="{x:Static vm:GroundTargetsText.Edit}" Icon="✎" Command="{Binding EditCommand}" />
+                                  <MenuItem Header="{x:Static vm:GroundTargetsText.Copy}" Icon="⧉" Command="{Binding CopyCommand}" />
+                                  <Separator />
+                                  <MenuItem Classes="danger" Header="{x:Static vm:GroundTargetsText.Delete}" Icon="✕"
+                                            Command="{Binding DeleteCommand}" />
+                                </MenuFlyout>
+                              </Button.Flyout>
+                            </Button>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+
+                  <StackPanel IsVisible="{Binding IsFormOpen}" Margin="0,8,0,0">
+                    <StackPanel.KeyBindings>
+                      <KeyBinding Gesture="Enter" Command="{Binding SaveFormCommand}" />
+                      <KeyBinding Gesture="Escape" Command="{Binding CloseFormCommand}" />
+                    </StackPanel.KeyBindings>
+                    <TextBlock Classes="label" Text="{x:Static vm:GroundTargetsText.Coordinates}" />
+                    <TextBox Classes="field" Text="{Binding FormCoordinates}" Margin="0,2,0,6"
+                             PlaceholderText="{x:Static vm:GroundTargetsText.CoordinatesPlaceholder}" />
+                    <TextBlock Classes="label" Text="{x:Static vm:GroundTargetsText.Name}" />
+                    <TextBox Classes="field" Text="{Binding FormName}" Margin="0,2,0,6" MaxLength="40"
+                             PlaceholderText="{x:Static vm:GroundTargetsText.NamePlaceholder}" />
+                    <TextBlock Classes="label" Text="{x:Static vm:GroundTargetsText.Body}" />
+                    <TextBox Classes="field" Text="{Binding FormBody}" Margin="0,2,0,6"
+                             PlaceholderText="{x:Static vm:GroundTargetsText.BodyPlaceholder}" />
+                    <TextBlock Classes="label" Text="{Binding FormError}" Foreground="{StaticResource Bad}" TextWrapping="Wrap"
+                               IsVisible="{Binding FormError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                      <Button Classes="action" Content="{x:Static vm:GroundTargetsText.Save}" Command="{Binding SaveFormCommand}" />
+                      <Button Classes="mini" Content="{x:Static vm:GroundTargetsText.Cancel}" VerticalAlignment="Center"
+                              Command="{Binding CloseFormCommand}" />
+                    </StackPanel>
+                  </StackPanel>
+
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" IsVisible="{Binding !IsFormOpen}">
+                    <Button Classes="mini" Content="{x:Static vm:GroundTargetsText.MarkHere}" Command="{Binding MarkHereCommand}"
+                            ToolTip.Tip="{x:Static vm:GroundTargetsText.MarkHereTip}" />
+                    <Button Classes="mini" Content="{x:Static vm:GroundTargetsText.Add}" Command="{Binding OpenAddCommand}"
+                            ToolTip.Tip="{x:Static vm:GroundTargetsText.AddTip}" />
+                  </StackPanel>
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0"
+                        IsVisible="{Binding DeletedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Grid.Column="0" Classes="label" Text="{Binding DeletedText}" TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="mini" Margin="8,0,0,0" Content="{x:Static vm:GroundTargetsText.Undo}"
+                            Command="{Binding UndoDeleteCommand}" />
+                  </Grid>
+                  <TextBlock Classes="label" Text="{x:Static vm:GroundTargetsText.SaveFailed}" Foreground="{StaticResource Bad}"
+                             TextWrapping="Wrap" Margin="0,6,0,0" IsVisible="{Binding SaveFailed}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+
           <!-- Ram Tah — what the active Ram Tah missions need against what is held, how recent ones
                ended, Guardian items on hand, and where sites / obelisk data were found. -->
           <DataTemplate DataType="vm:RamTahCardViewModel">

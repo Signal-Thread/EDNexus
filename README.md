@@ -50,6 +50,8 @@ and folds that into a single live commander state that every feature reads from.
   community goals, and the Galnet news feed.
 - **Ranks** — Combat, Trade, Exploration, Exobiologist and Mercenary ranks with progress to the next tier.
 - **Bounties** — a running tally of the bounties and fines on you, the five factions holding the most (unconfirmed amounts flagged, update 4.5), and what this session added.
+- **Ground targets** — named coordinates on a body, typed, pasted or marked where you stand, with live
+  distance and bearing on the card and the overlay compass, and a spoken cue when you arrive.
 - **Mining** — prospector results, session yield, a "worth mining" price threshold (prices learned
   from the markets you visit) and remembered surface mining spots.
 - **Dashboard layout** — a collapsed card keeps a one-line live summary, and Settings has a compact density with
@@ -57,7 +59,7 @@ and folds that into a single live commander state that every feature reads from.
 - **Radio** — a background internet-radio player with station, volume and mute remembered.
 - **In-game overlay & voice callouts** — a transparent click-through HUD over the game and spoken
   callouts (fuel low, scan complete, shopping-list item acquired, carrier jump locked in, carrier ready to
-  jump, carrier balance low, scanned with stolen cargo aboard). Windows-only; both are off by default.
+  jump, carrier balance low, scanned with stolen cargo aboard, ground target reached). Windows-only; both are off by default.
 - **Discord Rich Presence** — mirrors your system/ship/activity onto your own Discord client, with
   options to hide the system and commander name.
 - **Twitch stream card** — publishes a viewer-facing card of your session to a Twitch extension

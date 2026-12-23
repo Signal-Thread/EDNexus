@@ -88,9 +88,6 @@ internal sealed class CompassWidgetView : Control, IOverlayWidgetView
                     DrawCentred(context, label, cardinal ? 12 : 10, brush, x, LabelTop, cardinal);
                 }
             }
-
-            foreach (var m in CompassStrip.Place(s.Heading, stripWidth, s.Markers))
-                DrawMarker(context, b, Inset + m.X, m);
         }
 
         // Fixed centre line and the heading readout under it.
@@ -100,9 +97,15 @@ internal sealed class CompassWidgetView : Control, IOverlayWidgetView
         var box = new Rect(cx - readout.Width / 2 - 6, TickBase + 3, readout.Width + 12, readout.Height + 2);
         context.DrawRectangle(b.Scrim, b.AccentPen, box, 3, 3);
         context.DrawText(readout, new Point(box.X + 6, box.Y + 1));
+
+        using (context.PushClip(new Rect(Inset, 0, stripWidth, h)))
+        {
+            foreach (var m in CompassStrip.Place(s.Heading, stripWidth, s.Markers))
+                DrawMarker(context, b, Inset + m.X, m, box);
+        }
     }
 
-    private void DrawMarker(DrawingContext context, Brushes b, double x, PlacedCompassMarker placed)
+    private void DrawMarker(DrawingContext context, Brushes b, double x, PlacedCompassMarker placed, Rect readout)
     {
         var brush = placed.Marker.Kind switch
         {
@@ -114,7 +117,14 @@ internal sealed class CompassWidgetView : Control, IOverlayWidgetView
         var geometry = new StreamGeometry();
         using (var g = geometry.Open())
         {
-            if (placed.Offscreen == 0)
+            if (placed.Offscreen == 0 && x > readout.X - 5 && x < readout.Right + 5)
+            {
+                // The readout is in the way below (the target is about dead ahead): point down from above the ticks.
+                g.BeginFigure(new Point(x, TickBase - 7), true);
+                g.LineTo(new Point(x + 5, TickBase - 14));
+                g.LineTo(new Point(x - 5, TickBase - 14));
+            }
+            else if (placed.Offscreen == 0)
             {
                 // A small upward triangle under the ticks.
                 g.BeginFigure(new Point(x, MarkerTop), true);
@@ -146,7 +156,7 @@ internal sealed class CompassWidgetView : Control, IOverlayWidgetView
         {
             -1 => x + 9,
             1 => x - 9 - text.Width,
-            _ => x - text.Width / 2,
+            _ => CompassStrip.LabelLeft(x, text.Width, readout.X, readout.Right),
         };
         context.DrawText(text, new Point(lx, MarkerTop + 7));
     }
