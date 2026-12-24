@@ -122,6 +122,8 @@ public sealed partial class StarCitizenViewModel
             .Select(kv => $"{ActivityName(kv.Key)}  {Elapsed(kv.Value.Time)}" + (kv.Value.Net != 0 ? $"  {Signed(kv.Value.Net)}" : ""))
             .ToList();
         SyncLines(ActivityEarningsLines, lines, ref _activityEarningsKey);
+        MiningTime = TimeSpent(MiningActivity);
+        SalvageTime = TimeSpent(SalvageActivity);
     }
 
     private void ResetActivity()
@@ -129,6 +131,8 @@ public sealed partial class StarCitizenViewModel
         _activityLedger.Reset();
         _followCandidate = null;
         _followedActivity = null;
+        _refineryDone.Clear();
+        SyncLines(RefineryLines, _refineryDone, ref _refineryKey);
     }
 
     /// <summary>Display name of an activity id.</summary>

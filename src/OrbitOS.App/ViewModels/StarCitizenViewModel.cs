@@ -57,6 +57,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _settings = settings;
         _devMode = devMode ?? (() => false);
         _onAlert = onAlert;
+        InitMaterials();
         InitCards(saveSettings);
     }
 
@@ -209,6 +210,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             // Developer mode was switched: drop everything the other feed produced and start over.
             Stop();
             ResetState();
+            MiningMarket.Clear();
+            SalvageMarket.Clear();
             Start();
         }
 
@@ -315,6 +318,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         }
         _session.Apply(e);
         _earnings.Apply(e);
+        NoteRefinery(e);
         if (Describe(e) is { } text) AddTimelineOnce(TimelineKind(e), e.Timestamp, text, fromTelemetry: false);
     }
 

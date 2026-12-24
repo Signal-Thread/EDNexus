@@ -35,6 +35,19 @@ public sealed record UexCommodityPrice(
     double? ScuSell,
     DateTimeOffset? DateModified);
 
+/// <summary>How much more or less of a raw commodity one refinery gives, from the <c>refineries_yields</c> endpoint.</summary>
+/// <param name="CommodityName">Raw commodity name, e.g. "Gold (Ore)".</param>
+/// <param name="TerminalName">Refinery terminal name.</param>
+/// <param name="StarSystemName">Star system, when given.</param>
+/// <param name="LocationName">The most specific place named (station, city, outpost, moon or planet).</param>
+/// <param name="BonusPercent">Yield bonus in percent; negative is a penalty.</param>
+public sealed record UexRefineryYield(
+    string CommodityName,
+    string TerminalName,
+    string? StarSystemName,
+    string? LocationName,
+    double BonusPercent);
+
 /// <summary>A UEX terminal (a trade/refinery/shop kiosk at a location), from the <c>terminals</c> endpoint.</summary>
 /// <param name="Id">UEX terminal id.</param>
 /// <param name="Name">Terminal name.</param>

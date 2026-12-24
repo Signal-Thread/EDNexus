@@ -121,6 +121,7 @@ public sealed class ScSampleFeed
         }
         if (_rng.Next(2) == 0) events.Add(new InjuryDetected(Next(), Pick(["Minor", "Moderate", "Severe"]), Pick(["Left Arm", "Torso", "Right Leg", "Head"]), _rng.Next(1, 4)));
         if (_rng.Next(3) == 0) events.Add(new HudNotification(Next(), "Hangar request accepted", null));
+        if (_rng.Next(2) == 0) events.Add(new HudNotification(Next(), "Refinery work order completed (sample)", null));
 
         var inShip = _rng.Next(3) != 0;
         if (!inShip) events.Add(new ShipControlChanged(Next(), ship, false));
