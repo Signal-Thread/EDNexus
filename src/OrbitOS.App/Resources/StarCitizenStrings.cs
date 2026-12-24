@@ -42,6 +42,16 @@ public static class StarCitizenStrings
     public static string CardTimeline => Get(nameof(CardTimeline));
     /// <summary>Card title: buttons that press game actions (opt-in).</summary>
     public static string CardActions => Get(nameof(CardActions));
+    /// <summary>Alert: the game wants a passphrase and none is known.</summary>
+    public static string ProblemNeedsPassphrase => Get(nameof(ProblemNeedsPassphrase));
+    /// <summary>Alert: the game refused the passphrase.</summary>
+    public static string ProblemPassphraseRefused => Get(nameof(ProblemPassphraseRefused));
+    /// <summary>Alert: Game Telemetry was never turned on in the game.</summary>
+    public static string ProblemTelemetryOff => Get(nameof(ProblemTelemetryOff));
+    /// <summary>Alert: the game is running, but its log was not found.</summary>
+    public static string ProblemNoGameLog => Get(nameof(ProblemNoGameLog));
+    /// <summary>Alert: reading the log keeps failing.</summary>
+    public static string ProblemGameLogUnreadable => Get(nameof(ProblemGameLogUnreadable));
 
     /// <summary>Default tab holding every card.</summary>
     public static string TabOverview => Get(nameof(TabOverview));

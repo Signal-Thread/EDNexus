@@ -121,6 +121,21 @@
   <data name="CollapseTip" xml:space="preserve">
     <value>Collapse or expand this card</value>
   </data>
+  <data name="ProblemNeedsPassphrase" xml:space="preserve">
+    <value>Telemetry needs its passphrase (see Settings)</value>
+  </data>
+  <data name="ProblemPassphraseRefused" xml:space="preserve">
+    <value>The game refused the telemetry passphrase (see Settings)</value>
+  </data>
+  <data name="ProblemTelemetryOff" xml:space="preserve">
+    <value>Turn on Game Telemetry in the game's options</value>
+  </data>
+  <data name="ProblemNoGameLog" xml:space="preserve">
+    <value>Game.log not found, so some cards stay empty</value>
+  </data>
+  <data name="ProblemGameLogUnreadable" xml:space="preserve">
+    <value>Game.log can't be read</value>
+  </data>
   <data name="Disclaimer" xml:space="preserve">
     <value>This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.</value>
   </data>

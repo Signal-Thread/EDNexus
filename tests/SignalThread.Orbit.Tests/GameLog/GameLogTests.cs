@@ -219,8 +219,21 @@ public class GameLogTailerTests : IDisposable
     }
 
     [Fact]
-    public void Missing_file_yields_nothing()
-        => Assert.Empty(new GameLogTailer(Path.Combine(_dir, "nope.log")).Poll());
+    public void A_log_that_cannot_be_opened_yields_nothing_and_says_why()
+    {
+        var path = Path.Combine(_dir, "nope.log");
+        var t = new GameLogTailer(path);
+        Assert.Empty(t.Poll());
+        Assert.IsType<FileNotFoundException>(t.OpenError);
+
+        File.WriteAllText(path, "");
+        Assert.Empty(t.Poll());
+        Assert.Null(t.OpenError);
+
+        var folder = new GameLogTailer(_dir);
+        Assert.Empty(folder.Poll());
+        Assert.IsType<UnauthorizedAccessException>(folder.OpenError);
+    }
 
     [Fact]
     public void Finds_install_roots_in_the_launcher_log()
