@@ -77,7 +77,7 @@ public class TradeRouteCardTests
     public void The_route_reads_jump_then_trades_then_loop()
     {
         using var vm = Sample();
-        var (a, b, c) = (ScSampleMarket.Terminals[2], ScSampleMarket.Terminals[0], ScSampleMarket.Terminals[3]);
+        var (a, b, c) = (ScSampleTradeMarket.Terminals[2], ScSampleTradeMarket.Terminals[0], ScSampleTradeMarket.Terminals[3]);
         vm.ShowTradeRoute(new UexRoutePlan(null, a,
             [new(a, b, "Laranite", 96, 2_500, 3_100)],
             [new(b, c, "Agricium", 96, 2_100, 2_550), new(c, b, null, 0, 0, 0)]), locationKnown: true);

@@ -51,7 +51,7 @@ public sealed partial class StarCitizenViewModel
         // Out of the ship (at a trade terminal, say) the last ship's hold still counts.
         if (_specsFor is not null || _runningDev)
         {
-            var cargo = _specs?.CargoScu is > 0 and var scu ? (int)scu : _runningDev ? ScSampleMarket.CargoScu : 0;
+            var cargo = _specs?.CargoScu is > 0 and var scu ? (int)scu : _runningDev ? ScSampleTradeMarket.CargoScu : 0;
             var liveCargo = cargo > 0 ? cargo.ToString(Inv) : "";
             if (TradeCargo == _autoTradeCargo) TradeCargo = liveCargo;
             _autoTradeCargo = liveCargo;
@@ -80,8 +80,8 @@ public sealed partial class StarCitizenViewModel
         TradeStatus = "Fetching prices…";
         try
         {
-            var prices = dev ? ScSampleMarket.Prices : await Uex.Value.GetAllCommodityPricesAsync().ConfigureAwait(true);
-            var terminals = dev ? ScSampleMarket.Terminals : await Uex.Value.GetTerminalsAsync().ConfigureAwait(true);
+            var prices = dev ? ScSampleTradeMarket.Prices : await Uex.Value.GetAllCommodityPricesAsync().ConfigureAwait(true);
+            var terminals = dev ? ScSampleTradeMarket.Terminals : await Uex.Value.GetTerminalsAsync().ConfigureAwait(true);
             var illegal = new HashSet<int>();
             var legalityKnown = true;
             if (!dev && !TradeIncludeIllegal)

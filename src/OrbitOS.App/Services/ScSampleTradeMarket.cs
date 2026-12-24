@@ -3,7 +3,7 @@ using StarCitizen.Community.Uex;
 namespace OrbitOS.App.Services;
 
 /// <summary>Developer mode's stand-in for UEX: a handful of made-up markets, so trade routes can be planned without the network.</summary>
-internal static class ScSampleMarket
+internal static class ScSampleTradeMarket
 {
     /// <summary>Hold size used while the sample ship has no specs.</summary>
     public const int CargoScu = 96;
