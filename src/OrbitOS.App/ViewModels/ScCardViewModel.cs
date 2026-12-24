@@ -75,9 +75,9 @@ public sealed class ScShipStatusCard(StarCitizenViewModel sc)
 public sealed class ScSpecsCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.specs", Resources.StarCitizenStrings.CardSpecs,
         s => [s.SpecsStatus]);
 
-/// <summary>Trade runs from community prices.</summary>
+/// <summary>A trade route from the player's location that ends in a loop, from community prices.</summary>
 public sealed class ScTradeCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.trade", Resources.StarCitizenStrings.CardTrade,
-        s => [s.TradeStatus]);
+        s => [s.TradeLoopTitle.Length > 0 ? s.TradeLoopTitle : s.TradeStatus]);
 
 /// <summary>aUEC earned this session, by activity.</summary>
 public sealed class ScEarningsCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.earnings", Resources.StarCitizenStrings.CardEarnings,

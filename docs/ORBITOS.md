@@ -30,7 +30,7 @@ or captures network traffic. Details of every card and alert are in [STAR_CITIZE
   nothing is used for tracking or profiling. Nothing leaves your device unless you turn on one of the opt-ins
   below.
 - **Online lookups** (opt-in, default off): the ship's class name (e.g. `DRAK_Cutlass_Black`) to the Star
-  Citizen Wiki API for specs, cached in memory for 24 h; a plain download of every UEX Corp price for trade
+  Citizen Wiki API for specs, cached in memory for 24 h; a plain download of UEX Corp's price, terminal and commodity lists for trade
   routes, cached in memory for 10 min. Never your position, balance or handle.
 - **Discord presence** (opt-in, default off): the ship, flying / landed / on foot / in quantum, party size and
   session start; the location, jurisdiction and quantum destination only with *Include location,

@@ -11,8 +11,9 @@
 //               (default 15 s), printing a summary each second; --dump writes every raw frame as JSON lines.
 //   --sc-ship <name or class>
 //               look a vehicle up on the Star Citizen Wiki API and print its specs.
-//   --sc-trade [scu] [budget]
-//               print the most profitable single-hop UEX trade runs (default 96 SCU, 100000 aUEC).
+//   --sc-trade [scu] [budget] [--from <place>]
+//               print the most profitable single-hop UEX trade runs (default 96 SCU, 100000 aUEC), then a route
+//               that starts at <place> (e.g. Area18, or "Pyro > Checkmate"; unset: anywhere) and ends in a loop.
 //   --sc        accepted and ignored, for commands written for the old `EDNexus.Cli --sc` mode.
 // Exit status: 0 ok; 1 nothing found (no Game.log, game not answering, no vehicle/route); 2 usage error.
 

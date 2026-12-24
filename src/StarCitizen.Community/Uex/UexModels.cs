@@ -64,7 +64,17 @@ public sealed record UexTerminal(
     string? OutpostName,
     bool IsRefinery,
     bool HasLoadingDock,
-    int? MaxContainerSize);
+    int? MaxContainerSize)
+{
+    /// <summary>False when UEX marks the terminal as not available in the live game; true when it says nothing.</summary>
+    public bool IsAvailable { get; init; } = true;
+
+    /// <summary>The station, city or outpost it is at, else its own name.</summary>
+    public string PlaceName => SpaceStationName ?? CityName ?? OutpostName ?? Name;
+
+    /// <summary>The moon or planet it is at, else the star system; null when none is known.</summary>
+    public string? BodyName => MoonName ?? PlanetName ?? StarSystemName;
+}
 
 /// <summary>A commodity as UEX's <c>commodities</c> endpoint describes it (used to tell raw ore from refined).</summary>
 /// <param name="Id">UEX commodity id.</param>
