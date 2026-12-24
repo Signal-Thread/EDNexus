@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OrbitOS.App.Services;
@@ -18,6 +19,7 @@ public sealed partial class ScMarketViewModel : ObservableObject
     private readonly Func<string?> _blocked;
     private readonly Func<DateTimeOffset> _clock;
     private ScMarketData? _data;
+    private int _generation;
 
     /// <summary>Creates the price lookup.</summary>
     /// <param name="materials">What can be picked; the first one is picked to start with.</param>
@@ -56,35 +58,46 @@ public sealed partial class ScMarketViewModel : ObservableObject
     {
         if (Busy) return;
         if (_blocked() is { } why) { Status = why; return; }
+        var generation = _generation;
         Busy = true;
         Status = "Fetching prices…";
         try
         {
-            if (await _fetch().ConfigureAwait(true) is { } data)
+            var fetched = await _fetch().ConfigureAwait(true);
+            if (generation != _generation) return; // cleared meanwhile: these prices belong to the other mode
+            if (fetched is { } data)
             {
                 _data = data;
                 Show();
             }
             else Status = "UEX did not answer; try again later.";
         }
-        finally { Busy = false; }
+        finally { if (generation == _generation) Busy = false; }
     }
 
-    /// <summary>Forget the prices (developer mode was switched).</summary>
+    /// <summary>Forget the prices, and any still on their way (developer mode was switched).</summary>
     internal void Clear()
     {
+        _generation++;
+        Busy = false;
         _data = null;
         Sections.Clear();
         Status = Intro;
     }
 
+    /// <summary>The load typed, in SCU; null for anything but a plain positive number, rather than guessing.</summary>
+    private static double? ParseLoad(string text)
+        => double.TryParse(text.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var scu) && scu > 0 ? scu : null;
+
     private void Show()
     {
         if (_data is not { } data) return;
         Sections.Clear();
-        foreach (var s in ScMaterialMarket.Sections(data, Material, ScSignatures.Parse(Load), _clock())) Sections.Add(s);
+        foreach (var s in ScMaterialMarket.Sections(data, Material, ParseLoad(Load), _clock())) Sections.Add(s);
         Status = Sections.Count > 0
-            ? "Best places in each star system, reported by players."
+            ? data.Raw.Count == 0 || data.Yields.Count == 0 || data.Terminals.Count == 0
+                ? "UEX sent only part of its data, so some places may be missing."
+                : "Best places in each star system, reported by players."
             : $"UEX has no prices for {Material} right now.";
     }
 }

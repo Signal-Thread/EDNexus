@@ -39,7 +39,7 @@ public static class ScMaterialMarket
     /// <param name="material">Material name without "(Ore)" / "(Raw)".</param>
     /// <param name="scu">The load to value, or null.</param>
     /// <param name="now">The clock, for the age of old reports.</param>
-    public static IReadOnlyList<ScMarketSection> Sections(ScMarketData data, string material, int? scu, DateTimeOffset now)
+    public static IReadOnlyList<ScMarketSection> Sections(ScMarketData data, string material, double? scu, DateTimeOffset now)
     {
         var systems = data.Terminals.GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.First().StarSystemName);
         string? SystemOf(UexCommodityPrice p) => p.StarSystemName ?? systems.GetValueOrDefault(p.IdTerminal);
@@ -77,10 +77,10 @@ public static class ScMaterialMarket
 
     private static string Place(string place, string? system) => system is null ? place : $"{place} ({system})";
 
-    private static string Detail(UexOreSale sale, int? scu, DateTimeOffset now)
+    private static string Detail(UexOreSale sale, double? scu, DateTimeOffset now)
     {
         var parts = new List<string>();
-        if (sale.Value is { } value) parts.Add($"{N(scu!.Value)} SCU = {N(value)} aUEC");
+        if (sale.Value is { } value) parts.Add($"{scu!.Value.ToString("#,0.##", CultureInfo.InvariantCulture)} SCU = {N(value)} aUEC");
         if (sale.Price.ScuSell is > 0 and var demand) parts.Add($"buys {N(demand)} SCU");
         if (sale.Price.DateModified is { } at && now - at > OldReport) parts.Add($"price is {N(Math.Floor((now - at).TotalDays))} days old");
         return string.Join(" · ", parts);

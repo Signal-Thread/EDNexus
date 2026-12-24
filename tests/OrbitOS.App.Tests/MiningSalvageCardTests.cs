@@ -93,6 +93,51 @@ public sealed class MiningSalvageCardTests
         Assert.Equal(1, fetches);
     }
 
+    [Theory]
+    [InlineData("1.5", "1.5 SCU = 7,500 aUEC")]
+    [InlineData("-10", "")]
+    [InlineData("ten", "")]
+    public async Task Load_is_never_misread(string typed, string expected)
+    {
+        var market = new ScMarketViewModel(["Iron"], () => Task.FromResult<ScMarketData?>(Data), () => null, () => T0) { Load = typed };
+        await market.GetPricesCommand.ExecuteAsync(null);
+        Assert.Equal(expected, market.Sections[0].Rows[0].Detail);
+    }
+
+    [Fact]
+    public async Task Prices_that_arrive_after_a_mode_switch_are_dropped()
+    {
+        var answer = new TaskCompletionSource<ScMarketData?>();
+        var market = new ScMarketViewModel(["Gold"], () => answer.Task, () => null, () => T0);
+        var pending = market.GetPricesCommand.ExecuteAsync(null);
+
+        market.Clear();
+        answer.SetResult(Data);
+        await pending;
+
+        Assert.Empty(market.Sections);
+        Assert.False(market.Busy);
+    }
+
+    [Fact]
+    public async Task Restarting_in_the_other_mode_clears_sample_prices_and_notices()
+    {
+        var dev = true;
+        var settings = new OrbitOSSettings { GameLogPath = Path.Combine(Path.GetTempPath(), "no-such-game.log") };
+        using var vm = new StarCitizenViewModel(() => settings, () => dev);
+        vm.Start();
+        vm.ApplyLogEvent(new HudNotification(T0, "Refinery work order completed", null));
+        await vm.MiningMarket.GetPricesCommand.ExecuteAsync(null);
+        Assert.NotEmpty(vm.MiningMarket.Sections);
+
+        dev = false; // as Settings does it: stop, then start
+        vm.Stop();
+        vm.Start();
+
+        Assert.Empty(vm.MiningMarket.Sections);
+        Assert.Empty(vm.RefineryLines);
+    }
+
     [Fact]
     public async Task Nothing_is_downloaded_while_online_lookups_are_off()
     {
