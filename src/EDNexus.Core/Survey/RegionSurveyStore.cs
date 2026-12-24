@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nexus.Core.Settings;
 
 namespace EDNexus.Core.Survey;
 
@@ -104,61 +105,18 @@ public sealed class RegionSurveyStore
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    private readonly object _gate = new();
+    private readonly JsonDataFile<RegionSurveyData> _file;
 
-    /// <param name="directory">The folder the file lives in.</param>
-    public RegionSurveyStore(string directory) => Path = System.IO.Path.Combine(directory, "surveys.json");
+    /// <param name="directory">The app data folder.</param>
+    public RegionSurveyStore(string directory)
+        => _file = new(System.IO.Path.Combine(directory, "surveys.json"), "Region surveys", Options);
 
     /// <summary>The file's full path (it may not exist yet).</summary>
-    public string Path { get; }
+    public string Path => _file.Path;
 
-    /// <summary>The saved surveys; empty when none or unreadable.</summary>
-    public RegionSurveyData Load()
-    {
-        lock (_gate)
-        {
-            try
-            {
-                if (!File.Exists(Path)) return new();
-                var parsed = JsonSerializer.Deserialize<RegionSurveyData>(File.ReadAllText(Path), Options);
-                if (parsed is not null) return parsed;
-                Quarantine(Path);
-            }
-            catch (JsonException)
-            {
-                Quarantine(Path);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Locked right now; leave it alone and start empty for this session.
-            }
-            return new();
-        }
-    }
+    /// <summary>The saved data; empty when there is none or it cannot be used (an unusable file is set aside).</summary>
+    public RegionSurveyData Load() => _file.Load();
 
-    /// <summary>Writes the data atomically (temp file, then swap). Returns false instead of throwing.</summary>
-    public bool TrySave(RegionSurveyData data)
-    {
-        lock (_gate)
-        {
-            try
-            {
-                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-                var tmp = Path + ".tmp";
-                File.WriteAllText(tmp, JsonSerializer.Serialize(data, Options));
-                File.Move(tmp, Path, overwrite: true);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-    }
-
-    private static void Quarantine(string path)
-    {
-        try { File.Move(path, $"{path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfff}"); }
-        catch { }
-    }
+    /// <summary>Writes the data atomically. Returns false instead of throwing.</summary>
+    public bool TrySave(RegionSurveyData data) => _file.TrySave(data);
 }

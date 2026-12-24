@@ -1,4 +1,5 @@
 using Nexus.Core.Overlay;
+using Nexus.Core.Telemetry;
 using Nexus.Core.Voice;
 using Nexus.UI.Overlay;
 using Nexus.UI.Services;
@@ -49,7 +50,7 @@ public sealed class Bootstrap
         Settings = settings;
         _sampleData = sampleData;
         KeybindBackup = new KeybindBackupMonitor(settings, OrbitOSApp.Identity, ScKeybindSources.For(settings),
-            ex => System.Diagnostics.Trace.TraceWarning("Keybind backup failed: " + ex.Message));
+            ex => Failures.Report("Keybind backup: run", ex));
         KeybindBackup.Start();
 
         // The overlay's visibility rule must be in force before it is first shown.

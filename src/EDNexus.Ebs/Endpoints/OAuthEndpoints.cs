@@ -193,6 +193,7 @@ public static class OAuthEndpoints
         IChannelStateStore stateStore,
         ITwitchPubSubClient pubSubClient,
         ChannelLocks channelLocks,
+        ILogger<Program> logger,
         CancellationToken ct)
     {
         var header = request.Headers.Authorization.ToString();
@@ -220,7 +221,10 @@ public static class OAuthEndpoints
             // not describe the refresh token being revoked with it, and the refresh token is not
             // revoked separately here — it is deleted with the record and expires on Twitch's own schedule.
             try { await twitchClient.RevokeTokenAsync(record.TwitchAccessToken, ct).ConfigureAwait(false); }
-            catch { /* best-effort */ }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Could not revoke a Twitch grant on sign-out; it expires on Twitch's own schedule.");
+            }
         }
 
         return Results.Ok();

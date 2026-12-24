@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Spansh;
 
@@ -89,10 +90,14 @@ public sealed partial class SpanshClient
                 c => _http.PostAsJsonAsync($"{_options.BaseUrl.TrimEnd('/')}/systems/search", request, Json, c), ct).ConfigureAwait(false);
             body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                return SpanshRegionPage.Failure(DescribeRegionError(body) is { } why ? $"HTTP {(int)response.StatusCode}: {why}" : $"HTTP {(int)response.StatusCode}");
+            {
+                if (DescribeRegionError(body) is { } why) return SpanshRegionPage.Failure($"HTTP {(int)response.StatusCode}: {why}");
+                LibraryFaults.ReportStatus("Spansh: region search", response.StatusCode);
+                return SpanshRegionPage.Failure($"HTTP {(int)response.StatusCode}");
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return SpanshRegionPage.Failure(ex.Message); }
+        catch (Exception ex) { LibraryFaults.Report("Spansh: region search", ex); return SpanshRegionPage.Failure(ex.Message); }
 
         return ParseRegionPage(body);
     }
@@ -105,7 +110,11 @@ public sealed partial class SpanshClient
             using var doc = JsonDocument.Parse(body);
             var root = doc.RootElement;
             var rows = Results(root, out var recognised);
-            if (!recognised) return SpanshRegionPage.Failure("unrecognised response shape");
+            if (!recognised)
+            {
+                LibraryFaults.ReportBadData("Spansh: region search", "unrecognised response shape");
+                return SpanshRegionPage.Failure("unrecognised response shape");
+            }
 
             var systems = new List<SpanshRegionSystem>(rows.Count);
             foreach (var r in rows)
@@ -129,7 +138,7 @@ public sealed partial class SpanshClient
 
             return SpanshRegionPage.Ok(systems, total, reference);
         }
-        catch (JsonException ex) { return SpanshRegionPage.Failure("unparseable response: " + ex.Message); }
+        catch (JsonException ex) { LibraryFaults.Report("Spansh: region search", ex); return SpanshRegionPage.Failure("unparseable response: " + ex.Message); }
     }
 
     /// <summary>The "error" text of a failed search, bounded, or null when the body has none.</summary>

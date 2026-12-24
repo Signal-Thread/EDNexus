@@ -1,6 +1,8 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Twitch;
 
@@ -18,11 +20,12 @@ public sealed record EbsTokenResponse
 }
 
 /// <summary>Thrown when the EBS rejects a login/token/revoke request (bad code, PKCE mismatch, expired session, etc.).</summary>
-public sealed class EbsAuthApiException : Exception
+public sealed class EbsAuthApiException : HttpRequestException
 {
-    public int? StatusCode { get; }
+    /// <summary>The HTTP status as a number, or null when the backend did not answer with one.</summary>
+    public new int? StatusCode => (int?)base.StatusCode;
 
-    public EbsAuthApiException(string message, int? statusCode = null) : base(message) => StatusCode = statusCode;
+    public EbsAuthApiException(string message, int? statusCode = null) : base(message, null, (HttpStatusCode?)statusCode) { }
 }
 
 /// <summary>
@@ -88,6 +91,7 @@ public sealed class EbsAuthApiClient : IEbsAuthApiClient, IDisposable
         }
         catch (JsonException ex)
         {
+            Failures.Report("Twitch: read the sign-in reply", ex);
             throw new EbsAuthApiException($"Unparseable EBS token response: {ex.Message}");
         }
     }

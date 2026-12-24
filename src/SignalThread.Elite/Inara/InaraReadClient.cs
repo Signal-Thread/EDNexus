@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Inara;
 
@@ -170,7 +171,7 @@ public sealed class InaraReadClient : IDisposable
             {
                 total++;
                 if (i.ValueKind != JsonValueKind.Object) continue;
-                try { if (row(i) is { } r) list.Add(r); } catch (Exception) { /* skip a malformed row, keep the rest */ }
+                try { if (row(i) is { } r) list.Add(r); } catch (Exception ex) { LibraryFaults.Report("Inara: read row", ex); /* skip a malformed row, keep the rest */ }
             }
             // Rows were present but none were recognised: the shape is not what we guessed. Fail, don't cache.
             if (total > 0 && list.Count == 0) throw new FormatException($"none of {total} rows were recognised");
@@ -235,7 +236,7 @@ public sealed class InaraReadClient : IDisposable
             {
                 // The fetch is not tied to this caller's token, so one caller cancelling can't fail the others.
                 var wall = _time.GetUtcNow();
-                _ = RunAsync(lead, key, () => FetchAsync(identity, slot, key, eventName, data, ttl, parse, cached, wall));
+                _ = RunAsync(lead, identity, key, () => FetchAsync(identity, slot, key, eventName, data, ttl, parse, cached, wall));
             }
             return await task.WaitAsync(ct).ConfigureAwait(false);
         }
@@ -245,15 +246,16 @@ public sealed class InaraReadClient : IDisposable
         }
         catch (Exception ex)
         {
+            LibraryFaults.Report("Inara: query", ex, identity.ApiKey);
             return new(InaraReadStatus.Error, null, Message: Sanitise(ex.Message));
         }
     }
 
-    private async Task RunAsync<T>(TaskCompletionSource<InaraReadResult<T>> tcs, string key, Func<Task<InaraReadResult<T>>> fetch)
+    private async Task RunAsync<T>(TaskCompletionSource<InaraReadResult<T>> tcs, InaraIdentity identity, string key, Func<Task<InaraReadResult<T>>> fetch)
     {
         InaraReadResult<T> result;
         try { result = await fetch().ConfigureAwait(false); }
-        catch (Exception ex) { result = new(InaraReadStatus.Error, default, Message: Sanitise(ex.Message)); }
+        catch (Exception ex) { LibraryFaults.Report("Inara: query", ex, identity.ApiKey); result = new(InaraReadStatus.Error, default, Message: Sanitise(ex.Message)); }
         lock (_gate) _inflight.Remove(key);
         tcs.TrySetResult(result);
     }
@@ -274,6 +276,7 @@ public sealed class InaraReadClient : IDisposable
                 return Limited<T>(cached, slot, retryAfter);
             if (!resp.IsSuccessStatusCode)
             {
+                LibraryFaults.ReportStatus("Inara: query", resp.StatusCode);
                 if (retryAfter is { } ra) ExtendCooldown(slot, Clamp(ra)); // 5xx Retry-After is honoured too
                 var status = code is >= 400 and < 500 and not 408 ? InaraReadStatus.Rejected : InaraReadStatus.Error;
                 return Fallback<T>(cached, status, $"HTTP {code}", retryAfter is null ? null : Clamp(retryAfter.Value));
@@ -282,14 +285,15 @@ public sealed class InaraReadClient : IDisposable
                 return Fallback<T>(cached, InaraReadStatus.Error, "response too large", null);
             text = body;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException ex)
         {
-            return _disposed.IsCancellationRequested
-                ? new(InaraReadStatus.Cancelled, null, Message: "client disposed")
-                : Fallback<T>(cached, InaraReadStatus.Error, "request timed out", null);
+            if (_disposed.IsCancellationRequested) return new(InaraReadStatus.Cancelled, null, Message: "client disposed");
+            LibraryFaults.Report("Inara: query", ex, identity.ApiKey);
+            return Fallback<T>(cached, InaraReadStatus.Error, "request timed out", null);
         }
         catch (Exception ex)
         {
+            LibraryFaults.Report("Inara: query", ex, identity.ApiKey);
             return Fallback<T>(cached, InaraReadStatus.Error, Sanitise(ex.Message) ?? "request failed", null);
         }
 
@@ -339,6 +343,7 @@ public sealed class InaraReadClient : IDisposable
         catch (Exception ex)
         {
             // Unparseable body or an unrecognised shape: serve the stale value if there is one; never cache this.
+            LibraryFaults.Report("Inara: query", ex, identity.ApiKey);
             return Fallback<T>(cached, InaraReadStatus.Error, "unusable response: " + Sanitise(ex.Message), null);
         }
     }

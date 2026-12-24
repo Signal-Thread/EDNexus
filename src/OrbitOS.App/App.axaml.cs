@@ -26,7 +26,7 @@ public partial class App : Application
 
             // The overlay is a window too: closing the dashboard ends the app and closes the rest.
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            Dispatcher.UIThread.UnhandledException += OnUiThreadUnhandledException;
+            Dispatcher.UIThread.UnhandledException += _uiExceptions.Handle;
 
             var vm = new MainWindowViewModel(boot);
             var window = new MainWindow { DataContext = vm };
@@ -49,16 +49,5 @@ public partial class App : Application
     {
         if (await new ConsentWindow(ConsentPrompts.CommunityData).ShowDialog<bool?>(owner) is bool enabled)
             boot.ApplyCommunityDataChoice(enabled);
-    }
-
-    /// <summary>
-    /// Last line of defence for anything that escapes onto the UI thread: survivable errors are logged and the
-    /// app carries on; anything fatal (or a failure that will not stop recurring) ends the process.
-    /// </summary>
-    private void OnUiThreadUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
-    {
-        var swallow = _uiExceptions.ShouldSwallow(e.Exception);
-        System.Diagnostics.Trace.TraceError($"UI thread exception ({(swallow ? "handled" : "fatal")}): {e.Exception}");
-        e.Handled = swallow;
     }
 }

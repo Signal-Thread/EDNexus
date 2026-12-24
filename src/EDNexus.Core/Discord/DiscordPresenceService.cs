@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using EDNexus.Core.State;
 using Nexus.Core.Discord;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Discord;
 
@@ -126,7 +127,7 @@ public sealed class DiscordPresenceService : IDisposable
         _lastSystem = state.StarSystem;
 
         // Never let a failed/unsupported connection surface as an exception during construction.
-        try { _client.TryInitialize(); } catch { /* graceful fallback */ }
+        try { _client.TryInitialize(); } catch (Exception ex) { Failures.Report("Discord status: start", ex); /* graceful fallback */ }
 
         _state.PropertyChanged += OnStateChanged;
 
@@ -222,7 +223,7 @@ public sealed class DiscordPresenceService : IDisposable
 
         DiscordPresencePayload payload;
         try { payload = ComputeLocked(); }
-        catch { return; }   // a failing mapping keeps the last presence rather than breaking the service
+        catch (Exception ex) { Failures.Report("Discord status: update", ex); return; }   // a failing mapping keeps the last presence rather than breaking the service
 
         if (_lastComputed is not null && payload.Equals(_lastComputed)) return;
         _lastComputed = payload;
@@ -251,7 +252,7 @@ public sealed class DiscordPresenceService : IDisposable
         double? rate = null;
         if (_privacy.ShowEarnings)
         {
-            try { rate = _creditsPerHour(); } catch { /* never let a feature read break presence */ }
+            try { rate = _creditsPerHour(); } catch (Exception ex) { Failures.Report("Discord status: update", ex); /* never let a feature read break presence */ }
         }
         return DiscordPresenceMapper.Map(_state, _sessionStartedAt, _systemEnteredAt, _privacy, rate);
     }
@@ -299,7 +300,7 @@ public sealed class DiscordPresenceService : IDisposable
         }
 
         _state.PropertyChanged -= OnStateChanged;
-        try { _client.Clear(); } catch { }
-        try { _client.Dispose(); } catch { }
+        try { _client.Clear(); } catch (Exception ex) { Failures.Report("Discord status: stop", ex); }
+        try { _client.Dispose(); } catch (Exception ex) { Failures.Report("Discord status: stop", ex); }
     }
 }

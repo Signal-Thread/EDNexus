@@ -1,4 +1,5 @@
 using EDNexus.Core.Settings;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Twitch;
 
@@ -246,8 +247,9 @@ public sealed class EbsCleanupQueue : IDisposable
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Twitch: clean up", ex);
             return false;
         }
     }

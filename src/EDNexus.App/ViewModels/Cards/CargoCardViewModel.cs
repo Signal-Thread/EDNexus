@@ -9,6 +9,7 @@ using EDNexus.Core.Dev;
 using EDNexus.Core.Ship;
 using EDNexus.Core.State;
 using EDNexus.Core.Stations;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App.ViewModels;
 
@@ -146,6 +147,7 @@ public sealed partial class CargoCardViewModel : CardViewModel
         }
         catch (Exception ex)
         {
+            Failures.Report("Cargo: black market lookup", ex);
             if (request == _request) BlackMarketStatus = "Black market lookup failed: " + ex.Message;
         }
         finally

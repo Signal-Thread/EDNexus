@@ -1,6 +1,6 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using EDNexus.Core.Journal;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.Session;
 
@@ -130,25 +130,14 @@ public sealed partial class CrimeTracker
     /// </summary>
     public void LoadHistory(string journalDir)
     {
-        IReadOnlyList<string> files;
-        try
-        {
-            files = new DirectoryInfo(journalDir).GetFiles("Journal.*.log")
-                .Select(f => (File: f, Key: JournalWatcher.SortKey(f)))
-                .OrderBy(x => x.Key.WhenUtc)
-                .ThenBy(x => x.Key.Part)
-                .ThenBy(x => x.File.Name, StringComparer.Ordinal)
-                .Select(x => x.File.FullName)
-                .ToList();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return; }
+        var files = JournalHistory.Files(journalDir);
 
         lock (_gate) _replayPending.Clear();
         for (var i = 0; i < files.Count; i++)
         {
             // The newest file is the one the start-up replay reads again.
             var newest = i == files.Count - 1;
-            foreach (var line in Lines(files[i]))
+            foreach (var line in JournalHistory.Lines(files[i]))
             {
                 // Cheap pre-filter: only the events this tracker reads get fully parsed.
                 var m = EventNameRegex().Match(line);
@@ -383,29 +372,6 @@ public sealed partial class CrimeTracker
         .ThenBy(j => j.Faction, StringComparer.OrdinalIgnoreCase)
         .Take(count)
         .ToList();
-
-    private static IEnumerable<string> Lines(string path)
-    {
-        StreamReader reader;
-        try
-        {
-            reader = new StreamReader(
-                new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), Encoding.UTF8);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { yield break; }
-
-        using (reader)
-        {
-            while (true)
-            {
-                string? line;
-                try { line = reader.ReadLine(); }
-                catch (IOException) { yield break; }
-                if (line is null) yield break;
-                yield return line;
-            }
-        }
-    }
 
     [GeneratedRegex("\"event\"\\s*:\\s*\"(?<name>[A-Za-z]+)\"", RegexOptions.CultureInvariant)]
     private static partial Regex EventNameRegex();

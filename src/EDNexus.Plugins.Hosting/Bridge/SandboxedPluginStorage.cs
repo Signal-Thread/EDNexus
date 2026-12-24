@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using EDNexus.Plugins.Abstractions;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Plugins.Hosting.Bridge;
 
@@ -134,7 +135,7 @@ internal sealed class SandboxedPluginStorage : IPluginStorage
             }
             finally
             {
-                try { File.Delete(temp); } catch { /* best effort */ }
+                try { File.Delete(temp); } catch (Exception ex) { Failures.Report("Plugin storage: delete a file", ex); /* best effort */ }
             }
         }
     }
@@ -149,6 +150,7 @@ internal sealed class SandboxedPluginStorage : IPluginStorage
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             // Nothing sensible for a plugin to do; the documented contract is a no-op.
+            Failures.Report("Plugin storage: delete a file", ex);
         }
     }
 
@@ -183,6 +185,7 @@ internal sealed class SandboxedPluginStorage : IPluginStorage
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
+            Failures.Report("Plugin storage: restrict access", ex);
         }
     }
 
@@ -202,11 +205,12 @@ internal sealed class SandboxedPluginStorage : IPluginStorage
         {
             foreach (var stale in Directory.EnumerateFiles(_dataDirectory, Prefix + "*.tmp"))
             {
-                try { File.Delete(stale); } catch { /* best effort */ }
+                try { File.Delete(stale); } catch (Exception ex) { Failures.Report("Plugin storage: delete a file", ex); /* best effort */ }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Failures.Report("Plugin storage: delete a file", ex);
         }
     }
 

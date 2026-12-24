@@ -44,4 +44,5 @@
   // Secrets (set with `wrangler secret put <NAME>`, or put in .dev.vars for local runs):
   //   TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET, TWITCH_EXTENSION_ID, TWITCH_EXTENSION_SECRET,
   //   TOKEN_ENCRYPTION_KEY
+  // Optional: SENTRY_DSN (send this service's own faults to a Sentry project; without it they are only logged)
 }

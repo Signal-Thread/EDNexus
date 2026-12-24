@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using EDNexus.Core.Settings;
 using EDNexus.Plugins.Abstractions;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Plugins.Hosting;
 
@@ -234,7 +235,7 @@ public static class PluginConsent
                 return null;
             PluginGrant? grant;
             try { grant = grants.Get(manifest.Id); }
-            catch { return null; }   // fail closed
+            catch (Exception ex) { Failures.Report("Plugins: read consent", ex); return null; }   // fail closed
             if (grant is null
                 || string.IsNullOrEmpty(grant.ManifestHash)
                 || string.IsNullOrEmpty(grant.EntryHash)

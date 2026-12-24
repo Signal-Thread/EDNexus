@@ -25,7 +25,7 @@
 <body>
 <main>
   <h1>Privacy policy</h1>
-  <p class="meta">EDNexus and OrbitOS, by Signal &amp; Thread. Effective 22 December 2026.</p>
+  <p class="meta">EDNexus and OrbitOS, by Signal &amp; Thread. Effective 24 December 2026.</p>
 
   <p>This policy covers four things: the <strong>EDNexus desktop app</strong> (for Elite Dangerous), the
   <strong>OrbitOS desktop app</strong> (for Star Citizen), the <strong>EDNexus Twitch
@@ -67,6 +67,8 @@
   24 hours and deleted shortly after. Signing out also deletes your stored tokens and asks Twitch to revoke
   the grant. To be sure access is removed, or to remove it without the app, disconnect EDNexus on your Twitch
   account's Connections page.</p>
+  <p><strong>Backend errors.</strong> When the backend itself has a fault, it may send the error to Sentry so we can fix it.
+  That holds which step failed and the error text. It does not include your request, and tokens and Twitch user ids are removed first.</p>
 
   <h2>EDNexus desktop app</h2>
   <p>The app reads Elite Dangerous journal files on your computer and does its work locally. It sends data only to the
@@ -75,7 +77,7 @@
   README's network table</a>.</p>
   <ul>
     <li><strong>Sentry: crash reports and usage statistics.</strong> Two separate opt-ins, off until you agree, and
-      changeable any time in Settings. Crash reports carry the app version, operating system, the error and a random
+      changeable any time in Settings. Crash reports carry the app version, operating system, the part of the app that failed, the error and a random
       install id. Usage statistics carry which features are on and simple usage counts, with the same install id. Your
       commander name, journal contents, searches, API keys and file paths containing your user name are never sent.</li>
     <li><strong>EDDN</strong> (opt-in): anonymized market, scan and travel data, as other community tools send.</li>

@@ -4,6 +4,7 @@ using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 using EDNexus.Plugins.Abstractions;
 using EDNexus.Plugins.Hosting;
+using Nexus.Core.Telemetry;
 using Sentry;
 
 namespace EDNexus.App.Tests;
@@ -144,6 +145,17 @@ public sealed class PluginCrashAttributionTests : IDisposable
         Assert.StartsWith("PLUGIN CRASH: plugin 'com.test.crash.evil'", file);
         Assert.Contains("could not be described", file);
         Assert.NotNull(PluginCrashAttribution.Describe(evil));
+    }
+
+    [Fact]
+    public void OnlyFaultsOfOurOwn_AreSentToCrashReporting()
+    {
+        var (fromPlugin, _) = Call(Load("com.test.crash.handled", "CrashHandled"), "Boom");
+
+        Assert.True(CrashReporting.ShouldSend(new Failure("Test", new InvalidOperationException(), FailureKind.Fault)));
+        Assert.False(CrashReporting.ShouldSend(new Failure("Test", new InvalidOperationException(), FailureKind.UserAction)));
+        Assert.False(CrashReporting.ShouldSend(new Failure("Test", new IOException(), FailureKind.Environmental)));
+        Assert.False(CrashReporting.ShouldSend(new Failure("Test", fromPlugin, FailureKind.Fault)));
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Factions;
@@ -216,7 +217,7 @@ public sealed class FactionInfluenceTracker : IDisposable
     private bool LookupEnabled()
     {
         try { return _lookupEnabled(); }
-        catch { return false; }   // a throwing opt-in reads as "off"
+        catch (Exception ex) { Failures.Report("Faction lookup: read setting", ex); return false; }   // a throwing opt-in reads as "off"
     }
 
     private void Schedule()
@@ -257,7 +258,7 @@ public sealed class FactionInfluenceTracker : IDisposable
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning($"Faction lookup failed: {ex.Message}");
+            Failures.Report("Faction lookup: look up", ex);
             result = new FactionLookupResult(FactionLookupStatus.Unavailable, Error: ex.Message);
         }
 

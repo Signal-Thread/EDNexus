@@ -82,6 +82,8 @@ public sealed class CrashReporting : IDisposable
             o.SetBeforeSendMetric(FilterMetric);
             // Only the counters UsageStats emits are wanted, not the runtime's own System.Diagnostics meters.
             o.DisableSystemDiagnosticsMetricsIntegration();
+            // UnhandledExceptions reports these, and only the ones that are faults should be sent.
+            o.DisableUnobservedTaskExceptionCapture();
         });
 
         SentrySdk.ConfigureScope(s => s.User = new SentryUser { Id = _installId });
@@ -92,17 +94,12 @@ public sealed class CrashReporting : IDisposable
             $"Crash reporting: {(crash ? "on" : "off (the user has not opted in)")}; " +
             $"usage statistics: {(usage ? "on" : "off (the user has not opted in)")} (release {AppVersion()}, DSN from {source})");
 
-        // Also register global unhandled exception handlers so the local log file records crashes.
-        RegisterGlobalHandlers();
-
         return true;
     }
 
     /// <summary>Stop reporting and flush. Called on opt-out and on shutdown.</summary>
     public void Stop()
     {
-        // Unhook first, so an opt-out/opt-in cycle leaves exactly one set of handlers registered.
-        UnregisterGlobalHandlers();
         if (IsSdkActive) System.Diagnostics.Trace.TraceInformation("Crash reporting / usage statistics: stopped");
         _sentry?.Dispose();
         _sentry = null;
@@ -124,79 +121,41 @@ public sealed class CrashReporting : IDisposable
     internal SentryMetric? FilterMetric(SentryMetric metric)
         => _settings?.UsageStatsEnabled == true ? metric : null;
 
-    // Named handlers (not lambdas) so they can be removed again; guarded so registering twice is a no-op.
-    private bool _globalHandlersRegistered;
-    private readonly UnhandledExceptionEventHandler _onUnhandled;
-    private readonly EventHandler<UnobservedTaskExceptionEventArgs> _onUnobserved;
-
-    // A handler that fails on every line of a journal replay would otherwise log, write a file and send
-    // a Sentry event per line. One report per distinct failure per window is plenty.
-    private readonly ErrorThrottle _throttle = new(TimeSpan.FromMinutes(5), maxKeys: 128);
-
     // Where last_crash.txt goes; null: <LocalApplicationData>/EDNexus. Tests only (internal constructor).
     private readonly string? _crashDirectory;
 
+    /// <summary>Creates the client. It sends nothing until <see cref="TryStart"/>.</summary>
     public CrashReporting() : this(null) { }
 
     internal CrashReporting(string? crashDirectory)
     {
         _crashDirectory = crashDirectory;
-        _onUnhandled = (_, e) =>
-        {
-            if (e.ExceptionObject is Exception ex) CaptureCrash(ex, e.IsTerminating);
-        };
-        _onUnobserved = (_, e) =>
-        {
-            Capture(e.Exception);
-            e.SetObserved();
-        };
-    }
-
-    private void RegisterGlobalHandlers()
-    {
-        if (_globalHandlersRegistered) return;
-        AppDomain.CurrentDomain.UnhandledException += _onUnhandled;
-        TaskScheduler.UnobservedTaskException += _onUnobserved;
-        _globalHandlersRegistered = true;
-    }
-
-    private void UnregisterGlobalHandlers()
-    {
-        if (!_globalHandlersRegistered) return;
-        AppDomain.CurrentDomain.UnhandledException -= _onUnhandled;
-        TaskScheduler.UnobservedTaskException -= _onUnobserved;
-        _globalHandlersRegistered = false;
+        Failures.Reported += OnFailure;
     }
 
     /// <summary>
-    /// Report a handled (non-fatal) exception: logged locally and, when active, sent to Sentry.
-    /// Repeats of the same failure within a few minutes are dropped. Does NOT write the crash marker.
+    /// Whether a failure the app recovered from belongs in crash reports: only one a developer has to fix. The
+    /// rest (the network, a refused key) and anything from a plugin (its text is plugin-controlled) stay in the
+    /// local log, where <see cref="Failures"/> has already written them.
     /// </summary>
-    /// <param name="scope">Optional context that is part of the dedupe key, such as the journal event being handled.</param>
-    public void Capture(Exception ex, string? scope = null)
+    internal static bool ShouldSend(Failure failure)
+        => failure.Kind == FailureKind.Fault && PluginCrashAttribution.ShouldSendToSentry(failure.Exception);
+
+    private void OnFailure(Failure failure)
     {
-        if (!_throttle.ShouldReport(ErrorThrottle.KeyFor(ex, scope), out var suppressed)) return;
-
-        try
-        {
-            var repeats = suppressed > 0 ? $" (+{suppressed} similar suppressed)" : "";
-            System.Diagnostics.Trace.TraceError("Captured exception" + repeats + ": " + PluginCrashAttribution.Describe(ex));
-        }
-        catch { }
-
-        // A plugin's failure is logged above but never leaves the machine (its text is plugin-controlled).
-        if (IsActive && PluginCrashAttribution.ShouldSendToSentry(ex)) SentrySdk.CaptureException(ex);
+        if (IsActive && ShouldSend(failure))
+            SentrySdk.CaptureException(failure.Exception, scope => scope.SetTag("area", failure.Area));
     }
 
     /// <summary>
-    /// Report an unhandled exception. When the runtime is terminating because of it, also leaves a
-    /// crash marker file so the UI can offer the logs after a real crash (and only then).
+    /// Handle an exception nothing caught (see <see cref="UnhandledExceptions"/>, which logs it): send it, and
+    /// when the runtime is terminating because of it, leave a crash marker file so the UI can offer the logs
+    /// after a real crash (and only then).
     /// </summary>
     internal void CaptureCrash(Exception ex, bool terminating)
     {
         try
         {
-            System.Diagnostics.Trace.TraceError("Unhandled exception: " + PluginCrashAttribution.Describe(ex));
             if (terminating)
             {
                 var dir = _crashDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EDNexus");
@@ -205,7 +164,7 @@ public sealed class CrashReporting : IDisposable
                 File.WriteAllText(Path.Combine(dir, "last_crash.txt"), PluginCrashAttribution.FormatCrashFile(DateTime.UtcNow, ex));
             }
         }
-        catch { }
+        catch (Exception fault) { Failures.Report("Crash reporting: write last_crash.txt", fault); }
 
         // Plugin code is third-party: its crash text (credits, systems, anything) is plugin-controlled
         // and the bug is not EDNexus's, so it stays local. See PluginCrashAttribution.
@@ -224,13 +183,17 @@ public sealed class CrashReporting : IDisposable
         if (_attachedBus is not null && _attachedHandler is not null)
             _attachedBus.HandlerError -= _attachedHandler;
 
-        _attachedHandler = (entry, ex) => Capture(ex, entry.Event);
+        _attachedHandler = (entry, ex) => Failures.Report($"Journal event: {entry.Event}", ex);
         _attachedBus = bus;
         bus.HandlerError += _attachedHandler;
         _commander = commander;
     }
 
-    public void Dispose() => Stop();
+    public void Dispose()
+    {
+        Failures.Reported -= OnFailure;
+        Stop();
+    }
 
     private PiiScrubber BuildScrubber()
     {
@@ -257,7 +220,7 @@ public sealed class CrashReporting : IDisposable
     };
 
     // Sentry's own integrations capture unhandled and unobserved exceptions too, without going through
-    // Capture / CaptureCrash, so this is the one place every outgoing event passes: an event for an
+    // OnFailure / CaptureCrash, so this is the one place every outgoing event passes: an event for an
     // exception that came from plugin code is dropped here (returning null), whoever raised it.
     internal SentryEvent? ScrubEvent(SentryEvent e, SentryHint hint)
     {

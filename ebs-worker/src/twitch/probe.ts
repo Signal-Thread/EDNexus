@@ -1,6 +1,7 @@
 import { TWITCH_PUBSUB_URL } from '../config';
 import type { Deps } from '../context';
 import { isCredentialRefusal, markCredentialsAccepted, markCredentialsRejected } from '../db/status';
+import { report } from '../report';
 import { createExternalServiceToken } from './jwt';
 import { pubSubClientId } from './pubsub';
 
@@ -41,7 +42,7 @@ export async function checkCredentials(deps: Deps): Promise<ProbeResult> {
     });
   } catch (error) {
     // Cannot reach Twitch (or cannot even sign: a malformed secret): says nothing about whether Twitch accepts the credentials.
-    console.warn(`The Twitch credential check could not be completed; it proves nothing either way: ${error instanceof Error ? error.message : error}`);
+    report(deps, 'PubSub credential check', error);
     return 'inconclusive';
   }
 
@@ -51,11 +52,12 @@ export async function checkCredentials(deps: Deps): Promise<ProbeResult> {
     if (response.status === 403 && text.toLowerCase().includes(TARGET_REFUSED_MESSAGE.toLowerCase())) return accepted(deps);
 
     await markCredentialsRejected(deps, response.status);
-    console.error(
+    const rejection = new Error(
       `Twitch REJECTED the EBS's PubSub credentials (${response.status}: ${text}). Live updates will NOT reach viewers until this is fixed. ` +
         `Check TWITCH_EXTENSION_SECRET (this extension's own base64 secret), TWITCH_EXTENSION_ID (this extension's Client ID) ` +
         `and TWITCH_OWNER_USER_ID (the numeric Twitch user id of the extension's owner).`,
     );
+    report(deps, 'PubSub credential check', rejection, 'fault');
     return 'rejected';
   }
 

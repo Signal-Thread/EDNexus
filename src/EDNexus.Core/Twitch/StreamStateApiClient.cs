@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Twitch;
 
@@ -160,6 +161,7 @@ public sealed class StreamStateApiClient : IStreamStateApiClient, IDisposable
         {
             // A stream card is best-effort telemetry: an unreachable EBS must never surface as an
             // unhandled exception on the commander's machine mid-session.
+            Failures.Report("Twitch card: send", ex);
             return new StreamStatePublishResult(StreamStatePublishStatus.Failed, Truncate(ex.Message));
         }
 
@@ -178,6 +180,8 @@ public sealed class StreamStateApiClient : IStreamStateApiClient, IDisposable
             };
 
             var detail = await SafeReadAsync(response, ct).ConfigureAwait(false);
+            Failures.Report("Twitch card: send", new HttpRequestException(
+                $"HTTP {(int)response.StatusCode} ({status}): {Truncate(detail)}", null, response.StatusCode));
             return new StreamStatePublishResult(
                 status, $"HTTP {(int)response.StatusCode} — {Truncate(detail)}", RetryAfter(response));
         }

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using EDNexus.Core.Journal;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Ship;
@@ -131,25 +132,14 @@ public sealed class FleetLoadoutCache : IDisposable
     {
         if (Suppressed) return 0;
 
-        FileInfo[] files;
-        try { files = new DirectoryInfo(journalDir).GetFiles("Journal.*.log"); }
-        catch { return 0; }
-
-        var ordered = files
-            .Select(f => (File: f, Key: JournalWatcher.SortKey(f)))
-            .OrderBy(x => x.Key.WhenUtc)
-            .ThenBy(x => x.Key.Part)
-            .ThenBy(x => x.File.Name, StringComparer.Ordinal)
-            .Select(x => x.File.FullName);
-
         var applied = 0;
         var changed = false;
         var ctx = new Context();
-        foreach (var path in ordered)
+        foreach (var path in JournalHistory.Files(journalDir))
         {
             // Each file is a session of its own: who and where carry over only through its own events.
             ctx.Reset();
-            foreach (var line in Lines(path))
+            foreach (var line in JournalHistory.Lines(path))
             {
                 ct.ThrowIfCancellationRequested();
                 if (!IsCandidate(line)) continue;
@@ -585,33 +575,6 @@ public sealed class FleetLoadoutCache : IDisposable
             else retry = true;
         }
         if (retry && !_disposed) _timer.Change(SaveDelay * 5, Timeout.InfiniteTimeSpan);   // try again rather than lose it
-    }
-
-    /// <summary>Reads a file lazily with shared access; a file that is gone or locked yields nothing.</summary>
-    private static IEnumerable<string> Lines(string path)
-    {
-        StreamReader reader;
-        try
-        {
-            reader = new StreamReader(
-                new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), Encoding.UTF8);
-        }
-        catch
-        {
-            yield break;
-        }
-
-        using (reader)
-        {
-            while (true)
-            {
-                string? line;
-                try { line = reader.ReadLine(); }
-                catch { yield break; }
-                if (line is null) yield break;
-                yield return line;
-            }
-        }
     }
 
     /// <summary>

@@ -142,11 +142,12 @@ The full privacy policy, covering the app, the Twitch extension and its backend,
 That page is the authoritative version; this section summarises the crash and usage reporting.
 
 EDNexus can send **anonymized** crash and error reports (via [Sentry](https://sentry.io)) so bugs
-get found and fixed. It is **opt-in**: nothing is sent until you agree to the first-run prompt, and
+get found and fixed. That covers errors the app recovers from, but only ones a code change can fix: a lost
+connection, a refused key or a full disk stays in the log on your PC. It is **opt-in**: nothing is sent until you agree to the first-run prompt, and
 you can change your mind any time in **Settings**.
 
 **What is sent** (only with your consent):
-- App version, operating system, and the error with its stack trace
+- App version, operating system, which part of the app failed, and the error with its stack trace
 - A random *install id* generated on your machine — not linked to your commander, account, or OS user
 
 **What is never sent:**
