@@ -3,6 +3,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using EDNexus.Core.Overlay.Widgets;
+using Nexus.Core.Settings;
+using Nexus.UI.Overlay;
 
 namespace EDNexus.App.Views.Overlay;
 
@@ -21,6 +23,7 @@ internal sealed class CompassWidgetView : Control, IOverlayWidgetView
     private readonly OverlayWidgetDescriptor _descriptor;
     private CompassWidgetState? _state;
     private double _scale = 1;
+    private double _backgroundOpacity = OverlaySettings.DefaultBackgroundOpacity;
     private Brushes? _brushes;
 
     public CompassWidgetView(OverlayWidgetDescriptor descriptor)
@@ -43,6 +46,17 @@ internal sealed class CompassWidgetView : Control, IOverlayWidgetView
         }
     }
 
+    public double BackgroundOpacity
+    {
+        get => _backgroundOpacity;
+        set
+        {
+            _backgroundOpacity = value;
+            _brushes = null;
+            InvalidateVisual();
+        }
+    }
+
     public void Show(OverlayWidgetState state)
     {
         if (state is not CompassWidgetState compass) return;
@@ -58,7 +72,7 @@ internal sealed class CompassWidgetView : Control, IOverlayWidgetView
 
     public override void Render(DrawingContext context)
     {
-        var b = _brushes ??= Brushes.Resolve(this);
+        var b = _brushes ??= Brushes.Resolve(this, _backgroundOpacity);
         var w = _descriptor.Width;
         var h = _descriptor.Height;
 
@@ -178,7 +192,7 @@ internal sealed class CompassWidgetView : Control, IOverlayWidgetView
         public IPen DimPen { get; } = new Pen(Dim, 1);
         public IPen AccentPen { get; } = new Pen(Accent, 1.5);
 
-        public static Brushes Resolve(Control host)
+        public static Brushes Resolve(Control host, double opacity)
         {
             IBrush Find(string key)
                 => host.TryFindResource(key, host.ActualThemeVariant, out var r) && r is IBrush brush
@@ -186,8 +200,8 @@ internal sealed class CompassWidgetView : Control, IOverlayWidgetView
                     : Avalonia.Media.Brushes.Transparent;
 
             return new Brushes(
-                Find("OverlayScrim"),
-                new Pen(Find("AmberDim"), 1),
+                HudPanelWindow.Fade(Find("OverlayScrim"), opacity),
+                new Pen(HudPanelWindow.Fade(Find("AmberDim"), opacity), 1),
                 Find("Ink"),
                 Find("InkDim"),
                 Find("AmberBrush"),

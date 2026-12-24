@@ -167,11 +167,14 @@ public sealed class EdNexusSettingsImporter : ISettingsImporter
             target.Discord.ApplicationId = id;
     }
 
-    /// <summary>The overlay's on/off and focus rule; its Elite widgets do not apply to OrbitOS.</summary>
+    /// <summary>The overlay's on/off state and display choices; its place and its Elite widgets do not apply to OrbitOS.</summary>
     private static void ApplyOverlay(OverlaySettings overlay, OrbitOSSettings target)
     {
         target.Overlay.Enabled = overlay.Enabled;
         target.Overlay.OnlyWhenGameFocused = overlay.OnlyWhenGameFocused;
+        target.Overlay.AlwaysVisible = overlay.AlwaysVisible;
+        target.Overlay.ShowSeconds = overlay.ShowSeconds;
+        target.Overlay.BackgroundOpacity = overlay.BackgroundOpacity;
     }
 
     private static void ApplyVoice(VoiceSettings voice, OrbitOSSettings target)

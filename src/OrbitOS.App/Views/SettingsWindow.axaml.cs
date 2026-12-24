@@ -49,6 +49,10 @@ public partial class SettingsWindow : Window
 
         OverlayToggle.IsChecked = s.Overlay.Enabled;
         OverlayGameOnlyToggle.IsChecked = s.Overlay.OnlyWhenGameFocused;
+        OverlayAlwaysToggle.IsChecked = s.Overlay.AlwaysVisible;
+        OverlaySecondsSlider.Value = s.Overlay.ShowSeconds;
+        OverlayOpacitySlider.Value = s.Overlay.BackgroundOpacity * 100;
+        MoveOverlayButton.IsEnabled = ResetOverlayPositionButton.IsEnabled = boot.Overlay.IsSupported;
         OverlayNetworkToggle.IsChecked = s.OverlayShowsNetwork;
         VoiceToggle.IsChecked = s.Voice.Enabled;
         VoiceNameCombo.ItemsSource = boot.Voice.AvailableVoices;
@@ -96,7 +100,8 @@ public partial class SettingsWindow : Window
         _boot.ApplyDiscordChoice(DiscordToggle.IsChecked == true, DiscordLocationToggle.IsChecked == true,
             DiscordHandleToggle.IsChecked == true);
         _boot.ApplyOverlayChoice(OverlayToggle.IsChecked == true, OverlayGameOnlyToggle.IsChecked == true,
-            OverlayNetworkToggle.IsChecked == true);
+            OverlayAlwaysToggle.IsChecked == true, (int)Math.Round(OverlaySecondsSlider.Value),
+            OverlayOpacitySlider.Value / 100, OverlayNetworkToggle.IsChecked == true);
         _boot.ApplyVoiceChoice(VoiceToggle.IsChecked == true, VoiceNameCombo.SelectedItem as string, (int)VoiceVolumeSlider.Value);
         _boot.ApplyKeybindBackup(KeybindBackupToggle.IsChecked == true, KeybindBackupFolderBox.Text);
         _boot.ApplyAutoDownloadChoice(AutoDownloadToggle.IsChecked == true);
@@ -124,6 +129,28 @@ public partial class SettingsWindow : Window
         var enabled = DiscordToggle.IsChecked == true;
         DiscordLocationToggle.IsEnabled = enabled;
         DiscordHandleToggle.IsEnabled = enabled;
+    }
+
+    /// <summary>The display time only matters for a panel that goes away.</summary>
+    private void OnOverlayAlwaysChanged(object? sender, RoutedEventArgs e)
+        => OverlaySecondsRow.IsEnabled = OverlayAlwaysToggle.IsChecked != true;
+
+    private void OnMoveOverlayChanged(object? sender, RoutedEventArgs e)
+    {
+        if (_boot is null) return;
+        var on = MoveOverlayButton.IsChecked == true;
+        MoveOverlayButton.Content = on ? "Done moving" : "Move overlay";
+        _boot.Overlay.SetArrangeMode(on, (x, y) => _boot.SaveOverlayPosition(x, y));
+    }
+
+    private void OnResetOverlayPosition(object? sender, RoutedEventArgs e) => _boot?.SaveOverlayPosition(null, null);
+
+    /// <inheritdoc />
+    protected override void OnClosed(EventArgs e)
+    {
+        // While it can be dragged the overlay is not click-through; never leave it so over the game.
+        if (MoveOverlayButton.IsChecked == true) _boot?.Overlay.SetArrangeMode(false);
+        base.OnClosed(e);
     }
 
     private void OnTestVoice(object? sender, RoutedEventArgs e)

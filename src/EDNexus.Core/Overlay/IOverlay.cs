@@ -12,6 +12,9 @@ namespace EDNexus.Core.Overlay;
 /// </summary>
 public interface IOverlay
 {
+    /// <summary>The id arrange mode reports the text panel's moves under. Not a widget id.</summary>
+    const string PanelId = "panel";
+
     /// <summary>Whether this platform can actually render an overlay window at all.</summary>
     bool IsSupported { get; }
 
@@ -28,10 +31,11 @@ public interface IOverlay
     void Update(OverlayContent content);
 
     /// <summary>
-    /// Whether the overlay should be on screen only while Elite Dangerous (or EDNexus) is the app in front
-    /// (see <see cref="OverlayVisibilityPolicy"/>). Takes effect immediately; a no-op when unsupported.
+    /// Apply the commander's choices: only while Elite Dangerous (or EDNexus) is in front (see
+    /// <see cref="OverlayVisibilityPolicy"/>), a temporary or permanent text panel, how solid the background
+    /// is, and where the panel sits. Takes effect immediately; a no-op when unsupported.
     /// </summary>
-    void SetOnlyWhenGameFocused(bool value);
+    void Configure(OverlaySettings settings);
 
     /// <summary>
     /// Push the drawable widgets' content for this tick. A widget missing from the frame, or turned off in
@@ -46,9 +50,9 @@ public interface IOverlay
     void ConfigureWidgets(IReadOnlyDictionary<string, OverlayWidgetSettings> widgets);
 
     /// <summary>
-    /// Arrange mode: every enabled widget is shown with sample content and can be dragged into place (it is
+    /// Arrange mode: the text panel (<see cref="PanelId"/>) and every enabled widget are shown and can be dragged into place (it is
     /// no longer click-through while this is on). <paramref name="moved"/> is called on the UI thread with
-    /// the widget id and its new top-left screen position after each drag. A no-op when unsupported.
+    /// its id and its new top-left screen position after each drag. A no-op when unsupported.
     /// </summary>
     void SetArrangeMode(bool enabled, Action<string, int, int>? moved = null);
 }

@@ -2,13 +2,15 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Avalonia.Threading;
 using Nexus.Core.Overlay;
+using Nexus.Core.Settings;
 
 namespace Nexus.UI.Overlay;
 
 /// <summary>
 /// Windows panel overlay: a <see cref="PanelOverlayWindow"/> made click-through and never-activating with
 /// <see cref="Win32OverlayStyles"/>, shown by default only while the game is in front
-/// (<see cref="OverlayFocusRule"/>, polled every 750 ms). Calls may come from any thread; everything happens
+/// (<see cref="OverlayFocusRule"/>, polled every 750 ms) and only for a few seconds when something changes
+/// (<see cref="OverlayPresence"/>). Calls may come from any thread; everything happens
 /// on the UI thread and is best-effort: a failure degrades to "no overlay shown", never a crash.
 /// </summary>
 public sealed class WindowsPanelOverlay : IPanelOverlay
@@ -22,7 +24,10 @@ public sealed class WindowsPanelOverlay : IPanelOverlay
     private PanelOverlayWindow? _window;
     private DispatcherTimer? _focusTimer;
     private bool _wanted;
-    private bool _onlyWhenGameFocused = true;
+    private readonly OverlayPresence _presence = new();
+    private OverlaySettings _settings = new();
+    private bool _arranging;
+    private Action<int, int>? _moved;
     private OverlayPanel? _last;
     private int _lastForegroundPid;
     private string? _lastForegroundName;
@@ -42,25 +47,32 @@ public sealed class WindowsPanelOverlay : IPanelOverlay
     public void Show() => Post(() =>
     {
         _wanted = true;
-        if (_window is null)
-        {
-            _window = new PanelOverlayWindow();
-            _window.Opened += (_, _) => Win32OverlayStyles.Apply(_window);
-            // Created non-activating and styled WS_EX_NOACTIVATE, so this should never fire. If it does,
-            // that is exactly the focus problem this window must not cause: leave a trace.
-            _window.Activated += (_, _) => Trace.TraceWarning("Overlay: the overlay window was activated (it should never take focus).");
-            if (_last is { } panel) _window.ShowPanel(panel);
-        }
-        _focusTimer ??= new DispatcherTimer(FocusPollInterval, DispatcherPriority.Background, (_, _) => Safe(ApplyVisibility));
-        _focusTimer.Start();
+        _presence.Pulse();
+        EnsureWindow();
+        StartFocusTimer();
         ApplyVisibility();
     });
+
+    private void EnsureWindow()
+    {
+        if (_window is not null) return;
+        _window = new PanelOverlayWindow { Moved = p => _moved?.Invoke(p.X, p.Y) };
+        _window.ApplySettings(_settings);
+        // Until the game has said anything: only ever seen in arrange mode.
+        _window.ShowPanel(_last ?? new OverlayPanel("OVERLAY", [new OverlayPanelRow("Drag to move", OverlayEmphasis.Dim)]));
+    }
+
+    private void StartFocusTimer()
+    {
+        _focusTimer ??= new DispatcherTimer(FocusPollInterval, DispatcherPriority.Background, (_, _) => Safe(ApplyVisibility));
+        _focusTimer.Start();
+    }
 
     /// <inheritdoc />
     public void Hide() => Post(() =>
     {
         _wanted = false;
-        _focusTimer?.Stop();
+        if (!_arranging) _focusTimer?.Stop();
         ApplyVisibility();
     });
 
@@ -71,16 +83,46 @@ public sealed class WindowsPanelOverlay : IPanelOverlay
         Post(() =>
         {
             // Called every UI tick with a fresh panel: touch the window only when something changed.
-            if (panel.SameAs(_last)) return;
-            _last = panel;
-            _window?.ShowPanel(panel);
+            _presence.Observe(panel.Cues, panel.HasAlert);
+            if (!panel.SameAs(_last))
+            {
+                _last = panel;
+                _window?.ShowPanel(panel);
+            }
+            // An alert must not wait for the next focus poll.
+            if (_window is { } window && window.PanelShown != (_arranging || _presence.IsVisible)) ApplyVisibility();
         });
     }
 
     /// <inheritdoc />
-    public void SetOnlyWhenGameFocused(bool value) => Post(() =>
+    public void Configure(OverlaySettings settings)
     {
-        _onlyWhenGameFocused = value;
+        ArgumentNullException.ThrowIfNull(settings);
+        Post(() =>
+        {
+            _settings = settings;
+            _presence.Configure(settings.AlwaysVisible, TimeSpan.FromSeconds(settings.ShowSeconds));
+            _window?.ApplySettings(settings);
+            ApplyVisibility();
+        });
+    }
+
+    /// <inheritdoc />
+    public void SetArrangeMode(bool enabled, Action<int, int>? moved = null) => Post(() =>
+    {
+        _arranging = enabled;
+        _moved = enabled ? moved : null;
+        if (enabled)
+        {
+            // Works with the overlay switched off too, so it can be placed first.
+            EnsureWindow();
+            StartFocusTimer();
+        }
+        else if (!_wanted)
+        {
+            _focusTimer?.Stop();
+        }
+        _window?.SetArranging(enabled);
         ApplyVisibility();
     });
 
@@ -99,9 +141,14 @@ public sealed class WindowsPanelOverlay : IPanelOverlay
     /// <summary>Shows or hides the window to match the focus rule. Does nothing when the state is already right.</summary>
     private void ApplyVisibility()
     {
-        var foreground = _wanted && _onlyWhenGameFocused ? ForegroundProcessName() : null;
-        var show = OverlayFocusRule.ShouldShow(_wanted, _onlyWhenGameFocused, foreground, _ownProcess, _gameProcessNames);
-        if (_window is not { } window || show == window.IsVisible) return;
+        var onlyWhenGameFocused = _settings.OnlyWhenGameFocused;
+        var foreground = _wanted && onlyWhenGameFocused ? ForegroundProcessName() : null;
+        var show = _arranging || OverlayFocusRule.ShouldShow(_wanted, onlyWhenGameFocused, foreground, _ownProcess, _gameProcessNames);
+        if (_window is not { } window) return;
+        // Coming and going with the news only fades the drawn panel. The native window stays: showing and
+        // hiding a topmost window over the game is a desktop event other apps react to.
+        window.SetPanelShown(_arranging || _presence.IsVisible);
+        if (show == window.IsVisible) return;
         if (show) window.Show();
         else window.Hide();
         Trace.TraceInformation($"Overlay: {(show ? "shown" : "hidden")} (foreground: {foreground ?? "n/a"}).");

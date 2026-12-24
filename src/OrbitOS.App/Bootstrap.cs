@@ -53,7 +53,7 @@ public sealed class Bootstrap
         KeybindBackup.Start();
 
         // The overlay's visibility rule must be in force before it is first shown.
-        Overlay.SetOnlyWhenGameFocused(Settings.Overlay.OnlyWhenGameFocused);
+        Overlay.Configure(Settings.Overlay);
 
         // Apply the saved voice choice up front so the very first callout already uses it.
         Voice.SetVoice(Settings.Voice.VoiceName);
@@ -103,15 +103,28 @@ public sealed class Bootstrap
     }
 
     /// <summary>Persist the overlay choices and show or hide it to match.</summary>
-    public void ApplyOverlayChoice(bool enabled, bool onlyWhenGameFocused, bool showNetwork)
+    public void ApplyOverlayChoice(bool enabled, bool onlyWhenGameFocused, bool alwaysVisible, int showSeconds,
+        double backgroundOpacity, bool showNetwork)
     {
         Settings.Overlay.Enabled = enabled;
         Settings.Overlay.OnlyWhenGameFocused = onlyWhenGameFocused;
+        Settings.Overlay.AlwaysVisible = alwaysVisible;
+        Settings.Overlay.ShowSeconds = showSeconds;
+        Settings.Overlay.BackgroundOpacity = backgroundOpacity;
         Settings.OverlayShowsNetwork = showNetwork;
         Save();
-        Overlay.SetOnlyWhenGameFocused(onlyWhenGameFocused);
+        Overlay.Configure(Settings.Overlay);
         if (enabled) Overlay.Show();
         else Overlay.Hide();
+    }
+
+    /// <summary>Persist where the player dragged the overlay to; nulls put it back in its default place.</summary>
+    public void SaveOverlayPosition(int? x, int? y)
+    {
+        Settings.Overlay.X = x;
+        Settings.Overlay.Y = y;
+        Save();
+        Overlay.Configure(Settings.Overlay);
     }
 
     /// <summary>Persist the voice choices and apply them to the live voice.</summary>

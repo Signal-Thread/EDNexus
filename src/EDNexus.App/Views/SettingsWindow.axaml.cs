@@ -218,6 +218,9 @@ public partial class SettingsWindow : Window
 
         OverlayToggle.IsChecked = boot.Settings.Overlay.Enabled;
         OverlayGameOnlyToggle.IsChecked = boot.Settings.Overlay.OnlyWhenGameFocused;
+        OverlayAlwaysToggle.IsChecked = boot.Settings.Overlay.AlwaysVisible;
+        OverlaySecondsSlider.Value = boot.Settings.Overlay.ShowSeconds;
+        OverlayOpacitySlider.Value = boot.Settings.Overlay.BackgroundOpacity * 100;
         OverlayCreditsPerHourToggle.IsChecked = boot.Settings.Overlay.ShowCreditsPerHour;
         BuildOverlayWidgetRows(boot);
         // Arranging needs the overlay window, which only Windows has.
@@ -438,7 +441,8 @@ public partial class SettingsWindow : Window
             if (shareCarrier) _dashboard?.ClearCarrierShareError();
             _boot.ApplyMiningThreshold(miningThreshold);
             _boot.ApplyMiningSpotAnnouncements(MiningSpotAnnounceToggle.IsChecked == true);
-            _boot.ApplyOverlayOnlyWhenGameFocused(OverlayGameOnlyToggle.IsChecked == true);
+            _boot.ApplyOverlayDisplay(OverlayGameOnlyToggle.IsChecked == true, OverlayAlwaysToggle.IsChecked == true,
+                (int)Math.Round(OverlaySecondsSlider.Value), OverlayOpacitySlider.Value / 100);
             _boot.ApplyOverlayCreditsPerHour(OverlayCreditsPerHourToggle.IsChecked == true);
             _boot.ApplyOverlayChoice(OverlayToggle.IsChecked == true);
             foreach (var row in _widgetRows)
@@ -878,7 +882,7 @@ public partial class SettingsWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        // Arrange mode makes the widgets draggable (not click-through); never leave it on over the game.
+        // Arrange mode makes the panel and widgets draggable (not click-through); never leave it on over the game.
         if (ArrangeWidgetsButton.IsChecked == true) _boot?.Overlay.SetArrangeMode(false);
 
         // "Test voice" applied the unsaved choice live. After a Save the saved settings are that choice;
@@ -957,11 +961,15 @@ public partial class SettingsWindow : Window
     {
         if (_boot is null) return;
         var on = ArrangeWidgetsButton.IsChecked == true;
-        ArrangeWidgetsButton.Content = on ? "Done arranging" : "Arrange widgets";
-        _boot.Overlay.SetArrangeMode(on, (id, x, y) => _boot.SaveOverlayWidgetPosition(id, x, y));
+        ArrangeWidgetsButton.Content = on ? "Done moving" : "Move overlay";
+        _boot.Overlay.SetArrangeMode(on, (id, x, y) => _boot.SaveOverlayPosition(id, x, y));
     }
 
-    private void OnResetWidgetPositions(object? sender, RoutedEventArgs e) => _boot?.ResetOverlayWidgetPositions();
+    private void OnResetWidgetPositions(object? sender, RoutedEventArgs e) => _boot?.ResetOverlayPositions();
+
+    /// <summary>The display time only matters for a panel that goes away.</summary>
+    private void OnOverlayAlwaysChanged(object? sender, RoutedEventArgs e)
+        => OverlaySecondsRow.IsEnabled = OverlayAlwaysToggle.IsChecked != true;
 
     // --- Dashboard layout ---
 

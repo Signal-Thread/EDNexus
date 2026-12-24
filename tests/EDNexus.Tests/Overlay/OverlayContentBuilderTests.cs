@@ -277,4 +277,23 @@ public class OverlayContentBuilderTests
         Assert.False(a.SameAs(b));
         Assert.True(b.SameAs(c));
     }
+
+    [Fact]
+    public void Cues_change_with_the_news_and_not_with_running_figures()
+    {
+        var content = OverlayContent.Empty with
+        {
+            StarSystem = "Sol", FuelMain = 30, FuelCapacity = 32, CreditsPerHour = 1,
+            Carrier = new OverlayCarrierStatus(OverlayCarrierPhase.JumpScheduled, "Achenar", System.TimeSpan.FromMinutes(9)),
+        };
+        var ticking = content with
+        {
+            FuelMain = 20, CreditsPerHour = 2, Carrier = content.Carrier! with { Remaining = System.TimeSpan.FromMinutes(1) },
+        };
+        Assert.Equal(content.Cues(), ticking.Cues());
+
+        Assert.Contains("fuel-low", (content with { FuelMain = 5 }).Cues());
+        Assert.Contains("system:Achenar", (content with { StarSystem = "Achenar" }).Cues());
+        Assert.Empty(OverlayContent.Empty.Cues());
+    }
 }
