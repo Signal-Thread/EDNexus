@@ -63,6 +63,17 @@
   </content_rating>
   <!-- Newest first. add-release.sh adds an entry; see "Release list" in README.md. -->
   <releases>
+    <release version="1.2.0" date="2026-12-23">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.2.0</url>
+      <description>
+        <p>A new holographic cockpit look, which replaces the previous style:</p>
+        <ul>
+          <li>Card frames are calm grey normally. A warning lights the card it is about, and a critical alert turns every frame red.</li>
+          <li>The Ship card shows fuel and power as dials.</li>
+        </ul>
+        <p>The new look has not been tried on Windows or in the live game yet.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-23">
       <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.1.0</url>
       <description>
