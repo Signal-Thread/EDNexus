@@ -85,7 +85,7 @@ public sealed class FeedbackSender
 
             using var client = new SentryClient(options);
             var scope = new Scope(options);
-            scope.SetTag("app", _identity.Name);   // the apps share a Sentry project
+            scope.SetTag("app", _identity.Name);   // as on every crash report
             client.CaptureFeedback(new SentryFeedback(message, email), out var captured, scope);
             if (captured != CaptureFeedbackResult.Success)
                 throw new InvalidOperationException($"The Sentry SDK did not take the feedback: {captured}");

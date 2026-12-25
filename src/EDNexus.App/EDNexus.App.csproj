@@ -102,6 +102,9 @@
   </Target>
 
   <!-- Sentry DSN and symbol upload. -->
+  <PropertyGroup>
+    <SentryProject Condition="'$(SentryProject)' == ''">ednexus</SentryProject>
+  </PropertyGroup>
   <Import Project="..\CrashReporting.targets" />
 
 </Project>

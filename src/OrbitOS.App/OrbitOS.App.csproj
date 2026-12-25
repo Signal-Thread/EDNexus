@@ -73,6 +73,9 @@
   </Target>
 
   <!-- Sentry DSN and symbol upload. -->
+  <PropertyGroup>
+    <SentryProject Condition="'$(SentryProject)' == ''">orbitos</SentryProject>
+  </PropertyGroup>
   <Import Project="..\CrashReporting.targets" />
 
 </Project>

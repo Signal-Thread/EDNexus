@@ -179,7 +179,7 @@ your commander name, or any journal contents.
 
 ### Feedback
 
-The feedback form (**Settings → Send feedback**, also in OrbitOS's About window) sends what you write to the same Sentry project. It works
+The feedback form (**Settings → Send feedback**, also in OrbitOS's About window) sends what you write to that app's Sentry project. It works
 whether or not you opted in to anything above, because nothing is sent until you press Send. It carries your message, your
 email address if you give one, the app's name and version, and your operating system: no logs, no install id and nothing
 from the game. Prefer a public thread? [Open an issue](https://github.com/Signal-Thread/EDNexus/issues/new/choose).
@@ -191,8 +191,8 @@ secret (`SENTRY_DSN`), so source builds have no DSN and reporting stays disabled
 OrbitOS asks separately for its own crash reports and usage statistics, both off by default. Its DSN is
 `ORBITOS_SENTRY_DSN`, as a CI secret and locally. Its crash reports leave out the text of the error message, and its
 usage statistics never include anything from the game: see [OrbitOS: data use](docs/ORBITOS.md#data-use).
-Both apps report to the same Sentry project; the `app` tag (an attribute on metrics) says which one a report or
-count came from.
+Each app reports to its own Sentry project (`ednexus` and `orbitos`). The `app` tag (an attribute on metrics) also names
+the app.
 
 ## Everything EDNexus sends over the network
 
