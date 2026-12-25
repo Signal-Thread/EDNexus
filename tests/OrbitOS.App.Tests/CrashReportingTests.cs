@@ -96,7 +96,7 @@ public class CrashReportingTests
         var sent = string.Join("\n", await sentry.StopAsync());
         Assert.Contains("\"app.launch\"", sent);
         Assert.Contains("\"market.prices\"", sent);
-        // Both apps share a Sentry project, and a scope tag does not reach metrics.
+        // A scope tag does not reach metrics, so the app is an attribute on each.
         Assert.Contains("\"app\":{\"value\":\"OrbitOS\"", sent);
         // On every metric, so installs can be counted; the SDK leaves it off by itself.
         Assert.Equal(2, sent.Split("\"user.id\":{\"value\":\"install-1\"").Length - 1);

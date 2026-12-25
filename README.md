@@ -179,7 +179,7 @@ your commander name, or any journal contents.
 
 ### Feedback
 
-The feedback form (**Settings → Send feedback**, also in OrbitOS's About window) sends what you write to the same Sentry project. It works
+The feedback form (**Settings → Send feedback**, also in OrbitOS's About window) sends what you write to that app's Sentry project. It works
 whether or not you opted in to anything above, because nothing is sent until you press Send. It carries your message, your
 email address if you give one, the app's name and version, and your operating system: no logs, no install id and nothing
 from the game. Prefer a public thread? [Open an issue](https://github.com/Signal-Thread/EDNexus/issues/new/choose).
