@@ -133,7 +133,7 @@ Journal.*.log + *.json  ──►  JournalWatcher  ──►  JournalEventBus  �
 | `ebs-worker/` | The same EBS as a Cloudflare Worker (Hono + TypeScript + D1). Same HTTP contract. `cd ebs-worker && npm test`; see its README. Uses Wrangler (it has a Wrangler config). |
 | `extension/` | The Twitch extension frontend (vanilla HTML/CSS/JS, no build step). |
 | `src/EDNexus.Plugins.Abstractions`, `src/EDNexus.Plugins.Hosting` | Plugin SDK contract (plugins reference only this) and the plugin loader/installer/bridge. |
-| `src/SignalThread.Elite` | Standalone Elite Dangerous library, published to NuGet: journal reader (`Journal`) and clients for EDDN, EDSM, EliteBGS, Galnet, Inara, Raven Colonial and Spansh. Public API: no reference to EDNexus. See [`docs/libraries.md`](docs/libraries.md) for packaging and releases. |
+| `src/SignalThread.Elite` | Standalone Elite Dangerous library, packed for NuGet (not on nuget.org yet): journal reader (`Journal`) and clients for EDDN, EDSM, EliteBGS, Galnet, Inara, Raven Colonial and Spansh. Public API: no reference to EDNexus. See [`docs/libraries.md`](docs/libraries.md) for packaging and releases, and `docs/wiki` for its guides. |
 | `samples/HelloCommander` | Sample plugin + template. Its build assembles `out/<id>/` (git-ignored); `tests/EDNexus.Samples.Tests` loads it through the real host. |
 
 Plugin authoring (manifest, capabilities, lifecycle/threading, packaging, SDK versioning) is

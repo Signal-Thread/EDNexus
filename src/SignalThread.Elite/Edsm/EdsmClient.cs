@@ -24,6 +24,9 @@ public sealed class EdsmClient : IDisposable
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;
 
+    /// <summary>Creates the client.</summary>
+    /// <param name="options">The calling application's identity and the client's settings.</param>
+    /// <param name="http">Your own <see cref="HttpClient"/>, which stays yours to dispose; null to let this one create and own it.</param>
     public EdsmClient(EdsmClientOptions options, HttpClient? http = null)
     {
         _options = options;
@@ -188,6 +191,7 @@ public sealed class EdsmClient : IDisposable
         return string.IsNullOrEmpty(cleaned) ? "app" : cleaned;
     }
 
+    /// <summary>Disposes the <see cref="HttpClient"/> if this client created it.</summary>
     public void Dispose()
     {
         if (_ownsHttp) _http.Dispose();

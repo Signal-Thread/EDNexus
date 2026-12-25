@@ -1,7 +1,7 @@
 # .NET libraries
 
 The Elite Dangerous part of EDNexus that other .NET developers can use is a library with no app dependency,
-packed for NuGet (#372): one package and one assembly, with a namespace per part. Its Star Citizen counterpart,
+packed for NuGet (#372) but not on nuget.org yet: one package and one assembly, with a namespace per part. Its Star Citizen counterpart,
 `SignalThread.Orbit`, is in [OrbitOS's repository](https://github.com/Signal-Thread/OrbitOS/blob/main/docs/libraries.md).
 
 | Package | Project | What's in it | Licence |
@@ -11,7 +11,23 @@ packed for NuGet (#372): one package and one assembly, with a namespace per part
 SignalThread.Elite is unofficial and not affiliated with or endorsed by
 Frontier Developments.
 
-A quick start is in the [package's README](../src/SignalThread.Elite/README.md).
+How to use it, from source for now, is on the [wiki](https://github.com/Signal-Thread/EDNexus/wiki/Getting-started). The
+[package's README](../src/SignalThread.Elite/README.md) has a short version.
+
+## Documentation
+
+The guides and the API reference are on the [wiki](https://github.com/Signal-Thread/EDNexus/wiki). Don't edit them there: the guides are the
+files in [`docs/wiki`](wiki), and the reference is written from the doc comments. `.github/workflows/wiki.yml` builds and
+link-checks the pages on a pull request, and publishes them when the change reaches `main`. A public member without a doc
+comment fails the build. To build the pages locally into `artifacts/wiki`:
+
+```sh
+dotnet publish src/SignalThread.Elite -c Release -o artifacts/lib
+dotnet run tools/BuildWiki.cs -- artifacts/lib/SignalThread.Elite.dll docs/wiki artifacts/wiki https://github.com/Signal-Thread/EDNexus/wiki
+```
+
+The wiki has to exist before the workflow can publish to it: turn on **Settings → General → Features → Wikis**, then save a
+first page on the wiki tab. The workflow replaces it.
 
 ## Errors
 

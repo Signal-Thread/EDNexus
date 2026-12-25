@@ -7,19 +7,33 @@ namespace SignalThread.Elite.Spansh;
 /// </summary>
 public sealed class SpanshStationQuery
 {
+    /// <summary>The commodity, by its English name as Spansh spells it.</summary>
     public required string CommodityName { get; init; }
+    /// <summary>The system to search around.</summary>
     public required string ReferenceSystem { get; init; }
+    /// <summary>True to find stations that buy the commodity, false for stations that sell it.</summary>
     public bool WantsDemand { get; init; } = true;
+    /// <summary>Number of rows requested.</summary>
     public int MaxResults { get; init; } = 10;
 }
 
 /// <summary>One commodity line from a station's market, exactly as Spansh reports it.</summary>
+/// <param name="Name">The commodity's name, as Spansh spells it.</param>
+/// <param name="BuyPrice">What the station charges per ton; 0 when it does not sell it.</param>
+/// <param name="SellPrice">What the station pays per ton.</param>
+/// <param name="Supply">Tons in stock.</param>
+/// <param name="Demand">Tons wanted.</param>
 public sealed record SpanshCommodity(string Name, int BuyPrice, int SellPrice, int Supply, int Demand);
 
 /// <summary>
 /// A station returned by the search: where it is, how far its system sits from the reference, when
 /// its market was last seen, and the market lines Spansh returned for it.
 /// </summary>
+/// <param name="SystemName">The system it is in.</param>
+/// <param name="StationName">The station's name.</param>
+/// <param name="DistanceLy">Distance from the reference system, in light years.</param>
+/// <param name="MarketUpdated">When its market data was captured, when known.</param>
+/// <param name="Commodities">The market lines Spansh returned.</param>
 public sealed record SpanshStation(
     string SystemName,
     string StationName,
@@ -43,6 +57,7 @@ public sealed class SpanshStationsResult
     /// <summary>Matching stations, nearest first (as Spansh ordered them). Empty on failure or no match.</summary>
     public IReadOnlyList<SpanshStation> Stations { get; init; } = Array.Empty<SpanshStation>();
 
+    /// <summary>A successful result.</summary>
     public static SpanshStationsResult Ok(IReadOnlyList<SpanshStation> stations)
         => new() { IsOk = true, Stations = stations };
 

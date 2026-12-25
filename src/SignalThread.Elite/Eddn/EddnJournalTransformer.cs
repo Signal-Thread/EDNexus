@@ -15,6 +15,8 @@ public sealed class EddnJournalTransformer
 {
     private readonly EddnClientOptions _options;
 
+    /// <summary>Creates a transformer.</summary>
+    /// <param name="options">The sending application's identity, written into each message's header.</param>
     public EddnJournalTransformer(EddnClientOptions options) => _options = options;
 
     // Top-level journal fields that are commander-private and must never reach EDDN. The last four are

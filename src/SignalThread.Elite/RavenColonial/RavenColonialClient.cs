@@ -8,20 +8,22 @@ using SignalThread.Internal;
 namespace SignalThread.Elite.RavenColonial;
 
 /// <summary>
-/// Queries the Raven Colonial read APIs (a project by id, a project by construction depot, and the
-/// projects in a system) and parses the replies into plain records, and can report a commander's
-/// delivery to a project (<see cref="ContributeAsync"/>). This is pure transport: matching a project
+/// Queries the Raven Colonial read APIs (a project by id or by construction depot, the projects in a
+/// system, and fleet carriers) and parses the replies into plain records. It can also report a commander's
+/// delivery to a project (<see cref="ContributeAsync"/>) and a change to a carrier's cargo
+/// (<see cref="PatchCarrierCargoAsync"/>). This is pure transport: matching a project
 /// to what the commander is docked at, and deciding what to show or send, belongs to the caller.
 /// Following the EDSM, Spansh and Galnet clients' convention it never throws for network/HTTP
 /// problems; failures surface as <see cref="RavenResult{T}.Failure"/>, and an unknown project as an
 /// OK result with a null value. A single instance is safe to reuse across queries.
 /// </summary>
 /// <remarks>
-/// The API declares no authentication — every read here is public, which is why this client carries
-/// no credentials. Its numeric fields are declared as integer-or-string in the published schema, so
-/// every number is read leniently rather than assuming a JSON number.
+/// Every read here is public, so the client itself holds no credentials; only
+/// <see cref="PatchCarrierCargoAsync"/> needs the commander's API key, passed on each call. The API's
+/// numeric fields are declared as integer-or-string in the published schema, so every number is read
+/// leniently rather than assuming a JSON number.
 /// <para>
-/// The one write, <see cref="ContributeAsync"/>, is unauthenticated too: the commander is only a path
+/// <see cref="ContributeAsync"/> is a write, yet it is unauthenticated too: the commander is only a path
 /// segment, so anyone can post a delivery in anyone's name. That is Raven Colonial's design, not
 /// something this client can mitigate, which is why callers must only send a commander's own
 /// deliveries, and only when the commander has opted in.
@@ -33,6 +35,9 @@ public sealed class RavenColonialClient : IDisposable
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;
 
+    /// <summary>Creates the client.</summary>
+    /// <param name="options">The calling application's identity and the client's settings.</param>
+    /// <param name="http">Your own <see cref="HttpClient"/>, which stays yours to dispose; null to let this one create and own it.</param>
     public RavenColonialClient(RavenColonialClientOptions options, HttpClient? http = null)
     {
         _options = options;
@@ -120,6 +125,7 @@ public sealed class RavenColonialClient : IDisposable
     /// <see cref="RavenProject.Remaining"/> keys are; this client does not guess. Blank names and
     /// amounts of zero or less are dropped, and when nothing is left no request is made.
     /// </param>
+    /// <param name="ct">Cancels the call.</param>
     /// <returns>
     /// OK with a receipt of what was actually sent, or a failure. A blank or dot-segment
     /// <paramref name="buildId"/> or <paramref name="cmdr"/>, and an empty <paramref name="deltas"/>,
@@ -221,6 +227,7 @@ public sealed class RavenColonialClient : IDisposable
     /// repeated names are added together, and commodities that net to zero are dropped; when nothing is
     /// left no request is made.
     /// </param>
+    /// <param name="ct">Cancels the call.</param>
     public async Task<RavenResult<RavenCarrierCargoUpdate>> PatchCarrierCargoAsync(
         long marketId, string apiKey, IReadOnlyDictionary<string, int> deltas, CancellationToken ct = default)
     {
@@ -459,6 +466,7 @@ public sealed class RavenColonialClient : IDisposable
         return string.IsNullOrEmpty(cleaned) ? "app" : cleaned;
     }
 
+    /// <summary>Disposes the <see cref="HttpClient"/> if this client created it.</summary>
     public void Dispose()
     {
         if (_ownsHttp) _http.Dispose();

@@ -93,7 +93,7 @@ and folds that into a single live commander state that every feature reads from.
 The desktop app and the Twitch extension share one dark HUD palette, type scale, and icon set,
 documented in the **[EDNexus design system](https://claude.ai/artifact/8G7pW33gGu6SFvVockTpcd)**.
 The tokens it documents are wired into the code as shared constants —
-`src/EDNexus.App/Themes/Theme.axaml` for the desktop app, `extension/css/tokens.css` for the
+`external/Nexus/src/Nexus.UI/Themes/Palettes/Orange.axaml` for the desktop app, `extension/css/tokens.css` for the
 extension — rather than duplicated hex values, so changing a color means editing one file, not
 every window.
 
@@ -109,7 +109,7 @@ every window.
 | `src/EDNexus.Plugins.Abstractions` | Plugin SDK contract (interfaces a plugin implements) |
 | `src/EDNexus.Plugins.Hosting` | Plugin package installer and loader (isolated load contexts; not a security sandbox) |
 | `samples/HelloCommander` | Sample plugin and copy-paste template; see [`docs/PLUGINS.md`](docs/PLUGINS.md) |
-| `src/SignalThread.Elite` | Standalone Elite Dangerous library, published to NuGet: journal reader and EDDN, EDSM, EliteBGS, Galnet, Inara, Raven Colonial and Spansh clients (no EDNexus dependency; see `docs/libraries.md`) |
+| `src/SignalThread.Elite` | Standalone Elite Dangerous library, packed for NuGet: journal reader and EDDN, EDSM, EliteBGS, Galnet, Inara, Raven Colonial and Spansh clients (no EDNexus dependency; [guides and API reference](https://github.com/Signal-Thread/EDNexus/wiki), [packaging](docs/libraries.md)) |
 | `external/Nexus` | Submodule with the game-agnostic code shared with [OrbitOS](https://github.com/Signal-Thread/OrbitOS): [Signal-Thread/Nexus](https://github.com/Signal-Thread/Nexus) ([ADR 0002](docs/adr/0002-orbitos-in-its-own-repository.md)) |
 | `tests/` | xUnit test projects |
 

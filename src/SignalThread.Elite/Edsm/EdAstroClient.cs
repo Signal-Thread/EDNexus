@@ -50,7 +50,15 @@ public sealed class EdAstroClientOptions
 /// or null. Content is community authored under CC BY-NC-SA 3.0 — attribute it where shown.
 /// </summary>
 /// <param name="Id">The catalogue id, or 0 when the entry carried none.</param>
+/// <param name="Name">The entry's name.</param>
+/// <param name="Type">The catalogue category, e.g. "Nebulae".</param>
+/// <param name="Region">The galactic region, when given.</param>
+/// <param name="SystemName">The system it is in, when given.</param>
 /// <param name="SystemId64">The 64-bit system address; null when absent or not positive.</param>
+/// <param name="Coords">Its position, when given.</param>
+/// <param name="Summary">The entry's short description, when given.</param>
+/// <param name="Rating">The catalogue's rating, when given.</param>
+/// <param name="Url">The entry's page: an absolute http(s) URL, or null.</param>
 public sealed record GecPoi(
     long Id,
     string Name,
@@ -287,6 +295,7 @@ public sealed class EdAstroClient : IDisposable
         return string.IsNullOrEmpty(cleaned) ? "app" : cleaned;
     }
 
+    /// <summary>Disposes the <see cref="HttpClient"/> if this client created it.</summary>
     public void Dispose()
     {
         if (_ownsHttp) _http.Dispose();

@@ -156,7 +156,7 @@ The EDNexus manifest grants **read-only** access to the game's Proton prefix in 
 libraries, and to `/run/media` for games moved to a Steam Deck microSD card (see the table above).
 
 Those grants expose the real journals at their host paths (e.g. `/home/deck/.local/share/Steam/...`).
-[`JournalPaths`](../../src/EDNexus.Core/Journal/JournalPaths.cs) builds its candidates from the host home:
+[`JournalPaths`](../../src/SignalThread.Elite/Journal/JournalPaths.cs) builds its candidates from the host home:
 if `$HOME` is the app's private directory (`~/.var/app/<app-id>`) it strips that suffix first. It also scans
 `/run/media` for microSD Steam libraries. So auto-detection works under the sandbox with no manual
 folder picking.

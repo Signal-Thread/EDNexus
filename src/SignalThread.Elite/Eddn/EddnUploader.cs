@@ -11,6 +11,12 @@ namespace SignalThread.Elite.Eddn;
 /// report too, so observers that pair results with payloads stay in step);
 /// <paramref name="RetryAfter"/> is the relay's <c>Retry-After</c> hint, when it sent one.
 /// </summary>
+/// <param name="Success">Whether the relay accepted the message.</param>
+/// <param name="Status">The HTTP status, or null when there was no answer or the message was dropped unsent.</param>
+/// <param name="SchemaRef">The message's schema.</param>
+/// <param name="Error">Why it failed or was dropped; null on success.</param>
+/// <param name="Message">The message this result belongs to.</param>
+/// <param name="RetryAfter">The relay's <c>Retry-After</c> hint, when it sent one.</param>
 public sealed record EddnUploadResult(bool Success, HttpStatusCode? Status, string SchemaRef, string? Error,
     EddnMessage? Message = null, TimeSpan? RetryAfter = null);
 
@@ -51,6 +57,9 @@ public sealed class EddnUploader : IAsyncDisposable
     /// <summary>Raised after every attempt (success or failure) and for dropped messages. Never throws back into the pump.</summary>
     public event Action<EddnUploadResult>? Completed;
 
+    /// <summary>Creates the uploader. Sending starts with the first message queued.</summary>
+    /// <param name="options">The sending application's identity and the queue and retry limits.</param>
+    /// <param name="http">Your own <see cref="HttpClient"/>, which stays yours to dispose; null to let this one create and own it.</param>
     public EddnUploader(EddnClientOptions options, HttpClient? http = null)
     {
         _options = options;

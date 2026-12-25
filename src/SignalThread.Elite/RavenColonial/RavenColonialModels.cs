@@ -34,6 +34,14 @@ public sealed record RavenProject(
     IReadOnlyList<string> Contributors);
 
 /// <summary>A project as it appears in a system listing — the summary, without commodity totals.</summary>
+/// <param name="BuildId">Raven Colonial's own id for the project (a GUID).</param>
+/// <param name="BuildName">Commander-given name for the build.</param>
+/// <param name="BuildType">Site type key, e.g. "prometheus".</param>
+/// <param name="SystemName">System the site sits in.</param>
+/// <param name="SystemAddress">The game's system address (id64), or null when the project has none.</param>
+/// <param name="MarketId">The construction depot's market id, when known.</param>
+/// <param name="Complete">Whether the build is finished.</param>
+/// <param name="Architect">Commander who started the build, when named.</param>
 public sealed record RavenProjectRef(
     string BuildId,
     string BuildName,
@@ -69,8 +77,10 @@ public sealed class RavenResult<T> where T : class
     /// <summary>The HTTP status behind a failure, when the service answered at all (so a caller can tell a rejected key from an outage); null otherwise.</summary>
     public int? StatusCode { get; init; }
 
+    /// <summary>A successful result; a null <paramref name="value"/> means the service had nothing for the query.</summary>
     public static RavenResult<T> Ok(T? value) => new() { IsOk = true, Value = value };
 
+    /// <summary>A failed result.</summary>
     public static RavenResult<T> Failure(string message, int? statusCode = null)
         => new() { IsOk = false, Error = message, StatusCode = statusCode };
 }

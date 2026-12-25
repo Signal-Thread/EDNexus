@@ -1,0 +1,1 @@
+Published from [`docs/wiki`](https://github.com/Signal-Thread/EDNexus/tree/main/docs/wiki) and the code's doc comments. Change those with a pull request: edits made here are overwritten. Unofficial, not affiliated with or endorsed by Frontier Developments.

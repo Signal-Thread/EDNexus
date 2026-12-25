@@ -93,6 +93,7 @@ public sealed partial class SpanshClient
 
 /// <summary>What Spansh knows about one system, in brief.</summary>
 /// <param name="SystemAddress">The journal's SystemAddress (Spansh's id64).</param>
+/// <param name="Name">The system's name.</param>
 /// <param name="BodyCount">Bodies in the system according to someone's FSS honk; null when nobody reported one.</param>
 /// <param name="KnownBodies">Stars and planets Spansh has actually seen (barycentres excluded).</param>
 public sealed record SpanshSystemSummary(long SystemAddress, string Name, int? BodyCount, int KnownBodies);
@@ -100,12 +101,16 @@ public sealed record SpanshSystemSummary(long SystemAddress, string Name, int? B
 /// <summary>The result of <see cref="SpanshClient.SearchSystemsAsync"/>; failures never throw.</summary>
 public sealed class SpanshSystemSearchResult
 {
+    /// <summary>True when the request reached Spansh and parsed cleanly.</summary>
     public bool IsOk { get; init; }
+    /// <summary>Failure detail when <see cref="IsOk"/> is false; null on success.</summary>
     public string? Error { get; init; }
 
     /// <summary>The systems Spansh knows; any asked about but absent are unknown to it.</summary>
     public IReadOnlyList<SpanshSystemSummary> Systems { get; init; } = Array.Empty<SpanshSystemSummary>();
 
+    /// <summary>A successful result.</summary>
     public static SpanshSystemSearchResult Ok(IReadOnlyList<SpanshSystemSummary> systems) => new() { IsOk = true, Systems = systems };
+    /// <summary>A failed result.</summary>
     public static SpanshSystemSearchResult Failure(string message) => new() { IsOk = false, Error = message };
 }
