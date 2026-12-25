@@ -128,7 +128,7 @@
           "name": "Which platforms does it support?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Windows (installer) and Linux (Flatpak bundle). The in-game overlay and spoken callouts are Windows-only. macOS is not supported yet."
+            "text": "Windows (installer) and Linux (Flatpak bundle). The in-game overlay and spoken callouts are Windows-only."
           }
         },
         {
@@ -528,8 +528,8 @@
       </div>
 
       <div class="card">
-        <h3>More sources, safer updates</h3>
-        <p>More route finders, faction and background-simulation data, exobiology points of interest, a signed Windows installer, and media-key control for the radio.</p>
+        <h3>More sources, media keys</h3>
+        <p>More route finders, faction and background-simulation data, exobiology points of interest, and media-key control for the radio.</p>
       </div>
     </div>
 
@@ -571,7 +571,7 @@
     <details class="faq"><summary>Is EDNexus free?</summary><p>Yes. EDNexus is free to download and use, there is no account to create, and the source code is on GitHub.</p></details>
     <details class="faq"><summary>Does it need an account or an API key?</summary><p>No. It reads the journal files Elite Dangerous writes on your own computer. Syncing to Inara needs your own Inara API key and is optional, as are EDDN contributions and crash reports.</p></details>
     <details class="faq"><summary>Does it read the game's memory or change the game?</summary><p>No. EDNexus only reads the journal and status files the game writes for third-party tools. There is no memory reading and no injection.</p></details>
-    <details class="faq"><summary>Which platforms does it support?</summary><p>Windows (installer) and Linux (Flatpak bundle). The in-game overlay and spoken callouts are Windows-only. macOS is not supported yet.</p></details>
+    <details class="faq"><summary>Which platforms does it support?</summary><p>Windows (installer) and Linux (Flatpak bundle). The in-game overlay and spoken callouts are Windows-only.</p></details>
     <details class="faq"><summary>What can it do?</summary><p>Trade and route plotting, engineering goals with material shopping lists, exploration values and exobiology tracking, colonisation depot tracking with Raven Colonial lookups, one shopping list for everything you need, mining, missions, community goals, Galnet news, ranks, your own goals, a radio player, Discord Rich Presence, plugins and an optional Twitch stream card.</p></details>
     <details class="faq"><summary>What data leaves my computer?</summary><p>EDDN and Inara uploads, crash reports and the Twitch stream card are optional and off until you turn them on. Features that look things up (Spansh, EDSM, Raven Colonial, Galnet and the update check) send only what the lookup needs. The README lists everything.</p></details>
     <details class="faq"><summary>Does it work with Odyssey and the colonisation update?</summary><p>Yes. On-foot engineering upgrades, the on-foot inventory, exobiology and the colonisation tracker are built in.</p></details>
@@ -589,7 +589,6 @@
         <tr><td>Linux</td><td>Install the <code>EDNexus-&lt;version&gt;.flatpak</code> bundle from the release (the overlay and voice callouts are Windows-only)</td></tr>
       </tbody>
     </table>
-    <p class="fine" style="margin-top:12px">macOS is not yet supported.</p>
     <details class="faq" style="margin-top:20px"><summary>For developers: building from source</summary>
     <pre><code># Live dashboard
 dotnet run --project src/EDNexus.App
