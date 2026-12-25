@@ -1,9 +1,0 @@
-{
-  "status": "ok",
-  "http_code": 200,
-  "data": [
-    { "id": 1, "id_star_system": 68, "id_planet": 4, "id_orbit": 4, "id_moon": 0, "id_space_station": 12, "id_outpost": 0, "id_poi": 0, "id_city": 0, "id_faction": 0, "id_company": 0, "name": "Admin - ARC-L1", "fullname": "ARC-L1 Wide Forest Station Admin", "nickname": "ARC-L1", "displayname": "ARC-L1", "code": "ARCL1", "type": "commodity", "contact_url": null, "mcs": 32, "max_container_size": 32, "is_available": 1, "is_available_live": 1, "is_visible": 1, "is_default_system": 1, "is_affinity_influenceable": 0, "is_habitation": 1, "is_refinery": 1, "is_cargo_center": 0, "is_medical": 1, "is_food": 1, "is_shop_fps": 1, "is_shop_vehicle": 0, "is_refuel": 1, "is_repair": 1, "is_nqa": 0, "is_jump_point": 0, "is_player_owned": 0, "is_auto_load": 0, "has_loading_dock": 1, "has_docking_port": 1, "has_freight_elevator": 1, "game_version": "4.4", "date_added": 1700000000, "date_modified": 1765000000, "star_system_name": "Stanton", "planet_name": "ArcCorp", "orbit_name": "ArcCorp", "moon_name": null, "space_station_name": "ARC-L1 Wide Forest Station", "outpost_name": null, "city_name": null, "faction_name": null, "company_name": null },
-    { "id": 2, "name": "TDD - Area18", "nickname": "TDD Area18", "code": "TDDA18", "type": "commodity", "max_container_size": "24", "is_refinery": 0, "has_loading_dock": true, "star_system_name": "Stanton", "planet_name": "ArcCorp", "city_name": "Area18" },
-    { "id": "x", "name": "Broken row" }
-  ]
-}

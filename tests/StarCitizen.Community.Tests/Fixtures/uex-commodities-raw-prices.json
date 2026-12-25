@@ -1,9 +1,0 @@
-{
-  "status": "ok",
-  "http_code": 200,
-  "data": [
-    { "id": 31, "id_commodity": 31, "id_terminal": 7, "price_buy": 0, "price_sell": 9800, "commodity_name": "Quantanium (Raw)", "commodity_code": "QUAR", "terminal_name": "Refinery - ARC-L1", "star_system_name": "Stanton", "space_station_name": "ARC-L1 Wide Forest Station", "date_modified": 1765000000 },
-    { "id": 32, "id_commodity": 31, "id_terminal": 8, "price_buy": 0, "price_sell": 10250, "commodity_name": "Quantanium (Raw)", "commodity_code": "QUAR", "terminal_name": "Refinery - HUR-L2", "star_system_name": "Stanton", "space_station_name": "HUR-L2 Faithful Dream Station" },
-    { "id": 33, "id_commodity": 32, "id_terminal": 8, "price_buy": 0, "price_sell": 1900, "commodity_name": "Laranite (Raw)", "commodity_code": "LARR", "terminal_name": "Refinery - HUR-L2", "star_system_name": "Stanton" }
-  ]
-}

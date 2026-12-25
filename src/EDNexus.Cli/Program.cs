@@ -94,8 +94,8 @@ using EDNexus.Core.Voice;
 
 if (args.Contains("--sc"))
 {
-    // The Star Citizen harness moved out of the Elite Dangerous CLI (#409).
-    Console.Error.WriteLine("Star Citizen mode moved: run `dotnet run --project src/OrbitOS.Cli -- <args>` (same flags, --sc optional).");
+    // The Star Citizen harness moved out of the Elite Dangerous CLI (#409), and later out of this repository.
+    Console.Error.WriteLine("Star Citizen mode moved: its harness is OrbitOS.Cli in https://github.com/Signal-Thread/OrbitOS (same flags, --sc optional).");
     return 2;
 }
 

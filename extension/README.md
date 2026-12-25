@@ -529,10 +529,9 @@ Worth stating in the listing and the privacy policy, and worth knowing before yo
   project site in a new tab, without the channel page as referrer), which sees the viewer's IP address and the channel id
   like any web server. The EBS retains each channel's last card until it is cleared or ages out
   (`Ebs__ChannelStateMaxAgeHours`).
-- **No Star Citizen data.** The card only ever carries Elite Dangerous data. The desktop app's Star Citizen
-  mode never publishes to the EBS (Star Citizen Developer Terms: telemetry stays on the player's PC), and a
-  test in `tests/EDNexus.App.Tests/ScTelemetryIsolationTests.cs` fails if the Twitch or EBS code references a
-  Star Citizen type.
+- **No Star Citizen data.** The card only ever carries Elite Dangerous data. EDNexus has no Star
+  Citizen code; `tests/EDNexus.App.Tests/ArchitectureTests.cs` and `tests/EDNexus.Ebs.Tests/ScTelemetryIsolationTests.cs`
+  fail if the app or the EBS references any.
 - This is documentation of the current behaviour, not a change to it: the contract is unchanged.
 
 ## Troubleshooting

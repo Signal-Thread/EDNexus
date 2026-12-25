@@ -1,10 +1,4 @@
-# EDNexus / OrbitOS Flatpaks (Flathub-ready)
-
-Two apps ship from this repo and one release tag (docs/adr/0001-split-elite-and-star-citizen-apps.md):
-**EDNexus** (Elite Dangerous, `io.github.Signal_Thread.EDNexus`) and **OrbitOS** (companion app for
-Star Citizen, `io.github.Signal_Thread.OrbitOS`). Each has its own manifest, `.desktop`, metainfo and
-launcher below; `build-flatpak.sh <version> <app>` builds one of them. The rest of this page uses
-EDNexus as the example; swap in the OrbitOS names for the other app.
+# EDNexus Flatpak (Flathub-ready)
 
 Flatpak is the packaging target for **SteamOS / Steam Deck** — the Deck's root filesystem is
 immutable, so `.deb`/`pacman` installs don't stick, and Flathub is preconfigured in Desktop
@@ -18,10 +12,9 @@ Mode's Discover store. The same build also runs on Ubuntu, Debian, Fedora, Arch,
 | `io.github.Signal_Thread.EDNexus.metainfo.xml` | AppStream metadata (**required** by Flathub) |
 | `io.github.Signal_Thread.EDNexus.desktop` | Desktop entry |
 | `ednexus` | In-sandbox launcher (`/app/bin/ednexus` → the .NET apphost) |
-| `io.github.Signal_Thread.OrbitOS.*`, `orbitos` | The same four files for OrbitOS |
 | `flathub.json` | Limits Flathub builds to x86_64, the only architecture we publish |
-| `add-release.sh` | Adds a version to both apps' metainfo release lists (see [Release list](#release-list)) |
-| `build-flatpak.sh` | Publishes one app's payload tarball **and** standalone `.flatpak` bundle (skips an app whose project isn't in the tree yet) |
+| `add-release.sh` | Adds a version to the metainfo release list (see [Release list](#release-list)) |
+| `build-flatpak.sh` | Publishes the payload tarball **and** standalone `.flatpak` bundle |
 
 The app ID is `io.github.Signal_Thread.EDNexus` (hyphens aren't allowed in Flatpak IDs,
 so the `Signal-Thread` org becomes `Signal_Thread`). If you'd rather verify the
@@ -57,8 +50,7 @@ one pre-built artifact.
 
 ```sh
 # 1. Publish the payload (creates ./publish/EDNexus and ./out/EDNexus-*.tar.gz, prints the sha256).
-#    Second argument picks the app: EDNexus (default) or OrbitOS.
-./build-flatpak.sh 0.1.0 EDNexus
+./build-flatpak.sh 0.1.0
 
 # 2. For a fast local loop, swap the manifest's `archive` source for the publish dir:
 #      - type: dir
@@ -84,7 +76,7 @@ flatpak run --command=flatpak-builder-lint org.flatpak.Builder appstream \
 ```
 
 `.github/workflows/flatpak-lint.yml` runs both on changes to this folder or the screenshots. It also builds,
-installs and starts both apps' bundles, so a runtime bump is tried before a release. The linter
+installs and starts the bundle, so a runtime bump is tried before a release. The linter
 downloads each screenshot, and GitHub Pages serves a new one only after it reaches `main`, so CI lints a
 copy of the metainfo whose screenshot URLs point at the same files in the commit under test. Locally, a
 screenshot that is not on `main` yet is reported as `screenshot-image-not-found`; add `--no-net` to
@@ -98,19 +90,18 @@ dotnet run --project tools/Screenshots -- docs/assets/screenshots store
 
 ## Release list
 
-Each app's metainfo lists the shipped versions, newest first, with a short note for users. Both apps ship from
-every tag, so both lists name the same versions. Before tagging:
+The metainfo lists the shipped versions, newest first, with a short note for users. Before tagging:
 
-1. Run `./add-release.sh <version> <date>`, write a `<description>` for the new entry in both files, and commit it.
-2. If that was not done, `release.yml` runs the same script on its own checkout, so the bundles still list
-   their version (with a link to the GitHub release, no notes). That edit is not committed: add the entries to
+1. Run `./add-release.sh <version> <date>`, write a `<description>` for the new entry, and commit it.
+2. If that was not done, `release.yml` runs the same script on its own checkout, so the bundle still lists
+   its version (with a link to the GitHub release, no notes). That edit is not committed: add the entry to
    `main` afterwards.
 
-Once the release is published, point each manifest's `archive` source at its tarball: set `url` and `sha256`
+Once the release is published, point the manifest's `archive` source at its tarball: set `url` and `sha256`
 (from the `.tar.gz.sha256` asset). The hash cannot be known before the release is built.
 
-`flatpak-lint.yml` fails when the two apps' runtimes or release lists differ. A runtime is supported for about
-two years; after that, software stores warn that the app no longer gets updates, so move both manifests to a
+A runtime is supported for about
+two years; after that, software stores warn that the app no longer gets updates, so move the manifest to a
 newer one before then.
 
 ## Submitting to Flathub
@@ -158,8 +149,6 @@ What the EDNexus manifest grants, and what needs it:
   if Discord was started later, restart EDNexus.
 - The radio card needs LibVLC, which is not part of `org.freedesktop.Platform`; without it the radio reports
   an error state rather than crashing. Voice callouts are Windows-only.
-
-OrbitOS has its own list in its manifest.
 
 ## Journal detection under the sandbox (read this)
 

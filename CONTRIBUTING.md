@@ -3,24 +3,35 @@
 ## Getting started
 
 ```sh
+git clone --recurse-submodules https://github.com/Signal-Thread/EDNexus
 dotnet build EDNexus.slnx
 dotnet test --solution EDNexus.slnx         # unit tests (xUnit) — keep them green
 dotnet run --project src/EDNexus.App        # the desktop app
 dotnet run --project src/EDNexus.Cli -- --once   # headless validation
 ```
 
-Star Citizen support is a separate app, OrbitOS, in the same repo and solution
-([ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)); EDNexus has no Star Citizen code. Run it with
-`dotnet run --project src/OrbitOS.App -- --sample` (sample data) and its headless harness with
-`dotnet run --project src/OrbitOS.Cli` (see [docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md#try-it)).
-Shared, game-agnostic code goes in `src/Nexus.Core` (and `src/Nexus.UI` for Avalonia pieces); `EDNexus.*` must
-not reference `SignalThread.Orbit`, `StarCitizen.*` or `OrbitOS.*`, and OrbitOS must not reference `EDNexus.*` (architecture tests
-on both sides enforce it).
-SC-specific docs: [docs/ORBITOS.md](docs/ORBITOS.md); licence notices per app:
-[packaging/notices/README.md](packaging/notices/README.md).
+In a clone without the submodule nothing builds: run `git submodule update --init`.
+
+Star Citizen support is a separate app, [OrbitOS](https://github.com/Signal-Thread/OrbitOS).
 
 Requires the **.NET 10 SDK**. The journal folder is auto-detected; override with
 `EDNEXUS_JOURNAL_DIR` if needed.
+
+## Shared code: `external/Nexus`
+
+`Nexus.Core` and `Nexus.UI` are shared with OrbitOS and live in [Signal-Thread/Nexus](https://github.com/Signal-Thread/Nexus). This repository has
+it as a submodule pinned to one commit ([ADR 0002](docs/adr/0002-orbitos-in-its-own-repository.md)). To change shared code:
+
+1. Edit it in `external/Nexus`, try it here, and open a PR in Signal-Thread/Nexus.
+2. Once it is merged, move the pin here and commit it with whatever EDNexus needs for it:
+
+   ```sh
+   git submodule update --remote external/Nexus     # Nexus's main
+   git add external/Nexus
+   ```
+
+Dependabot also proposes the newest pin every week. After a pull that moved the pin, run `git submodule update` (or set
+`git config submodule.recurse true` once).
 
 ## Workflow
 

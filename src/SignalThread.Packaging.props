@@ -1,10 +1,10 @@
 <Project>
 
   <!--
-    Shared NuGet packaging for the published libraries (SignalThread.Elite, SignalThread.Orbit).
-    Imported by their csproj files only; the rest of the repo is untouched.
+    Shared NuGet packaging for the published library, SignalThread.Elite.
+    Imported by its csproj only; the rest of the repo is untouched.
 
-    Versions: set by CI from the tag (elite-lib-v0.1.0 / orbit-lib-v0.1.0 -> 0.1.0); local packs get the
+    Versions: set by CI from the tag (elite-lib-v0.1.0 -> 0.1.0); local packs get the
     -dev default below.
   -->
   <PropertyGroup>

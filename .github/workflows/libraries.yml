@@ -1,17 +1,11 @@
 name: Libraries
 
-# Packs and publishes the NuGet libraries, SignalThread.Elite and SignalThread.Orbit (#372, docs/libraries.md).
-# Separate from the apps' release (tags v*): each library has its own version.
+# Packs and publishes the NuGet library SignalThread.Elite (#372, docs/libraries.md).
+# Separate from the app's release (tags v*): the library has its own version.
 on:
   push:
-    tags: ['elite-lib-v*', 'orbit-lib-v*']     # e.g. elite-lib-v0.1.0-preview.1
-  workflow_dispatch:
-    inputs:
-      library:
-        description: 'Library to pack (never published from a manual run)'
-        type: choice
-        options: [Elite, Orbit]
-        required: true
+    tags: ['elite-lib-v*']     # e.g. elite-lib-v0.1.0-preview.1
+  workflow_dispatch:     # packs only, never publishes
 
 # Publishing uses nuget.org Trusted Publishing: the publish job swaps its GitHub OIDC token for a key that
 # lasts an hour, so no API key is stored. The job runs in the "nuget" environment, whose required reviewer
@@ -29,38 +23,28 @@ jobs:
         shell: bash
         # Passed through env (never interpolated into the script) and validated before any later step sees it.
         env:
-          INPUT_LIBRARY: ${{ inputs.library }}
           EVENT: ${{ github.event_name }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           if [[ "$EVENT" == "push" ]]; then
-            case "$GITHUB_REF_NAME" in
-              elite-lib-v*) LIBRARY=Elite ;;
-              orbit-lib-v*) LIBRARY=Orbit ;;
-            esac
             VERSION="${GITHUB_REF_NAME#*-lib-v}"
           else
-            LIBRARY="$INPUT_LIBRARY"
             VERSION="0.1.0-ci.$RUN_NUMBER"
           fi
-          case "$LIBRARY" in
-            Elite) TESTS=tests/EDNexus.Tests ;;             # the Elite library's tests live with the engine's
-            Orbit) TESTS=tests/SignalThread.Orbit.Tests ;;
-            *) echo "::error::Unknown library '$LIBRARY'"; exit 1 ;;
-          esac
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::Invalid version '$VERSION' (expected e.g. 0.1.0 or 0.1.0-preview.1)"
             exit 1
           fi
           {
-            echo "package=SignalThread.$LIBRARY"
-            echo "tests=$TESTS"
+            echo "package=SignalThread.Elite"
+            echo "tests=tests/EDNexus.Tests"     # the library's tests live with the engine's
             echo "version=$VERSION"
           } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true     # external/Nexus (docs/adr/0002)
           fetch-depth: 0     # the next step needs main's history
 
       # Anyone who can push a tag can start a release, so only accept commits that were merged.

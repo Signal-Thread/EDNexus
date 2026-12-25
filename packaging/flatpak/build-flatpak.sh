@@ -1,52 +1,36 @@
 #!/usr/bin/env bash
 #
-# Builds one app's Linux artifacts for release (ADR 0001: EDNexus and OrbitOS ship from one tag):
+# Builds EDNexus's Linux artifacts for release:
 #   1. A self-contained linux-x64 tarball — the payload the Flathub manifest consumes
 #      (Flathub builders have no network, so we publish here rather than `dotnet restore` there).
 #   2. A standalone, installable `.flatpak` bundle — a single-file download users sideload with
 #      `flatpak install ./<App>-<version>.flatpak`. Requires flatpak + flatpak-builder; skipped
 #      with a notice if they aren't installed (the tarball is still produced).
 #
-#   App         Project                                   Flatpak id                           Assets
-#   EDNexus     src/EDNexus.App/EDNexus.App.csproj        io.github.Signal_Thread.EDNexus      EDNexus-<v>-linux-x64.tar.gz, EDNexus-<v>.flatpak
-#   OrbitOS  src/OrbitOS.App/OrbitOS.App.csproj  io.github.Signal_Thread.OrbitOS   OrbitOS-<v>-linux-x64.tar.gz, OrbitOS-<v>.flatpak
-#
-# An app whose project is not in the tree yet is skipped with a notice (exit 0), so CI stays green
-# before OrbitOS lands.
-#
-# Usage:   ./build-flatpak.sh [version] [app]      e.g. ./build-flatpak.sh 0.1.0 OrbitOS  (app defaults to EDNexus)
-# SENTRY_DSN (EDNexus) and ORBITOS_SENTRY_DSN (OrbitOS), if exported, are injected into the published app (kept out of the repo).
+# Usage:   ./build-flatpak.sh [version]      e.g. ./build-flatpak.sh 0.1.0
+# SENTRY_DSN, if exported, is injected into the published app (kept out of the repo).
 # SKIP_FLATPAK_BUNDLE=1 builds the tarball only (CI uses it to check the publish without flatpak tooling).
 set -euo pipefail
 
 VERSION="${1:-0.1.0}"
-APP="${2:-EDNexus}"
+APP="EDNexus"
 RUNTIME="linux-x64"
 FLATHUB_REPO="https://flathub.org/repo/flathub.flatpakrepo"
 
-# One entry per app. Add the next app here (and its manifest, .desktop, metainfo and launcher beside this script).
-case "$APP" in
-  EDNexus)    PROJECT="src/EDNexus.App/EDNexus.App.csproj"; DSN="${SENTRY_DSN:-}" ;;
-  OrbitOS) PROJECT="src/OrbitOS.App/OrbitOS.App.csproj"; DSN="${ORBITOS_SENTRY_DSN:-}" ;;
-  *) echo "Unknown app '$APP' (expected EDNexus or OrbitOS)" >&2; exit 2 ;;
-esac
+PROJECT="src/$APP.App/$APP.App.csproj"
+DSN="${SENTRY_DSN:-}"
 APP_ID="io.github.Signal_Thread.$APP"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-if [ ! -f "$ROOT/$PROJECT" ]; then
-  echo "==> Skipping $APP: $PROJECT is not in the tree yet."
-  exit 0
-fi
 
 PUBLISH="$HERE/publish/$APP"
 OUT="$HERE/out"
 MANIFEST="$HERE/$APP_ID.yml"
-# Every release asset carries the app prefix: each app's updater only takes its own (ADR 0001).
+# Every release asset carries the app prefix: the updater takes nothing else.
 TARBALL="$OUT/${APP}-${VERSION}-${RUNTIME}.tar.gz"
 BUNDLE="$OUT/${APP}-${VERSION}.flatpak"
 
-# Only this app's outputs are cleared, so both apps can be built into the same out/ in turn.
 rm -rf "$PUBLISH" "$TARBALL" "$BUNDLE"
 mkdir -p "$PUBLISH" "$OUT"
 
