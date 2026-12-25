@@ -63,6 +63,13 @@
   </content_rating>
   <!-- Newest first. add-release.sh adds an entry; see "Release list" in README.md. -->
   <releases>
+    <release version="1.3.0" date="2026-12-25">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.3.0</url>
+      <description>
+        <p>Problems are no longer hidden: failures are written to the log, and when you can fix one, EDNexus tells you how.</p>
+        <p>On Windows, the text panel of the in-game overlay now shows for a few seconds when something changes, and can be moved.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-23">
       <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.2.0</url>
       <description>
