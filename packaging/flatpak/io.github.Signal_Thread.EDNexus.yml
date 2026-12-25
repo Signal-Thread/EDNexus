@@ -56,8 +56,8 @@ modules:
       #     dest: app-payload
       # after running build-flatpak.sh — no upload or checksum needed.)
       - type: archive
-        url: https://github.com/Signal-Thread/EDNexus/releases/download/v1.4.0/EDNexus-1.4.0-linux-x64.tar.gz
-        sha256: 0da871bf546c03ae934462630dd1b9c3448d5d694a8bc1ad3142078c88d53dd5
+        url: https://github.com/Signal-Thread/EDNexus/releases/download/v1.4.1/EDNexus-1.4.1-linux-x64.tar.gz
+        sha256: ef0192143866a5f90fa4434a22e5e92f3dfd09d033da1c66c3439ac3a54cf7f8
         dest: app-payload
       - type: file
         path: ednexus
