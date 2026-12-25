@@ -7,7 +7,7 @@ Off until you turn them on:
 - Discord presence
 - Automatic update downloads
 - Crash reports, sent to Sentry: the app version, operating system, basic details of the PC (memory, language, time zone), type of error and where in the code it happened, and a random install id
-- Usage statistics, sent to Sentry: which OrbitOS features are on, counts of trade route searches, price downloads and opening Settings, and the app version. No install id, and never anything from the game
+- Usage statistics, sent to Sentry: which OrbitOS features are on, counts of trade route searches, price downloads and opening Settings, the app version and the same install id. Never anything from the game
 
 This is a summary. The full privacy policy:
 https://signal-thread.github.io/EDNexus/privacy.html
