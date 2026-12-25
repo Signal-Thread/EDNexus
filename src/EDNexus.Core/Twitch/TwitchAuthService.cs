@@ -159,7 +159,8 @@ public sealed class TwitchAuthService
         }
         catch (EbsAuthApiException ex)
         {
-            Failures.Report("Twitch: sign in", ex);
+            // A 4xx is a refused sign-in (the code expired or was already used): signing in again fixes it.
+            Failures.Report("Twitch: sign in", ex, ex.StatusCode is >= 400 and < 500 ? FailureKind.UserAction : null);
             return TwitchAuthResult.Failed(TwitchAuthStatus.Error, ex.Message);
         }
         catch (OperationCanceledException)
