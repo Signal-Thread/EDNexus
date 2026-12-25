@@ -28,5 +28,7 @@ public partial class AboutWindow : Window
         => new OpenSourceWindow(ThirdPartyLicenseCatalog.LoadEmbedded(LicenseCatalog), OpenSourceIntro, OrbitOSApp.Disclaimer)
             .ShowDialog(this);
 
+    private void OnSendFeedback(object? sender, RoutedEventArgs e) => FeedbackPrompt.Create().ShowDialog(this);
+
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
 }

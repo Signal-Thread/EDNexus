@@ -25,6 +25,9 @@ internal sealed class FakeSentry : IDisposable
 
     private int Port { get; }
 
+    /// <summary>What every request is answered with.</summary>
+    public HttpStatusCode Answer { get; init; } = HttpStatusCode.OK;
+
     public string Dsn => $"http://key@localhost:{Port}/1";
 
     /// <summary>Stops listening and returns every envelope received, as text.</summary>
@@ -46,6 +49,7 @@ internal sealed class FakeSentry : IDisposable
             var body = context.Request.InputStream;
             if (context.Request.Headers["Content-Encoding"] == "gzip") body = new GZipStream(body, CompressionMode.Decompress);
             using (var reader = new StreamReader(body)) _bodies.Add(await reader.ReadToEndAsync());
+            context.Response.StatusCode = (int)Answer;
             context.Response.Close();
         }
     }
