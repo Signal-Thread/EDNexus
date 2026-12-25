@@ -5,7 +5,8 @@
   <project_license>MIT</project_license>
   <name>OrbitOS</name>
   <summary>Companion app for Star Citizen</summary>
-  <developer id="io.github.Signal_Thread">
+  <!-- Developer ids must be lowercase, unlike the app id. -->
+  <developer id="io.github.signal_thread">
     <name>Signal &amp; Thread</name>
   </developer>
   <description>
@@ -25,10 +26,60 @@
   <url type="bugtracker">https://github.com/Signal-Thread/EDNexus/issues</url>
   <!-- Empty OARS rating = no mature content in any category. -->
   <content_rating type="oars-1.1" />
+  <!-- Newest first. add-release.sh adds an entry; see "Release list" in README.md. -->
   <releases>
-    <release version="0.1.0" date="2026-12-20">
+    <release version="1.3.1" date="2026-12-25">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.3.1</url>
       <description>
-        <p>Initial Flatpak release.</p>
+        <p>If you agreed to crash reports, OrbitOS can now send them.</p>
+      </description>
+    </release>
+    <release version="1.3.0" date="2026-12-25">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.3.0</url>
+      <description>
+        <p>New in OrbitOS:</p>
+        <ul>
+          <li>Trade routes start where you are and end in a loop you can repeat, using UEX Corp prices.</li>
+          <li>Mining and Salvage cards look up a radar signature and show where to sell or refine a material.</li>
+          <li>OrbitOS asks once whether it may send crash reports. They are off until you agree.</li>
+          <li>Feed status is a slim bar at the bottom, and only problems show at the top.</li>
+          <li>Problems are no longer hidden: failures are written to the log, and when you can fix one, OrbitOS tells you how.</li>
+        </ul>
+        <p>Trade routes with live prices and the signature values for common ores have not been tried in the live game yet.</p>
+      </description>
+    </release>
+    <release version="1.2.0" date="2026-12-23">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.2.0</url>
+      <description>
+        <p>A new holographic cockpit look, which replaces the previous style:</p>
+        <ul>
+          <li>Card frames are calm grey normally. A warning lights the card it is about, and a critical alert turns every frame red.</li>
+          <li>Hull, shields, fuel and vitals are shown as dials.</li>
+        </ul>
+        <p>The new look has not been tried in the live game yet.</p>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-12-23">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.1.0</url>
+      <description>
+        <p>Collapsed cards show a live one-line summary, and a Compact setting fits more on screen.</p>
+      </description>
+    </release>
+    <release version="1.0.1" date="2026-12-21">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.0.1</url>
+      <description>
+        <p>Fixes for the first release:</p>
+        <ul>
+          <li>The Combat, Mining and Salvage tabs no longer go missing from saved layouts.</li>
+          <li>Settings fits the screen and scrolls.</li>
+          <li>Tabs can be reset to their default cards.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-12-20">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.0.0</url>
+      <description>
+        <p>First release of OrbitOS as its own app, split off from EDNexus.</p>
       </description>
     </release>
   </releases>
