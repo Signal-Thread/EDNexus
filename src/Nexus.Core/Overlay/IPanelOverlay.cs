@@ -13,7 +13,10 @@ public interface IPanelOverlay
     /// <summary>Whether this platform can render an overlay window at all.</summary>
     bool IsSupported { get; }
 
-    /// <summary>Show the overlay (subject to the focus rule). Idempotent; a no-op when unsupported.</summary>
+    /// <summary>
+    /// Show the overlay (subject to the focus rule). Calling it again keeps it shown, but brings a temporary
+    /// panel up once more. A no-op when unsupported.
+    /// </summary>
     void Show();
 
     /// <summary>Hide the overlay without disposing it. Idempotent; a no-op when unsupported.</summary>

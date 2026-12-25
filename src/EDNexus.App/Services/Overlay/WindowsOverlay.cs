@@ -110,7 +110,7 @@ public sealed class WindowsOverlay : IOverlay
                 // Called every UI tick (250 ms) with a freshly built snapshot. Writing identical text back
                 // and rebuilding the shortfall list each time churns layout for nothing; touch the window
                 // only when something changed.
-                _presence.Observe(content.Cues());
+                _presence.Observe(content.Cues(), onScreen: _window.IsVisible);
                 if (_lastContent is null || !_lastContent.SameAs(content))
                 {
                     _lastContent = content;

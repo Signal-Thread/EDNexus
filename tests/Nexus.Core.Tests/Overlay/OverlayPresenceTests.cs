@@ -76,6 +76,35 @@ public class OverlayPresenceTests
     }
 
     [Fact]
+    public void News_from_while_it_was_hidden_shows_on_return_if_it_still_holds()
+    {
+        Run(20, "system:Sol");
+        for (var t = 0; t < 60; t++)
+        {
+            _presence.Observe(["system:Sol", "HULL:critical"], onScreen: false);
+            _clock.Advance(1);
+        }
+        Assert.False(_presence.IsVisible);
+
+        _presence.Observe(["system:Sol", "HULL:critical"]);
+        Assert.True(_presence.IsVisible);
+    }
+
+    [Fact]
+    public void Coming_back_to_what_was_already_shown_is_not_news()
+    {
+        Run(20, "HULL:low");
+        for (var t = 0; t < 60; t++)
+        {
+            _presence.Observe(["HULL:low"], onScreen: false);
+            _clock.Advance(1);
+        }
+
+        _presence.Observe(["HULL:low"]);
+        Assert.False(_presence.IsVisible);
+    }
+
+    [Fact]
     public void It_is_held_up_for_as_long_as_an_alert_line_shows()
     {
         _presence.Observe([], hold: true);

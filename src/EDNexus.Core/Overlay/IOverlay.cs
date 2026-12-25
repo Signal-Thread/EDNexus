@@ -21,7 +21,10 @@ public interface IOverlay
     /// <summary>Whether the overlay window is currently shown.</summary>
     bool IsVisible { get; }
 
-    /// <summary>Show the overlay window. Idempotent; a no-op when unsupported.</summary>
+    /// <summary>
+    /// Show the overlay window. Calling it again keeps it shown, but brings a temporary panel up once more.
+    /// A no-op when unsupported.
+    /// </summary>
     void Show();
 
     /// <summary>Hide the overlay window without disposing it. Idempotent; a no-op when unsupported.</summary>

@@ -40,14 +40,24 @@ public sealed class OverlayPresence
     /// <summary>Takes this tick's cues. Call it on every tick, also when nothing changed.</summary>
     /// <param name="cues">What is worth a glance right now.</param>
     /// <param name="hold">Keep the panel up while this is true (a timed alert line is showing).</param>
-    public void Observe(IEnumerable<string> cues, bool hold = false)
+    /// <param name="onScreen">
+    /// Whether the player could see the panel if it came up. While false (the overlay is hidden because another
+    /// app is in front) news is kept back instead of being used up: a cue that is still there on return brings
+    /// the panel up then.
+    /// </param>
+    public void Observe(IEnumerable<string> cues, bool hold = false, bool onScreen = true)
     {
         ArgumentNullException.ThrowIfNull(cues);
         _held = hold;
         var now = _clock.GetTimestamp();
         foreach (var cue in cues)
         {
-            if (!_lastSeen.TryGetValue(cue, out var seen) || _clock.GetElapsedTime(seen, now) > CueMemory) _pulsedAt = now;
+            if (!_lastSeen.TryGetValue(cue, out var seen) || _clock.GetElapsedTime(seen, now) > CueMemory)
+            {
+                if (!onScreen) continue;
+                _pulsedAt = now;
+            }
+
             _lastSeen[cue] = now;
         }
 

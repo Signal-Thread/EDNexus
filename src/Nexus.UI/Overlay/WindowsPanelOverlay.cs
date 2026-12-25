@@ -83,7 +83,7 @@ public sealed class WindowsPanelOverlay : IPanelOverlay
         Post(() =>
         {
             // Called every UI tick with a fresh panel: touch the window only when something changed.
-            _presence.Observe(panel.Cues, panel.HasAlert);
+            _presence.Observe(panel.Cues, panel.HasAlert, onScreen: _window?.IsVisible == true);
             if (!panel.SameAs(_last))
             {
                 _last = panel;
