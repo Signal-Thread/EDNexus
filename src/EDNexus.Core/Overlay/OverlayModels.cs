@@ -74,6 +74,24 @@ public sealed record OverlayContent(
     public bool HasColonisationShortfall => ColonisationShortfalls.Count > 0;
 
     /// <summary>
+    /// What is worth a glance right now, as keys for <see cref="Nexus.Core.Overlay.OverlayPresence"/>: a key that
+    /// was not there before brings the temporary panel up. Running figures (fuel burn, countdowns, credits per
+    /// hour, how much is left to haul) are left out on purpose, or the panel would never go away.
+    /// </summary>
+    public IReadOnlyList<string> Cues()
+    {
+        var cues = new List<string>();
+        if (StarSystem is { Length: > 0 }) cues.Add("system:" + StarSystem);
+        if (NextJumpSystem is { Length: > 0 }) cues.Add("next:" + NextJumpSystem);
+        if (FuelLow) cues.Add("fuel-low");
+        if (Carrier is { } carrier) cues.Add($"carrier:{carrier.Phase}:{carrier.Destination}");
+        if (HasBioSignals) cues.Add("bio:" + BioSignalBody);
+        if (BioSignalDetail is { Length: > 0 }) cues.Add("bio-detail:" + BioSignalDetail);
+        if (HasColonisationShortfall) cues.Add("shortfall");
+        return cues;
+    }
+
+    /// <summary>
     /// Whether <paramref name="other"/> would draw exactly the same overlay: every field equal, with the
     /// shortfall lines compared by value. The built-in record equality compares that list by reference,
     /// and a fresh list is built every tick, so it cannot tell an unchanged snapshot from a changed one.

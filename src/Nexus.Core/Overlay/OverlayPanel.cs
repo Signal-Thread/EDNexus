@@ -44,6 +44,15 @@ public sealed record OverlayPanelRow(string Text, OverlayEmphasis Emphasis = Ove
 /// <param name="Rows">The rows, top to bottom.</param>
 public sealed record OverlayPanel(string Title, IReadOnlyList<OverlayPanelRow> Rows)
 {
+    /// <summary>
+    /// What is worth a glance right now, as short keys (see <see cref="OverlayPresence"/>): a key that was not
+    /// there before brings a temporary panel up. Not drawn, so <see cref="SameAs"/> ignores it.
+    /// </summary>
+    public IReadOnlyList<string> Cues { get; init; } = [];
+
+    /// <summary>Whether a transient alert line is showing. It has its own lifetime, so the panel stays up with it.</summary>
+    public bool HasAlert => Rows.Any(r => r.Emphasis == OverlayEmphasis.Alert);
+
     /// <summary>Whether <paramref name="other"/> would draw exactly the same, rows compared by value.</summary>
     public bool SameAs(OverlayPanel? other)
         => other is not null && Title == other.Title && Rows.SequenceEqual(other.Rows);

@@ -14,6 +14,9 @@ internal interface IOverlayWidgetView
 
     /// <summary>The size multiplier, applied to the widget's unscaled layout.</summary>
     double Scale { get; set; }
+
+    /// <summary>How solid the background and frame are, 0..1.</summary>
+    double BackgroundOpacity { get; set; }
 }
 
 /// <summary>Creates the view for a widget id.</summary>

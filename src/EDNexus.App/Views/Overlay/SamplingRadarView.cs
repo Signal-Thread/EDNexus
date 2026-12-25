@@ -3,6 +3,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using EDNexus.Core.Overlay.Widgets;
+using Nexus.Core.Settings;
+using Nexus.UI.Overlay;
 
 namespace EDNexus.App.Views.Overlay;
 
@@ -20,6 +22,7 @@ internal sealed class SamplingRadarView : Control, IOverlayWidgetView
     private readonly OverlayWidgetDescriptor _descriptor;
     private SamplingRadarWidgetState? _state;
     private double _scale = 1;
+    private double _backgroundOpacity = OverlaySettings.DefaultBackgroundOpacity;
     private Palette? _palette;
 
     public SamplingRadarView(OverlayWidgetDescriptor descriptor)
@@ -42,6 +45,17 @@ internal sealed class SamplingRadarView : Control, IOverlayWidgetView
         }
     }
 
+    public double BackgroundOpacity
+    {
+        get => _backgroundOpacity;
+        set
+        {
+            _backgroundOpacity = value;
+            _palette = null;
+            InvalidateVisual();
+        }
+    }
+
     public void Show(OverlayWidgetState state)
     {
         if (state is not SamplingRadarWidgetState radar) return;
@@ -57,7 +71,7 @@ internal sealed class SamplingRadarView : Control, IOverlayWidgetView
 
     public override void Render(DrawingContext context)
     {
-        var p = _palette ??= Palette.Resolve(this);
+        var p = _palette ??= Palette.Resolve(this, _backgroundOpacity);
         var w = _descriptor.Width;
         var h = _descriptor.Height;
 
@@ -137,7 +151,7 @@ internal sealed class SamplingRadarView : Control, IOverlayWidgetView
         public IPen WarnPen { get; } = new Pen(Warning, 1.5);
         public IPen GoodPen { get; } = new Pen(Good, 1.5);
 
-        public static Palette Resolve(Control host)
+        public static Palette Resolve(Control host, double opacity)
         {
             IBrush Find(string key)
                 => host.TryFindResource(key, host.ActualThemeVariant, out var r) && r is IBrush brush
@@ -145,8 +159,8 @@ internal sealed class SamplingRadarView : Control, IOverlayWidgetView
                     : Brushes.Transparent;
 
             return new Palette(
-                Find("OverlayScrim"),
-                new Pen(Find("AmberDim"), 1),
+                HudPanelWindow.Fade(Find("OverlayScrim"), opacity),
+                new Pen(HudPanelWindow.Fade(Find("AmberDim"), opacity), 1),
                 Find("Ink"),
                 Find("InkDim"),
                 Find("AmberBrush"),

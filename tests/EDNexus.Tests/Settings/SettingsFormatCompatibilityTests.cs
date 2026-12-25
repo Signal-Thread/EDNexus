@@ -86,6 +86,8 @@ public class SettingsFormatCompatibilityTests : IDisposable
 
         // Sections added since the fixture was written are new in the output, with their defaults.
         Assert.True(after.AsObject().Remove("GroundTargets"));
+        foreach (var key in new[] { "AlwaysVisible", "ShowSeconds", "BackgroundOpacity", "X", "Y" })
+            Assert.True(after["Overlay"]!.AsObject().Remove(key), key);
 
         // Same keys and values at every level; only the order of top-level keys may differ, since the
         // shared ones now come from the base class.

@@ -216,4 +216,28 @@ public class ScOverlayContentTests
         public void Advance(TimeSpan by) => _now += by;
         public override DateTimeOffset GetUtcNow() => _now;
     }
+
+    [Fact]
+    public void Running_figures_give_no_cue_but_low_gauges_lights_and_places_do()
+    {
+        var calm = ScOverlayContent.BuildPanel(Snap(Ship(qt: 0.9f), null), null);
+        Assert.Equal(["vehicle:DRAK_Cutlass_Black"], calm.Cues);
+        Assert.False(calm.HasAlert);
+
+        var warnings = new Dictionary<string, ScWarning> { ["MISL"] = ScWarning.Major };
+        var trouble = ScOverlayContent.BuildPanel(Snap(Ship(health: 0.1f, warnings: warnings), null), Session(), ["Missile!"]);
+        Assert.Contains("HULL:low", trouble.Cues);
+        Assert.Contains("HULL:critical", trouble.Cues);
+        Assert.Contains("major:MISL", trouble.Cues);
+        Assert.Contains("location:RR_P3_LEO", trouble.Cues);
+        Assert.True(trouble.HasAlert);
+    }
+
+    [Fact]
+    public void Shields_the_ship_switched_off_itself_give_no_cue()
+    {
+        var flying = Ship(shields: 0) with { MasterMode = "SCM" };
+        Assert.Contains("SHIELDS:critical", ScOverlayContent.BuildPanel(Snap(flying, null), null).Cues);
+        Assert.DoesNotContain("SHIELDS:critical", ScOverlayContent.BuildPanel(Snap(flying with { IsLanded = true }, null), null).Cues);
+    }
 }
