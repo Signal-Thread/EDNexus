@@ -6,7 +6,7 @@ namespace OrbitOS.App.Telemetry;
 /// Names of every usage metric OrbitOS sends, so the full list is reviewable in one place (and matches
 /// docs/ORBITOS.md). Only what the player does in OrbitOS itself is counted, when they do it: the Star Citizen
 /// Developer Terms (section 5) keep telemetry on the player's device, so nothing read from the game may be sent,
-/// decide an attribute or trigger a count. The SDK attaches no install id to metrics, and the consent prompt says so.
+/// decide an attribute or trigger a count.
 /// </summary>
 public static class UsageMetrics
 {
