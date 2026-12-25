@@ -1,4 +1,5 @@
 using Nexus.Core.Radio;
+using Nexus.UI.Telemetry;
 
 namespace EDNexus.App.Telemetry;
 

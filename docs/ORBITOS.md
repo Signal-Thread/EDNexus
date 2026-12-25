@@ -43,7 +43,20 @@ or captures network traffic. Details of every card and alert are in [STAR_CITIZE
   (memory, language, time zone), the type of error, where in
   the code it happened, which part of OrbitOS failed and a random install id. The text of the error message is left
   out, because it could quote telemetry; it stays in the log on your PC. Never your telemetry, passphrase, `Game.log`,
-  handle or user name. OrbitOS sends no usage statistics.
+  handle or user name.
+- **Usage statistics** (a separate opt-in, default off, to Sentry), so effort goes into the features people use. Only
+  what you do in OrbitOS itself is counted, never anything the game reports, and nothing in developer mode. Everything
+  sent is defined in `src/OrbitOS.App/Telemetry/UsageMetrics.cs`:
+  - `app.launch`: once per launch, with the on/off state of each feature in `FeatureStates` (online lookups, Discord
+    presence and its privacy options, overlay options, voice callouts, spoken alerts, shield hint, Action pad, keybind
+    backup, automatic updates, crash reports)
+  - `settings.feature_toggled`: when one of those is switched on or off (`feature`, `enabled`)
+  - `settings.opened`
+  - `trade.route`: Find trade routes was pressed; `market.prices`: Get prices was pressed (`card`: mining or salvage)
+  - with each: the app's name and version. Not the install id, so counts can't be tied to one install
+
+  Never your telemetry, passphrase, `Game.log`, ship, location, balance or handle, nor the material, cargo or budget
+  you typed or picked.
 - Settings (including a pasted passphrase) stay in your settings file on this PC. OrbitOS keeps no
   telemetry history on disk (its own log records errors only) and runs no server that receives game data, so
   there is nothing to retain or delete.

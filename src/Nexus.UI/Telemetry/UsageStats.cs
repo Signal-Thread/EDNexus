@@ -1,56 +1,22 @@
 using Nexus.Core.Telemetry;
 using Sentry;
 
-namespace EDNexus.App.Telemetry;
+namespace Nexus.UI.Telemetry;
 
 /// <summary>
-/// Names of every usage metric EDNexus sends, so the full list is reviewable in one place (and
-/// matches the README). Attribute keys are lower_snake_case; values are feature ids, station ids
-/// and outcomes, never commander, system or journal data.
+/// Opt-in, anonymous usage statistics, sent as Sentry metrics through the SDK that
+/// <see cref="CrashReporter"/> owns. Every call is a no-op unless the app says statistics may be sent: the user has
+/// opted in to them, the SDK is running, and developer mode is off (simulated activity is not usage). Each app lists
+/// the metrics it sends in its own <c>UsageMetrics</c> and its features in its own <c>FeatureStates</c>.
 /// </summary>
-public static class UsageMetrics
+public sealed class UsageStats
 {
-    /// <summary>Counter, once per launch. One <c>feature.&lt;id&gt;</c> boolean attribute per entry in <see cref="FeatureStates"/>.</summary>
+    /// <summary>Counter, once per launch. One <c>feature.&lt;id&gt;</c> boolean attribute per tracked feature.</summary>
     public const string AppLaunch = "app.launch";
 
     /// <summary>Counter, when a feature is switched on or off in Settings. Attributes: <c>feature</c>, <c>enabled</c>.</summary>
     public const string FeatureToggled = "settings.feature_toggled";
 
-    /// <summary>Counter, each time the radio starts playing a station. Attribute: <c>station</c>.</summary>
-    public const string RadioPlayStarted = "radio.play_started";
-
-    /// <summary>Distribution (seconds), how long the radio played before it stopped or changed station. Attribute: <c>station</c>.</summary>
-    public const string RadioListenDuration = "radio.listen_duration";
-
-    /// <summary>Counter, a Twitch sign-in attempt finished. Attribute: <c>result</c> (success, denied, timeout, cancelled, failed).</summary>
-    public const string TwitchSignIn = "twitch.sign_in";
-
-    /// <summary>Counter, the commander signed out of Twitch.</summary>
-    public const string TwitchSignOut = "twitch.sign_out";
-
-    /// <summary>Counter, the Route card plotted a route. Attribute: <c>mode</c> (the plotter mode).</summary>
-    public const string RoutePlotted = "route.plotted";
-
-    /// <summary>Counter, a Nearest Services search was run. Attribute: <c>service</c> (the service id).</summary>
-    public const string ServicesSearch = "services.search";
-
-    /// <summary>Counter, a Trade card commodity search was run. Attribute: <c>mode</c> (Buy or Sell).</summary>
-    public const string TradeSearch = "trade.search";
-
-    /// <summary>Counter, a Trade card route was plotted. No attributes.</summary>
-    public const string TradeRoute = "trade.route";
-
-    /// <summary>Counter, the Settings window was opened.</summary>
-    public const string SettingsOpened = "settings.opened";
-}
-
-/// <summary>
-/// Opt-in, anonymous usage statistics, sent as Sentry metrics through the SDK that
-/// <see cref="CrashReporting"/> owns. Every call is a no-op unless the commander has opted in to
-/// usage statistics, the SDK is running, and developer mode is off (simulated activity is not usage).
-/// </summary>
-public sealed class UsageStats
-{
     /// <summary>One metric to send: its kind, name, value, unit (distributions only) and attributes.</summary>
     public readonly record struct Metric(
         string Kind, string Name, double Value, MeasurementUnit? Unit, IReadOnlyList<KeyValuePair<string, object>> Attributes);
@@ -78,16 +44,16 @@ public sealed class UsageStats
 
     /// <summary>Report the state of every tracked feature at launch.</summary>
     public void ReportLaunch(IReadOnlyDictionary<string, bool> features)
-        => Emit(new Metric("counter", UsageMetrics.AppLaunch, 1, null,
+        => Emit(new Metric("counter", AppLaunch, 1, null,
             features.Select(f => new KeyValuePair<string, object>("feature." + f.Key, f.Value)).ToList()));
 
-    /// <summary>Report each feature whose on/off state differs between two <see cref="FeatureStates"/> captures.</summary>
+    /// <summary>Report each feature whose on/off state differs between two <c>FeatureStates</c> captures.</summary>
     public void ReportChanges(IReadOnlyDictionary<string, bool> before, IReadOnlyDictionary<string, bool> after)
     {
         foreach (var (feature, enabled) in after)
         {
             if (before.TryGetValue(feature, out var was) && was == enabled) continue;
-            Count(UsageMetrics.FeatureToggled, ("feature", feature), ("enabled", enabled));
+            Count(FeatureToggled, ("feature", feature), ("enabled", enabled));
         }
     }
 

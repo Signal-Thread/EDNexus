@@ -74,6 +74,39 @@ public class CrashReportingTests
         finally { Environment.SetEnvironmentVariable("ORBITOS_SENTRY_DSN", null); }
     }
 
+    /// <summary>What usage statistics put on the wire, read back from a stand-in for Sentry on this machine.</summary>
+    [Fact]
+    public async Task Usage_statistics_alone_send_counts_and_nothing_that_names_the_player()
+    {
+        using var sentry = new FakeSentry();
+        var settings = new OrbitOSSettings { UsageStatsEnabled = true, InstallId = "install-1", TelemetryPassphrase = Quoted };
+        using (var crash = new CrashReporting())
+        {
+            Environment.SetEnvironmentVariable("ORBITOS_SENTRY_DSN", sentry.Dsn);
+            try { Assert.True(crash.TryStart(settings)); }
+            finally { Environment.SetEnvironmentVariable("ORBITOS_SENTRY_DSN", null); }
+            Assert.False(crash.IsActive);
+
+            var usage = new UsageStats(() => crash.IsUsageActive);
+            usage.ReportLaunch(FeatureStates.Capture(settings));
+            usage.Count(UsageMetrics.MarketPrices, ("card", "mining"));
+            crash.CaptureCrash(new InvalidOperationException(Quoted), terminating: false);
+        }
+
+        var sent = string.Join("\n", await sentry.StopAsync());
+        Assert.Contains("\"app.launch\"", sent);
+        Assert.Contains("\"market.prices\"", sent);
+        // Both apps share a Sentry project, and a scope tag does not reach metrics.
+        Assert.Contains("\"app\":{\"value\":\"OrbitOS\"", sent);
+        Assert.DoesNotContain("install-1", sent);   // as the consent prompt and privacy policy say
+        Assert.DoesNotContain("InvalidOperationException", sent);
+        Assert.DoesNotContain("\"type\":\"session\"", sent);
+        Assert.DoesNotContain(Quoted, sent);
+        Assert.DoesNotContain("server.address", sent);
+        Assert.DoesNotContain("user.name", sent);
+        Assert.DoesNotContain("user.email", sent);
+    }
+
     [Fact]
     public void Only_faults_are_sent()
     {

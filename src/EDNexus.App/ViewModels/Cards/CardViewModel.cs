@@ -123,7 +123,7 @@ public sealed class DashboardContext
     /// Opt-in usage statistics for card actions worth counting (a plot, a search). Null in tests and
     /// anywhere it is not wired; it is itself a no-op without consent or in developer mode.
     /// </summary>
-    public Telemetry.UsageStats? Usage { get; set; }
+    public Nexus.UI.Telemetry.UsageStats? Usage { get; set; }
 
     /// <summary>Read the mining card's price threshold and learned galactic-average prices.</summary>
     public MiningSettings GetMiningSettings() => _getMiningSettings();

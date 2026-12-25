@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nexus.Core.Telemetry;
 using OrbitOS.App.Services;
+using OrbitOS.App.Telemetry;
 using SignalThread.Orbit.GameLog;
 using SignalThread.Orbit.Telemetry;
 using StarCitizen.Community.Uex;
@@ -100,6 +101,7 @@ public sealed partial class StarCitizenViewModel
         if (!TryWhole(TradeBudget, out var budget) || budget < 1) { TradeStatus = "Enter how much aUEC you can spend."; return; }
         if (!TryWhole(TradeMaxLegs, out var legs) || legs is < 2 or > UexRoutePlanner.MaxLegs) { TradeStatus = $"Trades must be a whole number from 2 to {UexRoutePlanner.MaxLegs}."; return; }
 
+        _usage?.Count(UsageMetrics.TradeRoute);
         var search = ++_tradeSearch;
         TradeBusy = true;
         ClearTradeRoute();

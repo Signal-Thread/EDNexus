@@ -7,6 +7,7 @@ using Nexus.Core.Telemetry;
 using Nexus.UI.Services;
 using Nexus.UI.Views;
 using OrbitOS.App.Resources;
+using OrbitOS.App.Telemetry;
 using OrbitOS.App.ViewModels;
 
 namespace OrbitOS.App.Views;
@@ -43,10 +44,12 @@ public partial class SettingsWindow : Window
 
         CommunityDataToggle.IsChecked = s.UseCommunityData;
         CrashToggle.IsChecked = s.CrashReportingEnabled == true;
-        CrashStatus.Text = s.CrashReportingEnabled == true && !boot.Crash.IsActive
+        UsageToggle.IsChecked = s.UsageStatsEnabled == true;
+        SentryStatus.Text = (s.CrashReportingEnabled == true || s.UsageStatsEnabled == true) && !boot.Crash.IsSdkActive
             ? "This build has no Sentry project configured, so nothing is sent."
             : "";
-        CrashStatus.IsVisible = CrashStatus.Text.Length > 0;
+        SentryStatus.IsVisible = SentryStatus.Text.Length > 0;
+        boot.Usage.Count(UsageMetrics.SettingsOpened);
 
         DiscordToggle.IsChecked = s.Discord.Enabled;
         DiscordLocationToggle.IsChecked = s.Discord.ShowLocation;
@@ -92,6 +95,13 @@ public partial class SettingsWindow : Window
     private void OnSave(object? sender, RoutedEventArgs e)
     {
         if (_boot is null) return;
+        // Left unanswered while the player has never answered and has not opted in now: that is not a refusal.
+        if (_boot.Settings.CrashReportingEnabled is not null || CrashToggle.IsChecked == true)
+            _boot.ApplyCrashReportingChoice(CrashToggle.IsChecked == true);
+        if (_boot.Settings.UsageStatsEnabled is not null || UsageToggle.IsChecked == true)
+            _boot.ApplyUsageStatsChoice(UsageToggle.IsChecked == true);
+        // Captured after the consent choices, so opting out in this save sends nothing from it.
+        var featuresBefore = FeatureStates.Capture(_boot.Settings);
         _boot.ApplyGameSettings(
             readPassphraseFromGame: ReadScPassphraseToggle.IsChecked == true,
             pastedPassphrase: ScPassphraseBox.Text,
@@ -101,9 +111,6 @@ public partial class SettingsWindow : Window
             speakAlerts: SpeakAlertsToggle.IsChecked == true,
             tabFollowOff: FollowToggles().Where(t => t.Toggle.IsChecked != true).Select(t => t.Activity),
             tabFollowDelaySeconds: (int)(FollowDelayBox.Value ?? 0));
-        // Left unanswered while the player has never answered and has not opted in now: that is not a refusal.
-        if (_boot.Settings.CrashReportingEnabled is not null || CrashToggle.IsChecked == true)
-            _boot.ApplyCrashReportingChoice(CrashToggle.IsChecked == true);
         // An opt-in to send data is never kept alive behind a disabled checkbox: the privacy choices only
         // matter while Discord is on, and are saved as they are shown.
         _boot.ApplyDiscordChoice(DiscordToggle.IsChecked == true, DiscordLocationToggle.IsChecked == true,
@@ -114,6 +121,7 @@ public partial class SettingsWindow : Window
         _boot.ApplyVoiceChoice(VoiceToggle.IsChecked == true, VoiceNameCombo.SelectedItem as string, (int)VoiceVolumeSlider.Value);
         _boot.ApplyKeybindBackup(KeybindBackupToggle.IsChecked == true, KeybindBackupFolderBox.Text);
         _boot.ApplyAutoDownloadChoice(AutoDownloadToggle.IsChecked == true);
+        _boot.Usage.ReportChanges(featuresBefore, FeatureStates.Capture(_boot.Settings));
         if (Bootstrap.DeveloperToolsAvailable) _main?.SetSampleData(SampleDataToggle.IsChecked == true);
         Close();
     }

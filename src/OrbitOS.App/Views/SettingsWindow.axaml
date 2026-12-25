@@ -96,7 +96,10 @@
               <CheckBox x:Name="CrashToggle" Content="Send anonymous crash &amp; error reports (off by default)" />
               <TextBlock Classes="hint"
                          Text="App version, OS, basic PC details (memory, language, time zone), the type of error and where in OrbitOS's code it happened, plus a random install id, sent to Sentry. Never the text of the error message, your telemetry, passphrase, Game.log, handle or user name." />
-              <TextBlock x:Name="CrashStatus" Classes="hint" />
+              <CheckBox x:Name="UsageToggle" Content="Send anonymous usage statistics (off by default)" />
+              <TextBlock Classes="hint"
+                         Text="Which OrbitOS features are switched on, and counts of trade route searches, price downloads and opening Settings, with the app version, sent to Sentry. No install id, and never anything from the game, what you typed or picked, your handle or user name." />
+              <TextBlock x:Name="SentryStatus" Classes="hint" />
               <Button Content="Privacy policy ↗" Click="OnOpenPrivacyPolicy" HorizontalAlignment="Left"
                       Padding="8,2" FontSize="11" ToolTip.Tip="Opens the privacy policy in your default browser." />
             </StackPanel>

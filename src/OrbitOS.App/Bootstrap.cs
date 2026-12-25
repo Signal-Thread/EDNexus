@@ -3,6 +3,7 @@ using Nexus.Core.Telemetry;
 using Nexus.Core.Voice;
 using Nexus.UI.Overlay;
 using Nexus.UI.Services;
+using Nexus.UI.Telemetry;
 using OrbitOS.App.Services;
 using OrbitOS.App.Settings;
 using OrbitOS.App.Telemetry;
@@ -20,6 +21,9 @@ public sealed class Bootstrap
 
     /// <summary>Opt-in crash reports.</summary>
     public CrashReporting Crash { get; }
+
+    /// <summary>Opt-in anonymous usage statistics; every call is a no-op without consent or in developer mode.</summary>
+    public UsageStats Usage { get; }
 
     /// <summary>The in-game HUD overlay: the Windows implementation, or a no-op elsewhere.</summary>
     public IPanelOverlay Overlay { get; } = WindowsPanelOverlay.Create(ScOverlayContent.GameProcessNames);
@@ -47,7 +51,7 @@ public sealed class Bootstrap
 
     /// <param name="store">Where <paramref name="settings"/> came from and are saved to.</param>
     /// <param name="settings">The loaded settings.</param>
-    /// <param name="crash">Opt-in crash reports, already started when the player agreed to them.</param>
+    /// <param name="crash">Opt-in crash reports and usage statistics, already started when the player agreed to either.</param>
     /// <param name="sampleData">Start in developer mode (sample data).</param>
     public Bootstrap(OrbitOSSettingsStore store, OrbitOSSettings settings, CrashReporting crash, bool sampleData = false)
     {
@@ -55,6 +59,7 @@ public sealed class Bootstrap
         Settings = settings;
         Crash = crash;
         _sampleData = sampleData;
+        Usage = new UsageStats(() => crash.IsUsageActive && !SampleData);
         KeybindBackup = new KeybindBackupMonitor(settings, OrbitOSApp.Identity, ScKeybindSources.For(settings),
             ex => Failures.Report("Keybind backup: run", ex));
         KeybindBackup.Start();
@@ -65,6 +70,8 @@ public sealed class Bootstrap
         // Apply the saved voice choice up front so the very first callout already uses it.
         Voice.SetVoice(Settings.Voice.VoiceName);
         Voice.SetVolume(Settings.Voice.Volume);
+
+        Usage.ReportLaunch(FeatureStates.Capture(Settings));
     }
 
     /// <summary>Persist the settings after the caller changed them (e.g. the dashboard layout).</summary>
@@ -88,6 +95,19 @@ public sealed class Bootstrap
         Settings.CrashReportingEnabled = enabled;
         Save();
         Crash.Restart(Settings);
+    }
+
+    /// <summary>
+    /// Persist the usage-statistics choice and start or stop them to match. Opting in also sends the current feature
+    /// states, as a launch would, so they are known without waiting for a restart.
+    /// </summary>
+    public void ApplyUsageStatsChoice(bool enabled)
+    {
+        if (Settings.UsageStatsEnabled == enabled) return;
+        Settings.UsageStatsEnabled = enabled;
+        Save();
+        Crash.Restart(Settings);
+        if (enabled) Usage.ReportLaunch(FeatureStates.Capture(Settings));
     }
 
     /// <summary>Persist the Star Citizen page of Settings.</summary>

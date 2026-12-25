@@ -37,8 +37,9 @@ public partial class App : Application
             vm.Start();
 
             // First run: say what OrbitOS does with data and ask about the optional transfers it makes on its
-            // own (online lookups, crash reports). Closing a prompt leaves it unanswered, so it is asked again.
-            if (!boot.Settings.CommunityDataPrompted || boot.Settings.CrashReportingEnabled is null)
+            // own (online lookups, crash reports, usage statistics). Closing a prompt leaves it unanswered, so it is
+            // asked again; one added in a later version is asked on its own.
+            if (!boot.Settings.CommunityDataPrompted || boot.Settings.CrashReportingEnabled is null || boot.Settings.UsageStatsEnabled is null)
                 window.Opened += async (_, _) => await PromptConsentAsync(window, boot);
         }
 
@@ -54,5 +55,9 @@ public partial class App : Application
         if (boot.Settings.CrashReportingEnabled is null
             && await new ConsentWindow(ConsentPrompts.CrashReports).ShowDialog<bool?>(owner) is bool crash)
             boot.ApplyCrashReportingChoice(crash);
+
+        if (boot.Settings.UsageStatsEnabled is null
+            && await new ConsentWindow(ConsentPrompts.UsageStats).ShowDialog<bool?>(owner) is bool usage)
+            boot.ApplyUsageStatsChoice(usage);
     }
 }
