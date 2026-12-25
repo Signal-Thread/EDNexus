@@ -137,7 +137,7 @@ Journal.*.log + *.json  ──►  JournalWatcher  ──►  JournalEventBus  �
 |---|---|
 | `src/EDNexus.Core` | Engine + feature services. No UI dependencies. Elite Dangerous only: no `SignalThread.Orbit`/`StarCitizen.*`/`OrbitOS.*` reference (`tests/EDNexus.App.Tests/ArchitectureTests.cs` enforces it for Core, App and Cli). `AppSettings.LegacyStarCitizen` keeps the old Star Citizen settings section verbatim for OrbitOS to import; never read or reshape it. |
 | `src/Nexus.Core` | Game-agnostic shared library (ADR 0001): settings file store and shared settings, updates, crash-report scrubbing, Discord RPC client, voice abstraction, keybind backup, radio. Must not reference `EDNexus.*`, `SignalThread.*`, `StarCitizen.*` or Avalonia (`tests/Nexus.Core.Tests` enforces it). |
-| `src/Nexus.UI` | Game-agnostic Avalonia library (ADR 0001): palettes (`Themes/Palettes`) and `AppTheme`, shared dashboard styles, `MasonryPanel`, the `DashboardCard` base and workspace tabs, dialogs, consent/info/open-source windows, and shell services (updates, log retention, UI exception policy, keybind backup, voice). Apps pass in what is theirs (`AppIdentity`, licence list, keybind sources, modes). Must not reference `EDNexus.*`, `SignalThread.*`, `StarCitizen.*` or `OrbitOS.*` (`tests/Nexus.UI.Tests` enforces it). |
+| `src/Nexus.UI` | Game-agnostic Avalonia library (ADR 0001): palettes (`Themes/Palettes`) and `AppTheme`, shared dashboard styles, `MasonryPanel`, the `DashboardCard` base and workspace tabs, dialogs, consent/info/open-source windows, and shell services (updates, log retention, UI exception policy, crash reporting, keybind backup, voice). Apps pass in what is theirs (`AppIdentity`, licence list, keybind sources, modes). Must not reference `EDNexus.*`, `SignalThread.*`, `StarCitizen.*` or `OrbitOS.*` (`tests/Nexus.UI.Tests` enforces it). |
 | `src/EDNexus.App` | Avalonia 12 desktop UI (MVVM via CommunityToolkit.Mvvm). |
 | `src/EDNexus.Cli` | Headless harness for validation. |
 | `src/OrbitOS.Cli` | EXPERIMENTAL. Headless Star Citizen harness (Game.log replay, telemetry probe, Wiki/UEX lookups); references only `SignalThread.Orbit` and `StarCitizen.*`. |
@@ -207,7 +207,8 @@ ad hoc. The actual token values live in code, not just the doc:
      `UserPrompts.Clear` once it works again. Never sent to Sentry.
    - *fault* (a bug, data in a shape we don't understand): log, send, and recover as well as possible.
 
-   Keep the area text constant (it groups reports) and free of user data. Not failures, so not reported: cancellation the
+   Keep the area text constant (it groups reports) and free of user data. OrbitOS sends it, but not the exception's message
+   (Star Citizen Developer Terms), so nothing from the telemetry may go in it. Not failures, so not reported: cancellation the
    app asked for, and input a person is still typing. Start background work with `.Forget(...)`, never `_ =`. The
    `SignalThread.*` and `StarCitizen.Community` libraries can't reference `Nexus.Core`: they call `LibraryFaults` (`src/Shared`), which
    `LibraryFaultListener` picks up. In `ebs-worker/` the same three kinds go through `report()` in `src/report.ts`; in

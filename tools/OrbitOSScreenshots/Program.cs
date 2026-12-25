@@ -33,7 +33,7 @@ settings.Discord.Enabled = false;
 settings.Overlay.Enabled = false;
 settings.Voice.Enabled = false;
 
-var vm = new MainWindowViewModel(new Bootstrap(store, settings, sampleData: true));
+var vm = new MainWindowViewModel(new Bootstrap(store, settings, new OrbitOS.App.Telemetry.CrashReporting(), sampleData: true));
 var window = new MainWindow { DataContext = vm, Width = 1440, Height = 1000 };
 window.Show();
 vm.Start();

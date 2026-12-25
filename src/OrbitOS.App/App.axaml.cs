@@ -36,18 +36,23 @@ public partial class App : Application
             desktop.Exit += (_, _) => vm.Dispose();
             vm.Start();
 
-            // First run: say what OrbitOS does with data and ask about the one optional transfer it makes
-            // on its own (online lookups). Closing the prompt leaves it unanswered, so it is asked again.
-            if (!boot.Settings.CommunityDataPrompted)
-                window.Opened += async (_, _) => await PromptCommunityDataAsync(window, boot);
+            // First run: say what OrbitOS does with data and ask about the optional transfers it makes on its
+            // own (online lookups, crash reports). Closing a prompt leaves it unanswered, so it is asked again.
+            if (!boot.Settings.CommunityDataPrompted || boot.Settings.CrashReportingEnabled is null)
+                window.Opened += async (_, _) => await PromptConsentAsync(window, boot);
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static async Task PromptCommunityDataAsync(Window owner, Bootstrap boot)
+    private static async Task PromptConsentAsync(Window owner, Bootstrap boot)
     {
-        if (await new ConsentWindow(ConsentPrompts.CommunityData).ShowDialog<bool?>(owner) is bool enabled)
-            boot.ApplyCommunityDataChoice(enabled);
+        if (!boot.Settings.CommunityDataPrompted
+            && await new ConsentWindow(ConsentPrompts.CommunityData).ShowDialog<bool?>(owner) is bool lookups)
+            boot.ApplyCommunityDataChoice(lookups);
+
+        if (boot.Settings.CrashReportingEnabled is null
+            && await new ConsentWindow(ConsentPrompts.CrashReports).ShowDialog<bool?>(owner) is bool crash)
+            boot.ApplyCrashReportingChoice(crash);
     }
 }

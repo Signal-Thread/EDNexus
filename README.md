@@ -179,6 +179,10 @@ The Sentry DSN is **not stored in this repository**. It is injected at release-b
 secret (`SENTRY_DSN`), so source builds have no DSN and reporting stays disabled. Developers can set
 `EDNEXUS_SENTRY_DSN` locally to test.
 
+OrbitOS has its own opt-in crash reports, with their own Sentry project (`ORBITOS_SENTRY_DSN`, as a CI secret and
+locally) and no usage statistics. They leave out the text of the error message: see
+[OrbitOS: data use](docs/ORBITOS.md#data-use).
+
 ## Everything EDNexus sends over the network
 
 EDNexus reads the game's journal locally and only talks to the services below. Nothing is sent

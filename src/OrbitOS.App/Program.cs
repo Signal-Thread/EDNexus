@@ -3,6 +3,7 @@ using Avalonia;
 using Nexus.Core.Telemetry;
 using Nexus.UI.Services;
 using OrbitOS.App.Settings;
+using OrbitOS.App.Telemetry;
 
 namespace OrbitOS.App;
 
@@ -21,15 +22,19 @@ internal static class Program
     public static void Main(string[] args)
     {
         AppLog.Start(OrbitOSApp.Identity);
-        using var unhandled = new UnhandledExceptions();
+        // Disposed last: it flushes anything not sent yet.
+        using var crash = new CrashReporting();
+        using var unhandled = new UnhandledExceptions(crash.CaptureCrash);
 
         // Before loading (and so before the EDNexus importer): a VerseNexus pre-release player keeps their data.
         VerseNexusDataMigration.Run();
 
         var store = new OrbitOSSettingsStore();
         var settings = store.LoadOrImport(FirstRunImporters);
+        // Does nothing unless the player opted in and this build has a DSN.
+        crash.TryStart(settings);
 
-        Services = new Bootstrap(store, settings, sampleData: args.Contains("--sample", StringComparer.OrdinalIgnoreCase));
+        Services = new Bootstrap(store, settings, crash, sampleData: args.Contains("--sample", StringComparer.OrdinalIgnoreCase));
         AutoUpdateService.Initialize(OrbitOSApp.Identity, typeof(Program).Assembly);
         if (settings.AutoDownloadUpdates) CheckForUpdatesInBackground();
 
