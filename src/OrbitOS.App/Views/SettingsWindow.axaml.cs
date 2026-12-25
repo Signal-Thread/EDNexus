@@ -42,6 +42,11 @@ public partial class SettingsWindow : Window
         FollowDelayBox.Value = s.TabFollowDelaySeconds;
 
         CommunityDataToggle.IsChecked = s.UseCommunityData;
+        CrashToggle.IsChecked = s.CrashReportingEnabled == true;
+        CrashStatus.Text = s.CrashReportingEnabled == true && !boot.Crash.IsActive
+            ? "This build has no Sentry project configured, so nothing is sent."
+            : "";
+        CrashStatus.IsVisible = CrashStatus.Text.Length > 0;
 
         DiscordToggle.IsChecked = s.Discord.Enabled;
         DiscordLocationToggle.IsChecked = s.Discord.ShowLocation;
@@ -92,6 +97,9 @@ public partial class SettingsWindow : Window
             speakAlerts: SpeakAlertsToggle.IsChecked == true,
             tabFollowOff: FollowToggles().Where(t => t.Toggle.IsChecked != true).Select(t => t.Activity),
             tabFollowDelaySeconds: (int)(FollowDelayBox.Value ?? 0));
+        // Left unanswered while the player has never answered and has not opted in now: that is not a refusal.
+        if (_boot.Settings.CrashReportingEnabled is not null || CrashToggle.IsChecked == true)
+            _boot.ApplyCrashReportingChoice(CrashToggle.IsChecked == true);
         // An opt-in to send data is never kept alive behind a disabled checkbox: the privacy choices only
         // matter while Discord is on, and are saved as they are shown.
         _boot.ApplyDiscordChoice(DiscordToggle.IsChecked == true, DiscordLocationToggle.IsChecked == true,

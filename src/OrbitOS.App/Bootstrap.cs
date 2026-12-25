@@ -5,6 +5,7 @@ using Nexus.UI.Overlay;
 using Nexus.UI.Services;
 using OrbitOS.App.Services;
 using OrbitOS.App.Settings;
+using OrbitOS.App.Telemetry;
 
 namespace OrbitOS.App;
 
@@ -16,6 +17,9 @@ public sealed class Bootstrap
 
     /// <summary>The live settings; edited on the UI thread and saved through the Apply* methods.</summary>
     public OrbitOSSettings Settings { get; }
+
+    /// <summary>Opt-in crash reports.</summary>
+    public CrashReporting Crash { get; }
 
     /// <summary>The in-game HUD overlay: the Windows implementation, or a no-op elsewhere.</summary>
     public IPanelOverlay Overlay { get; } = WindowsPanelOverlay.Create(ScOverlayContent.GameProcessNames);
@@ -43,11 +47,13 @@ public sealed class Bootstrap
 
     /// <param name="store">Where <paramref name="settings"/> came from and are saved to.</param>
     /// <param name="settings">The loaded settings.</param>
+    /// <param name="crash">Opt-in crash reports, already started when the player agreed to them.</param>
     /// <param name="sampleData">Start in developer mode (sample data).</param>
-    public Bootstrap(OrbitOSSettingsStore store, OrbitOSSettings settings, bool sampleData = false)
+    public Bootstrap(OrbitOSSettingsStore store, OrbitOSSettings settings, CrashReporting crash, bool sampleData = false)
     {
         Store = store;
         Settings = settings;
+        Crash = crash;
         _sampleData = sampleData;
         KeybindBackup = new KeybindBackupMonitor(settings, OrbitOSApp.Identity, ScKeybindSources.For(settings),
             ex => Failures.Report("Keybind backup: run", ex));
@@ -73,6 +79,15 @@ public sealed class Bootstrap
         Settings.UseCommunityData = enabled;
         Settings.CommunityDataPrompted = true;
         Save();
+    }
+
+    /// <summary>Persist the crash-report choice and start or stop reporting to match.</summary>
+    public void ApplyCrashReportingChoice(bool enabled)
+    {
+        if (Settings.CrashReportingEnabled == enabled) return;
+        Settings.CrashReportingEnabled = enabled;
+        Save();
+        Crash.Restart(Settings);
     }
 
     /// <summary>Persist the Star Citizen page of Settings.</summary>

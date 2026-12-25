@@ -31,11 +31,12 @@ specific transfer and the player turns it on. OrbitOS's defaults follow that:
 | Ship class name (e.g. `DRAK_Cutlass_Black`) | Ship specs card | Star Citizen Wiki API (`api.star-citizen.wiki`) | **Off** (Settings → Star Citizen → online lookups) | Answers cached in memory for 24 h. The Wiki API's own terms: non-commercial use, credit the site |
 | Nothing (plain download of every price) | Trade routes card | UEX Corp (`api.uexcorp.uk`) | **Off** (same setting), and only when you press Find trade routes | Prices cached in memory for 10 min; your cargo size and balance are used on this PC only |
 | Ship, activity, party size, session start; location/jurisdiction/quantum destination with *Include location, jurisdiction and quantum destination*; RSI handle (profile link) and vehicle name with *Include your RSI handle*; never the aUEC balance | Discord Rich Presence | Your Discord client on this PC (local IPC), which shows it to your Discord friends and servers | **Off** (Settings → Discord presence → *Show Star Citizen activity on Discord*) | Discord's; OrbitOS clears it when you turn it off or close the app |
+| App version, operating system, basic details of the PC (memory, language, time zone), type of error, stack trace, which part of OrbitOS failed, a random install id; never telemetry, `Game.log`, the passphrase or the text of the error message | Crash reports | Sentry | **Off** (asked on first run; Settings → Privacy & online lookups) | Sentry's; the full error stays in the log on this PC |
 | Telemetry passphrase | Authenticating to the local telemetry service | Nobody: sent only to the game on `127.0.0.1` | Read from the game's profile, or pasted in Settings | In the settings file on this PC |
 
 Never: pooling data across players, tracking or profiling, sending telemetry to the Twitch stream card or the EBS
 (those are part of EDNexus, which cannot reference Star Citizen code; architecture tests enforce it), or triggering
-game actions from telemetry. OrbitOS has no crash reporting or usage statistics.
+game actions from telemetry. OrbitOS has no usage statistics.
 
 OrbitOS keeps its own `settings.json` in its own data folder. The online-lookups opt-in is saved as
 `CommunityDataOptIn` and the Discord choices under `Discord`. The older `UseCommunityData` key (from the Star Citizen

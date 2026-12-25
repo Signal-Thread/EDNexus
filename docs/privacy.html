@@ -25,7 +25,7 @@
 <body>
 <main>
   <h1>Privacy policy</h1>
-  <p class="meta">EDNexus and OrbitOS, by Signal &amp; Thread. Effective 24 December 2026.</p>
+  <p class="meta">EDNexus and OrbitOS, by Signal &amp; Thread. Effective 25 December 2026.</p>
 
   <p>This policy covers four things: the <strong>EDNexus desktop app</strong> (for Elite Dangerous), the
   <strong>OrbitOS desktop app</strong> (for Star Citizen), the <strong>EDNexus Twitch
@@ -77,7 +77,8 @@
   README's network table</a>.</p>
   <ul>
     <li><strong>Sentry: crash reports and usage statistics.</strong> Two separate opt-ins, off until you agree, and
-      changeable any time in Settings. Crash reports carry the app version, operating system, the part of the app that failed, the error and a random
+      changeable any time in Settings. Crash reports carry the app version, operating system, basic
+      details of the computer (memory, language, time zone), the part of the app that failed, the error and a random
       install id. Usage statistics carry which features are on and simple usage counts, with the same install id. Your
       commander name, journal contents, searches, API keys and file paths containing your user name are never sent.</li>
     <li><strong>EDDN</strong> (opt-in): anonymized market, scan and travel data, as other community tools send.</li>
@@ -110,7 +111,7 @@
   <h2>OrbitOS desktop app</h2>
   <p>OrbitOS reads Star Citizen's local telemetry service (on <code>127.0.0.1</code>) and its <code>Game.log</code>
   on your computer. That data stays on your computer unless you turn on one of the transfers below: it is not pooled
-  across players and not used for tracking or profiling. The full detail is in
+  across players and not used for tracking or profiling, and crash reports never include it. The full detail is in
   <a href="https://github.com/Signal-Thread/EDNexus/blob/main/docs/STAR_CITIZEN.md#data-use">the data-use table</a>.</p>
   <ul>
     <li><strong>Star Citizen Wiki API and UEX Corp</strong> (opt-in, off by default): the ship's class name for ship
@@ -118,7 +119,10 @@
     <li><strong>Discord</strong> (opt-in, off by default): Rich Presence goes to the Discord app on your own computer;
       options hide the location and your handle. Never your aUEC balance.</li>
     <li><strong>GitHub</strong>: a check for the latest release, only if automatic updates are on or you press Check for updates.</li>
-    <li><strong>No crash reports or usage statistics.</strong> OrbitOS does not use Sentry.</li>
+    <li><strong>Sentry: crash reports</strong> (opt-in, off by default): the app version, operating system, basic
+      details of the computer (memory, language, time zone), the type of error, where in OrbitOS's code it happened, which part of the app failed and a random install id. The text of the
+      error message is left out and stays in the log on your computer. Never your telemetry, telemetry passphrase,
+      <code>Game.log</code>, handle or user name. OrbitOS sends no usage statistics.</li>
     <li><strong>The Twitch extension and its backend never receive Star Citizen data.</strong></li>
   </ul>
   <p>OrbitOS keeps its settings, logs and downloaded updates in its own folder: <code>%LOCALAPPDATA%\OrbitOS</code> on

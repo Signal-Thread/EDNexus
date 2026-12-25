@@ -4,7 +4,7 @@
     Game-agnostic Avalonia pieces shared by the Elite Dangerous and Star Citizen apps (ADR 0001):
     palettes and the theme switcher, dashboard building blocks (masonry panel, card chrome, workspace
     tabs), small dialogs and windows, and shell services (updates, log retention, UI exception policy,
-    keybind backup, voice). May reference Nexus.Core, Avalonia and CommunityToolkit.Mvvm; must not reference
+    crash reporting, keybind backup, voice). May reference Nexus.Core, Avalonia and CommunityToolkit.Mvvm; must not reference
     EDNexus.*, SignalThread.*, StarCitizen.* or OrbitOS.* (tests/Nexus.UI.Tests enforces this).
   -->
   <PropertyGroup>
@@ -21,6 +21,7 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Sentry" Version="7.1.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,6 +31,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Nexus.UI.Tests" />
+    <!-- CrashReporter's Sentry hooks, tested through each app's own reporter. -->
+    <InternalsVisibleTo Include="EDNexus.App.Tests" />
+    <InternalsVisibleTo Include="OrbitOS.App.Tests" />
   </ItemGroup>
 
 </Project>

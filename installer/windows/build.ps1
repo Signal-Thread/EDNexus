@@ -13,7 +13,8 @@
   (Nexus.Core UpdateChecker, given the EDNexus AppIdentity, matches ^EDNexus-<version>-setup\.exe$).
 
   Prereqs: .NET 10 SDK and Inno Setup 6 (https://jrsoftware.org/isdl.php, or `choco install innosetup`).
-  The Sentry DSN, if present in $env:SENTRY_DSN, is injected into the published app (kept out of the repo).
+  The Sentry DSNs, if present in $env:SENTRY_DSN (EDNexus) and $env:ORBITOS_SENTRY_DSN (OrbitOS), are injected into
+  the published apps (kept out of the repo).
 
   Examples:
     ./build.ps1 -Version 0.0.30                  # every app present in the tree
@@ -34,8 +35,8 @@ $out = Join-Path $here "out"
 
 # One entry per app. Add the next app here (and its .iss beside this script).
 $apps = [ordered]@{
-  EDNexus    = @{ Project = "src\EDNexus.App\EDNexus.App.csproj";       Script = "ednexus.iss" }
-  OrbitOS = @{ Project = "src\OrbitOS.App\OrbitOS.App.csproj"; Script = "orbitos.iss" }
+  EDNexus    = @{ Project = "src\EDNexus.App\EDNexus.App.csproj";       Script = "ednexus.iss"; SentryDsn = $env:SENTRY_DSN }
+  OrbitOS = @{ Project = "src\OrbitOS.App\OrbitOS.App.csproj"; Script = "orbitos.iss"; SentryDsn = $env:ORBITOS_SENTRY_DSN }
 }
 
 # Locate the Inno Setup compiler (only once something needs building).
@@ -72,7 +73,7 @@ foreach ($name in $selected) {
     --configuration $Configuration `
     --runtime $Runtime --self-contained true `
     -p:Version=$Version `
-    -p:SentryDsn=$env:SENTRY_DSN `
+    -p:SentryDsn=$($cfg.SentryDsn) `
     --output $publish
   if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $name" }
 
