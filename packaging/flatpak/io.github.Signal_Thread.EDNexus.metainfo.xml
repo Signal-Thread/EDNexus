@@ -63,6 +63,16 @@
   </content_rating>
   <!-- Newest first. add-release.sh adds an entry; see "Release list" in README.md. -->
   <releases>
+    <release version="1.4.0" date="2026-12-25">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.4.0</url>
+      <description>
+        <p>New in EDNexus:</p>
+        <ul>
+          <li>Send feedback from Settings: a message, and your email address if you want a reply.</li>
+          <li>Usage statistics, if you agreed to them, now carry the random install id.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.1" date="2026-12-25">
       <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.3.1</url>
       <description>
