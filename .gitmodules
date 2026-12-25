@@ -1,0 +1,4 @@
+[submodule "external/Nexus"]
+	path = external/Nexus
+	url = https://github.com/Signal-Thread/Nexus
+	branch = main

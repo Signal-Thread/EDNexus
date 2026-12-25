@@ -1,6 +1,6 @@
 using Nexus.Core;
 
-namespace Nexus.UI.Tests;
+namespace EDNexus.App.Tests;
 
 /// <summary>EDNexus's privacy policy is reachable from every place it is installed or used (#348), always at the same address.</summary>
 public class PrivacyPolicyLinkTests
@@ -27,9 +27,18 @@ public class PrivacyPolicyLinkTests
         => Assert.Contains($"\nPrivacyUrl: {Address}",
             Read("packaging/winget/SignalThread.EDNexus/SignalThread.EDNexus.locale.en-US.yaml"));
 
+    [Fact]
+    public void Settings_links_to_it()
+        => Assert.Contains("Click=\"OnOpenPrivacyPolicy\"", Read("src/EDNexus.App/Views/SettingsWindow.axaml"));
+
     [Theory]
-    [InlineData("src/Nexus.UI/Views/ConsentWindow.axaml")]
-    [InlineData("src/EDNexus.App/Views/SettingsWindow.axaml")]
-    public void Settings_and_the_consent_prompt_link_to_it(string view)
-        => Assert.Contains("Click=\"OnOpenPrivacyPolicy\"", Read(view));
+    [InlineData("README.md")]
+    [InlineData("docs/privacy.html")]
+    [InlineData("installer/windows/ednexus-privacy.txt")]
+    public void The_privacy_texts_mention_the_feedback_form(string path)
+        => Assert.Contains("feedback form", Read(path), StringComparison.OrdinalIgnoreCase);
+
+    [Fact]
+    public void Settings_offers_the_feedback_form()
+        => Assert.Contains("Click=\"OnSendFeedback\"", Read("src/EDNexus.App/Views/SettingsWindow.axaml"));
 }

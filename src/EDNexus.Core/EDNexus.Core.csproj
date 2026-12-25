@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <!-- Game-agnostic shared library (ADR 0001). -->
-    <ProjectReference Include="..\Nexus.Core\Nexus.Core.csproj" />
+    <ProjectReference Include="..\..\external\Nexus\src\Nexus.Core\Nexus.Core.csproj" />
     <ProjectReference Include="..\SignalThread.Elite\SignalThread.Elite.csproj" />
   </ItemGroup>
 

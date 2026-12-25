@@ -110,10 +110,12 @@ every window.
 | `src/EDNexus.Plugins.Hosting` | Plugin package installer and loader (isolated load contexts; not a security sandbox) |
 | `samples/HelloCommander` | Sample plugin and copy-paste template; see [`docs/PLUGINS.md`](docs/PLUGINS.md) |
 | `src/SignalThread.Elite` | Standalone Elite Dangerous library, published to NuGet: journal reader and EDDN, EDSM, EliteBGS, Galnet, Inara, Raven Colonial and Spansh clients (no EDNexus dependency; see `docs/libraries.md`) |
-| `src/Nexus.Core`, `src/Nexus.UI` | Game-agnostic code and Avalonia pieces, which [OrbitOS](https://github.com/Signal-Thread/OrbitOS) also builds from ([ADR 0002](docs/adr/0002-orbitos-in-its-own-repository.md)) |
+| `external/Nexus` | Submodule with the game-agnostic code shared with [OrbitOS](https://github.com/Signal-Thread/OrbitOS): [Signal-Thread/Nexus](https://github.com/Signal-Thread/Nexus) ([ADR 0002](docs/adr/0002-orbitos-in-its-own-repository.md)) |
 | `tests/` | xUnit test projects |
 
 ## Running
+
+The shared code is a git submodule: clone with `git clone --recurse-submodules`, or run `git submodule update --init` once.
 
 ```sh
 # Live dashboard

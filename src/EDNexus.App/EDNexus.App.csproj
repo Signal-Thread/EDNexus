@@ -44,7 +44,7 @@
   <ItemGroup>
     <ProjectReference Include="..\EDNexus.Core\EDNexus.Core.csproj" />
     <ProjectReference Include="..\EDNexus.Plugins.Hosting\EDNexus.Plugins.Hosting.csproj" />
-    <ProjectReference Include="..\Nexus.UI\Nexus.UI.csproj" />
+    <ProjectReference Include="..\..\external\Nexus\src\Nexus.UI\Nexus.UI.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -105,6 +105,6 @@
   <PropertyGroup>
     <SentryProject Condition="'$(SentryProject)' == ''">ednexus</SentryProject>
   </PropertyGroup>
-  <Import Project="..\CrashReporting.targets" />
+  <Import Project="..\..\external\Nexus\src\CrashReporting.targets" />
 
 </Project>

@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Shared\LibraryFaults.cs" Link="Internal\LibraryFaults.cs" />
+    <Compile Include="..\..\external\Nexus\src\Shared\LibraryFaults.cs" Link="Internal\LibraryFaults.cs" />
   </ItemGroup>
 
 </Project>

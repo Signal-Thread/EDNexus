@@ -24,6 +24,12 @@ updates:
       - dependency-name: 'Microsoft.AspNetCore.*'
         update-types: ['version-update:semver-major']
 
+  # The code shared with OrbitOS: moves the external/Nexus pin to Nexus's main (docs/adr/0002).
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
+
   # The EBS Cloudflare Worker (ebs-worker/).
   - package-ecosystem: npm
     directory: /ebs-worker

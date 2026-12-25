@@ -19,7 +19,7 @@ The library doesn't log. A client returns a result that says what went wrong, an
 also written to a [`DiagnosticListener`](https://learn.microsoft.com/dotnet/api/system.diagnostics.diagnosticlistener)
 named `SignalThread`, as the event `SignalThread.Fault` with a `KeyValuePair<string, Exception>`: where it happened and
 what was thrown. Nothing is written unless an application subscribes. API keys are never in it.
-`src/Nexus.Core/Telemetry/LibraryFaultListener.cs` is a complete subscriber.
+`external/Nexus/src/Nexus.Core/Telemetry/LibraryFaultListener.cs` is a complete subscriber.
 
 ## Releasing
 

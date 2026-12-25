@@ -6,9 +6,12 @@
     <Project Path="src/EDNexus.Ebs/EDNexus.Ebs.csproj" />
     <Project Path="src/EDNexus.Plugins.Abstractions/EDNexus.Plugins.Abstractions.csproj" />
     <Project Path="src/EDNexus.Plugins.Hosting/EDNexus.Plugins.Hosting.csproj" />
-    <Project Path="src/Nexus.Core/Nexus.Core.csproj" />
-    <Project Path="src/Nexus.UI/Nexus.UI.csproj" />
     <Project Path="src/SignalThread.Elite/SignalThread.Elite.csproj" />
+  </Folder>
+  <!-- Shared with OrbitOS, from the submodule (docs/adr/0002). Their tests run in Signal-Thread/Nexus. -->
+  <Folder Name="/external/">
+    <Project Path="external/Nexus/src/Nexus.Core/Nexus.Core.csproj" />
+    <Project Path="external/Nexus/src/Nexus.UI/Nexus.UI.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/HelloCommander/HelloCommander.csproj" />
@@ -21,7 +24,5 @@
     <Project Path="tests/EDNexus.Samples.Tests/EDNexus.Samples.Tests.csproj" />
     <Project Path="tests/EDNexus.Tests/EDNexus.Tests.csproj" />
     <Project Path="tests/EDNexus.Ebs.Tests/EDNexus.Ebs.Tests.csproj" />
-    <Project Path="tests/Nexus.Core.Tests/Nexus.Core.Tests.csproj" />
-    <Project Path="tests/Nexus.UI.Tests/Nexus.UI.Tests.csproj" />
   </Folder>
 </Solution>
