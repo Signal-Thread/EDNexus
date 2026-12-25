@@ -1,4 +1,5 @@
 using EDNexus.App.Telemetry;
+using Nexus.UI.Telemetry;
 using Nexus.Core.Radio;
 using EDNexus.Core.Settings;
 

@@ -4,6 +4,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nexus.Core.Telemetry;
+using Nexus.UI.Telemetry;
 using OrbitOS.App.Services;
 using OrbitOS.App.Settings;
 using SignalThread.Orbit.GameLog;
@@ -29,6 +30,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     private readonly Func<OrbitOSSettings> _settings;
     private readonly Func<bool> _devMode;
     private readonly Action<ScAlert>? _onAlert;
+    private readonly UsageStats? _usage;
     private StarCitizenSession _session = new();
     private ScEarningsTracker _earnings = new();
     private readonly ScAlertMonitor _alerts = new();
@@ -52,12 +54,14 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     /// <param name="devMode">Whether developer mode is on (sample data instead of the game). Null: never.</param>
     /// <param name="onAlert">Called on the UI thread for each newly raised alert (e.g. to speak it). Optional.</param>
     /// <param name="saveSettings">Persists the settings after the dashboard layout changes. Optional.</param>
+    /// <param name="usage">Opt-in usage statistics, for the buttons worth counting; never for anything the game reports. Optional.</param>
     public StarCitizenViewModel(Func<OrbitOSSettings> settings, Func<bool>? devMode = null, Action<ScAlert>? onAlert = null,
-        Action? saveSettings = null)
+        Action? saveSettings = null, UsageStats? usage = null)
     {
         _settings = settings;
         _devMode = devMode ?? (() => false);
         _onAlert = onAlert;
+        _usage = usage;
         InitMaterials();
         InitCards(saveSettings);
     }

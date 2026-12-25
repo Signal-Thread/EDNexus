@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using OrbitOS.App.Services;
+using OrbitOS.App.Telemetry;
 using SignalThread.Orbit.GameLog;
 
 namespace OrbitOS.App.ViewModels;
@@ -39,17 +40,18 @@ public sealed partial class StarCitizenViewModel
     private void InitMaterials()
     {
         string[] gems = ["Hadanite", "Dolivine", "Aphorite", "Janalite", "Beradom", "Glacosite", "Feynmaline"];
-        MiningMarket = Market([.. ScSignatures.Ores.Select(o => o.Ore), .. gems]);
+        MiningMarket = Market("mining", [.. ScSignatures.Ores.Select(o => o.Ore), .. gems]);
         // UEX's names. The last three are what structural salvage yields before it is refined.
-        SalvageMarket = Market(["Recycled Material Composite", "Construction Materials", "Construction Material Salvage",
+        SalvageMarket = Market("salvage", ["Recycled Material Composite", "Construction Materials", "Construction Material Salvage",
             "Construction Material Rubble", "Construction Material Pebbles"]);
 
-        ScMarketViewModel Market(IReadOnlyList<string> materials) => new(materials, FetchMarketAsync,
+        ScMarketViewModel Market(string card, IReadOnlyList<string> materials) => new(materials, () => FetchMarketAsync(card),
             () => _runningDev || _settings().UseCommunityData ? null : "Online lookups are off in Settings.", () => Clock());
     }
 
-    private async Task<ScMarketData?> FetchMarketAsync()
+    private async Task<ScMarketData?> FetchMarketAsync(string card)
     {
+        _usage?.Count(UsageMetrics.MarketPrices, ("card", card));
         if (_runningDev) return ScSampleMarket.Create(Clock());
         var uex = Uex.Value;
         var refined = uex.GetAllCommodityPricesAsync();

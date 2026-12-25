@@ -26,4 +26,13 @@ public static class ConsentPrompts
         "• App version, OS, basic PC details (memory, language, time zone)\n• The type of error, where in OrbitOS's code it happened and which part failed\n• A random install id (not linked to your RSI account)",
         "• Your telemetry, telemetry passphrase, Game.log or RSI handle\n• The text of the error message, which stays in the log on this PC\n• Your Windows/user name or file paths that contain it",
         "Enable reporting");
+
+    /// <summary>Usage statistics (<see cref="Nexus.Core.Settings.NexusSettings.UsageStatsEnabled"/>).</summary>
+    public static ConsentPrompt UsageStats { get; } = new(
+        "Help improve OrbitOS",
+        "Share anonymous usage statistics?",
+        "OrbitOS can count which of its own features are used, so effort goes where it matters. This is separate from crash reports, off unless you turn it on, and you can change it any time in Settings.",
+        "• Which OrbitOS features are switched on or off (overlay, voice, Discord, online lookups and so on)\n• Counts of trade route searches, price downloads and opening Settings\n• App version",
+        "• Anything from the game: your telemetry, Game.log, ship, location, balance or RSI handle\n• What you typed or picked\n• An install id or anything else that says which player this is\n• Your Windows/user name or file paths that contain it",
+        "Share statistics");
 }

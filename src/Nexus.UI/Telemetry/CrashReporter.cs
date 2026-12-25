@@ -120,7 +120,11 @@ public abstract class CrashReporter : IDisposable
     // Metrics are only ever emitted while usage consent is on, but one emitted just before an opt-out
     // may still be queued; this drops it. Null settings (not started) has nothing to send anyway.
     internal SentryMetric? FilterMetric(SentryMetric metric)
-        => _settings?.UsageStatsEnabled == true ? metric : null;
+    {
+        if (_settings?.UsageStatsEnabled != true) return null;
+        metric.SetAttribute("app", _identity.Name);   // scope tags don't reach metrics, and the apps may share a project
+        return metric;
+    }
 
     private readonly string? _crashDirectory;
 
@@ -145,7 +149,7 @@ public abstract class CrashReporter : IDisposable
 
     /// <summary>
     /// False: no release health, the note Sentry otherwise gets at each start and exit to count crash-free runs, for an
-    /// app that promises no usage statistics.
+    /// app that keeps every kind of usage count behind its usage-statistics opt-in.
     /// </summary>
     protected virtual bool SendsReleaseHealth => true;
 

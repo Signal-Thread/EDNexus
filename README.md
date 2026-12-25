@@ -163,7 +163,7 @@ so effort goes into the features people actually use. This is a **separate opt-i
 you are asked once (existing installs too) and can change it any time in **Settings**. Nothing is
 counted in developer mode.
 
-**What is sent** (only with your consent), all defined in `src/EDNexus.App/Telemetry/UsageStats.cs`:
+**What is sent** (only with your consent), all defined in `src/EDNexus.App/Telemetry/UsageMetrics.cs`:
 - `app.launch`: once per launch, with the on/off state of each feature in `FeatureStates`
   (radio, Twitch sign-in and stream card, Discord Rich Presence and its privacy options, overlay,
   voice callouts, EDDN, Inara, EliteBGS, Raven Colonial options, system-body lookup, mining
@@ -172,7 +172,7 @@ counted in developer mode.
 - `settings.opened`, `twitch.sign_in` (with its outcome), `twitch.sign_out`
 - `radio.play_started` and `radio.listen_duration` (seconds), with the station id
 - `route.plotted` (plotter mode), `services.search` (service id), `trade.search` (buy or sell), `trade.route`
-- App version and the same random install id as crash reports
+- The app's name and version, and the same random install id as crash reports
 
 **What is never sent:** what you typed or searched for (systems, commodities), API keys or tokens,
 your commander name, or any journal contents.
@@ -181,9 +181,11 @@ The Sentry DSN is **not stored in this repository**. It is injected at release-b
 secret (`SENTRY_DSN`), so source builds have no DSN and reporting stays disabled. Developers can set
 `EDNEXUS_SENTRY_DSN` locally to test.
 
-OrbitOS has its own opt-in crash reports and no usage statistics. Its DSN is `ORBITOS_SENTRY_DSN`, as a CI secret and
-locally. OrbitOS's reports leave out the text of the error message: see [OrbitOS: data use](docs/ORBITOS.md#data-use).
-Both apps report to the same Sentry project; the `app` tag says which one a report came from.
+OrbitOS asks separately for its own crash reports and usage statistics, both off by default. Its DSN is
+`ORBITOS_SENTRY_DSN`, as a CI secret and locally. Its crash reports leave out the text of the error message, and its
+usage statistics never include anything from the game: see [OrbitOS: data use](docs/ORBITOS.md#data-use).
+Both apps report to the same Sentry project; the `app` tag (an attribute on metrics) says which one a report or
+count came from.
 
 ## Everything EDNexus sends over the network
 

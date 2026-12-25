@@ -1,6 +1,7 @@
 using System.Globalization;
 using EDNexus.App.Services.Plugins;
 using EDNexus.App.Telemetry;
+using Nexus.UI.Telemetry;
 using EDNexus.Core.Mining;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Twitch;
