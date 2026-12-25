@@ -8,6 +8,7 @@ using EDNexus.Core.Colonisation;
 using EDNexus.Core.Dev;
 using EDNexus.Core.State;
 using EDNexus.Core.Trade;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App.ViewModels;
 
@@ -165,6 +166,7 @@ public sealed partial class TradeCardViewModel : CardViewModel
         }
         catch (Exception ex)
         {
+            Failures.Report("Trade: search", ex);
             TradeStatus = "Trade search failed: " + ex.Message;
         }
         finally

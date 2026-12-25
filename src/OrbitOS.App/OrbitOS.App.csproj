@@ -61,6 +61,7 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Sentry" Version="7.1.0" />
   </ItemGroup>
 
   <!-- As in EDNexus.App: Skia/HarfBuzz native debug symbols (100 MB) are never read at runtime. -->
@@ -70,5 +71,11 @@
                              Condition="'%(Extension)' == '.pdb' AND ('%(Filename)' == 'libSkiaSharp' OR '%(Filename)' == 'libHarfBuzzSharp')" />
     </ItemGroup>
   </Target>
+
+  <!-- Sentry DSN and symbol upload. -->
+  <PropertyGroup>
+    <SentryProject Condition="'$(SentryProject)' == ''">orbitos</SentryProject>
+  </PropertyGroup>
+  <Import Project="..\CrashReporting.targets" />
 
 </Project>

@@ -5,6 +5,7 @@ using Avalonia;
 using EDNexus.App.Telemetry;
 using EDNexus.Core;
 using EDNexus.Core.Settings;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App;
 
@@ -16,25 +17,7 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        // Initialize file-based tracing to a per-user local appdata logs folder so runtime logs are available locally.
-        try
-        {
-            var logDir = EDNexusApp.Identity.LocalDataPath("logs");
-            Directory.CreateDirectory(logDir);
-            var file = Path.Combine(logDir, LogRetention.LogFileName(EDNexusApp.Identity, DateTime.UtcNow));
-            var tw = new StreamWriter(File.Open(file, FileMode.Create, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
-            Trace.Listeners.Add(new TextWriterTraceListener(tw));
-            Trace.AutoFlush = true;
-            Trace.TraceInformation($"EDNexus starting, log file: {file}");
-
-            // One log per launch: keep the newest few so the folder doesn't grow without bound.
-            LogRetention.Prune(logDir, LogRetention.LogFilePattern(EDNexusApp.Identity));
-        }
-        catch (Exception ex)
-        {
-            // Best-effort file logging — don't block startup on failure.
-            Console.WriteLine($"Failed to initialise file logging: {ex}");
-        }
+        AppLog.Start(EDNexusApp.Identity);
 
         var store = new SettingsStore();
         var settings = store.Load();
@@ -42,6 +25,8 @@ internal static class Program
         // Dispose flushes any pending Sentry events on exit. TryStart is a no-op unless the user
         // has previously opted in AND a DSN is present in this build.
         using var crash = new CrashReporting();
+        // Whether or not the user has opted in: a crash always belongs in the local log.
+        using var unhandled = new UnhandledExceptions(crash.CaptureCrash);
         crash.TryStart(settings);
 
         Services = new Bootstrap(store, settings, crash);
@@ -61,7 +46,7 @@ internal static class Program
                 catch (Exception ex)
                 {
                     // Fire-and-forget: observe the failure here rather than leave it unobserved.
-                    System.Diagnostics.Trace.TraceWarning($"Program: background auto-update check failed: {ex.Message}");
+                    Failures.Report("Update: check", ex);
                 }
             });
         }

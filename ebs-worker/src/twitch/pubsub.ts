@@ -1,6 +1,7 @@
 import { TWITCH_PUBSUB_URL } from '../config';
 import type { Deps } from '../context';
 import { isCredentialRefusal, markCredentialsAccepted, markCredentialsRejected } from '../db/status';
+import { classifyStatus, report } from '../report';
 import { createExternalServiceToken } from './jwt';
 
 export type PubSubResult = 'published' | 'credentials_rejected' | 'failed';
@@ -32,12 +33,13 @@ export async function broadcast(deps: Deps, broadcasterId: string, message: stri
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
-    console.warn(`Twitch PubSub broadcast for channel ${broadcasterId} could not be sent: ${error instanceof Error ? error.message : error}`);
+    report(deps, 'PubSub: broadcast', error, undefined, `channel ${broadcasterId}`);
     return 'failed';
   }
 
   if (!response.ok) {
-    console.warn(`Twitch PubSub broadcast for channel ${broadcasterId} failed with ${response.status}: ${await response.text().catch(() => '')}`);
+    const answer = new Error(`HTTP ${response.status}: ${await response.text().catch(() => '')}`);
+    report(deps, 'PubSub: broadcast', answer, classifyStatus(response.status), `channel ${broadcasterId}`);
     // Only a refusal of the signed token says anything about the credentials; a 400 is the payload and
     // a 5xx is Twitch, and neither should flip the status.
     if (isCredentialRefusal(response.status)) {

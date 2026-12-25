@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using EDNexus.Core.Overlay;
+using Nexus.UI.Overlay;
 
 namespace EDNexus.App.Views;
 
@@ -10,7 +11,7 @@ namespace EDNexus.App.Views;
 /// corner of the screen. <see cref="Services.Overlay.WindowsOverlay"/> owns the instance and makes it
 /// click-through once the native handle exists.
 /// </summary>
-public partial class OverlayWindow : Window
+public partial class OverlayWindow : HudPanelWindow
 {
     // Resolved once from the palette (Nexus.UI Themes/Palettes) rather than parsed from a literal on every update.
     private readonly IBrush? _fuelOkBrush;
@@ -20,10 +21,11 @@ public partial class OverlayWindow : Window
     public OverlayWindow()
     {
         InitializeComponent();
-        Position = new Avalonia.PixelPoint(24, 24);
+        Attach(PanelFrame);
         _fuelOkBrush = ThemeBrush("Ink");
         _fuelLowBrush = ThemeBrush("Bad");
-        _cooldownBrush = ThemeBrush("InkDim");
+        _cooldownBrush = SecondaryInk;
+        ShortfallHeader.Foreground = SecondaryInk;
     }
 
     // Null when the theme dictionary is missing: the text then keeps its inherited foreground.

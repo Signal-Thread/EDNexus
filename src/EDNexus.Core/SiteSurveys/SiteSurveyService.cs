@@ -208,7 +208,6 @@ public sealed class SiteSurveyService : IDisposable
             if (_pending is not { } data || _store is null) return;
             _pending = null;
             _saveFailed = !_store.TrySave(data);
-            if (_saveFailed) System.Diagnostics.Trace.TraceWarning($"Site surveys: could not save {_store.Path}.");
         }
     }
 

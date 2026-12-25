@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using SignalThread.Internal;
 
 namespace SignalThread.Orbit.GameLog;
 
@@ -65,9 +66,10 @@ public sealed class GameLogParser
             FeedCore(GameLogLine.Parse(rawLine), events);
             Deduplicate(events);
         }
-        catch (Exception) when (events.Count == 0)
+        catch (Exception ex) when (events.Count == 0)
         {
             // Defensive: a recogniser must never take the reader down. Drop the line.
+            LibraryFaults.Report("Game.log: parse", ex);
             _pending = null;
         }
         return events;

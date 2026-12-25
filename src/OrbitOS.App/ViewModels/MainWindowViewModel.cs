@@ -1,10 +1,11 @@
-using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nexus.Core.Telemetry;
+using Nexus.Core.Updates;
 using Nexus.UI.Services;
 using Nexus.UI.Views;
 using SignalThread.Orbit.Telemetry;
@@ -67,7 +68,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         try { StarCitizen.Refresh(); }
-        catch (Exception ex) { Trace.TraceWarning("Dashboard refresh failed: " + ex.Message); }
+        catch (Exception ex) { Failures.Report("Dashboard: refresh", ex); }
         RefreshDiscord();
         UpdateOverlay();
     }
@@ -142,20 +143,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (lifetime?.MainWindow is not { } owner) return;
         if (!await Dialogs.ConfirmAsync(owner, $"Install the downloaded update and restart?\n\n{path}\nSHA-256 {sha}")) return;
 
-        if (!await Task.Run(() => Nexus.Core.Updates.UpdateChecker.HashMatches(path, sha)))
+        if (!await Task.Run(() => UpdateChecker.HashMatches(path, sha)))
         {
-            Trace.TraceWarning($"Update: {path} failed re-verification; not installing");
+            Failures.Prompt("Update: verify download", UpdateChecker.ChangedOnDiskPrompt);
             UpdateAvailable = false;
             _updatePath = null;
             return;
         }
 
-        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose(); }
-        catch (Exception ex)
-        {
-            Trace.TraceWarning($"Update: failed to launch installer {path}: {ex.Message}");
-            return;
-        }
+        if (!SystemShell.Open(path, "the update installer")) return;
         lifetime.Shutdown();
     }
 

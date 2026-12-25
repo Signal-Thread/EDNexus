@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using EDNexus.Core.Dev;
 using EDNexus.Core.State;
 using EDNexus.Core.Stations;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App.ViewModels;
 
@@ -154,6 +155,7 @@ public sealed partial class ServicesCardViewModel : CardViewModel
         }
         catch (Exception ex)
         {
+            Failures.Report("Services: lookup", ex);
             if (request == _request) Status = "Service lookup failed: " + ex.Message;
         }
         finally

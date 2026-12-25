@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Ship;
 
@@ -23,8 +24,9 @@ internal static class LoadoutLinkEncoding
         {
             doc = JsonDocument.Parse(loadoutJson);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            Failures.Report("Loadout: read", ex);
             return null;
         }
 

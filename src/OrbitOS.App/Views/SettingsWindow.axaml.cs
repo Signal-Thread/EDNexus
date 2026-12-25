@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Nexus.Core.Backup;
+using Nexus.Core.Telemetry;
 using Nexus.UI.Services;
 using Nexus.UI.Views;
 using OrbitOS.App.Resources;
@@ -41,6 +42,11 @@ public partial class SettingsWindow : Window
         FollowDelayBox.Value = s.TabFollowDelaySeconds;
 
         CommunityDataToggle.IsChecked = s.UseCommunityData;
+        CrashToggle.IsChecked = s.CrashReportingEnabled == true;
+        CrashStatus.Text = s.CrashReportingEnabled == true && !boot.Crash.IsActive
+            ? "This build has no Sentry project configured, so nothing is sent."
+            : "";
+        CrashStatus.IsVisible = CrashStatus.Text.Length > 0;
 
         DiscordToggle.IsChecked = s.Discord.Enabled;
         DiscordLocationToggle.IsChecked = s.Discord.ShowLocation;
@@ -49,6 +55,10 @@ public partial class SettingsWindow : Window
 
         OverlayToggle.IsChecked = s.Overlay.Enabled;
         OverlayGameOnlyToggle.IsChecked = s.Overlay.OnlyWhenGameFocused;
+        OverlayAlwaysToggle.IsChecked = s.Overlay.AlwaysVisible;
+        OverlaySecondsSlider.Value = s.Overlay.ShowSeconds;
+        OverlayOpacitySlider.Value = s.Overlay.BackgroundOpacity * 100;
+        MoveOverlayButton.IsEnabled = ResetOverlayPositionButton.IsEnabled = boot.Overlay.IsSupported;
         OverlayNetworkToggle.IsChecked = s.OverlayShowsNetwork;
         VoiceToggle.IsChecked = s.Voice.Enabled;
         VoiceNameCombo.ItemsSource = boot.Voice.AvailableVoices;
@@ -91,12 +101,16 @@ public partial class SettingsWindow : Window
             speakAlerts: SpeakAlertsToggle.IsChecked == true,
             tabFollowOff: FollowToggles().Where(t => t.Toggle.IsChecked != true).Select(t => t.Activity),
             tabFollowDelaySeconds: (int)(FollowDelayBox.Value ?? 0));
+        // Left unanswered while the player has never answered and has not opted in now: that is not a refusal.
+        if (_boot.Settings.CrashReportingEnabled is not null || CrashToggle.IsChecked == true)
+            _boot.ApplyCrashReportingChoice(CrashToggle.IsChecked == true);
         // An opt-in to send data is never kept alive behind a disabled checkbox: the privacy choices only
         // matter while Discord is on, and are saved as they are shown.
         _boot.ApplyDiscordChoice(DiscordToggle.IsChecked == true, DiscordLocationToggle.IsChecked == true,
             DiscordHandleToggle.IsChecked == true);
         _boot.ApplyOverlayChoice(OverlayToggle.IsChecked == true, OverlayGameOnlyToggle.IsChecked == true,
-            OverlayNetworkToggle.IsChecked == true);
+            OverlayAlwaysToggle.IsChecked == true, (int)Math.Round(OverlaySecondsSlider.Value),
+            OverlayOpacitySlider.Value / 100, OverlayNetworkToggle.IsChecked == true);
         _boot.ApplyVoiceChoice(VoiceToggle.IsChecked == true, VoiceNameCombo.SelectedItem as string, (int)VoiceVolumeSlider.Value);
         _boot.ApplyKeybindBackup(KeybindBackupToggle.IsChecked == true, KeybindBackupFolderBox.Text);
         _boot.ApplyAutoDownloadChoice(AutoDownloadToggle.IsChecked == true);
@@ -124,6 +138,28 @@ public partial class SettingsWindow : Window
         var enabled = DiscordToggle.IsChecked == true;
         DiscordLocationToggle.IsEnabled = enabled;
         DiscordHandleToggle.IsEnabled = enabled;
+    }
+
+    /// <summary>The display time only matters for a panel that goes away.</summary>
+    private void OnOverlayAlwaysChanged(object? sender, RoutedEventArgs e)
+        => OverlaySecondsRow.IsEnabled = OverlayAlwaysToggle.IsChecked != true;
+
+    private void OnMoveOverlayChanged(object? sender, RoutedEventArgs e)
+    {
+        if (_boot is null) return;
+        var on = MoveOverlayButton.IsChecked == true;
+        MoveOverlayButton.Content = on ? "Done moving" : "Move overlay";
+        _boot.Overlay.SetArrangeMode(on, (x, y) => _boot.SaveOverlayPosition(x, y));
+    }
+
+    private void OnResetOverlayPosition(object? sender, RoutedEventArgs e) => _boot?.SaveOverlayPosition(null, null);
+
+    /// <inheritdoc />
+    protected override void OnClosed(EventArgs e)
+    {
+        // While it can be dragged the overlay is not click-through; never leave it so over the game.
+        if (MoveOverlayButton.IsChecked == true) _boot?.Overlay.SetArrangeMode(false);
+        base.OnClosed(e);
     }
 
     private void OnTestVoice(object? sender, RoutedEventArgs e)
@@ -171,6 +207,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
+            Failures.Report("Keybind backup", ex);
             KeybindBackupStatus.Text = $"Backup failed: {ex.Message}";
             return;
         }
@@ -211,7 +248,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             UpdateLine.Text = $"Check failed: {ex.Message}";
-            Trace.TraceWarning($"Settings: update check failed: {ex}");
+            Failures.Report("Update: check", ex);
         }
         finally
         {
@@ -221,17 +258,5 @@ public partial class SettingsWindow : Window
 
     private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e) => AppWindows.OpenPrivacyPolicy();
 
-    private void OnOpenLogs(object? sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var dir = OrbitOSApp.Identity.LocalDataPath("logs");
-            Directory.CreateDirectory(dir);
-            Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true })?.Dispose();
-        }
-        catch
-        {
-            // Best-effort: failing to open the file manager must not crash the dialog.
-        }
-    }
+    private void OnOpenLogs(object? sender, RoutedEventArgs e) => AppLog.OpenFolder(OrbitOSApp.Identity);
 }

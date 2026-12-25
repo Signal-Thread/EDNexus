@@ -7,6 +7,8 @@ using EDNexus.App.Views;
 using EDNexus.App.Views.Overlay;
 using EDNexus.Core.Overlay;
 using EDNexus.Core.Overlay.Widgets;
+using Nexus.Core.Overlay;
+using Nexus.Core.Telemetry;
 using Nexus.UI.Overlay;
 using Nexus.Core.Settings;
 
@@ -25,7 +27,8 @@ namespace EDNexus.App.Services.Overlay;
 /// event the game and other overlays can react to. So: the window has a fixed size (the panel grows inside
 /// it, the native window never resizes on a jump); content is pushed only when it actually changed; the
 /// window can never be activated; and by default it is visible only while the game is in front
-/// (<see cref="OverlayVisibilityPolicy"/>).
+/// (<see cref="OverlayVisibilityPolicy"/>). The text panel is also temporary by default: it fades in for a
+/// few seconds when something changes (<see cref="OverlayPresence"/>), inside the native window, which stays.
 /// </remarks>
 public sealed class WindowsOverlay : IOverlay
 {
@@ -35,7 +38,8 @@ public sealed class WindowsOverlay : IOverlay
     private OverlayWindow? _window;
     private DispatcherTimer? _focusTimer;
     private bool _wanted;
-    private bool _onlyWhenGameFocused = true;
+    private readonly OverlayPresence _presence = new();
+    private OverlaySettings _settings = new();
     private OverlayContent? _lastContent;
     private int _lastForegroundPid;
     private string? _lastForegroundName;
@@ -60,23 +64,25 @@ public sealed class WindowsOverlay : IOverlay
             try
             {
                 _wanted = true;
-                if (_window is null)
-                {
-                    _window = new OverlayWindow();
-                    _window.Opened += (_, _) => Win32OverlayStyles.Apply(_window);
-                    // It is created non-activating and styled WS_EX_NOACTIVATE, so this should never fire. If it
-                    // does, that is exactly the focus problem this window must not cause: leave a trace.
-                    _window.Activated += (_, _) => Trace.TraceWarning("Overlay: the overlay window was activated (it should never take focus).");
-                }
-
+                _presence.Pulse();
+                EnsureWindow();
                 StartFocusTimer();
                 ApplyVisibility();
             }
-            catch
+            catch (Exception ex)
             {
                 // Best-effort — see class remarks.
+                Failures.Report("Overlay: show", ex);
             }
         });
+    }
+
+    private void EnsureWindow()
+    {
+        if (_window is not null) return;
+        _window = new OverlayWindow { Moved = p => _widgetMoved?.Invoke(IOverlay.PanelId, p.X, p.Y) };
+        _window.ApplySettings(_settings);
+        _window.UpdateContent(_lastContent ?? OverlayContent.Empty);
     }
 
     public void Hide()
@@ -90,7 +96,7 @@ public sealed class WindowsOverlay : IOverlay
                 if (!_arranging) _focusTimer?.Stop();
                 ApplyVisibility();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: hide", ex); /* best-effort */ }
         });
     }
 
@@ -106,25 +112,33 @@ public sealed class WindowsOverlay : IOverlay
                 // Called every UI tick (250 ms) with a freshly built snapshot. Writing identical text back
                 // and rebuilding the shortfall list each time churns layout for nothing; touch the window
                 // only when something changed.
-                if (_lastContent is not null && _lastContent.SameAs(content)) return;
-                _lastContent = content;
-                _window.UpdateContent(content);
+                _presence.Observe(content.Cues(), onScreen: _window.IsVisible);
+                if (_lastContent is null || !_lastContent.SameAs(content))
+                {
+                    _lastContent = content;
+                    _window.UpdateContent(content);
+                }
+
+                if (_window.PanelShown != (_arranging || _presence.IsVisible)) ApplyVisibility();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: update", ex); /* best-effort */ }
         });
     }
 
-    public void SetOnlyWhenGameFocused(bool value)
+    public void Configure(OverlaySettings settings)
     {
         if (!IsSupported) return;
         Dispatcher.UIThread.Post(() =>
         {
             try
             {
-                _onlyWhenGameFocused = value;
+                _settings = settings;
+                _presence.Configure(settings.AlwaysVisible, TimeSpan.FromSeconds(settings.ShowSeconds));
+                _window?.ApplySettings(settings);
+                foreach (var widget in _widgets.Values) widget.ApplyBackgroundOpacity(settings.BackgroundOpacity);
                 ApplyVisibility();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: apply visibility", ex); /* best-effort */ }
         });
     }
 
@@ -138,7 +152,7 @@ public sealed class WindowsOverlay : IOverlay
                 _widgetFrame = frame;
                 if (!_arranging) ApplyWidgets();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: update widgets", ex); /* best-effort */ }
         });
     }
 
@@ -159,7 +173,7 @@ public sealed class WindowsOverlay : IOverlay
 
                 ApplyWidgets();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: configure widgets", ex); /* best-effort */ }
         });
     }
 
@@ -173,12 +187,18 @@ public sealed class WindowsOverlay : IOverlay
                 _arranging = enabled;
                 _widgetMoved = enabled ? moved : null;
                 // Arrange mode needs the focus timer even when the overlay itself is off.
-                if (enabled) StartFocusTimer();
+                if (enabled)
+                {
+                    EnsureWindow();
+                    StartFocusTimer();
+                }
                 else if (!_wanted) _focusTimer?.Stop();
+                _window?.SetArranging(enabled);
                 foreach (var window in _widgets.Values) window.SetArranging(enabled);
                 ApplyWidgets();
+                ApplyVisibility();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: arrange", ex); /* best-effort */ }
         });
     }
 
@@ -215,6 +235,7 @@ public sealed class WindowsOverlay : IOverlay
     {
         if (OverlayWidgetViews.Create(descriptor) is not { } view) return null;
         view.Scale = settings.Scale;
+        view.BackgroundOpacity = _settings.BackgroundOpacity;
         var window = new OverlayWidgetWindow(descriptor, view);
         window.SetArranging(_arranging);
         window.Position = PositionFor(window, settings);
@@ -262,14 +283,14 @@ public sealed class WindowsOverlay : IOverlay
     private void OnFocusTick(object? sender, EventArgs e)
     {
         try { ApplyVisibility(); }
-        catch { /* best-effort */ }
+        catch (Exception ex) { Failures.Report("Overlay: apply visibility", ex); /* best-effort */ }
     }
 
     /// <summary>Shows or hides the window to match the policy. Does nothing when the state is already right.</summary>
     private void ApplyVisibility()
     {
-        var foreground = _wanted && _onlyWhenGameFocused ? ForegroundProcessName() : null;
-        var show = OverlayVisibilityPolicy.ShouldShow(_wanted, _onlyWhenGameFocused, foreground, _ownProcess);
+        var foreground = _wanted && _settings.OnlyWhenGameFocused ? ForegroundProcessName() : null;
+        var show = OverlayVisibilityPolicy.ShouldShow(_wanted, _settings.OnlyWhenGameFocused, foreground, _ownProcess);
         if (show != _policyShow)
         {
             _policyShow = show;
@@ -277,7 +298,10 @@ public sealed class WindowsOverlay : IOverlay
         }
 
         var window = _window;
-        if (window is null || show == window.IsVisible) return;
+        if (window is null) return;
+        show |= _arranging;
+        window.SetPanelShown(_arranging || _presence.IsVisible);
+        if (show == window.IsVisible) return;
 
         if (show) window.Show();
         else window.Hide();
@@ -301,8 +325,9 @@ public sealed class WindowsOverlay : IOverlay
             _lastForegroundName = process.ProcessName;
             return _lastForegroundName;
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Overlay: read the foreground window", ex);
             return null;
         }
     }

@@ -38,7 +38,11 @@ or captures network traffic. Details of every card and alert are in [STAR_CITIZE
   jurisdiction and quantum destination*; your RSI handle (as a profile link) and vehicle name only with
   *Include your RSI handle*. Never your aUEC balance.
   OrbitOS hands it to the Discord app on your PC; Discord shows it to your friends.
-- OrbitOS sends no crash reports or usage statistics.
+- **Crash reports** (opt-in, default off, to Sentry): the app version, operating system, basic details of the PC
+  (memory, language, time zone), the type of error, where in
+  the code it happened, which part of OrbitOS failed and a random install id. The text of the error message is left
+  out, because it could quote telemetry; it stays in the log on your PC. Never your telemetry, passphrase, `Game.log`,
+  handle or user name. OrbitOS sends no usage statistics.
 - Settings (including a pasted passphrase) stay in your settings file on this PC. OrbitOS keeps no
   telemetry history on disk (its own log records errors only) and runs no server that receives game data, so
   there is nothing to retain or delete.

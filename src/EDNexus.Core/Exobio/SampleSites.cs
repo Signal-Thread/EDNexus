@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nexus.Core.Settings;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 using EDNexus.Core.Surface;
@@ -42,66 +43,26 @@ public sealed class SampleSiteData
 public sealed class SampleSiteStore
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
-    private readonly object _gate = new();
+    private readonly JsonDataFile<SampleSiteData> _file;
 
     /// <param name="directory">The app data folder.</param>
-    public SampleSiteStore(string directory) => Path = System.IO.Path.Combine(directory, "exobio-samples.json");
+    public SampleSiteStore(string directory)
+        => _file = new(System.IO.Path.Combine(directory, "exobio-samples.json"), "Sample positions", Options, Repair);
 
     /// <summary>The file's full path (it may not exist yet).</summary>
-    public string Path { get; }
+    public string Path => _file.Path;
 
-    /// <summary>The saved data; empty when there is none or it cannot be read (a corrupt file is set aside).</summary>
-    public SampleSiteData Load()
-    {
-        lock (_gate)
-        {
-            try
-            {
-                if (!File.Exists(Path)) return new();
-                if (JsonSerializer.Deserialize<SampleSiteData>(File.ReadAllText(Path)) is { } data)
-                {
-                    data.Sites ??= [];
-                    data.Sites.RemoveAll(s => s is null || s.SpeciesKey is null || s.BodyName is null);
-                    return data;
-                }
-                Quarantine();
-            }
-            catch (JsonException)
-            {
-                Quarantine();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Locked right now: start empty; nothing is lost but the rings until the next sample.
-            }
-            return new();
-        }
-    }
+    /// <summary>The saved data; empty when there is none or it cannot be used (an unusable file is set aside).</summary>
+    public SampleSiteData Load() => _file.Load();
 
-    /// <summary>Write the data (temp file, then swap). Returns false instead of throwing.</summary>
-    public bool TrySave(SampleSiteData data)
-    {
-        lock (_gate)
-        {
-            try
-            {
-                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-                var tmp = Path + ".tmp";
-                File.WriteAllText(tmp, JsonSerializer.Serialize(data, Options));
-                File.Move(tmp, Path, overwrite: true);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-    }
+    /// <summary>Writes the data atomically. Returns false instead of throwing.</summary>
+    public bool TrySave(SampleSiteData data) => _file.TrySave(data);
 
-    private void Quarantine()
+    private static SampleSiteData Repair(SampleSiteData data)
     {
-        try { File.Move(Path, $"{Path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfff}"); }
-        catch { }
+        data.Sites ??= [];
+        data.Sites.RemoveAll(s => s is null || s.SpeciesKey is null || s.BodyName is null);
+        return data;
     }
 }
 

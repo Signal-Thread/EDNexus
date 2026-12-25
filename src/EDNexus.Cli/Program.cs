@@ -8,6 +8,7 @@ using EDNexus.Core.Engineering;
 using EDNexus.Core.Exobio;
 using EDNexus.Core.Exploration;
 using EDNexus.Core.Factions;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Materials;
@@ -97,6 +98,10 @@ if (args.Contains("--sc"))
     Console.Error.WriteLine("Star Citizen mode moved: run `dotnet run --project src/OrbitOS.Cli -- <args>` (same flags, --sc optional).");
     return 2;
 }
+
+// The app logs these to a file; here they belong next to the output they explain.
+Failures.Reported += failure => Console.Error.WriteLine($"[{failure.Area}] {failure.Exception.GetType().Name}: {failure.Exception.Message}");
+using var libraryFaults = LibraryFaultListener.Start();
 
 string? dir = null;
 string? planId = null;
@@ -515,9 +520,7 @@ static void PrintShipExport(CommanderState s, EDNexus.Core.Ship.FleetLoadoutCach
 static void PrintShoppingList(ColonisationTracker colonisation, EngineeringTracker engineering, CommanderState s)
 {
     // Side-effect-free read of the persisted settings; linked sources follow the card's toggles.
-    AppSettings settings;
-    try { settings = new SettingsStore().Peek(); }
-    catch { settings = new AppSettings(); }
+    var settings = new SettingsStore().Peek();
 
     var entries = new List<ShoppingEntry>(settings.Shopping.Manual);
     if (settings.Shopping.LinkColonisation)

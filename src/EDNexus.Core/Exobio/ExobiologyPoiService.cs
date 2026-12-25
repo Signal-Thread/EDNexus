@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EDNexus.Core.Trade;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Edsm;
 
 namespace EDNexus.Core.Exobio;
@@ -142,7 +143,7 @@ public sealed class ExobiologyPoiService
             if (result.IsOk && result.Value is { Count: > 0 } fresh &&
                 (previous is null || fresh.Count * 2 >= previous.Count))
             {
-                try { _cache?.Put(CacheKey, JsonSerializer.Serialize(fresh, Json)); } catch { /* best effort */ }
+                try { _cache?.Put(CacheKey, JsonSerializer.Serialize(fresh, Json)); } catch (Exception ex) { Failures.Report("Exobiology points of interest: cache", ex); /* best effort */ }
                 Interlocked.Exchange(ref _nextAttemptTicks, 0);
                 _memoryIsStale = false;
                 return _memory = fresh;
@@ -169,7 +170,7 @@ public sealed class ExobiologyPoiService
                 JsonSerializer.Deserialize<List<GecPoi>>(stale, Json) is { Count: > 0 } old)
                 return old;
         }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException) { }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException) { Failures.Report("Exobiology points of interest: cache", ex); }
         return null;
     }
 }

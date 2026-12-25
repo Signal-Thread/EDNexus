@@ -1,3 +1,4 @@
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 using Nexus.Core.Backup;
 
@@ -52,14 +53,14 @@ public static class KeybindSources
         {
             return Directory.EnumerateFiles(folder, pattern, option).Where(Small).ToList();
         }
-        catch (IOException) { return []; }
-        catch (UnauthorizedAccessException) { return []; }
+        catch (IOException ex) { Failures.Report("Keybind backup: list files", ex); return []; }
+        catch (UnauthorizedAccessException ex) { Failures.Report("Keybind backup: list files", ex); return []; }
     }
 
     private static bool Small(string file)
     {
         try { return new FileInfo(file).Length <= MaxFileBytes; }
-        catch (IOException) { return false; }
-        catch (UnauthorizedAccessException) { return false; }
+        catch (IOException ex) { Failures.Report("Keybind backup: list files", ex); return false; }
+        catch (UnauthorizedAccessException ex) { Failures.Report("Keybind backup: list files", ex); return false; }
     }
 }

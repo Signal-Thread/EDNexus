@@ -7,6 +7,7 @@ using EDNexus.Core.Twitch;
 using IOverlay = EDNexus.Core.Overlay.IOverlay;
 using IVoice = Nexus.Core.Voice.IVoice;
 using Nexus.Core.Dashboard;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App;
 
@@ -71,17 +72,17 @@ public sealed class Bootstrap
             save => store.TrySave(save),
             post => dispatcher.Post(post),
             isSimulated: () => Dev.Enabled,
-            onError: ex => crash.Capture(ex, "plugins"),
+            onError: ex => Failures.Report("Plugins: host", ex),
             canPostToUi: () => !_uiShuttingDown);
         TwitchCleanup = new EbsCleanupQueue(settings, store);
         TwitchCleanup.Start();
         Twitch = BuildTwitchAuth();
         KeybindBackup = new Nexus.UI.Services.KeybindBackupMonitor(settings, EDNexus.Core.EDNexusApp.Identity,
-            Services.AppKeybindSources.For(), ex => crash.Capture(ex, "keybind-backup"));
+            Services.AppKeybindSources.For(), ex => Failures.Report("Keybind backup: run", ex));
         KeybindBackup.Start();
 
         // The overlay's visibility rule must be in force before it is first shown.
-        Overlay.SetOnlyWhenGameFocused(Settings.Overlay.OnlyWhenGameFocused);
+        Overlay.Configure(Settings.Overlay);
         Overlay.ConfigureWidgets(Settings.Overlay.Widgets);
 
         // Apply the saved voice choice up front so the very first callout already uses it.
@@ -384,14 +385,17 @@ public sealed class Bootstrap
     }
 
     /// <summary>
-    /// Persist whether the overlay is shown only while Elite Dangerous (or EDNexus) is in front, and apply it
-    /// to the live window.
+    /// Persist when the overlay is on screen (only while Elite Dangerous or EDNexus is in front; always, or for
+    /// <paramref name="showSeconds"/> at a time) and how solid its background is, and apply it to the live windows.
     /// </summary>
-    public void ApplyOverlayOnlyWhenGameFocused(bool enabled)
+    public void ApplyOverlayDisplay(bool onlyWhenGameFocused, bool alwaysVisible, int showSeconds, double backgroundOpacity)
     {
-        Settings.Overlay.OnlyWhenGameFocused = enabled;
+        Settings.Overlay.OnlyWhenGameFocused = onlyWhenGameFocused;
+        Settings.Overlay.AlwaysVisible = alwaysVisible;
+        Settings.Overlay.ShowSeconds = showSeconds;
+        Settings.Overlay.BackgroundOpacity = backgroundOpacity;
         Store.Save(Settings);
-        Overlay.SetOnlyWhenGameFocused(enabled);
+        Overlay.Configure(Settings.Overlay);
     }
 
     /// <summary>Persist whether the overlay shows this session's credits per hour (read live on every refresh).</summary>
@@ -411,18 +415,28 @@ public sealed class Bootstrap
         Overlay.ConfigureWidgets(Settings.Overlay.Widgets);
     }
 
-    /// <summary>Persist where the commander dragged an overlay widget to (arrange mode).</summary>
-    public void SaveOverlayWidgetPosition(string id, int x, int y)
+    /// <summary>Persist where the commander dragged the text panel or a widget to (arrange mode).</summary>
+    public void SaveOverlayPosition(string id, int x, int y)
     {
+        if (id == IOverlay.PanelId)
+        {
+            Settings.Overlay.X = x;
+            Settings.Overlay.Y = y;
+            Store.Save(Settings);
+            return;
+        }
+
         var widget = Settings.Overlay.Widget(id);
         widget.X = x;
         widget.Y = y;
         Store.Save(Settings);
     }
 
-    /// <summary>Forget every widget's saved position, so each goes back to its default place.</summary>
-    public void ResetOverlayWidgetPositions()
+    /// <summary>Forget the text panel's and every widget's saved position, so each goes back to its default place.</summary>
+    public void ResetOverlayPositions()
     {
+        Settings.Overlay.X = null;
+        Settings.Overlay.Y = null;
         foreach (var w in Settings.Overlay.Widgets.Values)
         {
             w.X = null;
@@ -430,6 +444,7 @@ public sealed class Bootstrap
         }
 
         Store.Save(Settings);
+        Overlay.Configure(Settings.Overlay);
         Overlay.ConfigureWidgets(Settings.Overlay.Widgets);
     }
 

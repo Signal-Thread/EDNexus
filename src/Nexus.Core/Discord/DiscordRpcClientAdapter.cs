@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using DiscordRPC;
 using DiscordRPC.Logging;
+using Nexus.Core.Telemetry;
 
 namespace Nexus.Core.Discord;
 
@@ -13,6 +15,7 @@ namespace Nexus.Core.Discord;
 public sealed class DiscordRpcClientAdapter : IDiscordRpcClient
 {
     private readonly DiscordRpcClient _client;
+    private readonly DiscordConnectionLog _log = new(message => Trace.TraceInformation(message));
     private bool _disposed;
 
     public DiscordRpcClientAdapter(string applicationId)
@@ -25,22 +28,25 @@ public sealed class DiscordRpcClientAdapter : IDiscordRpcClient
         };
 
         // These fire on a background thread (AutoEvents defaults on) whenever the pipe drops or the
-        // handshake fails — swallow them here so a missing/closed Discord client never surfaces as an
+        // handshake fails: only log them, so a missing/closed Discord client never surfaces as an
         // unhandled exception or a crash loop.
-        _client.OnError += (_, _) => { };
-        _client.OnConnectionFailed += (_, _) => { };
+        _client.OnReady += (_, _) => _log.Connected();
+        _client.OnClose += (_, e) => _log.Closed(e.Code, e.Reason);
+        _client.OnError += (_, e) => _log.Rejected(e.Code.ToString(), e.Message);
+        _client.OnConnectionFailed += (_, _) => _log.Unreachable();
     }
 
     public bool TryInitialize()
     {
         if (_disposed) return false;
         try { return _client.Initialize(); }
-        catch { return false; }
+        catch (Exception ex) { Failures.Report("Discord: connect", ex); return false; }
     }
 
     public void SetPresence(DiscordPresencePayload payload)
     {
         if (_disposed) return;
+        _log.Shown();
         try { _client.SetPresence(ToRichPresence(payload)); }
         catch { /* Discord closed mid-session, pipe error, etc. — never throw. */ }
     }
@@ -48,8 +54,9 @@ public sealed class DiscordRpcClientAdapter : IDiscordRpcClient
     public void Clear()
     {
         if (_disposed) return;
+        _log.Cleared();
         try { _client.ClearPresence(); }
-        catch { }
+        catch (Exception ex) { Failures.Report("Discord: clear", ex); }
     }
 
     public void Dispose()
@@ -57,7 +64,7 @@ public sealed class DiscordRpcClientAdapter : IDiscordRpcClient
         if (_disposed) return;
         _disposed = true;
         try { _client.Dispose(); }
-        catch { }
+        catch (Exception ex) { Failures.Report("Discord: disconnect", ex); }
     }
 
     private static RichPresence ToRichPresence(DiscordPresencePayload payload)

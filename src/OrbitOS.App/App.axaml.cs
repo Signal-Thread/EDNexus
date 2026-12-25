@@ -26,7 +26,7 @@ public partial class App : Application
 
             // The overlay is a window too: closing the dashboard ends the app and closes the rest.
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            Dispatcher.UIThread.UnhandledException += OnUiThreadUnhandledException;
+            Dispatcher.UIThread.UnhandledException += _uiExceptions.Handle;
 
             var vm = new MainWindowViewModel(boot);
             var window = new MainWindow { DataContext = vm };
@@ -36,29 +36,23 @@ public partial class App : Application
             desktop.Exit += (_, _) => vm.Dispose();
             vm.Start();
 
-            // First run: say what OrbitOS does with data and ask about the one optional transfer it makes
-            // on its own (online lookups). Closing the prompt leaves it unanswered, so it is asked again.
-            if (!boot.Settings.CommunityDataPrompted)
-                window.Opened += async (_, _) => await PromptCommunityDataAsync(window, boot);
+            // First run: say what OrbitOS does with data and ask about the optional transfers it makes on its
+            // own (online lookups, crash reports). Closing a prompt leaves it unanswered, so it is asked again.
+            if (!boot.Settings.CommunityDataPrompted || boot.Settings.CrashReportingEnabled is null)
+                window.Opened += async (_, _) => await PromptConsentAsync(window, boot);
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static async Task PromptCommunityDataAsync(Window owner, Bootstrap boot)
+    private static async Task PromptConsentAsync(Window owner, Bootstrap boot)
     {
-        if (await new ConsentWindow(ConsentPrompts.CommunityData).ShowDialog<bool?>(owner) is bool enabled)
-            boot.ApplyCommunityDataChoice(enabled);
-    }
+        if (!boot.Settings.CommunityDataPrompted
+            && await new ConsentWindow(ConsentPrompts.CommunityData).ShowDialog<bool?>(owner) is bool lookups)
+            boot.ApplyCommunityDataChoice(lookups);
 
-    /// <summary>
-    /// Last line of defence for anything that escapes onto the UI thread: survivable errors are logged and the
-    /// app carries on; anything fatal (or a failure that will not stop recurring) ends the process.
-    /// </summary>
-    private void OnUiThreadUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
-    {
-        var swallow = _uiExceptions.ShouldSwallow(e.Exception);
-        System.Diagnostics.Trace.TraceError($"UI thread exception ({(swallow ? "handled" : "fatal")}): {e.Exception}");
-        e.Handled = swallow;
+        if (boot.Settings.CrashReportingEnabled is null
+            && await new ConsentWindow(ConsentPrompts.CrashReports).ShowDialog<bool?>(owner) is bool crash)
+            boot.ApplyCrashReportingChoice(crash);
     }
 }

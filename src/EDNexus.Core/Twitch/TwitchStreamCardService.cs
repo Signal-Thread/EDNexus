@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using EDNexus.Core.State;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Twitch;
 
@@ -356,6 +357,7 @@ public sealed class TwitchStreamCardService : IDisposable
             catch (Exception ex)
             {
                 // Best-effort telemetry: never let a card failure take down the engine's task.
+                Failures.Report("Twitch card: send", ex);
                 Raise(new StreamStatePublishResult(StreamStatePublishStatus.Failed, ex.Message));
                 retry = ++_consecutiveFailures <= MaxPublishRetries;
             }
@@ -388,12 +390,17 @@ public sealed class TwitchStreamCardService : IDisposable
             using var unpark = heartbeat.Token.Register(static s => ((TwitchStreamCardService)s!).Unpark(), this);
             lock (_idleGate)
             {
+                // Take a change that is already pending without parking: were the pump parked first, it would
+                // look idle between taking the signal and clearing the flag, with that change still unhandled.
+                ct.ThrowIfCancellationRequested();
+                if (_dirty.Wait(0, CancellationToken.None)) return true;
+
                 // A heartbeat that fell due before this point has already run Unpark; parking now
                 // would report idle with that heartbeat still to be handled.
                 if (!heartbeat.IsCancellationRequested)
                 {
                     _parked = true;
-                    if (_dirty.CurrentCount == 0) _idle?.TrySetResult();
+                    _idle?.TrySetResult();
                 }
             }
             try
@@ -502,12 +509,14 @@ public sealed class TwitchStreamCardService : IDisposable
 
         if (result.RequiresReauth)
         {
+            Failures.Prompt(TwitchAuthService.SignInPrompt,
+                "Twitch no longer accepts your sign-in, so the stream card is not updating. Sign in to Twitch again in Settings.");
             Volatile.Write(ref _rejectedToken, token);
             Volatile.Write(ref _stoppedForReauth, true);
             lock (_notifyGate)
             {
                 if (!IsDisposed)
-                    try { ReauthRequired?.Invoke(); } catch { /* never let a handler break the pump */ }
+                    try { ReauthRequired?.Invoke(); } catch (Exception ex) { Failures.Report("Twitch card: notify", ex); /* never let a handler break the pump */ }
             }
         }
 
@@ -605,6 +614,7 @@ public sealed class TwitchStreamCardService : IDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            Failures.Report("Twitch card: take off air", ex);
             result = new StreamStatePublishResult(StreamStatePublishStatus.Failed, ex.Message);
         }
 
@@ -619,7 +629,7 @@ public sealed class TwitchStreamCardService : IDisposable
         lock (_notifyGate)
         {
             if (IsDisposed) return;
-            try { PublishCompleted?.Invoke(result); } catch { /* never let a handler break the pump */ }
+            try { PublishCompleted?.Invoke(result); } catch (Exception ex) { Failures.Report("Twitch card: notify", ex); /* never let a handler break the pump */ }
         }
     }
 

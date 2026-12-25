@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Reporting;
 
@@ -64,9 +65,10 @@ public sealed class FileReportingLog : IReportingLog
                 File.AppendAllText(_path, line + Environment.NewLine);
             }
         }
-        catch
+        catch (Exception ex)
         {
             // Logging is diagnostic only; a disk/permission problem must never disrupt reporting.
+            Failures.Report("Uploads: write the upload log", ex);
         }
     }
 
@@ -80,9 +82,10 @@ public sealed class FileReportingLog : IReportingLog
             File.Delete(backup);          // no-op when absent
             File.Move(_path, backup);
         }
-        catch
+        catch (Exception ex)
         {
             // If rotation fails we simply keep appending; still better than losing the write.
+            Failures.Report("Uploads: write the upload log", ex);
         }
     }
 }

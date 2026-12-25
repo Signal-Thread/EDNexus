@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Exploration;
@@ -252,7 +253,7 @@ public sealed class RouteDiscoveryLookahead
                 catch (OperationCanceledException) when (_ct.IsCancellationRequested) { return; }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Trace.TraceWarning($"Route lookahead lookup failed: {ex.Message}");
+                    Failures.Report("Route lookahead: look up", ex);
                     failed = true;
                 }
 

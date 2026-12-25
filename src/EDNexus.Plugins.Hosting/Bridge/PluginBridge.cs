@@ -1,3 +1,4 @@
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 using EDNexus.Plugins.Abstractions;
@@ -164,7 +165,7 @@ public sealed class PluginBridge : IDisposable
         return () =>
         {
             try { return predicate(); }
-            catch { return true; }
+            catch (Exception ex) { Failures.Report("Plugins: read the simulated flag", ex); return true; }
         };
     }
 }

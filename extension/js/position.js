@@ -115,6 +115,7 @@
       var parsed = JSON.parse(raw);
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
     } catch (err) {
+      global.EDNexusState.logFailure('a saved card position is not valid, so the default is used', err);
       return null;
     }
   }

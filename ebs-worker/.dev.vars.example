@@ -10,4 +10,6 @@ TWITCH_EXTENSION_SECRET=
 TOKEN_ENCRYPTION_KEY=
 TWITCH_OAUTH_REDIRECT_URI=http://localhost:8787/oauth/callback
 # TWITCH_OWNER_USER_ID=
+# Optional: a Sentry DSN to send this service's faults to. Leave unset locally.
+# SENTRY_DSN=
 # ADDITIONAL_ALLOWED_FRONTEND_ORIGINS=https://localhost:8080

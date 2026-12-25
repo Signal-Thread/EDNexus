@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nexus.Core.Telemetry;
 using Nexus.Core;
 using Nexus.Core.Dashboard;
 using Nexus.Core.Settings;
@@ -110,7 +111,7 @@ public sealed class EdNexusSettingsImporter : ISettingsImporter
             }
             catch (Exception ex)
             {
-                Trace.TraceWarning($"Settings import: could not read {candidate}: {ex.Message}");
+                Failures.Report("Settings import: read EDNexus settings", ex);
             }
         }
         path = null;
@@ -129,7 +130,7 @@ public sealed class EdNexusSettingsImporter : ISettingsImporter
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
         {
-            Trace.TraceWarning($"Settings import: skipped EDNexus's {name} section: {ex.Message}");
+            Failures.Report("Settings import: read a section", ex);
             return false;
         }
     }
@@ -167,11 +168,14 @@ public sealed class EdNexusSettingsImporter : ISettingsImporter
             target.Discord.ApplicationId = id;
     }
 
-    /// <summary>The overlay's on/off and focus rule; its Elite widgets do not apply to OrbitOS.</summary>
+    /// <summary>The overlay's on/off state and display choices; its place and its Elite widgets do not apply to OrbitOS.</summary>
     private static void ApplyOverlay(OverlaySettings overlay, OrbitOSSettings target)
     {
         target.Overlay.Enabled = overlay.Enabled;
         target.Overlay.OnlyWhenGameFocused = overlay.OnlyWhenGameFocused;
+        target.Overlay.AlwaysVisible = overlay.AlwaysVisible;
+        target.Overlay.ShowSeconds = overlay.ShowSeconds;
+        target.Overlay.BackgroundOpacity = overlay.BackgroundOpacity;
     }
 
     private static void ApplyVoice(VoiceSettings voice, OrbitOSSettings target)

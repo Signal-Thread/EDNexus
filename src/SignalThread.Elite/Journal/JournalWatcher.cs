@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Journal;
 
@@ -104,6 +105,7 @@ public sealed partial class JournalWatcher
         {
             // Left in "replaying history" mode at offset 0, so RunAsync's first tick retries the
             // read and still marks it historical rather than replaying old events as live ones.
+            LibraryFaults.Report("Journal: read", ex);
         }
 
         foreach (var sf in StatusFiles)
@@ -137,7 +139,7 @@ public sealed partial class JournalWatcher
     internal void PollOnce()
     {
         try { PumpJournal(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* transient sharing violation — retry next tick */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Journal: read", ex); /* transient sharing violation — retry next tick */ }
         catch (Exception ex) { ReportError(ex); }
 
         foreach (var sf in StatusFiles)
@@ -180,7 +182,7 @@ public sealed partial class JournalWatcher
             if (_currentFile is not null)
             {
                 try { ReadNewLines(_currentFile); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Journal: read", ex); }
             }
             _currentFile = latest;
             _position = 0;
@@ -225,7 +227,8 @@ public sealed partial class JournalWatcher
                 {
                     if (chunk[i] != (byte)'\n') continue;
                     line.Write(chunk, from, i - from);
-                    EmitLine(line, historical);
+                    if (!EmitLine(line, historical) && line.Length > 2)
+                        LibraryFaults.ReportBadData("Journal: read", $"a {line.Length}-byte line is not a journal event");
                     line.SetLength(0);
                     from = i + 1;
                     consumed = chunkStart + from;
@@ -300,7 +303,7 @@ public sealed partial class JournalWatcher
             if (!info.Exists) return;
             stamp = (info.LastWriteTimeUtc, info.Length);
         }
-        catch { return; }
+        catch (Exception ex) { LibraryFaults.Report("Journal: read status file", ex); return; }
 
         if (!_statusStates.TryGetValue(name, out var state))
             _statusStates[name] = state = new StatusFileState { Stamp = default };
@@ -321,10 +324,15 @@ public sealed partial class JournalWatcher
         state.Attempts++;
         string content;
         try { content = ReadAllTextShared(path); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Journal: read status file", ex); return; }
         if (string.IsNullOrWhiteSpace(content)) return;
 
-        if (!JournalEntry.TryParse(content, state.Historical, out var e)) return;
+        if (!JournalEntry.TryParse(content, state.Historical, out var e))
+        {
+            if (state.Attempts == MaxStatusAttempts)
+                LibraryFaults.ReportBadData("Journal: read status file", $"{name} is not a journal event");
+            return;
+        }
         state.Done = true;
         _bus.Publish(e);
     }
@@ -342,7 +350,7 @@ public sealed partial class JournalWatcher
                 .ThenBy(x => x.File.Name, StringComparer.Ordinal)
                 .Last().File.FullName;
         }
-        catch { return null; }
+        catch (Exception ex) { LibraryFaults.Report("Journal: find the newest file", ex); return null; }
     }
 
     // Journal.2026-10-06T123456.01.log (current) or Journal.261006123456.01.log (legacy):
@@ -388,7 +396,7 @@ public sealed partial class JournalWatcher
 
     private static long SafeLength(string path)
     {
-        try { return new FileInfo(path).Length; } catch { return 0; }
+        try { return new FileInfo(path).Length; } catch (Exception ex) { LibraryFaults.Report("Journal: find the newest file", ex); return 0; }
     }
 
     private static string ReadAllTextShared(string path)

@@ -22,6 +22,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const win = { console };
 win.window = win;
 vm.createContext(win);
+vm.runInContext(read('js/state.js'), win);
 vm.runInContext(read('js/model.js'), win);
 vm.runInContext(read('js/position.js'), win);
 const M = win.EDNexusModel;

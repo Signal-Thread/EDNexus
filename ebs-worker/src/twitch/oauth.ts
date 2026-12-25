@@ -96,12 +96,15 @@ export async function getUser(config: Config, accessToken: string): Promise<Twit
   }
 }
 
-/** Best-effort: a revoke failing (e.g. an already-revoked token) must not block clearing local state. */
+/** Throws when Twitch did not revoke the token, except when that is because the token was already dead. */
 export async function revokeToken(config: Config, token: string): Promise<void> {
   const response = await fetch(TWITCH_REVOKE_ENDPOINT, {
     method: 'POST',
     body: new URLSearchParams({ client_id: config.clientId, token }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  await response.body?.cancel();
+  const text = await response.text();
+  if (response.ok) return;
+  const error = new TwitchOAuthError(`Twitch rejected the revocation: HTTP ${response.status} — ${text}`, response.status);
+  if (!error.isGrantRejection) throw error;
 }

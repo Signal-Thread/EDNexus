@@ -28,7 +28,7 @@ public partial class App : Application
             // click. The dashboard is the app: closing it ends the process and closes the rest.
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
-            Dispatcher.UIThread.UnhandledException += OnUiThreadUnhandledException;
+            Dispatcher.UIThread.UnhandledException += _uiExceptions.Handle;
 
             var vm = _vm = new MainWindowViewModel(boot);
             var window = new MainWindow { DataContext = vm };
@@ -46,21 +46,6 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
-    }
-
-    /// <summary>
-    /// Last line of defence for anything that escapes onto the UI thread — a handler, a binding, a
-    /// timer tick. Survivable errors are logged and reported and the app carries on; anything fatal
-    /// (or a failure that will not stop recurring) is left to end the process, which still flushes
-    /// crash reporting on the way out.
-    /// </summary>
-    private void OnUiThreadUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
-    {
-        var swallow = _uiExceptions.ShouldSwallow(e.Exception);
-        System.Diagnostics.Trace.TraceError(
-            $"UI thread exception ({(swallow ? "handled" : "fatal")}): {e.Exception}");
-        Program.Services.Crash.Capture(e.Exception);
-        e.Handled = swallow;
     }
 
     private static async Task PromptConsentAsync(Window owner, Bootstrap boot)

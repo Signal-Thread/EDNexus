@@ -7,6 +7,8 @@ export interface Deps {
   db: D1Database;
   config: Config;
   now: () => Date;
+  /** Keeps work going after the response is out. Absent in tests. */
+  waitUntil?: (work: Promise<unknown>) => void;
 }
 
 /** Fixed-width ISO-8601 UTC text; compares correctly as text. */

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Reporting;
 
@@ -119,9 +120,10 @@ public sealed class EddnCatchUp
             File.Move(tmp, _path, overwrite: true);
             _savedMark = mark;
         }
-        catch
+        catch (Exception ex)
         {
             // Best effort: a mark that failed to save only means re-sending a little next time.
+            Failures.Report("EDDN: catch-up mark", ex);
         }
     }
 
@@ -135,8 +137,9 @@ public sealed class EddnCatchUp
                 ? mark
                 : null;
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("EDDN: catch-up mark", ex);
             return null;
         }
     }

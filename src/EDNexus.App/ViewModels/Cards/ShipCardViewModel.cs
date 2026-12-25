@@ -172,8 +172,7 @@ public sealed partial class ShipCardViewModel : CardViewModel
     private static string OpenIn(string? url, Func<string, string> opened, string label)
     {
         if (url is null) return Strings.NoLoadoutYet;
-        OpenUrl(url);
-        return opened(label);
+        return SystemShell.Open(url, "the ship builder") ? opened(label) : "";
     }
 
     // ---- build export: every ship in the fleet ----

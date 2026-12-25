@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:OrbitOS.App.ViewModels"
         xmlns:controls="clr-namespace:Nexus.UI.Controls;assembly=Nexus.UI"
+        xmlns:uiviews="clr-namespace:Nexus.UI.Views;assembly=Nexus.UI"
         xmlns:views="clr-namespace:OrbitOS.App.Views"
         x:Class="OrbitOS.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -70,6 +71,9 @@
     </Border>
 
     <controls:HudLine DockPanel.Dock="Top" />
+
+    <!-- What only the user can put right: a refused key, a full disk. -->
+    <uiviews:UserPromptsBar DockPanel.Dock="Bottom" />
 
     <!-- Update bar (appears when an update has been downloaded and verified). -->
     <Border DockPanel.Dock="Bottom" Background="{StaticResource UpdateBarBg}" BorderBrush="{StaticResource CardBorder}"

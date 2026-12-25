@@ -93,6 +93,10 @@
               <CheckBox x:Name="CommunityDataToggle" Content="Look up ship specs and trade prices online (off by default)" />
               <TextBlock Classes="hint"
                          Text="When on, the ship's class name (for example DRAK_Cutlass_Black) is sent to the Star Citizen Wiki API when you board a ship, and pressing Find trade routes downloads every UEX Corp price without sending anything about you; your position, balance and handle never leave this PC." />
+              <CheckBox x:Name="CrashToggle" Content="Send anonymous crash &amp; error reports (off by default)" />
+              <TextBlock Classes="hint"
+                         Text="App version, OS, basic PC details (memory, language, time zone), the type of error and where in OrbitOS's code it happened, plus a random install id, sent to Sentry. Never the text of the error message, your telemetry, passphrase, Game.log, handle or user name." />
+              <TextBlock x:Name="CrashStatus" Classes="hint" />
               <Button Content="Privacy policy ↗" Click="OnOpenPrivacyPolicy" HorizontalAlignment="Left"
                       Padding="8,2" FontSize="11" ToolTip.Tip="Opens the privacy policy in your default browser." />
             </StackPanel>
@@ -119,8 +123,28 @@
             <StackPanel Spacing="10">
               <CheckBox x:Name="OverlayToggle" Content="Show in-game overlay" />
               <CheckBox x:Name="OverlayGameOnlyToggle" Content="Only show while Star Citizen is in front" />
+              <CheckBox x:Name="OverlayAlwaysToggle" Content="Keep it on screen all the time" IsCheckedChanged="OnOverlayAlwaysChanged" />
+              <TextBlock Classes="hint"
+                         Text="When off, the panel comes up for a few seconds when something changes (an alert, a gauge getting low, a warning light, a new ship or place) and then goes away." />
+              <StackPanel x:Name="OverlaySecondsRow" Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Show for" Foreground="{StaticResource Ink}" FontSize="12" Width="70" VerticalAlignment="Center" />
+                <Slider x:Name="OverlaySecondsSlider" Minimum="3" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True" Width="180" />
+                <TextBlock Text="{Binding #OverlaySecondsSlider.Value, StringFormat='{}{0:0} s'}" Foreground="{StaticResource Ink}" FontSize="12" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Background" Foreground="{StaticResource Ink}" FontSize="12" Width="70" VerticalAlignment="Center" />
+                <Slider x:Name="OverlayOpacitySlider" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Width="180" />
+                <TextBlock Text="{Binding #OverlayOpacitySlider.Value, StringFormat='{}{0:0}% solid'}" Foreground="{StaticResource Ink}" FontSize="12" VerticalAlignment="Center" />
+              </StackPanel>
+
               <CheckBox x:Name="OverlayNetworkToggle" Content="Add ping and server FPS (needs Game Telemetry Debug Info)" />
-              <TextBlock Classes="hint" Text="The overlay is Windows only; elsewhere these settings are kept but do nothing." />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <ToggleButton x:Name="MoveOverlayButton" Content="Move overlay" Padding="10,6"
+                              IsCheckedChanged="OnMoveOverlayChanged" />
+                <Button x:Name="ResetOverlayPositionButton" Content="Reset position" Padding="10,6"
+                        Click="OnResetOverlayPosition" />
+              </StackPanel>
+              <TextBlock Classes="hint" Text="Move overlay shows the panel so you can drag it where you want; its place is saved as you drop it. The overlay is Windows only; elsewhere these settings are kept but do nothing." />
 
               <CheckBox x:Name="VoiceToggle" Content="Speak callouts" Margin="0,8,0,0" />
               <TextBlock Classes="hint" Text="Windows only (SAPI); a no-op on other platforms." />

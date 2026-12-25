@@ -25,4 +25,8 @@
     <InternalsVisibleTo Include="StarCitizen.Community.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\LibraryFaults.cs" Link="Internal\LibraryFaults.cs" />
+  </ItemGroup>
+
 </Project>

@@ -4,6 +4,7 @@
         xmlns:views="clr-namespace:EDNexus.App.Views"
         xmlns:dash="clr-namespace:Nexus.UI.Dashboard;assembly=Nexus.UI"
         xmlns:controls="clr-namespace:Nexus.UI.Controls;assembly=Nexus.UI"
+        xmlns:uiviews="clr-namespace:Nexus.UI.Views;assembly=Nexus.UI"
         xmlns:res="clr-namespace:EDNexus.App.Resources"
         xmlns:radio="clr-namespace:Nexus.Core.Radio;assembly=Nexus.Core"
         xmlns:carrier="clr-namespace:EDNexus.Core.Carrier;assembly=EDNexus.Core"
@@ -191,6 +192,9 @@
       <TextBlock Text="{Binding TwitchWarning, StringFormat='⚠ {0}'}" Foreground="{StaticResource AmberBrush}"
                  TextWrapping="Wrap" />
     </Border>
+
+    <!-- What only the user can put right: a refused key, a full disk. -->
+    <uiviews:UserPromptsBar DockPanel.Dock="Bottom" />
 
     <!-- Carrier sharing error bar: Raven Colonial carrier sharing stopped itself and has been switched off
          (a refused API key, or another tool reporting the same carrier). Red, and it stays until dismissed. -->

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace StarCitizen.Community.Internal;
 
@@ -34,8 +35,13 @@ internal static class CommunityHttp
 
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token).ConfigureAwait(false);
             var status = (int)response.StatusCode;
-            if (!response.IsSuccessStatusCode) return new Response(status, null);
-            if (response.Content.Headers.ContentLength is { } declared && declared > maxBytes) return new Response(status, null);
+            if (!response.IsSuccessStatusCode)
+            {
+                // "Not found" is an ordinary answer: the ship or commodity is simply not in the database.
+                if (response.StatusCode != HttpStatusCode.NotFound) LibraryFaults.ReportStatus("Community data: request", response.StatusCode);
+                return new Response(status, null);
+            }
+            if (response.Content.Headers.ContentLength is { } declared && declared > maxBytes) return TooLarge(status);
 
             await using var stream = await response.Content.ReadAsStreamAsync(timeoutCts.Token).ConfigureAwait(false);
             using var buffer = new MemoryStream();
@@ -43,13 +49,19 @@ internal static class CommunityHttp
             int read;
             while ((read = await stream.ReadAsync(chunk, timeoutCts.Token).ConfigureAwait(false)) > 0)
             {
-                if (buffer.Length + read > maxBytes) return new Response(status, null);
+                if (buffer.Length + read > maxBytes) return TooLarge(status);
                 buffer.Write(chunk, 0, read);
             }
             return new Response(status, Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception) { return new Response(0, null); }   // timeout, DNS, TLS, reset...: all "no data"
+        catch (Exception ex) { LibraryFaults.Report("Community data: request", ex); return new Response(0, null); }   // timeout, DNS, TLS, reset...: all "no data"
+    }
+
+    private static Response TooLarge(int status)
+    {
+        LibraryFaults.ReportBadData("Community data: request", "the answer was larger than the limit");
+        return new Response(status, null);
     }
 
     public static bool IsNotFound(Response r) => r.Status == (int)HttpStatusCode.NotFound;
@@ -59,7 +71,7 @@ internal static class CommunityHttp
     {
         if (string.IsNullOrWhiteSpace(body)) return null;
         try { return JsonDocument.Parse(body, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }); }
-        catch (JsonException) { return null; }
+        catch (JsonException ex) { LibraryFaults.Report("Community data: parse", ex); return null; }
     }
 }
 

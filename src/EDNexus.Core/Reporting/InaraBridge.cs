@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.Settings;
 using SignalThread.Elite.Inara;
@@ -22,6 +23,9 @@ public sealed class InaraBridge : IAsyncDisposable
     // then dropped; the pending list is also capped so a long outage cannot grow it without bound.
     private const int MaxRetries = 3;
     private const int MaxPending = 200;
+
+    /// <summary>The <see cref="UserPrompts"/> key of "Inara refused your API key".</summary>
+    internal const string RefusedPrompt = "Inara: update refused";
 
     // Inara allows two requests per minute at most: MaxSendsPerWindow sends per (MinInterval * MaxSendsPerWindow).
     private const int MaxSendsPerWindow = 2;
@@ -59,7 +63,7 @@ public sealed class InaraBridge : IAsyncDisposable
     private DateTimeOffset? _rateLimitedAt;   // when Inara last refused us for rate limiting; null once a send is accepted
     private readonly Queue<DateTimeOffset> _sendTimes = new();   // start time of recent requests (rolling window)
     private readonly CancellationTokenSource _disposeCts = new();
-    private bool _stopped;   // set on a hard error (e.g. bad API key); cleared when disabled again
+    private string? _refusedKey;   // the API key of the last hard error; nothing is sent with it until Inara is switched off and on
     private bool _disposing; // final flush in progress: no throttle wait, no re-queue
     private int _failures;   // consecutive transient send failures of the current batch
 
@@ -234,8 +238,8 @@ public sealed class InaraBridge : IAsyncDisposable
         {
             Task debounce, tail;
             lock (_gate) (debounce, tail) = (_debounceTask, _tail);
-            try { await debounce.ConfigureAwait(false); } catch { }
-            try { await tail.ConfigureAwait(false); } catch { }
+            await debounce.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await tail.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             lock (_gate)
                 if (debounce == _debounceTask && tail == _tail) return;
         }
@@ -256,8 +260,8 @@ public sealed class InaraBridge : IAsyncDisposable
         List<InaraEvent> batch;
         lock (_gate)
         {
-            if (!Enabled) { _stopped = false; return; }  // disabling clears any prior hard-error stop
-            if (_stopped || _pending.Count == 0 || _commander is null) return;
+            if (!Enabled) { _refusedKey = null; UserPrompts.Clear(RefusedPrompt); return; }  // disabling clears any prior hard-error stop
+            if ((_refusedKey is not null && _refusedKey == _settings.Reporting.Inara.ApiKey) || _pending.Count == 0 || _commander is null) return;
 
             identity = new InaraIdentity
             {
@@ -275,7 +279,7 @@ public sealed class InaraBridge : IAsyncDisposable
 
     private async Task SendAsync(Task previous, InaraIdentity identity, List<InaraEvent> batch)
     {
-        try { await previous.ConfigureAwait(false); } catch { }
+        try { await previous.ConfigureAwait(false); } catch (Exception ex) { Failures.Report("Inara: send", ex); }
 
         // "As requested by the site": never more than MaxSendsPerWindow requests in any rolling window,
         // session-end flushes included. Only app exit (dispose) refuses to stall: it waits a few seconds
@@ -303,9 +307,12 @@ public sealed class InaraBridge : IAsyncDisposable
 
         if (response.IsHardError)
         {
-            lock (_gate) _stopped = true;   // e.g. invalid API key — stop until re-enabled
+            lock (_gate) _refusedKey = identity.ApiKey;   // e.g. invalid API key: stop until it is changed or re-enabled
+            Failures.Prompt(RefusedPrompt,
+                $"Inara refused the update ({response.StatusText}), so nothing more is sent. Check your Inara API key in Settings > Reporting.");
             return;
         }
+        if (response.IsOk) UserPrompts.Clear(RefusedPrompt);
 
         if (response.IsTransient)
             RequeueOrDrop(batch, response);
@@ -420,8 +427,9 @@ public sealed class InaraBridge : IAsyncDisposable
                 eventData = e.EventData,
             }));
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Inara: log an upload", ex);
             return null;
         }
     }
@@ -433,7 +441,7 @@ public sealed class InaraBridge : IAsyncDisposable
         FlushImmediate();
         Task tail;
         lock (_gate) tail = _tail;
-        try { await tail.ConfigureAwait(false); } catch { }
+        try { await tail.ConfigureAwait(false); } catch (Exception ex) { Failures.Report("Inara: send", ex); }
         _client.Dispose();   // _disposeCts is left undisposed: DisposeAsync may legitimately run twice
     }
 
