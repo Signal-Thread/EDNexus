@@ -79,6 +79,14 @@ public sealed class ScSpecsCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "
 public sealed class ScTradeCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.trade", Resources.StarCitizenStrings.CardTrade,
         s => [s.TradeStatus]);
 
+/// <summary>Rock signature lookup, ore prices and refinery yields.</summary>
+public sealed class ScMiningCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.mining", Resources.StarCitizenStrings.CardMining,
+        s => [Labelled("Mining", s.MiningTime), s.MiningMarket.Best]);
+
+/// <summary>Wreck signature lookup and salvage prices.</summary>
+public sealed class ScSalvageCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.salvage", Resources.StarCitizenStrings.CardSalvage,
+        s => [Labelled("Salvaging", s.SalvageTime), s.SalvageMarket.Best]);
+
 /// <summary>aUEC earned this session, by activity.</summary>
 public sealed class ScEarningsCard(StarCitizenViewModel sc) : ScCardViewModel(sc, "sc.earnings", Resources.StarCitizenStrings.CardEarnings,
         s => s.EarningsNet == "—" ? [s.EarningsDetail] : [s.EarningsNet, s.EarningsRate]);

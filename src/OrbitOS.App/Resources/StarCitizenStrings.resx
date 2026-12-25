@@ -67,6 +67,12 @@
   <data name="CardTrade" xml:space="preserve">
     <value>TRADE</value>
   </data>
+  <data name="CardMining" xml:space="preserve">
+    <value>MINING</value>
+  </data>
+  <data name="CardSalvage" xml:space="preserve">
+    <value>SALVAGE</value>
+  </data>
   <data name="CardEarnings" xml:space="preserve">
     <value>EARNINGS</value>
   </data>

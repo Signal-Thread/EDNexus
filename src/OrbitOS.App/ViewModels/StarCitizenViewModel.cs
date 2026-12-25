@@ -58,6 +58,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _settings = settings;
         _devMode = devMode ?? (() => false);
         _onAlert = onAlert;
+        InitMaterials();
         InitCards(saveSettings);
     }
 
@@ -145,7 +146,14 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     {
         if (_cts is not null) return;
         _cts = new CancellationTokenSource();
-        _runningDev = _devMode();
+        if (_devMode() is var dev && dev != _runningDev)
+        {
+            // Nothing from the sample feed may stay on screen as if it were live, or the other way round.
+            ResetState();
+            MiningMarket.Clear();
+            SalvageMarket.Clear();
+        }
+        _runningDev = dev;
         IsSampleData = _runningDev;
         if (_runningDev)
         {
@@ -207,9 +215,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         if (_cts is null) return;
         if (_devMode() != _runningDev)
         {
-            // Developer mode was switched: drop everything the other feed produced and start over.
+            // Developer mode was switched: Start drops everything the other feed produced.
             Stop();
-            ResetState();
             Start();
         }
 
@@ -320,6 +327,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         }
         _session.Apply(e);
         _earnings.Apply(e);
+        NoteRefinery(e);
         if (Describe(e) is { } text) AddTimelineOnce(TimelineKind(e), e.Timestamp, text, fromTelemetry: false);
     }
 

@@ -79,7 +79,8 @@ public static class UexTradeAdvisor
             ? a.IdTerminal == b.IdTerminal
             : string.Equals(a.TerminalName, b.TerminalName, StringComparison.OrdinalIgnoreCase);
 
-    private static string BaseName(string name)
+    /// <summary>A commodity name without its trailing "(Ore)" / "(Raw)", so raw and refined rows can be matched.</summary>
+    public static string BaseName(string name)
     {
         var n = name.Trim();
         foreach (var suffix in new[] { "(Ore)", "(Raw)" })
