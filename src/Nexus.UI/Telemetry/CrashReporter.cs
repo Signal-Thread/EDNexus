@@ -83,7 +83,11 @@ public abstract class CrashReporter : IDisposable
             o.DisableUnobservedTaskExceptionCapture();
         });
 
-        SentrySdk.ConfigureScope(s => s.User = new SentryUser { Id = _installId });
+        SentrySdk.ConfigureScope(s =>
+        {
+            s.User = new SentryUser { Id = _installId };
+            s.SetTag("app", _identity.Name);   // the apps may share a Sentry project
+        });
         IsSdkActive = true;
         // The DSN itself is never logged, only where it came from.
         var source = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SentryConfig.DsnEnvVar(_identity))) ? "build" : SentryConfig.DsnEnvVar(_identity);
