@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 using EDNexus.Plugins.Abstractions;
@@ -212,7 +213,7 @@ public sealed class PluginRuntime : IDisposable
         {
             if (string.IsNullOrEmpty(id)) return default;
             try { removed = _options.GrantStore?.Remove(id) ?? false; }
-            catch { /* still stop it: the reload below is what matters, and a failed removal shows in GrantRemoved */ }
+            catch (Exception ex) { Failures.Report("Plugins: revoke", ex); /* still stop it: the reload below is what matters, and a failed removal shows in GrantRemoved */ }
 
             if (Volatile.Read(ref _disposed) != 0) return new PluginRevocation(removed, false);
             // Only a running (or loading) plugin has anything to stop; reloading a stopped one would
@@ -226,8 +227,9 @@ public sealed class PluginRuntime : IDisposable
         {
             // Reload throwing (disposed mid-call, ...): report what the host says is still loaded, or
             // what an unload left executing.
+            Failures.Report("Plugins: revoke", ex);
             try { return new PluginRevocation(removed, Host.Loaded.Any(p => string.Equals(p.Id, id, StringComparison.Ordinal)) || Supervisor.LastUnloadStuck(id)); }
-            catch { return new PluginRevocation(removed, false); }
+            catch (Exception inner) { Failures.Report("Plugins: revoke", inner); return new PluginRevocation(removed, false); }
         }
     }
 
@@ -253,7 +255,7 @@ public sealed class PluginRuntime : IDisposable
     private void OnHandlerError(PluginHandlerError error)
     {
         try { _options.HandlerErrorObserver?.Invoke(error); }
-        catch { /* an observer must not stop the report reaching the supervisor */ }
+        catch (Exception ex) { Failures.Report("Plugins: report a handler error", ex); /* an observer must not stop the report reaching the supervisor */ }
         Supervisor?.ReportHandlerError(error);
     }
 

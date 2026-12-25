@@ -52,7 +52,55 @@ public static class ScOverlayContent
 
         if (showNetwork && snapshot?.Game?.Debug is { } debug) AddNetwork(rows, debug);
         AddWhereabouts(rows, session);
-        return new OverlayPanel(title, rows);
+        return new OverlayPanel(title, rows) { Cues = Cues(snapshot, session, rows) };
+    }
+
+    /// <summary>
+    /// What brings the temporary panel up: getting into another vehicle or onto your feet, a gauge getting low,
+    /// a warning light, countermeasures running out, and a new place, quantum destination or zone. Speed,
+    /// ping, server FPS and other running figures do not, or the panel would never go away.
+    /// </summary>
+    private static List<string> Cues(ScTelemetrySnapshot? snapshot, StarCitizenSession? session, List<OverlayPanelRow> rows)
+    {
+        var cues = new List<string>();
+        var vehicle = snapshot?.Vehicle;
+        if (vehicle is not null) cues.Add("vehicle:" + vehicle.ClassName);
+        else if (snapshot?.Actor is not null) cues.Add("on-foot");
+
+        foreach (var row in rows.Where(r => r.IsGauge))
+        {
+            if (row.Text == "SHIELDS" && vehicle is not null && ViewModels.StarCitizenViewModel.ShieldsMayBeOff(vehicle)) continue;
+            // A red gauge keeps its amber cue, so climbing back from red to amber is not news.
+            if (row.Emphasis is OverlayEmphasis.Warning or OverlayEmphasis.Bad) cues.Add(row.Text + ":low");
+            if (row.Emphasis is OverlayEmphasis.Bad) cues.Add(row.Text + ":critical");
+        }
+
+        if (vehicle is not null)
+        {
+            foreach (var (light, level) in vehicle.Warnings)
+            {
+                if (level is ScWarning.Major or ScWarning.MajorFlashing) cues.Add("major:" + light);
+                else if (level is ScWarning.Minor or ScWarning.MinorFlashing) cues.Add("minor:" + light);
+            }
+
+            if (snapshot?.Weapons?.Decoys == 0) cues.Add("no-decoys");
+            if (snapshot?.Weapons?.Noise == 0) cues.Add("no-noise");
+        }
+        else if (snapshot?.Actor is { Radiation: > 0 })
+        {
+            cues.Add("radiation");
+        }
+
+        if (session is not null)
+        {
+            if (session.Location is { Length: > 0 } location) cues.Add("location:" + location);
+            if (session.QuantumDestination is { Length: > 0 } destination) cues.Add("destination:" + destination);
+            if (session.Jurisdiction is { Length: > 0 } jurisdiction) cues.Add("jurisdiction:" + jurisdiction);
+            if (session.InArmistice == true) cues.Add("armistice");
+            if (session.InMonitoredSpace == false) cues.Add("unmonitored");
+        }
+
+        return cues;
     }
 
     /// <summary>"Ping 42 ms · Server 28 fps": red under 10 server FPS, amber under 20 or at 200 ms ping and above.</summary>

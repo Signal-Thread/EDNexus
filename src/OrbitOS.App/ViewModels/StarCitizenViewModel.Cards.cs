@@ -39,6 +39,7 @@ public sealed partial class StarCitizenViewModel
             new ScEarningsCard(this), new ScLocationCard(this), new ScContractsCard(this), new ScTradeCard(this),
             new ScSpecsCard(this), new ScHealthCard(this), new ScPartyCard(this), new ScTimelineCard(this),
             new ScPerformanceCard(this),
+            new ScMiningCard(this), new ScSalvageCard(this),
             new ScActionPadCard(this),
         ];
         foreach (var card in _allCards)
@@ -51,10 +52,16 @@ public sealed partial class StarCitizenViewModel
         var saved = _settings().Dashboard;
         var hasSaved = saved is not null && (saved.Workspaces.Count > 0 || saved.Cards.Count > 0);
         var offered = _settings().OfferedDefaultTabs;
-        if (hasSaved) AddNewDefaultTabs(saved!, offered);
+        if (hasSaved)
+        {
+            AddNewDefaultTabs(saved!, offered);
+            AddNewDefaultCards(saved!, _settings().OfferedDefaultCards);
+        }
+        foreach (var (_, card) in LaterDefaultCards)
+            if (!_settings().OfferedDefaultCards.Contains(card, StringComparer.Ordinal)) _settings().OfferedDefaultCards.Add(card);
         foreach (var tab in DefaultDashboard().Workspaces)
             if (!offered.Contains(tab.Id, StringComparer.Ordinal)) offered.Add(tab.Id);
-        // Not saved here: the added tabs and OfferedDefaultTabs go to disk with the next layout save. Until then a
+        // Not saved here: the added tabs and cards and the Offered lists go to disk with the next layout save. Until then a
         // restart simply adds them again, and startup never rewrites the settings file behind another writer.
         LoadLayout(hasSaved ? saved! : DefaultDashboard());
     }
@@ -122,7 +129,8 @@ public sealed partial class StarCitizenViewModel
             [
                 Tab(OverviewTab, StarCitizenStrings.TabOverview,
                     "sc.pilot", "sc.vitals", "sc.flight", "sc.status", "sc.combat", "sc.earnings", "sc.location",
-                    "sc.contracts", "sc.trade", "sc.specs", "sc.health", "sc.party", "sc.timeline", "sc.performance", "sc.actions"),
+                    "sc.contracts", "sc.trade", "sc.specs", "sc.health", "sc.party", "sc.timeline", "sc.performance",
+                    "sc.mining", "sc.salvage", "sc.actions"),
                 Tab(FlightTab, StarCitizenStrings.TabFlight,
                     "sc.flight", "sc.combat", "sc.vitals", "sc.location", "sc.specs", "sc.contracts", "sc.timeline", "sc.actions"),
                 Tab(CombatTab, StarCitizenStrings.TabCombat,
@@ -134,9 +142,9 @@ public sealed partial class StarCitizenViewModel
                 Tab(SessionTab, StarCitizenStrings.TabSession,
                     "sc.performance", "sc.earnings", "sc.contracts", "sc.health", "sc.party", "sc.timeline"),
                 Tab(MiningTab, StarCitizenStrings.TabMining,
-                    "sc.flight", "sc.location", "sc.earnings", "sc.contracts", "sc.vitals", "sc.timeline"),
+                    "sc.mining", "sc.flight", "sc.location", "sc.earnings", "sc.contracts", "sc.vitals", "sc.timeline"),
                 Tab(SalvageTab, StarCitizenStrings.TabSalvage,
-                    "sc.flight", "sc.location", "sc.earnings", "sc.contracts", "sc.vitals", "sc.timeline"),
+                    "sc.salvage", "sc.flight", "sc.location", "sc.earnings", "sc.contracts", "sc.vitals", "sc.timeline"),
             ],
         };
     }
@@ -172,6 +180,26 @@ public sealed partial class StarCitizenViewModel
             added = true;
         }
         return added;
+    }
+
+    /// <summary>Cards added to a built-in tab after that tab first shipped.</summary>
+    private static readonly (string TabId, string CardId)[] LaterDefaultCards =
+        [(MiningTab, "sc.mining"), (SalvageTab, "sc.salvage")];
+
+    /// <summary>
+    /// Put each card in <see cref="LaterDefaultCards"/> at the top of its tab in a saved layout, once: a card already
+    /// in <paramref name="offered"/> was given before, so one the player removed stays removed.
+    /// </summary>
+    internal static void AddNewDefaultCards(DashboardSettings saved, IReadOnlyCollection<string> offered)
+    {
+        foreach (var (tabId, cardId) in LaterDefaultCards)
+        {
+            if (offered.Contains(cardId)) continue;
+            var tab = saved.Workspaces.FirstOrDefault(w => w is not null && string.Equals(w.Id, tabId, StringComparison.Ordinal));
+            if (tab?.Cards is not { } cards || cards.Any(c => c is not null && string.Equals(c.Id, cardId, StringComparison.OrdinalIgnoreCase))) continue;
+            var first = cards.Where(c => c is not null).Select(c => c.Order).DefaultIfEmpty(1).Min();
+            cards.Insert(0, new CardLayout { Id = cardId, Order = first - 1 });
+        }
     }
 
     private void OnApplicabilityInputChanged(object? sender, PropertyChangedEventArgs e)

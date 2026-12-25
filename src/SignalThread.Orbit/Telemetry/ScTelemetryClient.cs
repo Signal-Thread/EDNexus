@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Sc.Game.Telemetry.V1;
+using SignalThread.Internal;
 
 namespace SignalThread.Orbit.Telemetry;
 
@@ -148,13 +149,14 @@ public sealed class ScTelemetryClient
                             wait = AuthRetry;
                             break;
                         default:
+                            LibraryFaults.Report("Game telemetry: stream", Unwrap(ex));
                             LastError = null;
                             SetStatus(ScTelemetryStatus.Connecting);
                             break;
                     }
                 }
-                catch (HttpRequestException) when (!ct.IsCancellationRequested) { SetStatus(ScTelemetryStatus.Connecting); }
-                catch (IOException) when (!ct.IsCancellationRequested) { SetStatus(ScTelemetryStatus.Connecting); }
+                catch (HttpRequestException ex) when (!ct.IsCancellationRequested) { LibraryFaults.Report("Game telemetry: stream", ex); SetStatus(ScTelemetryStatus.Connecting); }
+                catch (IOException ex) when (!ct.IsCancellationRequested) { LibraryFaults.Report("Game telemetry: stream", ex); SetStatus(ScTelemetryStatus.Connecting); }
 
                 await Task.Delay(Jitter(wait), ct).ConfigureAwait(false);
                 if (wait == delay) delay = TimeSpan.FromSeconds(Math.Min(BackoffMax.TotalSeconds, delay.TotalSeconds * 2));
@@ -303,6 +305,14 @@ public sealed class ScTelemetryClient
         StatusCode.Unavailable when ex.Status.DebugException is null => Refusal.NoPassphraseInGame,
         _ => Refusal.Other,
     };
+
+    /// <summary>
+    /// What to announce for a failed call. A status that says client and game no longer speak the same protocol
+    /// is announced as it is; any other means the game was not there to answer, which is an I/O failure.
+    /// </summary>
+    internal static Exception Unwrap(RpcException ex) => ex.StatusCode is StatusCode.Unimplemented or StatusCode.InvalidArgument or StatusCode.DataLoss
+        ? ex
+        : new IOException($"The game did not answer ({ex.StatusCode})", ex);
 
     private static TimeSpan Jitter(TimeSpan t) => t * (0.8 + Random.Shared.NextDouble() * 0.4);
 

@@ -52,6 +52,7 @@ public sealed class UexClient : IDisposable
     private readonly TtlCache<IReadOnlyList<UexCommodityPrice>> _priceCache;
     private readonly TtlCache<IReadOnlyList<UexTerminal>> _terminalCache;
     private readonly TtlCache<IReadOnlyList<UexCommodity>> _commodityCache;
+    private readonly TtlCache<IReadOnlyList<UexRefineryYield>> _yieldCache;
 
     /// <summary>
     /// Create a client. <paramref name="apiToken"/> is optional (the read endpoints work without one). Pass an
@@ -67,6 +68,7 @@ public sealed class UexClient : IDisposable
         _priceCache = new(_options.PriceCacheDuration, _options.TimeProvider);
         _terminalCache = new(_options.ReferenceCacheDuration, _options.TimeProvider);
         _commodityCache = new(_options.ReferenceCacheDuration, _options.TimeProvider);
+        _yieldCache = new(_options.ReferenceCacheDuration, _options.TimeProvider);
     }
 
     /// <summary>
@@ -95,6 +97,23 @@ public sealed class UexClient : IDisposable
     public Task<IReadOnlyList<UexCommodityPrice>> GetRawCommodityPricesAsync(int? terminalId = null, string? commodity = null, CancellationToken ct = default)
         => GetPricesAsync("commodities_raw_prices", terminalId, commodity, ct);
 
+    /// <summary>
+    /// Every raw-commodity (unrefined ore) price at every terminal in one request (<c>commodities_raw_prices_all</c>).
+    /// These rows carry no location names.
+    /// </summary>
+    public async Task<IReadOnlyList<UexCommodityPrice>> GetAllRawCommodityPricesAsync(CancellationToken ct = default)
+    {
+        var url = new Uri(_options.BaseUrl, "commodities_raw_prices_all");
+        return await CachedAsync(_priceCache, url, ParsePrices, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>The yield bonus of every raw commodity at every refinery (<c>refineries_yields</c>).</summary>
+    public async Task<IReadOnlyList<UexRefineryYield>> GetRefineryYieldsAsync(CancellationToken ct = default)
+    {
+        var url = new Uri(_options.BaseUrl, "refineries_yields");
+        return await CachedAsync(_yieldCache, url, ParseRefineryYields, ct).ConfigureAwait(false);
+    }
+
     /// <summary>Terminals, optionally of one <paramref name="type"/> (e.g. "commodity", "commodity_raw", "refinery_audit").</summary>
     public async Task<IReadOnlyList<UexTerminal>> GetTerminalsAsync(string? type = "commodity", CancellationToken ct = default)
     {
@@ -115,6 +134,7 @@ public sealed class UexClient : IDisposable
         _priceCache.Clear();
         _terminalCache.Clear();
         _commodityCache.Clear();
+        _yieldCache.Clear();
     }
 
     private async Task<IReadOnlyList<UexCommodityPrice>> GetPricesAsync(string resource, int? terminalId, string? commodity, CancellationToken ct)
@@ -190,6 +210,21 @@ public sealed class UexClient : IDisposable
                 ScuSellStock: r.Prop("scu_sell_stock").Num(),
                 ScuSell: r.Prop("scu_sell").Num(),
                 DateModified: Timestamp(r.Prop("date_modified"))));
+        }
+        return list;
+    }
+
+    /// <summary>Parse a <c>refineries_yields</c> response.</summary>
+    public static IReadOnlyList<UexRefineryYield>? ParseRefineryYields(string json)
+    {
+        using var doc = CommunityHttp.TryParse(json);
+        if (doc is null || Rows(doc) is not { } rows) return null;
+        var list = new List<UexRefineryYield>(rows.Count);
+        foreach (var r in rows)
+        {
+            if (r.Prop("commodity_name").Str() is not { } name || r.Prop("terminal_name").Str() is not { } terminal
+                || r.Prop("value").Num() is not { } value) continue;
+            list.Add(new UexRefineryYield(name, terminal, r.Prop("star_system_name").Str(), Location(r), value));
         }
         return list;
     }

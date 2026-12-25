@@ -1,3 +1,4 @@
+using Nexus.Core.Telemetry;
 using Sentry;
 
 namespace EDNexus.App.Telemetry;
@@ -100,7 +101,7 @@ public sealed class UsageStats
         catch (Exception ex)
         {
             // Statistics must never break the feature being counted.
-            System.Diagnostics.Trace.TraceWarning($"Usage statistics: could not record {metric.Name}: {ex.Message}");
+            Failures.Report("Usage statistics: record", ex);
         }
     }
 

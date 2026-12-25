@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nexus.Core.Telemetry;
 using OrbitOS.App.Services;
 using SignalThread.Orbit.GameLog;
 using SignalThread.Orbit.Telemetry;
@@ -45,7 +47,7 @@ public sealed partial class StarCitizenViewModel
     private void FollowTrade(ScTelemetrySnapshot? snap)
     {
         _tradeLocation = snap?.Actor?.Location is { Hierarchy.Count: > 0 } loc ? loc.Hierarchy.Select(h => h.Name).ToList()
-            : _session.Location is { } code ? [ScNames.Location(code)]
+            : _session.Location is { } code ? TradeLocation(code)
             : [];
 
         // Out of the ship (at a trade terminal, say) the last ship's hold still counts.
@@ -62,6 +64,30 @@ public sealed partial class StarCitizenViewModel
         if (TradeBudget == _autoTradeBudget) TradeBudget = liveBudget;
         _autoTradeBudget = liveBudget;
     }
+
+    /// <summary>
+    /// Where a <c>Game.log</c> location code puts the player, outermost first. Codes such as <c>RR_P3_LEO</c> don't
+    /// start with the star system, which the planner needs to stay in it, so it is worked out here when the code tells.
+    /// </summary>
+    internal static IReadOnlyList<string> TradeLocation(string code)
+    {
+        var name = ScNames.Location(code);
+        if (name.Length == 0) return [];
+        var systems = SystemInCode.Matches(code).Select(m => m.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var system = systems.Count switch
+        {
+            1 => systems[0],
+            > 1 => null,   // a jump point names both of its ends
+            _ when PyroRestStop.IsMatch(code) => "Pyro",
+            _ when StantonRestStop.IsMatch(code) => "Stanton",
+            _ => null,
+        };
+        return system is null ? [name] : [system, name];
+    }
+
+    private static readonly Regex SystemInCode = new("Stanton|Pyro|Nyx", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private static readonly Regex PyroRestStop = new(@"^RR_P\d", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private static readonly Regex StantonRestStop = new("^RR_(HUR|CRU|ARC|MIC)_", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     /// <summary>Fetches UEX's lists (or developer mode's sample market) and plans a route from the player's location.</summary>
     [RelayCommand]
@@ -103,10 +129,13 @@ public sealed partial class StarCitizenViewModel
             if (search != _tradeSearch) return;   // developer mode was switched meanwhile
             if (plan is null) { TradeStatus = "No profitable route fits this cargo and budget."; return; }
             ShowTradeRoute(plan, location.Count > 0);
+            if (request.StayInSystem && location.Count > 0 && plan.TravelTo is not null && UexRoutePlanner.FindSystem(terminals, location) is null)
+                TradeStatus += " Your star system isn't known, so the first pick-up may be in another one.";
             if (!legalityKnown) TradeStatus += " UEX did not say which goods are illegal, so check before you buy.";
         }
         catch (Exception ex)
         {
+            Failures.Report("Trade routes: plan", ex);
             if (search == _tradeSearch) TradeStatus = "Couldn't plan a route: " + ex.Message;
         }
         finally { if (search == _tradeSearch) TradeBusy = false; }

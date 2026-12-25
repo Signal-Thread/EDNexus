@@ -1,5 +1,5 @@
-using System.Text;
 using System.Text.Json;
+using EDNexus.Core.Journal;
 using SignalThread.Elite.Journal;
 using SignalThread.Elite.Eddn;
 
@@ -38,10 +38,10 @@ internal static class EddnBackfill
         var signalsAt = default(DateTimeOffset);
 
         var done = false;
-        foreach (var path in FilesFrom(journalDir, after))
+        foreach (var path in JournalHistory.Files(journalDir, after))
         {
             if (done) break;
-            foreach (var line in Lines(path))
+            foreach (var line in JournalHistory.Lines(path))
             {
                 ct.ThrowIfCancellationRequested();
                 if (!JournalEntry.TryParse(line, historical: true, out var e)) continue;
@@ -77,50 +77,4 @@ internal static class EddnBackfill
             yield return new Item(last, signalsAt);
     }
 
-    /// <summary>
-    /// The journal files to read, oldest first: the session the mark falls in (for context) and every one
-    /// after it. Files that ended before the mark are skipped, however many there are.
-    /// </summary>
-    internal static IReadOnlyList<string> FilesFrom(string journalDir, DateTimeOffset after)
-    {
-        FileInfo[] files;
-        try { files = new DirectoryInfo(journalDir).GetFiles("Journal.*.log"); }
-        catch { return Array.Empty<string>(); }
-
-        var ordered = files
-            .Select(f => (File: f, Key: JournalWatcher.SortKey(f)))
-            .OrderBy(x => x.Key.WhenUtc)
-            .ThenBy(x => x.Key.Part)
-            .ThenBy(x => x.File.Name, StringComparer.Ordinal)
-            .ToList();
-
-        var first = ordered.FindLastIndex(x => x.Key.WhenUtc <= after.UtcDateTime);
-        return ordered.Skip(Math.Max(0, first)).Select(x => x.File.FullName).ToList();
-    }
-
-    private static IEnumerable<string> Lines(string path)
-    {
-        StreamReader reader;
-        try
-        {
-            reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete),
-                Encoding.UTF8);
-        }
-        catch
-        {
-            yield break;   // gone or locked: skip it
-        }
-
-        using (reader)
-        {
-            while (true)
-            {
-                string? line;
-                try { line = reader.ReadLine(); }
-                catch { yield break; }
-                if (line is null) yield break;
-                yield return line;
-            }
-        }
-    }
 }

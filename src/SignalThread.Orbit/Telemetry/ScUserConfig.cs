@@ -1,3 +1,5 @@
+using SignalThread.Internal;
+
 namespace SignalThread.Orbit.Telemetry;
 
 /// <summary>
@@ -30,7 +32,7 @@ public static class ScUserConfig
                     if (!File.Exists(path)) continue;
                     text = File.ReadAllText(path);
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Star Citizen: read user.cfg", ex); continue; }
                 if (ParsePort(text) is { } port) return port;
             }
         }

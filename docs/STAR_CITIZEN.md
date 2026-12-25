@@ -29,13 +29,14 @@ specific transfer and the player turns it on. OrbitOS's defaults follow that:
 |---|---|---|---|---|
 | Telemetry stream and `Game.log` | The dashboard, overlay, alerts and voice callouts | Nobody: read and shown on this PC | Read while OrbitOS runs | In memory for the session; no telemetry history is written to disk (the app's own log records errors only) |
 | Ship class name (e.g. `DRAK_Cutlass_Black`) | Ship specs card | Star Citizen Wiki API (`api.star-citizen.wiki`) | **Off** (Settings → Star Citizen → online lookups) | Answers cached in memory for 24 h. The Wiki API's own terms: non-commercial use, credit the site |
-| Nothing (plain download of every price, terminal and commodity) | Trade routes card | UEX Corp (`api.uexcorp.uk`) | **Off** (same setting), and only when you press Find trade routes | Prices cached in memory for 10 min, the other lists for 6 h; your location, cargo size and balance are used on this PC only |
+| Nothing (plain download of every price and terminal; the Trade routes card also downloads every commodity, the Mining and Salvage cards every raw ore price and refinery yield) | Trade routes, Mining and Salvage cards | UEX Corp (`api.uexcorp.uk`) | **Off** (same setting), and only when you press Find trade routes or Get prices | Prices cached in memory for 10 min, the other lists for 6 h; your location, cargo size, balance, chosen material and load are used on this PC only |
 | Ship, activity, party size, session start; location/jurisdiction/quantum destination with *Include location, jurisdiction and quantum destination*; RSI handle (profile link) and vehicle name with *Include your RSI handle*; never the aUEC balance | Discord Rich Presence | Your Discord client on this PC (local IPC), which shows it to your Discord friends and servers | **Off** (Settings → Discord presence → *Show Star Citizen activity on Discord*) | Discord's; OrbitOS clears it when you turn it off or close the app |
+| App version, operating system, basic details of the PC (memory, language, time zone), type of error, stack trace, which part of OrbitOS failed, a random install id; never telemetry, `Game.log`, the passphrase or the text of the error message | Crash reports | Sentry | **Off** (asked on first run; Settings → Privacy & online lookups) | Sentry's; the full error stays in the log on this PC |
 | Telemetry passphrase | Authenticating to the local telemetry service | Nobody: sent only to the game on `127.0.0.1` | Read from the game's profile, or pasted in Settings | In the settings file on this PC |
 
 Never: pooling data across players, tracking or profiling, sending telemetry to the Twitch stream card or the EBS
 (those are part of EDNexus, which cannot reference Star Citizen code; architecture tests enforce it), or triggering
-game actions from telemetry. OrbitOS has no crash reporting or usage statistics.
+game actions from telemetry. OrbitOS has no usage statistics.
 
 OrbitOS keeps its own `settings.json` in its own data folder. The online-lookups opt-in is saved as
 `CommunityDataOptIn` and the Discord choices under `Discord`. The older `UseCommunityData` key (from the Star Citizen
@@ -140,7 +141,7 @@ The parser reports each fact once: the handle appears on every network-channel l
 reported as a disconnect. The telemetry service announcement is recognised too (`TelemetryServiceListening`), so
 the CLI can say whether this log's client has telemetry on.
 
-Not available from either source: cargo, coordinates, the star system for every location, reputation.
+Not available from either source: anything about the rock, laser, scraper or hopper while mining or salvaging, cargo, coordinates, the star system for every location, reputation.
 
 ## What the app shows
 
@@ -154,8 +155,8 @@ Not available from either source: cargo, coordinates, the star system for every 
   (▬), are packed into as many masonry columns as the window fits (each only as tall as its content), and are dragged
   by the title to another column or position. Workspace tabs: click or Ctrl+1..9; right-click to
   rename, pick the cards on the tab, move or delete; + adds one). A new install starts with **Overview** (every card),
-  **Flight**, **Combat**, **On foot**, **Trading**, **Session**, **Mining** and **Salvage** (Combat, Mining and Salvage
-  are only added to new installs; saved layouts are left alone: add a tab, name it Combat and pick its cards from the tab's right-click menu). While
+  **Flight**, **Combat**, **On foot**, **Trading**, **Session**, **Mining** and **Salvage** (a saved layout
+  that still has a built-in tab gains the ones added since, once, and its Mining and Salvage tabs gain their own card, once). While
   an activity tab is shown (Flight, Combat, On foot, Mining, Salvage, or a tab you name Combat or Scanning), the dashboard follows what you do, from the telemetry's operator mode, crew
   role and locomotion: pilot → Flight, gunnery/turret/missiles or a gunner seat → Combat, mining → Mining, salvage →
   Salvage, scanning → Scanning, on foot / EVA → On foot (seated activities without their own tab go to Flight). A tab
@@ -174,6 +175,8 @@ Cards:
 | Combat: weapon group, ready/powered counts and each weapon, countermeasures (amber when low), turret | telemetry |
 | Session & performance: shard (telemetry, log fallback), ping, packet loss, server FPS and hitches with a "server struggling" hint, client FPS, frame time with a one-minute sparkline, GPU time, VRAM bar; a one-line hint when Game Telemetry Debug Info is off; a checkbox adds ping and server FPS to the overlay HUD | telemetry `GameFrame.debug` |
 | Earnings: net aUEC, aUEC/h, earned/spent, per source with its own rate; time and aUEC per activity (operator mode) | telemetry balance + log via `ScEarningsTracker`, `ScActivityLedger` |
+| Mining: time in mining mode; a signature box (type the scanner's RS number, get the ore and rock count); where the picked ore sells best raw and refined, and the refineries with the best yield, per star system; refinery orders the log says are complete | telemetry operator mode, a community signature table (`ScSignatures`), UEX when you press Get prices, log notifications |
+| Salvage: time in salvage mode; a signature box (salvageable panels, wreck debris); where RMC and construction materials sell best, per star system | same |
 | Location: breadcrumb (system › planet › place), jurisdiction, zones, quantum, shard | telemetry `ActorState.location` first; log fallback, and monitored space / private property only from the log |
 | Contracts: the tracked contract (giver, current objective, n/m objectives, time left, last payout) on top; log contracts with time since accepted, objectives below | telemetry (tracked) + log |
 | Health & crime: injuries, crimes/CrimeStat, deaths/downed/respawns, aUEC flow, CrimeStat history | log + telemetry |

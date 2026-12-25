@@ -67,6 +67,12 @@
   <data name="CardTrade" xml:space="preserve">
     <value>TRADE</value>
   </data>
+  <data name="CardMining" xml:space="preserve">
+    <value>MINING</value>
+  </data>
+  <data name="CardSalvage" xml:space="preserve">
+    <value>SALVAGE</value>
+  </data>
   <data name="CardEarnings" xml:space="preserve">
     <value>EARNINGS</value>
   </data>
@@ -140,7 +146,7 @@
     <value>This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.</value>
   </data>
   <data name="ModeDisclosure" xml:space="preserve">
-    <value>OrbitOS (experimental) shows your pilot, ship, location and contracts from Star Citizen's local telemetry (127.0.0.1) and its Game.log. That data stays on this PC: nothing is sent anywhere unless you turn on online lookups (ship class names to the Star Citizen Wiki, prices from UEX Corp) or Discord presence, both off by default. It only reads the game; it never sends game commands on its own. Support and privacy: support@signal-and-thread.com</value>
+    <value>OrbitOS (experimental) shows your pilot, ship, location and contracts from Star Citizen's local telemetry (127.0.0.1) and its Game.log. That data stays on this PC: nothing is sent anywhere unless you turn on online lookups (ship class names to the Star Citizen Wiki, prices from UEX Corp) or Discord presence, both off by default. Crash reports, also off by default, never include it. It only reads the game; it never sends game commands on its own. Support and privacy: support@signal-and-thread.com</value>
   </data>
   <data name="AboutNotice" xml:space="preserve">
     <value>OrbitOS is a free companion app for Star Citizen, by Signal &amp; Thread. This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games. Support and privacy: support@signal-and-thread.com</value>

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using EDNexus.App.Telemetry;
 using EDNexus.Core.Settings;
+using Nexus.UI.Telemetry;
 
 namespace EDNexus.App.Tests;
 
@@ -27,7 +28,7 @@ public sealed class CrashReportingStatusLogTests
     public void Logs_why_reporting_is_off_when_the_build_has_no_dsn()
     {
         // A developer machine may have the override set; then this path can't be reached.
-        if (SentryConfig.ResolveDsn() is not null) return;
+        if (SentryConfig.ResolveDsn(EDNexus.Core.EDNexusApp.Identity, typeof(CrashReporting).Assembly) is not null) return;
 
         var log = Capture(() =>
         {

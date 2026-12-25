@@ -74,6 +74,35 @@ public class TradeRouteCardTests
     }
 
     [Fact]
+    public async Task Saving_settings_with_developer_mode_off_drops_the_sample_route()
+    {
+        var dev = true;
+        using var vm = Sample(() => dev);
+        await vm.FindTradeRoutesCommand.ExecuteAsync(null);
+        // Saving settings restarts the feeds before the next refresh can notice the switch.
+        dev = false;
+        vm.Stop();
+        vm.Start();
+        Assert.Empty(vm.TradeLoop);
+        Assert.Equal("", vm.TradeLoopTitle);
+        Assert.Equal("", vm.TradeCargo);
+    }
+
+    [Theory]
+    [InlineData("RR_P3_LEO", "Pyro", "RR P3 LEO")]
+    [InlineData("Outpost_OLP_Pyro2_Ashgrove", "Pyro", "Outpost OLP Pyro2 Ashgrove")]
+    [InlineData("Stanton1_Lorville", "Stanton", "Stanton1 Lorville")]
+    [InlineData("RR_HUR_LEO", "Stanton", "RR HUR LEO")]
+    [InlineData("RR_JP_StantonPyro", null, "RR JP StantonPyro")]
+    [InlineData("Somewhere_New", null, "Somewhere New")]
+    public void A_log_code_gives_the_star_system_when_it_tells(string code, string? system, string name)
+    {
+        var location = StarCitizenViewModel.TradeLocation(code);
+        Assert.Equal(system is null ? [name] : [system, name], location);
+        Assert.Equal(system, UexRoutePlanner.FindSystem(ScSampleTradeMarket.Terminals, location));
+    }
+
+    [Fact]
     public void The_route_reads_jump_then_trades_then_loop()
     {
         using var vm = Sample();

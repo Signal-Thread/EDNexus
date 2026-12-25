@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:OrbitOS.App.ViewModels"
+             xmlns:svc="clr-namespace:OrbitOS.App.Services"
              xmlns:dash="clr-namespace:Nexus.UI.Dashboard;assembly=Nexus.UI"
              xmlns:controls="clr-namespace:Nexus.UI.Controls;assembly=Nexus.UI"
              xmlns:res="clr-namespace:OrbitOS.App.Resources"
@@ -770,6 +771,80 @@
                     </ItemsControl>
                     <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"
                                Text="Data: UEX Corp, reported by players. Stock may not refill between laps." />
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScMiningCard">
+                  <StackPanel>
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" Margin="0,0,0,12">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Time mining" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.MiningTime}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Signature" VerticalAlignment="Center" />
+                      <TextBox Grid.Row="1" Grid.Column="1" Classes="field" Text="{Binding Sc.RockSignature}" PlaceholderText="RS from the scanner, e.g. 10,755"
+                               ToolTip.Tip="Type the RS number the scanner shows to see which ore it is and how many rocks. From community tables; a patch can change them." />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.RockResult}" FontWeight="SemiBold"
+                                 IsVisible="{Binding Sc.RockResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </Grid>
+                    <StackPanel IsVisible="{Binding Sc.RefineryLines.Count}" Margin="0,0,0,10">
+                      <TextBlock Classes="label" Text="REFINERY" FontSize="11" LetterSpacing="1" />
+                      <ItemsControl ItemsSource="{Binding Sc.RefineryLines}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="x:String">
+                            <TextBlock Classes="scvalue" Text="{Binding}" Foreground="{StaticResource Good}" Margin="0,2" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                    <ContentControl Content="{Binding Sc.MiningMarket}" />
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScSalvageCard">
+                  <StackPanel>
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" Margin="0,0,0,12">
+                      <TextBlock Grid.Row="0" Classes="label" Text="Time salvaging" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.SalvageTime}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="Signature" VerticalAlignment="Center" />
+                      <TextBox Grid.Row="1" Grid.Column="1" Classes="field" Text="{Binding Sc.WreckSignature}" PlaceholderText="RS from the scanner, e.g. 12,000"
+                               ToolTip.Tip="Type the RS number the scanner shows to see how many salvageable panels it is. From community tables; a patch can change them." />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="scvalue" Text="{Binding Sc.WreckResult}" FontWeight="SemiBold"
+                                 IsVisible="{Binding Sc.WreckResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </Grid>
+                    <ContentControl Content="{Binding Sc.SalvageMarket}" />
+                  </StackPanel>
+                </DataTemplate>
+                <DataTemplate DataType="vm:ScMarketViewModel">
+                  <!-- Shared by the Mining and Salvage cards: pick a material, see where to sell or refine it. -->
+                  <StackPanel>
+                    <Grid ColumnDefinitions="*,80,Auto" ColumnSpacing="6" Margin="0,0,0,6">
+                      <ComboBox ItemsSource="{Binding Materials}" SelectedItem="{Binding Material}" HorizontalAlignment="Stretch"
+                                AutomationProperties.Name="Material" />
+                      <TextBox Grid.Column="1" Classes="field" Text="{Binding Load}" PlaceholderText="SCU" VerticalAlignment="Center"
+                               ToolTip.Tip="Your load in SCU, to see what it is worth" />
+                      <Button Grid.Column="2" Classes="mini" Content="Get prices" Command="{Binding GetPricesCommand}"
+                              IsEnabled="{Binding !Busy}" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Classes="label" Text="{Binding Status}" TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding Sections}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="svc:ScMarketSection">
+                          <StackPanel Margin="0,10,0,0">
+                            <TextBlock Classes="label" Text="{Binding Title}" FontSize="11" LetterSpacing="1" />
+                            <ItemsControl ItemsSource="{Binding Rows}">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="svc:ScMarketRow">
+                                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,3">
+                                    <TextBlock Classes="scvalue" Text="{Binding Place}" />
+                                    <TextBlock Grid.Column="1" Classes="scvalue" Text="{Binding Value}" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="label" Text="{Binding Detail}" TextWrapping="Wrap"
+                                               IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                  </Grid>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" Text="Data: UEX Corp" />
                   </StackPanel>
                 </DataTemplate>
                 <DataTemplate DataType="vm:ScEarningsCard">

@@ -70,6 +70,9 @@ internal sealed class OverlayWidgetWindow : Window
         Height = Descriptor.Height * scale + border * 2;
     }
 
+    /// <summary>Set how solid the widget's background is, 0..1.</summary>
+    public void ApplyBackgroundOpacity(double opacity) => _view.BackgroundOpacity = opacity;
+
     /// <summary>Turn arrange mode on or off: draggable with an outline, or click-through again.</summary>
     public void SetArranging(bool arranging)
     {

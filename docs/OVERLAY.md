@@ -22,6 +22,27 @@ It has two parts:
 `OverlayFactory` picks the implementation. Nothing outside `EDNexus.App/Services/Overlay` and
 `EDNexus.App/Views/Overlay` touches a platform API.
 
+## When the text panel is on screen
+
+The text panel is temporary by default. It fades in for 8 seconds when something worth a glance changes, then
+fades out. Each app names what counts as cues (`OverlayContent.Cues`, `OverlayPanel.Cues`), and
+`OverlayPresence` (Nexus.Core, unit-tested) shows the panel when a cue appears that was not there before:
+
+- **EDNexus**: a new system or next jump, low fuel, a carrier booking or cooldown, bio signals or a sample
+  step, a colonisation shortfall appearing.
+- **OrbitOS**: a new vehicle, a gauge turning amber or red, a warning light, countermeasures running out, a new
+  place, destination or zone. An alert line also holds the panel up for as long as the line shows.
+
+Never make a cue out of a running figure (speed, a countdown, fuel burn): the panel would never go away. A cue
+that drops out and returns within 30 seconds is ignored, so a gauge at its threshold does not flicker the panel.
+Only the drawn panel fades. The native window stays put, because showing and hiding a topmost window over the
+game is a desktop event other apps react to.
+
+Settings (both apps): keep it on screen all the time, seconds to show (3 to 60), how solid the background is
+(0 to 100%, default 45, was 78; widgets follow it too), **Move overlay** and reset. They are saved under `Overlay` as
+`AlwaysVisible`, `ShowSeconds`, `BackgroundOpacity`, `X` and `Y`. Widgets are not timed: they already appear only
+when they have something to show.
+
 ## How widgets work
 
 ```
@@ -61,9 +82,9 @@ a size slider (0.5× to 3×). The choices are saved under `Overlay.Widgets.<id>`
 the primary screen for the compass). A saved position that is no longer on any connected screen (an
 unplugged monitor) falls back to the default anchor.
 
-**Arrange widgets** shows every enabled widget with sample content (`OverlayWidgetSamples`) and makes them
-draggable. Each drop is saved right away. Closing Settings ends arrange mode. **Reset positions** forgets
-every saved position.
+**Move overlay** shows the text panel and every enabled widget (with sample content, `OverlayWidgetSamples`) and
+makes them draggable. Each drop is saved right away. Closing Settings ends arrange mode. **Reset positions** forgets
+every saved position, the text panel's included.
 
 ![The compass in arrange mode, at 1.5×](assets/overlay/compass-arrange-sample.png)
 

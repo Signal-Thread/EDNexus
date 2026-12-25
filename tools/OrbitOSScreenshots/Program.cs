@@ -33,7 +33,7 @@ settings.Discord.Enabled = false;
 settings.Overlay.Enabled = false;
 settings.Voice.Enabled = false;
 
-var vm = new MainWindowViewModel(new Bootstrap(store, settings, sampleData: true));
+var vm = new MainWindowViewModel(new Bootstrap(store, settings, new OrbitOS.App.Telemetry.CrashReporting(), sampleData: true));
 var window = new MainWindow { DataContext = vm, Width = 1440, Height = 1000 };
 window.Show();
 vm.Start();
@@ -63,6 +63,16 @@ foreach (var (name, wanted) in new (string, Func<bool>)[]
     Pump(TimeSpan.FromMilliseconds(300));
     Save(window, Path.Combine(outDir, name + "-combat.png"));
     vm.SelectTabByIndexCommand.Execute("1");
+}
+
+// Fill the Mining and Salvage cards (sample prices, no network).
+vm.StarCitizen.RockSignature = "10,755";
+vm.StarCitizen.WreckSignature = "12,000";
+vm.StarCitizen.MiningMarket.Material = "Gold";
+foreach (var market in new[] { vm.StarCitizen.MiningMarket, vm.StarCitizen.SalvageMarket })
+{
+    market.Load = "32";
+    market.GetPricesCommand.Execute(null);
 }
 
 for (var tab = 2; tab <= vm.StarCitizen.WorkspaceTabs.Tabs.Count; tab++)

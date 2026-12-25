@@ -1,5 +1,6 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
+import { routePath } from 'hono/route';
 import { clearChannel, OFFLINE_MESSAGE, SNAPSHOT_REMOVED_HEADER } from './clearing';
 import { loadConfig, PROJECT_SITE_URL, type ConfigResult } from './config';
 import type { Deps } from './context';
@@ -10,6 +11,7 @@ import { getByToken } from './db/tokens';
 import type { Env, RateLimit } from './env';
 import { byteLength, isPlainObject, json, problem, readJsonBody, unauthorized } from './http';
 import { registerOAuthRoutes } from './routes/oauth';
+import { report } from './report';
 import { broadcast } from './twitch/pubsub';
 
 export type AuthResult = { ok: true; channelId: string; token: string } | { ok: false; response: Response };
@@ -26,15 +28,26 @@ export interface AppOptions {
 
 const configCache = new WeakMap<object, ConfigResult>();
 
-/** Validated once per isolate (bindings do not change within one). */
-export function configFor(env: Env): ConfigResult {
+/** Validated once per isolate (bindings do not change within one), which is also when a problem is reported. */
+export function configFor(env: Env, waitUntil?: Deps['waitUntil']): ConfigResult {
   let result = configCache.get(env);
   if (!result) {
     result = loadConfig(env);
     configCache.set(env, result);
-    if (!result.ok) console.error(`EDNexus EBS cannot serve requests: the configuration is invalid.\n  - ${result.failures.join('\n  - ')}`);
+    if (!result.ok)
+      report({ env, waitUntil }, 'Configuration', new Error(`EDNexus EBS cannot serve requests: the configuration is invalid.\n  - ${result.failures.join('\n  - ')}`), 'fault');
   }
   return result;
+}
+
+/** The execution context's waitUntil, or undefined where there is none (tests): Hono's getter throws then. */
+function waitUntilOf(c: Context<AppEnv>): Deps['waitUntil'] {
+  try {
+    const ctx = c.executionCtx;
+    return (work) => ctx.waitUntil(work);
+  } catch {
+    return undefined;
+  }
 }
 
 /** The client address Cloudflare saw. The edge sets this header itself, so a client cannot choose its own bucket. */
@@ -104,15 +117,22 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   const now = options.now ?? (() => new Date());
   const app = new Hono<AppEnv>();
 
+  // Whatever no route caught. The answer is the one Hono gives by default; this adds the record of it.
+  app.onError((error, c) => {
+    report({ env: c.env, waitUntil: waitUntilOf(c) }, `Request: ${c.req.method} ${routePath(c)}`, error);
+    return c.text('Internal Server Error', 500);
+  });
+
   // Anyone who lands on the bare EBS host (e.g. following the OAuth redirect URI's origin) gets the
   // project site rather than a 404. Needs no configuration, so it answers even when that is invalid.
   app.get('/', (c) => c.redirect(PROJECT_SITE_URL, 302));
 
   // Validate the configuration (the ASP.NET build refused to start; a Worker can only refuse to serve).
   app.use('*', async (c, next) => {
-    const result = configFor(c.env);
+    const waitUntil = waitUntilOf(c);
+    const result = configFor(c.env, waitUntil);
     if (!result.ok) return c.json({ status: 'misconfigured' }, 503);
-    c.set('deps', { env: c.env, db: c.env.DB, config: result.config, now });
+    c.set('deps', { env: c.env, db: c.env.DB, config: result.config, now, waitUntil });
     await next();
   });
 
@@ -213,8 +233,6 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
     }
 
     if (result !== 'published') {
-      console.warn(`Failed to publish state update for channel ${channelId} to Twitch PubSub.`);
-
       // Twitch refusing the EBS's own credentials is a server misconfiguration, not an outage, and no
       // amount of retrying fixes it. Say so with a header (a proxy in front can replace a 502's body)
       // and a 503 (which one does not rewrite), so the desktop app can tell the commander it is not

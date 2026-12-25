@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EDNexus.Core.Exobio;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Exploration;
@@ -129,7 +130,7 @@ public sealed class SystemSurveyTracker
         catch (OperationCanceledException) when (_ct.IsCancellationRequested) { return; }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning($"System body lookup failed: {ex.Message}");
+            Failures.Report("System bodies: look up", ex);
             status = LookupStatus.Failed;
         }
 
@@ -149,7 +150,7 @@ public sealed class SystemSurveyTracker
                 try { Merge(remote); }
                 catch (Exception ex)   // a reply whose shape drifted must not leave the card on "Checking"
                 {
-                    System.Diagnostics.Trace.TraceWarning($"System body lookup could not be merged: {ex.Message}");
+                    Failures.Report("System bodies: merge", ex);
                     _lookup = LookupStatus.Failed;
                     _remoteKnown = null;
                 }

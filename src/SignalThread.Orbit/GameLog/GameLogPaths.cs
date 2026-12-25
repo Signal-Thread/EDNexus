@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using SignalThread.Internal;
 
 namespace SignalThread.Orbit.GameLog;
 
@@ -56,8 +57,8 @@ public static class GameLogPaths
         {
             return File.Exists(log) ? ParseLauncherLog(File.ReadAllText(log)) : [];
         }
-        catch (IOException) { return []; }
-        catch (UnauthorizedAccessException) { return []; }
+        catch (IOException ex) { LibraryFaults.Report("Game.log: find the game", ex); return []; }
+        catch (UnauthorizedAccessException ex) { LibraryFaults.Report("Game.log: find the game", ex); return []; }
     }
 
     /// <summary>Pulls <c>X:\...\StarCitizen</c> folders out of the launcher log's text, newest mention first.</summary>
@@ -69,7 +70,7 @@ public static class GameLogPaths
     {
         if (!OperatingSystem.IsWindows()) yield break;
         DriveInfo[] drives;
-        try { drives = DriveInfo.GetDrives(); } catch (IOException) { yield break; }
+        try { drives = DriveInfo.GetDrives(); } catch (IOException ex) { LibraryFaults.Report("Game.log: find the game", ex); yield break; }
         foreach (var d in drives)
         {
             if (d.DriveType != DriveType.Fixed) continue;

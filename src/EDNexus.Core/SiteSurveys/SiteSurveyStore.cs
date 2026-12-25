@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nexus.Core.Settings;
 
 namespace EDNexus.Core.SiteSurveys;
 
@@ -17,68 +18,27 @@ public sealed class SiteSurveyStore
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    private readonly object _gate = new();
-    private bool _unreadable;
+    private readonly JsonDataFile<SiteSurveyData> _file;
 
-    /// <param name="directory">The folder the file lives in.</param>
-    public SiteSurveyStore(string directory) => Path = System.IO.Path.Combine(directory, "site-surveys.json");
+    /// <param name="directory">The app data folder.</param>
+    public SiteSurveyStore(string directory)
+        => _file = new(System.IO.Path.Combine(directory, "site-surveys.json"), "Site surveys", Options, Repair);
 
     /// <summary>The file's full path (it may not exist yet).</summary>
-    public string Path { get; }
+    public string Path => _file.Path;
 
-    /// <summary>The saved surveys, with unusable records dropped; empty when none or unreadable.</summary>
-    public SiteSurveyData Load()
-    {
-        lock (_gate)
-        {
-            _unreadable = false;
-            try
-            {
-                if (!File.Exists(Path)) return new();
-                if (JsonSerializer.Deserialize<SiteSurveyData>(File.ReadAllText(Path), Options) is { Version: SiteSurveyData.CurrentVersion } data)
-                {
-                    var ids = new HashSet<string>(StringComparer.Ordinal);
-                    var sites = (data.Sites ?? []).Select(SiteRules.Repair).OfType<SiteSurvey>().Where(s => ids.Add(s.Id)).ToList();
-                    return data with { Sites = sites };
-                }
-                Quarantine();
-            }
-            catch (JsonException)
-            {
-                Quarantine();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                _unreadable = true;
-            }
-            return new();
-        }
-    }
+    /// <summary>The saved data; empty when there is none or it cannot be used (an unusable file is set aside).</summary>
+    public SiteSurveyData Load() => _file.Load();
 
-    /// <summary>Writes the data atomically (temp file, then swap). Returns false instead of throwing.</summary>
-    public bool TrySave(SiteSurveyData data)
-    {
-        lock (_gate)
-        {
-            if (_unreadable) return false;
-            try
-            {
-                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-                var tmp = Path + ".tmp";
-                File.WriteAllText(tmp, JsonSerializer.Serialize(data, Options));
-                File.Move(tmp, Path, overwrite: true);
-                return true;
-            }
-            catch (Exception)   // runs on a timer thread, where anything uncaught would end the app
-            {
-                return false;
-            }
-        }
-    }
+    /// <summary>Writes the data atomically. Returns false instead of throwing.</summary>
+    public bool TrySave(SiteSurveyData data) => _file.TrySave(data);
 
-    private void Quarantine()
+    /// <summary>Drops unusable records; null for a document of another version.</summary>
+    private static SiteSurveyData? Repair(SiteSurveyData data)
     {
-        try { File.Move(Path, $"{Path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfff}"); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _unreadable = true; }
+        if (data.Version != SiteSurveyData.CurrentVersion) return null;
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var sites = (data.Sites ?? []).Select(SiteRules.Repair).OfType<SiteSurvey>().Where(s => ids.Add(s.Id)).ToList();
+        return data with { Sites = sites };
     }
 }

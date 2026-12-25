@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Inara;
 
@@ -45,6 +46,7 @@ public sealed class InaraClient : IDisposable
             var text = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
+                LibraryFaults.ReportStatus("Inara: send", response.StatusCode);
                 // A client error other than "slow down" (408/429) cannot succeed on a retry, so it is
                 // reported with its own status rather than as a transport failure that would be requeued.
                 var code = (int)response.StatusCode;
@@ -61,6 +63,7 @@ public sealed class InaraClient : IDisposable
         }
         catch (Exception ex)
         {
+            LibraryFaults.Report("Inara: send", ex, identity.ApiKey);
             return InaraResponse.TransportError(ex.Message);
         }
     }
@@ -128,6 +131,7 @@ public sealed class InaraClient : IDisposable
         }
         catch (JsonException ex)
         {
+            LibraryFaults.Report("Inara: read response", ex);
             return InaraResponse.TransportError("unparseable response: " + ex.Message);
         }
     }

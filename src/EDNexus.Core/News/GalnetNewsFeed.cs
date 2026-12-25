@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EDNexus.Core.Trade;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Galnet;
 
 namespace EDNexus.Core.News;
@@ -62,9 +63,10 @@ public sealed class GalnetNewsFeed : INewsFeed
         {
             return JsonSerializer.Deserialize<List<NewsArticle>>(json, Json);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
             // A cache file from an older shape, or a corrupt entry — treat it as no cache at all.
+            Failures.Report("Galnet: read cache", ex, FailureKind.Environmental);
             return null;
         }
     }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Twitch;
 
@@ -26,9 +27,10 @@ public sealed class SystemBrowserLauncher : IBrowserLauncher
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             return;
         }
-        catch
+        catch (Exception ex)
         {
             // Fall through to a platform-specific opener below.
+            Failures.Report("Browser: open", ex);
         }
 
         if (OperatingSystem.IsLinux())

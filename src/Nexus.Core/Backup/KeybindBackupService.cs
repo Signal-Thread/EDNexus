@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
+using Nexus.Core.Telemetry;
 
 namespace Nexus.Core.Backup;
 
@@ -80,6 +81,7 @@ public sealed class KeybindBackupService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Failures.Report("Keybind backup: copy", ex);
             return new(game, KeybindBackupOutcome.Failed, files.Count, null, ex.Message);
         }
     }
@@ -151,7 +153,7 @@ public sealed class KeybindBackupService
     {
         var file = Path.Combine(snapshot, FingerprintFileName);
         try { return File.Exists(file) ? File.ReadAllText(file).Trim() : null; }
-        catch (IOException) { return null; }
+        catch (IOException ex) { Failures.Report("Keybind backup: read fingerprint", ex); return null; }
     }
 
     private string UniqueSnapshotPath(string gameDir)
@@ -168,15 +170,15 @@ public sealed class KeybindBackupService
         foreach (var old in Snapshots(gameDir).Skip(keep))
         {
             try { Directory.Delete(old, recursive: true); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (IOException ex) { Failures.Report("Keybind backup: prune", ex); }
+            catch (UnauthorizedAccessException ex) { Failures.Report("Keybind backup: prune", ex); }
         }
         // A run that died mid-copy leaves a .partial folder; it was never a snapshot.
         foreach (var partial in Directory.EnumerateDirectories(gameDir, "*" + PartialSuffix))
         {
             try { Directory.Delete(partial, recursive: true); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (IOException ex) { Failures.Report("Keybind backup: prune", ex); }
+            catch (UnauthorizedAccessException ex) { Failures.Report("Keybind backup: prune", ex); }
         }
     }
 

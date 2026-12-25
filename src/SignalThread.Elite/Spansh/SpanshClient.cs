@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Spansh;
 
@@ -51,7 +52,10 @@ public sealed partial class SpanshClient : IDisposable
             using var response = await SendWithRetryAsync(
                 c => _http.PostAsJsonAsync($"{_options.BaseUrl.TrimEnd('/')}/stations/search", request, Json, c), ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
+            {
+                LibraryFaults.ReportStatus("Spansh: station search", response.StatusCode);
                 return SpanshStationsResult.TransportError($"HTTP {(int)response.StatusCode}");
+            }
 
             var text = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             return Parse(text);
@@ -59,6 +63,7 @@ public sealed partial class SpanshClient : IDisposable
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
+            LibraryFaults.Report("Spansh: station search", ex);
             return SpanshStationsResult.TransportError(ex.Message);
         }
     }
@@ -147,16 +152,23 @@ public sealed partial class SpanshClient : IDisposable
             var submitBody = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             using var submitDoc = JsonDocument.Parse(submitBody);
             if (ReadString(submitDoc.RootElement, "job") is not { Length: > 0 } id)
-                return fail(ReadString(submitDoc.RootElement, "error") ?? "no job id returned");
+            {
+                if (ReadString(submitDoc.RootElement, "error") is { } error) return fail(error);
+                LibraryFaults.ReportBadData("Spansh: route", "no job id returned");
+                return fail("no job id returned");
+            }
             jobId = id;
         }
-        catch (JsonException ex) { return fail("unparseable submit response: " + ex.Message); }
+        catch (JsonException ex) { LibraryFaults.Report("Spansh: route", ex); return fail("unparseable submit response: " + ex.Message); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return fail(ex.Message); }
+        catch (Exception ex) { LibraryFaults.Report("Spansh: route", ex); return fail(ex.Message); }
 
         // The id goes into a URL path: "." / ".." survive escaping and would address another endpoint.
         if (jobId.Trim() is "." or "..")
+        {
+            LibraryFaults.ReportBadData("Spansh: route", "invalid job id returned");
             return fail("invalid job id returned");
+        }
 
         // Poll the job to completion. "queued" / "running" means keep waiting; "ok" carries the route.
         var transientFailures = 0;
@@ -172,6 +184,7 @@ public sealed partial class SpanshClient : IDisposable
                     $"{_options.BaseUrl.TrimEnd('/')}/results/{Uri.EscapeDataString(jobId)}", ct).ConfigureAwait(false);
                 if (!poll.IsSuccessStatusCode)
                 {
+                    LibraryFaults.ReportStatus("Spansh: route", poll.StatusCode);
                     // A 5xx or 429 on one poll says nothing about the job itself: back off and poll again
                     // a few times rather than discarding a minutes-long route. Other statuses are final.
                     if (IsTransient(poll.StatusCode))
@@ -189,11 +202,12 @@ public sealed partial class SpanshClient : IDisposable
                 var (done, result) = parsePoll(pollBody);
                 if (done) return result;
             }
-            catch (JsonException ex) { return fail("unparseable poll response: " + ex.Message); }
+            catch (JsonException ex) { LibraryFaults.Report("Spansh: route", ex); return fail("unparseable poll response: " + ex.Message); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
                 // A network error or an HttpClient timeout: transient too, up to the same budget.
+                LibraryFaults.Report("Spansh: route", ex);
                 lastTransient = ex.Message;
                 if (++transientFailures > _options.RoutePollRetries) return fail(lastTransient);
                 if (_options.TransientRetryDelay > TimeSpan.Zero) await Task.Delay(_options.TransientRetryDelay, ct).ConfigureAwait(false);
@@ -222,6 +236,8 @@ public sealed partial class SpanshClient : IDisposable
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception) { /* not JSON, or unreadable: the status alone */ }
+        // Without an explanation there is nothing the user can correct, so it is worth logging.
+        LibraryFaults.ReportStatus("Spansh: route", response.StatusCode);
         return status;
     }
 
@@ -459,6 +475,7 @@ public sealed partial class SpanshClient : IDisposable
         }
         catch (JsonException ex)
         {
+            LibraryFaults.Report("Spansh: station search", ex);
             return SpanshStationsResult.TransportError("unparseable response: " + ex.Message);
         }
     }

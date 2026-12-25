@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nexus.Core.Telemetry;
 using OrbitOS.App.Services;
 using OrbitOS.App.Settings;
 using SignalThread.Orbit.GameLog;
@@ -57,6 +58,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _settings = settings;
         _devMode = devMode ?? (() => false);
         _onAlert = onAlert;
+        InitMaterials();
         InitCards(saveSettings);
     }
 
@@ -144,7 +146,14 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
     {
         if (_cts is not null) return;
         _cts = new CancellationTokenSource();
-        _runningDev = _devMode();
+        if (_devMode() is var dev && dev != _runningDev)
+        {
+            // Nothing from the sample feed may stay on screen as if it were live, or the other way round.
+            ResetState();
+            MiningMarket.Clear();
+            SalvageMarket.Clear();
+        }
+        _runningDev = dev;
         IsSampleData = _runningDev;
         if (_runningDev)
         {
@@ -159,7 +168,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         _telemetry = new ScTelemetryClient(ScTelemetryProbe.DefaultHost, _telemetryPort = TelemetryPortFor(settings), ResolvePassphrase);
         var client = _telemetry;
         var ct = _cts.Token;
-        _ = Task.Run(() => client.RunAsync(ct));
+        Task.Run(() => client.RunAsync(ct), CancellationToken.None).Forget("Game telemetry: stream");
 
         var path = string.IsNullOrWhiteSpace(settings.GameLogPath) ? GameLogPaths.Resolve() : settings.GameLogPath;
         _hasLog = path is not null;
@@ -206,9 +215,8 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         if (_cts is null) return;
         if (_devMode() != _runningDev)
         {
-            // Developer mode was switched: drop everything the other feed produced and start over.
+            // Developer mode was switched: Start drops everything the other feed produced.
             Stop();
-            ResetState();
             Start();
         }
 
@@ -294,7 +302,11 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         {
             var events = tailer.Poll();
             _hasLog = tailer.OpenError is not (FileNotFoundException or DirectoryNotFoundException);
-            if (_hasLog && tailer.OpenError is not null) Interlocked.Increment(ref _logFailures);
+            if (_hasLog && tailer.OpenError is { } error)
+            {
+                Interlocked.Increment(ref _logFailures);
+                Failures.Report("Game.log: open", error);
+            }
             else Volatile.Write(ref _logFailures, 0);
             if (events.Count == 0) return;
             lock (_logLock) _pendingLog = _pendingLog.Count == 0 ? events : [.. _pendingLog, .. events];
@@ -302,7 +314,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             Interlocked.Increment(ref _logFailures);
-            Trace.TraceWarning("Star Citizen: Game.log poll failed: " + ex.Message);
+            Failures.Report("Game.log: read", ex);
         }
     }
 
@@ -315,6 +327,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         }
         _session.Apply(e);
         _earnings.Apply(e);
+        NoteRefinery(e);
         if (Describe(e) is { } text) AddTimelineOnce(TimelineKind(e), e.Timestamp, text, fromTelemetry: false);
     }
 
@@ -343,7 +356,11 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
         if (settings.ReadPassphraseFromGame)
         {
             try { found = ScPassphraseLocator.Find(ChannelRoots(settings)); }
-            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Star Citizen: reading the passphrase failed: " + ex.GetType().Name); }
+            catch (Exception ex)
+            {
+                // The type only: the message could quote the file, and the file holds the passphrase.
+                Failures.Report("Star Citizen: read passphrase", new InvalidOperationException(ex.GetType().Name), FailureClassifier.Classify(ex));
+            }
         }
         found ??= ScTelemetryPassphrase.Parse(settings.TelemetryPassphrase);
         LastPassphrase = found?.Value;
@@ -436,7 +453,7 @@ public sealed partial class StarCitizenViewModel : ObservableObject, IDisposable
             {
                 AddAlertTimeline(snap.ReceivedAt, alert);
                 try { _onAlert?.Invoke(alert); }
-                catch (Exception ex) { Trace.TraceWarning("Star Citizen: alert callout failed: " + ex.Message); }
+                catch (Exception ex) { Failures.Report("Voice: speak an alert", ex); }
             }
         }
         ShowAlerts(snap);

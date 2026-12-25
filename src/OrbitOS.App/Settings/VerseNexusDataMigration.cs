@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Nexus.Core.Telemetry;
 using Nexus.Core;
 
 namespace OrbitOS.App.Settings;
@@ -49,7 +50,7 @@ public static class VerseNexusDataMigration
         }
         catch (Exception ex)
         {
-            Trace.TraceWarning($"Data migration: could not copy the VerseNexus data folder: {ex.Message}");
+            Failures.Report("Data migration: copy folder", ex);
             return false;
         }
     }
@@ -76,7 +77,7 @@ public static class VerseNexusDataMigration
             }
             catch (IOException ex)
             {
-                Trace.TraceWarning($"Data migration: skipped {file}: {ex.Message}");
+                Failures.Report("Data migration: copy file", ex);
             }
         }
         foreach (var dir in Directory.EnumerateDirectories(source))

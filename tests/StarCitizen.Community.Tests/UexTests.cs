@@ -46,6 +46,18 @@ public class UexClientTests
     }
 
     [Fact]
+    public async Task RawPricesAndYieldsAreOnePlainDownloadEach()
+    {
+        var (client, _, _) = Make(r => FakeHandler.Json(r.RequestUri!.AbsolutePath.EndsWith("refineries_yields")
+            ? """{"status":"ok","data":[{"commodity_name":"Gold (Ore)","terminal_name":"Refinement Center - ARC-L1","star_system_name":"Stanton","space_station_name":"ARC-L1","value":-3},{"commodity_name":"Iron (Ore)","value":2}]}"""
+            : """{"status":"ok","data":[{"id_terminal":241,"price_sell":6599,"commodity_name":"Beryl (Raw)","terminal_name":"MIC-L5"}]}"""));
+
+        Assert.Equal(6599, Assert.Single(await client.GetAllRawCommodityPricesAsync(TestContext.Current.CancellationToken)).PriceSell);
+        var y = Assert.Single(await client.GetRefineryYieldsAsync(TestContext.Current.CancellationToken)); // the row without a terminal is dropped
+        Assert.Equal(new UexRefineryYield("Gold (Ore)", "Refinement Center - ARC-L1", "Stanton", "ARC-L1", -3), y);
+    }
+
+    [Fact]
     public void ParsesTerminals()
     {
         var t = UexClient.ParseTerminals(FakeHandler.Fixture("uex-terminals.json"))!;

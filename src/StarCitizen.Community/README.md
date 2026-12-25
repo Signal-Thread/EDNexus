@@ -12,7 +12,7 @@ No dependency on EDNexus. Nothing here touches the game.
 
 Shared behaviour: per-request timeout (15 s wiki, 20 s UEX), body-size cap, `User-Agent: EDNexus` (no user,
 machine or version details), in-memory cache of successful answers only (24 h wiki specs; 10 min UEX prices;
-6 h UEX terminals/commodities). No public method throws for network, HTTP or JSON problems: they return
+6 h UEX terminals/commodities/refinery yields). No public method throws for network, HTTP or JSON problems: they return
 null / an empty list. Only cancelling the caller's own token throws. Nothing is logged.
 
 ## Star Citizen Wiki API — `https://api.star-citizen.wiki`
@@ -50,6 +50,8 @@ Endpoints used. All are documented with no authorization requirement.
 | `GetCommodityPricesAsync(terminalId?, commodity?)` | `commodities_prices?id_terminal=&id_commodity=/commodity_code=/commodity_name=` | at least one filter is required (else no request is made); includes location names |
 | `GetAllCommodityPricesAsync()` | `commodities_prices_all` | every price row in one call; no location names |
 | `GetRawCommodityPricesAsync(terminalId?, commodity?)` | `commodities_raw_prices` | raw (unrefined) ore |
+| `GetAllRawCommodityPricesAsync()` | `commodities_raw_prices_all` | every raw price row in one call; no location names |
+| `GetRefineryYieldsAsync()` | `refineries_yields` | yield bonus in percent per raw commodity and refinery |
 | `GetTerminalsAsync(type = "commodity")` | `terminals?type=` | |
 | `GetCommoditiesAsync()` | `commodities` | raw/refined/mineral flags |
 

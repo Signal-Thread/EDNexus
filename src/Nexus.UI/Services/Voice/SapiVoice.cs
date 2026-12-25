@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Nexus.Core.Telemetry;
 using Nexus.Core.Voice;
 
 namespace Nexus.UI.Services.Voice;
@@ -56,9 +57,10 @@ public sealed class SapiVoice : IVoice, IDisposable
                 _voiceTokens.Add(token);
             }
         }
-        catch
+        catch (Exception ex)
         {
             // Leave the voice list empty — the engine's default voice still speaks without one.
+            Failures.Report("Voice: list voices", ex);
         }
     }
 
@@ -73,9 +75,10 @@ public sealed class SapiVoice : IVoice, IDisposable
             dynamic voice = _voice;
             voice.Voice = _voiceTokens[index];
         }
-        catch
+        catch (Exception ex)
         {
             // Best-effort: keep whatever voice was already selected.
+            Failures.Report("Voice: choose voice", ex);
         }
     }
 
@@ -83,14 +86,14 @@ public sealed class SapiVoice : IVoice, IDisposable
     {
         if (_voice is null) return;
         try { ((dynamic)_voice).Volume = Math.Clamp(percent, 0, 100); }
-        catch { /* best-effort */ }
+        catch (Exception ex) { Failures.Report("Voice: set volume", ex); /* best-effort */ }
     }
 
     public void Speak(string text)
     {
         if (_voice is null || string.IsNullOrWhiteSpace(text)) return;
         try { ((dynamic)_voice).Speak(text, SvsFlagsAsync); }
-        catch { /* best-effort — a missed callout is not worth surfacing an error over */ }
+        catch (Exception ex) { Failures.Report("Voice: speak", ex); /* best-effort — a missed callout is not worth surfacing an error over */ }
     }
 
     public void Dispose()
@@ -98,6 +101,6 @@ public sealed class SapiVoice : IVoice, IDisposable
         if (_voice is null || !OperatingSystem.IsWindows()) return;
         if (!Marshal.IsComObject(_voice)) return;
         try { Marshal.FinalReleaseComObject(_voice); }
-        catch { /* best-effort cleanup */ }
+        catch (Exception ex) { Failures.Report("Voice: release", ex); /* best-effort cleanup */ }
     }
 }

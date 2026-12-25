@@ -11,7 +11,7 @@ namespace Nexus.UI.Overlay;
 /// title bar in the corner of the screen. <see cref="WindowsPanelOverlay"/> owns the instance and makes it
 /// click-through once the native handle exists.
 /// </summary>
-public partial class PanelOverlayWindow : Window
+public partial class PanelOverlayWindow : HudPanelWindow
 {
     // Resolved once from the palette rather than looked up on every update.
     private readonly IBrush? _inkBrush;
@@ -22,13 +22,13 @@ public partial class PanelOverlayWindow : Window
     private readonly IBrush? _accentBrush;
     private readonly IBrush? _trackBrush;
 
-    /// <summary>Creates the window at the top-left corner, empty until the first <see cref="ShowPanel"/>.</summary>
+    /// <summary>Creates the window, empty until the first <see cref="ShowPanel"/>.</summary>
     public PanelOverlayWindow()
     {
         InitializeComponent();
-        Position = new PixelPoint(24, 24);
+        Attach(PanelFrame);
         _inkBrush = ThemeBrush("Ink");
-        _dimBrush = ThemeBrush("InkDim");
+        _dimBrush = SecondaryInk;
         _goodBrush = ThemeBrush("Good");
         _warningBrush = ThemeBrush("Warning");
         _badBrush = ThemeBrush("Bad");

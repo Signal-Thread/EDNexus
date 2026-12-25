@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using EDNexus.Core.SiteSurveys;
 using EDNexus.Core.State;
 using EDNexus.Core.Surface;
+using Nexus.Core.Telemetry;
 using Nexus.UI.Views;
 using Strings = EDNexus.App.Resources.SiteSurveysStrings;
 
@@ -279,6 +280,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Failures.Report("Site surveys: export", ex);
             Status = Strings.ExportFailed(ex.Message);
         }
     }
@@ -298,6 +300,7 @@ public sealed partial class SiteSurveysCardViewModel : CardViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Failures.Report("Site surveys: import", ex);
             Status = Strings.ImportFailed(ex.Message);
         }
     }

@@ -164,9 +164,14 @@ public static class UexRoutePlanner
         return best;
     }
 
-    /// <summary>The star system the player is in, as UEX spells it; null when unknown.</summary>
-    private static string? FindSystem(IEnumerable<UexTerminal> terminals, IReadOnlyList<string> location)
+    /// <summary>
+    /// The star system the player is in, as UEX spells it: the one the first name in <paramref name="location"/>
+    /// starts with. Null when unknown, and then <see cref="UexRouteRequest.StayInSystem"/> cannot limit the first pick-up.
+    /// </summary>
+    public static string? FindSystem(IEnumerable<UexTerminal> terminals, IReadOnlyList<string> location)
     {
+        ArgumentNullException.ThrowIfNull(terminals);
+        ArgumentNullException.ThrowIfNull(location);
         if (location.Count == 0) return null;
         var name = Words(location[0]);
         return terminals.Select(t => t.StarSystemName).FirstOrDefault(s => Words(s) is { Length: > 0 } w && StartsWithWords(name, w));

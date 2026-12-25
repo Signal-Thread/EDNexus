@@ -30,14 +30,20 @@ or captures network traffic. Details of every card and alert are in [STAR_CITIZE
   nothing is used for tracking or profiling. Nothing leaves your device unless you turn on one of the opt-ins
   below.
 - **Online lookups** (opt-in, default off): the ship's class name (e.g. `DRAK_Cutlass_Black`) to the Star
-  Citizen Wiki API for specs, cached in memory for 24 h; a plain download of UEX Corp's price, terminal and commodity lists for trade
-  routes, cached in memory for 10 min. Never your position, balance or handle.
+  Citizen Wiki API for specs, cached in memory for 24 h; plain downloads of UEX Corp's full price, terminal and
+  commodity lists for the Trade routes card, and of its price, raw ore price, refinery yield and terminal lists for
+  the Mining and Salvage cards, only when you press the button, cached in memory for 10 min (prices) or 6 h (the
+  other lists). Never your position, balance or handle.
 - **Discord presence** (opt-in, default off): the ship, flying / landed / on foot / in quantum, party size and
   session start; the location, jurisdiction and quantum destination only with *Include location,
   jurisdiction and quantum destination*; your RSI handle (as a profile link) and vehicle name only with
   *Include your RSI handle*. Never your aUEC balance.
   OrbitOS hands it to the Discord app on your PC; Discord shows it to your friends.
-- OrbitOS sends no crash reports or usage statistics.
+- **Crash reports** (opt-in, default off, to Sentry): the app version, operating system, basic details of the PC
+  (memory, language, time zone), the type of error, where in
+  the code it happened, which part of OrbitOS failed and a random install id. The text of the error message is left
+  out, because it could quote telemetry; it stays in the log on your PC. Never your telemetry, passphrase, `Game.log`,
+  handle or user name. OrbitOS sends no usage statistics.
 - Settings (including a pasted passphrase) stay in your settings file on this PC. OrbitOS keeps no
   telemetry history on disk (its own log records errors only) and runs no server that receives game data, so
   there is nothing to retain or delete.

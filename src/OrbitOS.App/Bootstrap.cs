@@ -1,9 +1,11 @@
 using Nexus.Core.Overlay;
+using Nexus.Core.Telemetry;
 using Nexus.Core.Voice;
 using Nexus.UI.Overlay;
 using Nexus.UI.Services;
 using OrbitOS.App.Services;
 using OrbitOS.App.Settings;
+using OrbitOS.App.Telemetry;
 
 namespace OrbitOS.App;
 
@@ -15,6 +17,9 @@ public sealed class Bootstrap
 
     /// <summary>The live settings; edited on the UI thread and saved through the Apply* methods.</summary>
     public OrbitOSSettings Settings { get; }
+
+    /// <summary>Opt-in crash reports.</summary>
+    public CrashReporting Crash { get; }
 
     /// <summary>The in-game HUD overlay: the Windows implementation, or a no-op elsewhere.</summary>
     public IPanelOverlay Overlay { get; } = WindowsPanelOverlay.Create(ScOverlayContent.GameProcessNames);
@@ -42,18 +47,20 @@ public sealed class Bootstrap
 
     /// <param name="store">Where <paramref name="settings"/> came from and are saved to.</param>
     /// <param name="settings">The loaded settings.</param>
+    /// <param name="crash">Opt-in crash reports, already started when the player agreed to them.</param>
     /// <param name="sampleData">Start in developer mode (sample data).</param>
-    public Bootstrap(OrbitOSSettingsStore store, OrbitOSSettings settings, bool sampleData = false)
+    public Bootstrap(OrbitOSSettingsStore store, OrbitOSSettings settings, CrashReporting crash, bool sampleData = false)
     {
         Store = store;
         Settings = settings;
+        Crash = crash;
         _sampleData = sampleData;
         KeybindBackup = new KeybindBackupMonitor(settings, OrbitOSApp.Identity, ScKeybindSources.For(settings),
-            ex => System.Diagnostics.Trace.TraceWarning("Keybind backup failed: " + ex.Message));
+            ex => Failures.Report("Keybind backup: run", ex));
         KeybindBackup.Start();
 
         // The overlay's visibility rule must be in force before it is first shown.
-        Overlay.SetOnlyWhenGameFocused(Settings.Overlay.OnlyWhenGameFocused);
+        Overlay.Configure(Settings.Overlay);
 
         // Apply the saved voice choice up front so the very first callout already uses it.
         Voice.SetVoice(Settings.Voice.VoiceName);
@@ -72,6 +79,15 @@ public sealed class Bootstrap
         Settings.UseCommunityData = enabled;
         Settings.CommunityDataPrompted = true;
         Save();
+    }
+
+    /// <summary>Persist the crash-report choice and start or stop reporting to match.</summary>
+    public void ApplyCrashReportingChoice(bool enabled)
+    {
+        if (Settings.CrashReportingEnabled == enabled) return;
+        Settings.CrashReportingEnabled = enabled;
+        Save();
+        Crash.Restart(Settings);
     }
 
     /// <summary>Persist the Star Citizen page of Settings.</summary>
@@ -103,15 +119,28 @@ public sealed class Bootstrap
     }
 
     /// <summary>Persist the overlay choices and show or hide it to match.</summary>
-    public void ApplyOverlayChoice(bool enabled, bool onlyWhenGameFocused, bool showNetwork)
+    public void ApplyOverlayChoice(bool enabled, bool onlyWhenGameFocused, bool alwaysVisible, int showSeconds,
+        double backgroundOpacity, bool showNetwork)
     {
         Settings.Overlay.Enabled = enabled;
         Settings.Overlay.OnlyWhenGameFocused = onlyWhenGameFocused;
+        Settings.Overlay.AlwaysVisible = alwaysVisible;
+        Settings.Overlay.ShowSeconds = showSeconds;
+        Settings.Overlay.BackgroundOpacity = backgroundOpacity;
         Settings.OverlayShowsNetwork = showNetwork;
         Save();
-        Overlay.SetOnlyWhenGameFocused(onlyWhenGameFocused);
+        Overlay.Configure(Settings.Overlay);
         if (enabled) Overlay.Show();
         else Overlay.Hide();
+    }
+
+    /// <summary>Persist where the player dragged the overlay to; nulls put it back in its default place.</summary>
+    public void SaveOverlayPosition(int? x, int? y)
+    {
+        Settings.Overlay.X = x;
+        Settings.Overlay.Y = y;
+        Save();
+        Overlay.Configure(Settings.Overlay);
     }
 
     /// <summary>Persist the voice choices and apply them to the live voice.</summary>

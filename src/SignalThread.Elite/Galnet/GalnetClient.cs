@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Galnet;
 
@@ -46,7 +47,10 @@ public sealed class GalnetClient : IDisposable
             // Headers first, so an oversized body can be refused before any of it is buffered.
             using var response = await _http.GetAsync(_options.FeedUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
+            {
+                LibraryFaults.ReportStatus("Galnet: fetch", response.StatusCode);
                 return GalnetResult<IReadOnlyList<GalnetArticle>>.Failure($"HTTP {(int)response.StatusCode}");
+            }
 
             // Read as bytes and decode leniently: the live feed occasionally carries a stray byte
             // that is not valid UTF-8, and one bad apostrophe should not cost the whole news card.
@@ -56,7 +60,7 @@ public sealed class GalnetClient : IDisposable
                 : Parse(Decode(bytes));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return GalnetResult<IReadOnlyList<GalnetArticle>>.Failure(ex.Message); }   // incl. an HttpClient timeout
+        catch (Exception ex) { LibraryFaults.Report("Galnet: fetch", ex); return GalnetResult<IReadOnlyList<GalnetArticle>>.Failure(ex.Message); }   // incl. an HttpClient timeout
     }
 
     /// <summary>The body bytes, or null if the body exceeds <see cref="GalnetClientOptions.MaxResponseBytes"/>.</summary>
@@ -94,6 +98,7 @@ public sealed class GalnetClient : IDisposable
         }
         catch (XmlException ex)
         {
+            LibraryFaults.Report("Galnet: parse", ex);
             return GalnetResult<IReadOnlyList<GalnetArticle>>.Failure("unparseable feed: " + ex.Message);
         }
 
@@ -178,8 +183,9 @@ public sealed class GalnetClient : IDisposable
             text = BlankRun.Replace(text, "\n\n");
             return text.Trim();
         }
-        catch (RegexMatchTimeoutException)
+        catch (RegexMatchTimeoutException ex)
         {
+            LibraryFaults.Report("Galnet: article text", ex);
             return "";   // pathological input: an unreadable article beats a hung fetch
         }
     }

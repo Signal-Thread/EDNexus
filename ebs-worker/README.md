@@ -52,6 +52,7 @@ Set each with `npx wrangler secret put NAME` (a masked prompt; never pass one as
 | `TWITCH_EXTENSION_ID` | The extension's Client ID, sent as the `Client-Id` of the PubSub call. Often the same value as `TWITCH_CLIENT_ID`. |
 | `TWITCH_EXTENSION_SECRET` | The extension's base64 secret from the Developer Console (≥ 16 bytes decoded; Twitch issues 32). Signs the PubSub JWT. |
 | `TOKEN_ENCRYPTION_KEY` | **New.** base64 of 32 random bytes: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Encrypts the Twitch tokens in D1. Losing or changing it logs every broadcaster out (they sign in again); the Worker keeps running. |
+| `SENTRY_DSN` | Optional. A Sentry project's DSN (`https://<key>@<host>/<project>`). Faults of this service are sent there; see [Errors](#errors). |
 
 `npx wrangler secret list` prints names only, which makes it safe to audit against `src/env.ts`.
 
@@ -120,6 +121,19 @@ again afterwards, and takes the card back down if the token has gone; a sign-out
 removes the snapshot once more. Every interleaving of the two ends with no snapshot and no live credential. The
 residual cost is that viewers watching during that sub-second window can see the card flash on and then be sent
 `offline` again. If that ever matters, a per-channel Durable Object is the way to get real serialisation.
+
+### Errors
+
+Every caught error goes through `report()` in `src/report.ts`, which sorts it into one of three kinds:
+
+- **Environmental** (Twitch down, a timeout, a 429): logged as a warning and retried where there is a next time.
+- **User action** (Twitch refused a broadcaster's login): logged as a warning, and the desktop app asks them to sign in again.
+- **Fault** (a bug, bad data, a wrong secret or variable of this service): logged as an error with its stack, and sent to
+  Sentry when `SENTRY_DSN` is set.
+
+A Sentry event holds the area, the error and its stack. It never holds the request, and this service's secrets, anything
+shaped like a token and Twitch user ids are removed from the text. A repeat of the same failure within five minutes is
+logged but not sent again (per isolate).
 
 ### Limits worth knowing
 

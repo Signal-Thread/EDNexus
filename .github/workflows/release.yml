@@ -11,7 +11,8 @@ on:
 
 # The Sentry DSN / auth token live ONLY in repo/org Actions secrets and are injected at build time —
 # never committed. Configure at Settings → Secrets and variables → Actions:
-#   SENTRY_DSN         (required to enable crash reporting in released builds)
+#   SENTRY_DSN         (EDNexus's Sentry project; required to enable crash reporting in its released builds)
+#   ORBITOS_SENTRY_DSN (the same for OrbitOS, which has its own project: `orbitos`)
 #   SENTRY_AUTH_TOKEN  (optional; enables debug-symbol upload for readable stack traces)
 # Least privilege by default; only the job that publishes the release is granted write access.
 permissions:
@@ -89,6 +90,7 @@ jobs:
         shell: pwsh
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          ORBITOS_SENTRY_DSN: ${{ secrets.ORBITOS_SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
           APP: ${{ matrix.app }}
@@ -172,6 +174,7 @@ jobs:
         if: steps.present.outputs.present == 'true'
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          ORBITOS_SENTRY_DSN: ${{ secrets.ORBITOS_SENTRY_DSN }}
           VERSION: ${{ needs.version.outputs.version }}
           APP: ${{ matrix.app }}
         run: |

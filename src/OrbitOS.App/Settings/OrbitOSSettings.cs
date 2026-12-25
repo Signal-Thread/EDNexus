@@ -111,6 +111,12 @@ public sealed class OrbitOSSettings : NexusSettings
     public List<string> OfferedDefaultTabs { get; set; } = new();
 
     /// <summary>
+    /// Ids of the cards added to a built-in tab after that tab first shipped, that this install has already been
+    /// given (see <see cref="OfferedDefaultTabs"/>): a card the player then removes stays removed.
+    /// </summary>
+    public List<string> OfferedDefaultCards { get; set; } = new();
+
+    /// <summary>
     /// When the Star Citizen settings were imported from EDNexus on the first run (#408); null: never. Once set,
     /// the import never runs again (see <see cref="EdNexusSettingsImporter"/>).
     /// </summary>

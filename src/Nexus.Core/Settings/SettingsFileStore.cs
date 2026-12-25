@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nexus.Core.Telemetry;
 
 namespace Nexus.Core.Settings;
 
@@ -11,6 +12,9 @@ namespace Nexus.Core.Settings;
 public abstract class SettingsFileStore
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+
+    private const string LoadArea = "Settings: load";
+    private const string SaveArea = "Settings: save";
 
     private readonly string _path;
 
@@ -73,7 +77,7 @@ public abstract class SettingsFileStore
                 var parsed = JsonSerializer.Deserialize<TSettings>(File.ReadAllText(candidate));
                 if (parsed is not null) return parsed;
             }
-            catch { }
+            catch (Exception ex) { Failures.Report(LoadArea, ex); }
         }
         return new TSettings();
     }
@@ -117,17 +121,18 @@ public abstract class SettingsFileStore
             var parsed = JsonSerializer.Deserialize<TSettings>(ReadAllTextWithRetry(_path));
             if (parsed is not null) return parsed;
             // "null" is valid JSON but not a settings document: treat like any other damage.
-            QuarantineDamagedFile("the file held JSON null");
+            QuarantineDamagedFile(new JsonException("the file held JSON null"));
         }
         catch (JsonException ex)
         {
-            QuarantineDamagedFile(ex.Message);
+            QuarantineDamagedFile(ex);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Locked or unreadable right now (e.g. mid-replace by another instance). Leave the file
             // exactly as it is, and run on the backup or defaults for this session.
-            System.Diagnostics.Trace.TraceWarning($"Settings: could not read {_path}: {ex.Message}");
+            Failures.Prompt(LoadArea,
+                $"Your settings could not be read, so this session runs on a backup or the defaults and changes will not be saved. Close any program using {_path}, then restart.", ex);
             safeToPersist = false;
             _primaryUnreadable = true;
         }
@@ -145,22 +150,23 @@ public abstract class SettingsFileStore
                 System.Diagnostics.Trace.TraceWarning($"Settings: restored from backup {BackupPath}");
             return restored;
         }
-        catch { return null; }
+        catch (Exception ex) { Failures.Report(LoadArea, ex); return null; }
     }
 
     /// <summary>Renames an unparseable settings file out of the way, keeping it for recovery.</summary>
-    private void QuarantineDamagedFile(string reason)
+    private void QuarantineDamagedFile(JsonException damage)
     {
+        Failures.Report(LoadArea, damage);
         try
         {
             var target = $"{_path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfff}";
             File.Move(_path, target);
             RestrictToOwner(target);
-            System.Diagnostics.Trace.TraceError($"Settings: {_path} is unreadable ({reason}); kept a copy at {target} and starting from defaults");
+            System.Diagnostics.Trace.TraceError($"Settings: {_path} is damaged; kept a copy at {target} and starting from the backup or defaults");
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceError($"Settings: {_path} is unreadable ({reason}) and could not be set aside: {ex.Message}");
+            Failures.Report("Settings: set a damaged file aside", ex);
         }
     }
 
@@ -192,10 +198,11 @@ public abstract class SettingsFileStore
                 && Directory.GetFileSystemEntries(legacyDir).Length == 0)
                 Directory.Delete(legacyDir);
         }
-        catch
+        catch (Exception ex)
         {
             // The legacy file survives any failure here, so nothing is lost — at worst the
             // migration retries on the next launch.
+            Failures.Report("Settings: move from the old folder", ex);
         }
     }
 
@@ -247,8 +254,9 @@ public abstract class SettingsFileStore
                         File.Replace(tmp, _path, BackupPath, ignoreMetadataErrors: true);
                         RestrictToOwner(BackupPath);
                     }
-                    catch (IOException)
+                    catch (IOException ex)
                     {
+                        Failures.Report("Settings: back up", ex);
                         // Replace can be refused (e.g. a scanner briefly holding the file); a plain
                         // overwrite-move is still atomic enough and keeps the save from being lost.
                         File.Move(tmp, _path, overwrite: true);
@@ -259,12 +267,17 @@ public abstract class SettingsFileStore
                     File.Move(tmp, _path);
                 }
                 tmp = null;
+                UserPrompts.Clear(SaveArea);
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
-                // Best-effort; a failed save must not crash the app.
-                if (tmp is not null) { try { File.Delete(tmp); } catch { } }
+                // A failed save must not crash the app. The disk is the user's to fix; anything else is ours.
+                if (ex is IOException or UnauthorizedAccessException)
+                    Failures.Prompt(SaveArea, $"Your settings could not be saved: {ex.Message} Check that the disk has room and that {_path} is not read-only.", ex);
+                else
+                    Failures.Report(SaveArea, ex);
+                if (tmp is not null) { try { File.Delete(tmp); } catch { /* the next save replaces it */ } }
                 return false;
             }
         }
@@ -294,7 +307,8 @@ public abstract class SettingsFileStore
     private static void RestrictToOwner(string file)
     {
         if (OperatingSystem.IsWindows()) return;
-        try { if (File.Exists(file)) File.SetUnixFileMode(file, OwnerFile); } catch { }
+        try { if (File.Exists(file)) File.SetUnixFileMode(file, OwnerFile); }
+        catch (Exception ex) { Failures.Report("Settings: restrict access", ex); }
     }
 }
 

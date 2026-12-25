@@ -1,3 +1,5 @@
+using SignalThread.Internal;
+
 namespace SignalThread.Elite.Journal;
 
 /// <summary>Locates the Elite Dangerous journal directory across platforms.</summary>
@@ -117,16 +119,16 @@ public static class JournalPaths
             {
                 mounts.Add(entry);
                 try { mounts.AddRange(Directory.EnumerateDirectories(entry)); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                catch (IOException ex) { LibraryFaults.Report("Journal: look for Steam libraries", ex); }
+                catch (UnauthorizedAccessException ex) { LibraryFaults.Report("Journal: look for Steam libraries", ex); }
             }
 
             foreach (var mount in mounts)
                 if (Directory.Exists(Path.Combine(mount, "steamapps", "compatdata")))
                     libraries.Add(mount);
         }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch (IOException ex) { LibraryFaults.Report("Journal: look for Steam libraries", ex); }
+        catch (UnauthorizedAccessException ex) { LibraryFaults.Report("Journal: look for Steam libraries", ex); }
 
         return libraries;
     }

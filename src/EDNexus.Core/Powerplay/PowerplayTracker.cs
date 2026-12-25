@@ -1,5 +1,5 @@
-using System.Text;
 using System.Text.RegularExpressions;
+using EDNexus.Core.Journal;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Powerplay;
@@ -152,13 +152,9 @@ public sealed partial class PowerplayTracker
     public void LoadCycleHistory(string journalDir)
     {
         var start = _schedule.CycleStart(_time.GetUtcNow());
-        IReadOnlyList<string> files;
-        try { files = FilesFrom(journalDir, start); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return; }
-
-        foreach (var path in files)
+        foreach (var path in JournalHistory.Files(journalDir, start))
         {
-            foreach (var line in Lines(path))
+            foreach (var line in JournalHistory.Lines(path))
             {
                 // Cheap pre-filter: only the events this tracker reads get fully parsed.
                 var m = EventNameRegex().Match(line);
@@ -175,42 +171,6 @@ public sealed partial class PowerplayTracker
                     case "LoadGame": OnCommander(e.GetString("Commander")); break;
                     default: OnEarning(e); break;
                 }
-            }
-        }
-    }
-
-    /// <summary>Journal files from the one the cycle start falls in onwards, oldest first.</summary>
-    private static IReadOnlyList<string> FilesFrom(string journalDir, DateTimeOffset start)
-    {
-        var ordered = new DirectoryInfo(journalDir).GetFiles("Journal.*.log")
-            .Select(f => (File: f, Key: JournalWatcher.SortKey(f)))
-            .OrderBy(x => x.Key.WhenUtc)
-            .ThenBy(x => x.Key.Part)
-            .ThenBy(x => x.File.Name, StringComparer.Ordinal)
-            .ToList();
-        var first = ordered.FindLastIndex(x => x.Key.WhenUtc <= start.UtcDateTime);
-        return ordered.Skip(Math.Max(0, first)).Select(x => x.File.FullName).ToList();
-    }
-
-    private static IEnumerable<string> Lines(string path)
-    {
-        StreamReader reader;
-        try
-        {
-            reader = new StreamReader(
-                new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), Encoding.UTF8);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { yield break; }
-
-        using (reader)
-        {
-            while (true)
-            {
-                string? line;
-                try { line = reader.ReadLine(); }
-                catch (IOException) { yield break; }
-                if (line is null) yield break;
-                yield return line;
             }
         }
     }

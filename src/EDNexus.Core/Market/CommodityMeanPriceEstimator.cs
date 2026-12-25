@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Trade;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Market;
 
@@ -57,7 +58,7 @@ public sealed class CommodityMeanPriceEstimator
         _ = Task.Run(async () =>
         {
             try { await ResolveAsync(symbol, displayName).ConfigureAwait(false); }
-            catch { /* best-effort: leave it uncached so the next request tries again */ }
+            catch (Exception ex) { Failures.Report("Commodity prices: estimate", ex); /* best-effort: leave it uncached so the next request tries again */ }
             finally { _inFlight.TryRemove(key, out _); }
         });
     }

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Trade;
 
@@ -46,7 +47,7 @@ public static class ResponseCacheExtensions
 
         string? body;
         try { body = cache.Get(key); }
-        catch { return null; }
+        catch (Exception ex) { Failures.Report("Cache: read", ex, FailureKind.Environmental); return null; }
         if (body is null) return null;
 
         try
@@ -56,9 +57,10 @@ public static class ResponseCacheExtensions
         catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
         {
             // fall through: treat as a miss
+            Failures.Report("Cache: read", ex, FailureKind.Environmental);
         }
 
-        try { cache.Remove(key); } catch { /* best effort */ }
+        try { cache.Remove(key); } catch (Exception ex) { Failures.Report("Cache: delete", ex); /* best effort */ }
         return null;
     }
 }
@@ -128,6 +130,7 @@ public sealed class DiskResponseCache : IResponseCache
         }
         catch (Exception ex) when (IsBestEffort(ex))
         {
+            Failures.Report("Cache: read", ex, FailureKind.Environmental);
             if (ex is JsonException) Discard(path);   // a corrupt cache file is just a miss
             return null;
         }
@@ -145,7 +148,8 @@ public sealed class DiskResponseCache : IResponseCache
         }
         catch (Exception ex) when (IsBestEffort(ex))
         {
-            try { File.Delete(temp); } catch { /* best effort */ }
+            Failures.Report("Cache: write", ex);
+            try { File.Delete(temp); } catch (Exception inner) { Failures.Report("Cache: delete", inner); }
             return;
         }
 
@@ -168,6 +172,7 @@ public sealed class DiskResponseCache : IResponseCache
         }
         catch (Exception ex) when (IsBestEffort(ex))
         {
+            Failures.Report("Cache: read", ex, FailureKind.Environmental);
             if (ex is JsonException) Discard(path);   // a corrupt cache file is just a miss
             return null;
         }
@@ -185,13 +190,13 @@ public sealed class DiskResponseCache : IResponseCache
     private void TryCreateDirectory()
     {
         try { Directory.CreateDirectory(_dir); }
-        catch (Exception ex) when (IsBestEffort(ex)) { /* unavailable: every operation degrades to a miss */ }
+        catch (Exception ex) when (IsBestEffort(ex)) { Failures.Report("Cache: write", ex); /* unavailable: every operation degrades to a miss */ }
     }
 
     private static void Discard(string path)
     {
         try { File.Delete(path); }
-        catch (Exception ex) when (IsBestEffort(ex)) { /* best effort */ }
+        catch (Exception ex) when (IsBestEffort(ex)) { Failures.Report("Cache: delete", ex); /* best effort */ }
     }
 
     /// <summary>Deletes expired entries and orphaned temp files, then the oldest entries beyond the cap.</summary>
@@ -220,7 +225,7 @@ public sealed class DiskResponseCache : IResponseCache
                         else live.Add((file.FullName, written));
                     }
                 }
-                catch (Exception ex) when (IsBestEffort(ex)) { /* in use or already gone */ }
+                catch (Exception ex) when (IsBestEffort(ex)) { Failures.Report("Cache: tidy up", ex); /* in use or already gone */ }
             }
 
             foreach (var old in live.OrderBy(f => f.Written).Take(Math.Max(0, live.Count - _maxEntries)))
@@ -229,6 +234,7 @@ public sealed class DiskResponseCache : IResponseCache
         catch (Exception ex) when (IsBestEffort(ex))
         {
             // Housekeeping only: never fail because of it.
+            Failures.Report("Cache: tidy up", ex);
         }
     }
 

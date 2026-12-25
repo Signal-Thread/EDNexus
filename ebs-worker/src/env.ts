@@ -14,6 +14,8 @@ export interface Env {
   TWITCH_EXTENSION_SECRET: string;
   /** base64 of 32 random bytes; encrypts the Twitch tokens stored in D1. Lose it and every broadcaster logs in again. */
   TOKEN_ENCRYPTION_KEY: string;
+  /** Optional: the Sentry project that faults of this service are sent to. Unset: they are only logged. */
+  SENTRY_DSN?: string;
 
   // Vars (all optional except the redirect URI, which has a default).
   TWITCH_OAUTH_REDIRECT_URI?: string;

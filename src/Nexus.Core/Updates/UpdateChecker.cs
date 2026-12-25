@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Nexus.Core.Settings;
+using Nexus.Core.Telemetry;
 
 namespace Nexus.Core.Updates;
 
@@ -106,7 +107,7 @@ public sealed class UpdateChecker
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            Trace.TraceWarning($"AutoUpdate check failed: {ex}");
+            Failures.Report("Update: check", ex);
             return new UpdateCheckResult(UpdateStatus.Failed, $"Update check failed: {ex.Message}");
         }
         finally
@@ -159,7 +160,7 @@ public sealed class UpdateChecker
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            Trace.TraceWarning($"AutoUpdate: checksum download failed: {ex.Message}");
+            Failures.Report("Update: download checksum", ex);
             expected = null;
         }
         if (expected is null)
@@ -204,6 +205,10 @@ public sealed class UpdateChecker
         return new UpdateCheckResult(UpdateStatus.Downloaded, $"Update {tag} downloaded and verified", tag, dest, expected.ToLowerInvariant());
     }
 
+    /// <summary>What to tell the user when a verified download no longer matches its checksum.</summary>
+    public const string ChangedOnDiskPrompt =
+        "The downloaded update changed on disk after it was checked, so it was not installed. Use Check now in Settings to download it again.";
+
     /// <summary>True when the file at <paramref name="path"/> still has SHA-256 <paramref name="expectedHex"/>.</summary>
     public static bool HashMatches(string path, string expectedHex)
     {
@@ -213,6 +218,7 @@ public sealed class UpdateChecker
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Failures.Report("Update: verify download", ex);
             return false;
         }
     }
@@ -440,11 +446,11 @@ public sealed class UpdateChecker
                 if (!string.Equals(Path.GetFileName(f), keep, StringComparison.OrdinalIgnoreCase))
                     TryDelete(f);
         }
-        catch { /* best effort */ }
+        catch (Exception ex) { Failures.Report("Update: clean up downloads", ex); /* best effort */ }
     }
 
     private static void TryDelete(string path)
     {
-        try { File.Delete(path); } catch { /* best effort */ }
+        try { File.Delete(path); } catch (Exception ex) { Failures.Report("Update: clean up downloads", ex); /* best effort */ }
     }
 }

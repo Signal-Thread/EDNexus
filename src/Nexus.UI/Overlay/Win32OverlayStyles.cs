@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
+using Nexus.Core.Telemetry;
 
 namespace Nexus.UI.Overlay;
 
@@ -35,9 +36,10 @@ public static class Win32OverlayStyles
                 : style & ~(WsExTransparent | WsExNoActivate);
             SetWindowLong(handle, GwlExStyle, style);
         }
-        catch
+        catch (Exception ex)
         {
             // Best-effort: worst case the window stays interactive rather than crashing the app.
+            Failures.Report("Overlay: make click-through", ex);
         }
     }
 

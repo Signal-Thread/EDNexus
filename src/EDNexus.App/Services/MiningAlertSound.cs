@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Avalonia.Platform;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App.Services;
 
@@ -35,9 +36,10 @@ public static class MiningAlertSound
                 if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) PlayViaWinmm();
                 else PlayViaExternalPlayer();
             }
-            catch
+            catch (Exception ex)
             {
                 // Best-effort — see class remarks.
+                Failures.Report("Mining alert: play", ex);
             }
         });
     }
@@ -111,8 +113,9 @@ public static class MiningAlertSound
             stream.CopyTo(ms);
             _bytes = ms.ToArray();
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Mining alert: load", ex);
             _bytes = null;
         }
         return _bytes;
@@ -138,8 +141,9 @@ public static class MiningAlertSound
             _tempPath = path;
             return path;
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Mining alert: write sound file", ex);
             return null;
         }
     }

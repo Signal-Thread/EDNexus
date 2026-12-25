@@ -1,5 +1,6 @@
-<Window xmlns="https://github.com/avaloniaui"
+<overlay:HudPanelWindow xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:overlay="using:Nexus.UI.Overlay"
         x:Class="Nexus.UI.Overlay.PanelOverlayWindow"
         Title="Overlay"
         Background="Transparent"
@@ -15,12 +16,13 @@
   <!-- Click-through is applied once the native handle exists (Win32OverlayStyles), so the game keeps
        mouse/keyboard focus. The window has a FIXED size: the visible panel is the Border below, which grows
        and shrinks inside the transparent, click-through window, so new content never resizes a topmost
-       native window over the game. -->
-  <Border Background="{StaticResource OverlayScrim}" CornerRadius="8" Padding="14" BorderBrush="{StaticResource AmberBrush}" BorderThickness="1"
+       native window over the game.
+       Background and border are set by HudPanelWindow from the player's chosen opacity. -->
+  <Border x:Name="PanelFrame" CornerRadius="8" Padding="14" BorderThickness="1"
           MinWidth="230" HorizontalAlignment="Left" VerticalAlignment="Top">
     <StackPanel Spacing="5">
       <TextBlock x:Name="HeaderLine" Foreground="{StaticResource AmberBrush}" FontSize="11" FontWeight="Bold" LetterSpacing="2" />
       <StackPanel x:Name="PanelRows" Spacing="4" />
     </StackPanel>
   </Border>
-</Window>
+</overlay:HudPanelWindow>
