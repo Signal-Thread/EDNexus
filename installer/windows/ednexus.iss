@@ -25,11 +25,14 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
 AppPublisherURL=https://github.com/Signal-Thread/EDNexus
+; "Contact" in Apps & features.
+AppContact=support@signal-and-thread.com
 DefaultDirName={autopf}\Signal & Thread\EDNexus
 DefaultGroupName=EDNexus
 DisableProgramGroupPage=yes
-; Short privacy summary with the policy's address, shown before installing (not in silent installs). Keep it
-; in step with docs/privacy.html and the app.
+; Short privacy summary with the policy's address and the support address, shown before installing (not in
+; silent installs). Keep it in step with docs/privacy.html, the app, and the shorter summaries in the winget
+; description, the Flatpak metainfo and the release notes (release.yml).
 InfoBeforeFile=ednexus-privacy.txt
 UninstallDisplayIcon={app}\EDNexus.App.exe
 SetupIconFile=..\..\assets\icons\ednexus.ico
