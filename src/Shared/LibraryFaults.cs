@@ -32,10 +32,9 @@ internal static class LibraryFaults
     /// <summary>Announce an HTTP error status.</summary>
     /// <param name="area">Where it happened.</param>
     /// <param name="status">What the service answered.</param>
-    /// <param name="detail">What it said about it, if that is safe to log.</param>
-    public static void ReportStatus(string area, HttpStatusCode status, string? detail = null)
-        => Report(area, new HttpRequestException(
-            $"HTTP {(int)status} {status}" + (string.IsNullOrWhiteSpace(detail) ? "" : $": {detail}"), null, status));
+    /// <remarks>Never the answer itself: it can quote what was sent, and an app may pass this on to crash reporting.</remarks>
+    public static void ReportStatus(string area, HttpStatusCode status)
+        => Report(area, new HttpRequestException($"HTTP {(int)status} {status}", null, status));
 
     /// <summary>Announce data in a shape the library does not understand.</summary>
     public static void ReportBadData(string area, string problem) => Report(area, new FormatException(problem));

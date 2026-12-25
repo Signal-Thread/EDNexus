@@ -1,8 +1,12 @@
 using System.Collections.Concurrent;
 using System.Net;
+using EDNexus.Core.Reporting;
+using EDNexus.Core.Settings;
 using EDNexus.Tests.Reporting;
 using Nexus.Core.Telemetry;
+using SignalThread.Elite.Eddn;
 using SignalThread.Elite.Edsm;
+using SignalThread.Elite.Journal;
 using SignalThread.Internal;
 using Xunit;
 
@@ -32,6 +36,28 @@ public sealed class LibraryFaultReportingTests : IDisposable
 
         Assert.False(result.IsOk);
         Assert.Contains(_reported, f => f.Area == "EDSM: query" && f.Kind == FailureKind.Fault);
+    }
+
+    [Fact]
+    public async Task What_EDDN_says_about_a_refused_upload_stays_in_the_local_log()
+    {
+        const string quoted = "'Shinrarta Dezhra' is not of type 'number'";
+        var options = new EddnClientOptions { SoftwareName = "T", SoftwareVersion = "1", RetryDelay = TimeSpan.Zero, DisposeGrace = TimeSpan.FromMinutes(1) };
+        var settings = new AppSettings();
+        settings.Reporting.Eddn.Enabled = true;
+        var bus = new JournalEventBus();
+        // 426, which no other test uses here: a repeat of the same status would be dropped.
+        var uploader = new EddnUploader(options, new HttpClient(new RecordingHandler(HttpStatusCode.UpgradeRequired, quoted)));
+        await using (new EddnBridge(bus, settings, uploader, new EddnJournalTransformer(options), isSuppressed: () => false))
+        {
+            Assert.True(JournalEntry.TryParse("""{ "timestamp": "2020-01-01T00:00:00Z", "event": "FSDJump", "StarSystem": "Sol", "SystemAddress": 1, "StarPos": [0.0, 0.0, 0.0] }""", historical: false, out var jump));
+            bus.Publish(jump);
+        }
+
+        // Only a fault is ever sent to crash reporting.
+        Assert.Contains(_reported, f => f.Kind == FailureKind.Fault && f.Area.StartsWith("EDDN: upload", StringComparison.Ordinal) && f.Exception.Message.Contains("426"));
+        Assert.All(_reported.Where(f => f.Kind == FailureKind.Fault), f => Assert.DoesNotContain("Shinrarta", f.Exception.ToString()));
+        Assert.Contains(_reported, f => f.Kind == FailureKind.Environmental && f.Exception.Message.Contains(quoted));
     }
 
     [Fact]

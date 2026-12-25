@@ -30,9 +30,6 @@ public sealed class EddnUploader : IAsyncDisposable
 {
     private readonly record struct Item(EddnMessage Message, byte[] Body, DateTimeOffset Queued, bool Backlog = false);
 
-    /// <summary>How much of a refusal is worth logging: enough for the rule that was broken.</summary>
-    private const int MaxLoggedAnswer = 500;
-
     private readonly EddnClientOptions _options;
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;
@@ -300,9 +297,9 @@ public sealed class EddnUploader : IAsyncDisposable
             if (response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
                 retryAfter = ReadRetryAfter(response.Headers.RetryAfter);
             var answer = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-            // A 400 or 426 says which rule of the schema our message broke, which is what there is to fix.
-            LibraryFaults.ReportStatus($"EDDN: upload ({schemaRef})", response.StatusCode,
-                answer.Length > MaxLoggedAnswer ? answer[..MaxLoggedAnswer] : answer);
+            // Without the answer: a schema error quotes the journal value it refused, and a fault may leave the PC.
+            // Whoever listens to Completed gets it.
+            LibraryFaults.ReportStatus($"EDDN: upload ({schemaRef})", response.StatusCode);
             return new EddnUploadResult(false, response.StatusCode, schemaRef, answer, item.Message, retryAfter);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
