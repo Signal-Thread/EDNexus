@@ -17,6 +17,7 @@
     <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                Text="Licensed under the MIT licence. LICENSE.txt, THIRD-PARTY-NOTICES.txt and the LICENSES folder are installed next to the app." />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,8,0,0">
+      <Button Content="Send feedback" Click="OnSendFeedback" Padding="16,8" />
       <Button Content="Open source contributions" Click="OnOpenSource" Padding="16,8" />
       <Button Content="Close" Click="OnClose" Padding="16,8" IsDefault="True" />
     </StackPanel>

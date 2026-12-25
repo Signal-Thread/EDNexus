@@ -37,6 +37,7 @@
   <DockPanel>
     <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource CardBorder}" BorderThickness="0,1,0,0" Padding="24,14">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+        <Button Content="Send feedback" Click="OnSendFeedback" Padding="16,8" />
         <Button Content="Open logs" Click="OnOpenLogs" Padding="16,8" />
         <Button Content="Close" Click="OnClose" Padding="16,8" />
         <Button x:Name="SaveButton" Content="Save" Click="OnSave" Padding="16,8"

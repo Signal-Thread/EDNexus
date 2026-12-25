@@ -57,6 +57,9 @@ or captures network traffic. Details of every card and alert are in [STAR_CITIZE
 
   Never your telemetry, passphrase, `Game.log`, ship, location, balance or handle, nor the material, cargo or budget
   you typed or picked.
+- **Feedback** (only when you press Send in the feedback form, opened from Settings or About, to Sentry): what you wrote, your email
+  address if you gave one, the app's name and version, and your operating system. No logs, no install id and nothing
+  from the game are attached, so leave your passphrase out of the message.
 - Settings (including a pasted passphrase) stay in your settings file on this PC. OrbitOS keeps no
   telemetry history on disk (its own log records errors only) and runs no server that receives game data, so
   there is nothing to retain or delete.
