@@ -1,7 +1,8 @@
 name: Flatpak
 
 # Runs Flathub's own linter on the EDNexus manifest and metainfo (packaging/flatpak/README.md, "Linting"),
-# and builds, installs and starts each app's bundle, so a runtime bump is tried before a release.
+# and builds, installs and starts each app's bundle, so a runtime bump is tried before a release. Also checks
+# that OrbitOS's runtime and release list keep up with EDNexus's.
 # Path-filtered because it needs the network (Flathub, GitHub, the homepage) and a large image.
 on:
   push:
@@ -20,6 +21,25 @@ permissions:
   contents: read
 
 jobs:
+  # Both apps ship from one tag. OrbitOS once stayed on an end-of-life runtime and an old release list while
+  # EDNexus moved on. Software stores warn users about that.
+  in-step:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Same runtime and same releases for both apps
+        run: |
+          facts() {
+            grep '^runtime-version:' "packaging/flatpak/io.github.Signal_Thread.$1.yml"
+            grep -o '<release version="[^"]*" date="[^"]*"' "packaging/flatpak/io.github.Signal_Thread.$1.metainfo.xml"
+          }
+          if ! diff <(facts EDNexus) <(facts OrbitOS); then
+            echo "::error::EDNexus (<) and OrbitOS (>) differ in Flatpak runtime or release list."
+            exit 1
+          fi
+
   ednexus:
     runs-on: ubuntu-latest
     env:

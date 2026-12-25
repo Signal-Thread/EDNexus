@@ -163,7 +163,7 @@ jobs:
       # Lists this version in the metainfo that goes into the bundle, when the tagged commit doesn't already
       # (packaging/flatpak/README.md, "Release list"). A missing entry must never stop a release.
       - name: Add this version to the metainfo release list
-        if: steps.present.outputs.present == 'true' && matrix.app == 'EDNexus'
+        if: steps.present.outputs.present == 'true'
         continue-on-error: true
         env:
           VERSION: ${{ needs.version.outputs.version }}

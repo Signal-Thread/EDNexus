@@ -20,7 +20,7 @@ Mode's Discover store. The same build also runs on Ubuntu, Debian, Fedora, Arch,
 | `ednexus` | In-sandbox launcher (`/app/bin/ednexus` → the .NET apphost) |
 | `io.github.Signal_Thread.OrbitOS.*`, `orbitos` | The same four files for OrbitOS |
 | `flathub.json` | Limits Flathub builds to x86_64, the only architecture we publish |
-| `add-release.sh` | Adds a version to the EDNexus metainfo's release list (see [Release list](#release-list)) |
+| `add-release.sh` | Adds a version to both apps' metainfo release lists (see [Release list](#release-list)) |
 | `build-flatpak.sh` | Publishes one app's payload tarball **and** standalone `.flatpak` bundle (skips an app whose project isn't in the tree yet) |
 
 The app ID is `io.github.Signal_Thread.EDNexus` (hyphens aren't allowed in Flatpak IDs,
@@ -65,7 +65,7 @@ one pre-built artifact.
 #        path: publish/EDNexus
 #        dest: app-payload
 #    (leave the other file: sources as-is), then:
-flatpak install -y flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08   # OrbitOS: 24.08
+flatpak install -y flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
 flatpak-builder --user --install --force-clean build-dir \
   io.github.Signal_Thread.EDNexus.yml
 flatpak run io.github.Signal_Thread.EDNexus
@@ -98,15 +98,20 @@ dotnet run --project tools/Screenshots -- docs/assets/screenshots store
 
 ## Release list
 
-The metainfo lists the shipped versions, newest first, with a short note for users. Before tagging:
+Each app's metainfo lists the shipped versions, newest first, with a short note for users. Both apps ship from
+every tag, so both lists name the same versions. Before tagging:
 
-1. Run `./add-release.sh <version> <date>`, write a `<description>` for the new entry, and commit it.
-2. If that was not done, `release.yml` runs the same script on its own checkout, so the bundle still lists
-   its version (with a link to the GitHub release, no notes). That edit is not committed: add the entry to
+1. Run `./add-release.sh <version> <date>`, write a `<description>` for the new entry in both files, and commit it.
+2. If that was not done, `release.yml` runs the same script on its own checkout, so the bundles still list
+   their version (with a link to the GitHub release, no notes). That edit is not committed: add the entries to
    `main` afterwards.
 
-Once the release is published, point the manifest's `archive` source at its tarball: set `url` and `sha256`
+Once the release is published, point each manifest's `archive` source at its tarball: set `url` and `sha256`
 (from the `.tar.gz.sha256` asset). The hash cannot be known before the release is built.
+
+`flatpak-lint.yml` fails when the two apps' runtimes or release lists differ. A runtime is supported for about
+two years; after that, software stores warn that the app no longer gets updates, so move both manifests to a
+newer one before then.
 
 ## Submitting to Flathub
 
