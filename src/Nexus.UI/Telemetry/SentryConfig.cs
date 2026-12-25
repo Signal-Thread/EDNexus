@@ -11,7 +11,8 @@ public static class SentryConfig
 
     /// <summary>
     /// Dev/local override: set this environment variable to a DSN to enable reporting without a release build.
-    /// One per app (<c>EDNEXUS_SENTRY_DSN</c>, <c>ORBITOS_SENTRY_DSN</c>), so neither reports to the other's project.
+    /// One per app (<c>EDNEXUS_SENTRY_DSN</c>, <c>ORBITOS_SENTRY_DSN</c>), so each can be
+    /// turned on, or moved to another Sentry project, by itself.
     /// </summary>
     public static string DsnEnvVar(AppIdentity identity) => identity.Name.ToUpperInvariant() + "_SENTRY_DSN";
 
