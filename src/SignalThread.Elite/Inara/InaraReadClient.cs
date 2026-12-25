@@ -14,9 +14,13 @@ public sealed class InaraReadOptions
     public TimeSpan RateLimitCooldown { get; init; } = TimeSpan.FromMinutes(2);
     /// <summary>Upper bound on any cooldown, including a server-supplied Retry-After.</summary>
     public TimeSpan MaxCooldown { get; init; } = TimeSpan.FromHours(1);
+    /// <summary>How long a commander profile is served from the cache.</summary>
     public TimeSpan ProfileTtl { get; init; } = TimeSpan.FromMinutes(10);
+    /// <summary>How long nearby services are served from the cache.</summary>
     public TimeSpan ServicesTtl { get; init; } = TimeSpan.FromHours(24);
+    /// <summary>How long the engineer list is served from the cache.</summary>
     public TimeSpan EngineersTtl { get; init; } = TimeSpan.FromHours(24);
+    /// <summary>How long the community goals are served from the cache.</summary>
     public TimeSpan CommunityGoalsTtl { get; init; } = TimeSpan.FromMinutes(15);
     /// <summary>
     /// Absolute maximum age at which a cached entry may still be served when a refresh fails. When null,
@@ -56,9 +60,13 @@ public sealed class InaraReadClient : IDisposable
     /// <summary>Inara event names used for the queries. Only some are confirmed in Inara's public docs; the response field names are unverified too. Isolated here so they are easy to correct.</summary>
     public static class EventNames
     {
+        /// <summary>Used by <see cref="GetCommanderProfileAsync"/>.</summary>
         public const string CommanderProfile = "getCommanderProfile";
+        /// <summary>Used by <see cref="GetNearestServicesAsync"/>.</summary>
         public const string NearestServices = "getNearestServices";
+        /// <summary>Used by <see cref="GetEngineersAsync"/>.</summary>
         public const string Engineers = "getEngineers";
+        /// <summary>Used by <see cref="GetCommunityGoalsAsync"/>.</summary>
         public const string CommunityGoals = "getCommunityGoalsRecent";
     }
 
@@ -83,6 +91,9 @@ public sealed class InaraReadClient : IDisposable
 
     /// <param name="options">Application identity and endpoint. The endpoint must be https (http only for a loopback host).</param>
     /// <param name="isEnabled">The consent gate (e.g. the user's Inara opt-in). Required; there is deliberately no default so it cannot fail open.</param>
+    /// <param name="http">Your own <see cref="HttpClient"/>, which stays yours to dispose; null to let this one create and own it.</param>
+    /// <param name="readOptions">Cache lifetimes, the local limiter and safety bounds; null for the defaults.</param>
+    /// <param name="time">The clock, replaceable in tests; null for the system clock.</param>
     /// <exception cref="ArgumentException">The endpoint is not an absolute https (or loopback http) URI.</exception>
     public InaraReadClient(InaraClientOptions options, Func<bool> isEnabled, HttpClient? http = null, InaraReadOptions? readOptions = null, TimeProvider? time = null)
     {

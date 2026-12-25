@@ -9,19 +9,33 @@ public static class EddnSchemas
 {
     private const string Base = "https://eddn.edcd.io/schemas";
 
+    /// <summary>Journal events in <see cref="JournalWhitelist"/>.</summary>
     public const string Journal = Base + "/journal/1";
+    /// <summary>A station's commodity market, from <c>Market.json</c>.</summary>
     public const string Commodity = Base + "/commodity/3";
+    /// <summary>A station's outfitting stock, from <c>Outfitting.json</c>.</summary>
     public const string Outfitting = Base + "/outfitting/2";
+    /// <summary>A station's ships for sale, from <c>Shipyard.json</c>.</summary>
     public const string Shipyard = Base + "/shipyard/2";
+    /// <summary>A fleet carrier's bartender stock, from <c>FCMaterials.json</c>.</summary>
     public const string FcMaterialsJournal = Base + "/fcmaterials_journal/1";
+    /// <summary>A plotted route, from <c>NavRoute.json</c>.</summary>
     public const string NavRoute = Base + "/navroute/1";
+    /// <summary>The <c>CodexEntry</c> event.</summary>
     public const string CodexEntry = Base + "/codexentry/1";
+    /// <summary>The <c>ApproachSettlement</c> event.</summary>
     public const string ApproachSettlement = Base + "/approachsettlement/1";
+    /// <summary>The <c>FSSDiscoveryScan</c> event.</summary>
     public const string FssDiscoveryScan = Base + "/fssdiscoveryscan/1";
+    /// <summary>The <c>FSSAllBodiesFound</c> event.</summary>
     public const string FssAllBodiesFound = Base + "/fssallbodiesfound/1";
+    /// <summary>The <c>FSSBodySignals</c> event.</summary>
     public const string FssBodySignals = Base + "/fssbodysignals/1";
+    /// <summary>A run of <c>FSSSignalDiscovered</c> events.</summary>
     public const string FssSignalDiscovered = Base + "/fsssignaldiscovered/1";
+    /// <summary>The <c>NavBeaconScan</c> event.</summary>
     public const string NavBeaconScan = Base + "/navbeaconscan/1";
+    /// <summary>The <c>ScanBaryCentre</c> event.</summary>
     public const string ScanBaryCentre = Base + "/scanbarycentre/1";
 
     /// <summary>

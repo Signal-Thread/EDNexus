@@ -7,7 +7,7 @@ namespace SignalThread.Elite.Spansh;
 
 // Additional Spansh routers (Road to Riches, exobiology, tourist) and search endpoints (bodies,
 // stations-by-service). Job routers reuse RunJobAsync; searches are single synchronous POSTs.
-// Field-name status (see issue #98): the bodies/search request filters and response fields
+// Field-name status (see Signal-Thread/EDNexus#98): the bodies/search request filters and response fields
 // (name, system_name, subtype, distance, distance_to_arrival, is_landable) and the stations/search
 // has_large_pad/large_pads fields were spot-checked against the live API. The riches/exobiology/tourist
 // request forms and result shapes, the stations "services" array and the min_value form field remain
@@ -28,7 +28,7 @@ public sealed partial class SpanshClient
     /// </summary>
     /// <remarks>
     /// Request form field names and the result shape are unverified against the live Spansh API (see
-    /// issue #98); they are covered by fixture tests only. An unrecognised result shape is reported as a
+    /// Signal-Thread/EDNexus#98); they are covered by fixture tests only. An unrecognised result shape is reported as a
     /// failure rather than an empty route.
     /// </remarks>
     public Task<SpanshSurveyRouteResult> PlotRoadToRichesAsync(SpanshSurveyRouteQuery query, CancellationToken ct = default)
@@ -40,7 +40,7 @@ public sealed partial class SpanshClient
     /// </summary>
     /// <remarks>
     /// Request form field names (notably <c>min_value</c>, which may not apply to this router) and the
-    /// result shape are unverified against the live Spansh API (see issue #98).
+    /// result shape are unverified against the live Spansh API (see Signal-Thread/EDNexus#98).
     /// </remarks>
     public Task<SpanshSurveyRouteResult> PlotExobiologyRouteAsync(SpanshSurveyRouteQuery query, CancellationToken ct = default)
         => RunSurveyAsync("exobiology/route", query, includeMapping: false, ct);
@@ -53,7 +53,7 @@ public sealed partial class SpanshClient
     /// </summary>
     /// <remarks>
     /// Request form field names and the result shape are unverified against the live Spansh API (see
-    /// issue #98); they are covered by fixture tests only.
+    /// Signal-Thread/EDNexus#98); they are covered by fixture tests only.
     /// </remarks>
     public Task<SpanshRouteResult> PlotTouristRouteAsync(SpanshTouristRouteQuery query, CancellationToken ct = default)
     {
@@ -80,7 +80,7 @@ public sealed partial class SpanshClient
     /// </summary>
     /// <remarks>
     /// The request filter names and response fields were spot-checked against the live API (see issue
-    /// #98) but the contract is not formally documented by Spansh; treat them as unverified.
+    /// Signal-Thread/EDNexus#98) but the contract is not formally documented by Spansh; treat them as unverified.
     /// </remarks>
     public async Task<SpanshBodiesResult> SearchBodiesAsync(SpanshBodyQuery query, CancellationToken ct = default)
     {
@@ -131,7 +131,7 @@ public sealed partial class SpanshClient
     /// </summary>
     /// <remarks>
     /// Request filter names and the <c>services</c> response array are unverified against the live API
-    /// (see issue #98); only <c>has_large_pad</c>/<c>large_pads</c> were spot-checked. A row satisfies a
+    /// (see Signal-Thread/EDNexus#98); only <c>has_large_pad</c>/<c>large_pads</c> were spot-checked. A row satisfies a
     /// service if its <c>services</c> array lists it or its <c>has_&lt;service&gt;</c> flag (e.g.
     /// <c>has_shipyard</c>) is true; rows offering neither signal are dropped. When a flavour is asked
     /// for (<see cref="SpanshServiceQuery.SubtypeField"/>/<see cref="SpanshServiceQuery.Subtype"/>), a row

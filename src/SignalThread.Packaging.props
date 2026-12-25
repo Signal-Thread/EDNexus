@@ -1,7 +1,7 @@
 <Project>
 
   <!--
-    Shared NuGet packaging for the published library, SignalThread.Elite.
+    Shared NuGet packaging for the library SignalThread.Elite.
     Imported by its csproj only; the rest of the repo is untouched.
 
     Versions: set by CI from the tag (elite-lib-v0.1.0 -> 0.1.0); local packs get the

@@ -453,6 +453,7 @@ public sealed class EliteBgsClient : IDisposable
         return string.IsNullOrEmpty(cleaned) ? "app" : cleaned;
     }
 
+    /// <summary>Cancels requests in flight, and disposes the <see cref="HttpClient"/> if this client created it.</summary>
     public void Dispose()
     {
         _lifetime.Cancel();

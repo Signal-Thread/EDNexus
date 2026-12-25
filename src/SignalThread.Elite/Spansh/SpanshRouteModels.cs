@@ -6,7 +6,9 @@ namespace SignalThread.Elite.Spansh;
 /// </summary>
 public sealed class SpanshRouteQuery
 {
+    /// <summary>The system to start from.</summary>
     public required string From { get; init; }
+    /// <summary>The system to reach.</summary>
     public required string To { get; init; }
 
     /// <summary>The ship's laden jump range, in light years.</summary>
@@ -28,7 +30,9 @@ public sealed class SpanshRouteQuery
 /// </summary>
 public sealed class SpanshGalaxyRouteQuery
 {
+    /// <summary>The system to start from.</summary>
     public required string From { get; init; }
+    /// <summary>The system to reach.</summary>
     public required string To { get; init; }
 
     /// <summary>FSD optimal mass (t), after any engineering — the bigger it is relative to ship mass, the further the jump.</summary>
@@ -72,7 +76,9 @@ public sealed class SpanshGalaxyRouteQuery
 /// </summary>
 public sealed class SpanshFleetCarrierRouteQuery
 {
+    /// <summary>The system to start from.</summary>
     public required string From { get; init; }
+    /// <summary>The system to reach.</summary>
     public required string To { get; init; }
 
     /// <summary>
@@ -98,6 +104,17 @@ public sealed class SpanshFleetCarrierRouteQuery
 /// populated by the galaxy and fleet-carrier plotters (ship fuel / tritium in tonnes) and left null by
 /// the neutron plotter, which does not report fuel.
 /// </summary>
+/// <param name="System">The system to jump to.</param>
+/// <param name="Jumps">Jumps to reach it from the previous waypoint; 0 for the start.</param>
+/// <param name="IsNeutron">Whether to supercharge at a neutron star here.</param>
+/// <param name="DistanceJumpedLy">Distance from the previous waypoint, in light years.</param>
+/// <param name="DistanceRemainingLy">Distance left to the destination, in light years.</param>
+/// <param name="FuelUsed">Fuel (tritium for a carrier) the jump burns, in tonnes; null from the neutron plotter.</param>
+/// <param name="FuelInTank">Fuel in the tank on arrival, in tonnes; null from the neutron plotter.</param>
+/// <param name="IsScoopable">Whether the star can be fuel-scooped; only set by the galaxy plotter.</param>
+/// <param name="MustRestock">Whether to refuel (or restock tritium) here before going on.</param>
+/// <param name="RestockAmount">Tritium to restock here, in tonnes; only set by the carrier plotter.</param>
+/// <param name="HasIcyRing">Whether the system has an icy ring, where tritium can be mined; only set by the carrier plotter.</param>
 public sealed record SpanshRouteWaypoint(
     string System,
     int Jumps,
@@ -127,9 +144,11 @@ public sealed class SpanshRouteResult
     /// <summary>The ordered waypoints, source first, destination last. Empty on failure.</summary>
     public IReadOnlyList<SpanshRouteWaypoint> Waypoints { get; init; } = Array.Empty<SpanshRouteWaypoint>();
 
+    /// <summary>A successful result.</summary>
     public static SpanshRouteResult Ok(IReadOnlyList<SpanshRouteWaypoint> waypoints)
         => new() { IsOk = true, Waypoints = waypoints };
 
+    /// <summary>A failed result.</summary>
     public static SpanshRouteResult Failure(string message)
         => new() { IsOk = false, Error = message };
 }

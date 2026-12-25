@@ -59,6 +59,11 @@ public sealed class SpanshTradeRouteQuery
 }
 
 /// <summary>One end of a trade leg: the station, its system, and how fresh its market data is.</summary>
+/// <param name="System">The system's name.</param>
+/// <param name="Station">The station's name.</param>
+/// <param name="MarketId">The station's market id.</param>
+/// <param name="DistanceToArrivalLs">Distance from the arrival star, in light seconds.</param>
+/// <param name="MarketUpdated">When its market data was captured, when known.</param>
 public sealed record SpanshTradeStop(
     string System,
     string Station,
@@ -71,6 +76,14 @@ public sealed record SpanshTradeStop(
 /// destination, and the profit per ton and in total. Supply and demand are the source's stock and the
 /// destination's demand when the data was captured.
 /// </summary>
+/// <param name="Name">The commodity's name, as Spansh spells it.</param>
+/// <param name="Amount">Tons to carry.</param>
+/// <param name="BuyPrice">Price per ton at the source.</param>
+/// <param name="SellPrice">Price per ton at the destination.</param>
+/// <param name="Supply">The source's stock, in tons.</param>
+/// <param name="Demand">The destination's demand, in tons.</param>
+/// <param name="ProfitPerTon">Profit per ton, in credits.</param>
+/// <param name="TotalProfit">Profit on this commodity, in credits.</param>
 public sealed record SpanshTradeCommodity(
     string Name,
     int Amount,
@@ -82,6 +95,12 @@ public sealed record SpanshTradeCommodity(
     long TotalProfit);
 
 /// <summary>One buy-here, sell-there leg of a trade route.</summary>
+/// <param name="Source">Where to buy.</param>
+/// <param name="Destination">Where to sell.</param>
+/// <param name="DistanceLy">Distance between the two systems, in light years.</param>
+/// <param name="Commodities">What to carry.</param>
+/// <param name="TotalProfit">Profit on this leg, in credits.</param>
+/// <param name="CumulativeProfit">Profit so far, this leg included, in credits.</param>
 public sealed record SpanshTradeLeg(
     SpanshTradeStop Source,
     SpanshTradeStop Destination,
@@ -96,12 +115,16 @@ public sealed record SpanshTradeLeg(
 /// </summary>
 public sealed class SpanshTradeRouteResult
 {
+    /// <summary>True when the request reached Spansh and parsed cleanly.</summary>
     public bool IsOk { get; init; }
+    /// <summary>Failure detail when <see cref="IsOk"/> is false; null on success.</summary>
     public string? Error { get; init; }
 
     /// <summary>The ordered legs, first leg first. Empty on failure.</summary>
     public IReadOnlyList<SpanshTradeLeg> Legs { get; init; } = Array.Empty<SpanshTradeLeg>();
 
+    /// <summary>A successful result.</summary>
     public static SpanshTradeRouteResult Ok(IReadOnlyList<SpanshTradeLeg> legs) => new() { IsOk = true, Legs = legs };
+    /// <summary>A failed result.</summary>
     public static SpanshTradeRouteResult Failure(string error) => new() { IsOk = false, Error = error };
 }
