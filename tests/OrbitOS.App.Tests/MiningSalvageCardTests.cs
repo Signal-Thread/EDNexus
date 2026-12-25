@@ -74,6 +74,13 @@ public sealed class MiningSalvageCardTests
     }
 
     [Fact]
+    public void Places_that_left_the_live_game_are_not_recommended()
+    {
+        var data = Data with { Terminals = [Terminal(1, "Stanton"), Terminal(2, "Stanton") with { IsAvailable = false }, Terminal(3, "Stanton"), Terminal(4, "Pyro")] };
+        Assert.Equal(["T3 (Stanton)", "T1 (Stanton)", "T4 (Pyro)"], ScMaterialMarket.Sections(data, "Gold", null, T0)[0].Rows.Select(r => r.Place));
+    }
+
+    [Fact]
     public async Task Picking_another_material_ranks_the_same_download()
     {
         var fetches = 0;

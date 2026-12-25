@@ -727,18 +727,50 @@
                 </DataTemplate>
                 <DataTemplate DataType="vm:ScTradeCard">
                   <StackPanel>
-                                <TextBlock Classes="label" Text="{Binding Sc.TradeStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <Grid ColumnDefinitions="*,8,*,8,64" RowDefinitions="Auto,Auto">
+                      <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="Cargo (SCU)" />
+                      <TextBox Grid.Row="1" Grid.Column="0" Classes="field" Text="{Binding Sc.TradeCargo}" Margin="0,2,0,8" />
+                      <TextBlock Grid.Row="0" Grid.Column="2" Classes="label" Text="Budget (aUEC)" />
+                      <TextBox Grid.Row="1" Grid.Column="2" Classes="field" Text="{Binding Sc.TradeBudget}" Margin="0,2,0,8" />
+                      <TextBlock Grid.Row="0" Grid.Column="4" Classes="label" Text="Max trips" />
+                      <TextBox Grid.Row="1" Grid.Column="4" Classes="field" Text="{Binding Sc.TradeMaxLegs}" MinWidth="0" Margin="0,2,0,8" />
+                    </Grid>
+                    <CheckBox Content="Stay in one star system" IsChecked="{Binding Sc.TradeStayInSystem}" />
+                    <CheckBox Content="Include illegal goods" IsChecked="{Binding Sc.TradeIncludeIllegal}" />
                     <Button Classes="mini" Content="Find trade routes" Command="{Binding Sc.FindTradeRoutesCommand}"
-                            IsEnabled="{Binding !Sc.TradeBusy}" Margin="0,0,0,8" />
-                    <ItemsControl ItemsSource="{Binding Sc.TradeLines}">
+                            IsEnabled="{Binding !Sc.TradeBusy}" Margin="0,4,0,8" />
+                    <TextBlock Classes="label" Text="{Binding Sc.TradeStatus}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBlock Classes="scvalue" Text="{Binding Sc.TradeTravel}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               IsVisible="{Binding Sc.TradeTravel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ItemsControl ItemsSource="{Binding Sc.TradeLeadIn}">
                       <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="x:String">
-                          <TextBlock Classes="scvalue" Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                        <DataTemplate x:DataType="vm:TradeLegLine">
+                          <StackPanel Margin="0,0,0,8">
+                            <TextBlock Classes="scvalue" Text="{Binding Route}" TextWrapping="Wrap" />
+                            <TextBlock Classes="label" Text="{Binding Trade}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Profit}" Foreground="{StaticResource Good}" FontSize="12"
+                                       IsVisible="{Binding Profit, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                          </StackPanel>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" Text="Data: UEX Corp" />
-
+                    <TextBlock Text="{Binding Sc.TradeLoopTitle}" Foreground="{StaticResource AmberBrush}" FontWeight="SemiBold"
+                               TextWrapping="Wrap" Margin="0,4,0,6"
+                               IsVisible="{Binding Sc.TradeLoopTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ItemsControl ItemsSource="{Binding Sc.TradeLoop}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TradeLegLine">
+                          <StackPanel Margin="0,0,0,8">
+                            <TextBlock Classes="scvalue" Text="{Binding Route}" TextWrapping="Wrap" />
+                            <TextBlock Classes="label" Text="{Binding Trade}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Profit}" Foreground="{StaticResource Good}" FontSize="12"
+                                       IsVisible="{Binding Profit, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="label" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="Data: UEX Corp, reported by players. Stock may not refill between laps." />
                   </StackPanel>
                 </DataTemplate>
                 <DataTemplate DataType="vm:ScMiningCard">

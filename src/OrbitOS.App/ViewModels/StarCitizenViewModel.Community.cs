@@ -12,9 +12,9 @@ namespace OrbitOS.App.ViewModels;
 /// <summary>
 /// The combat card (warning lights, weapons, countermeasures, assists) and the two cards fed by community
 /// data: ship specs from the Star Citizen Wiki API (looked up when the ship changes) and trade routes from
-/// UEX Corp (only when the player asks). Both lookups are off when <c>UseCommunityData</c> is off, which is the
+/// UEX Corp (only when the player asks; see StarCitizenViewModel.Trade.cs). Both lookups are off when <c>UseCommunityData</c> is off, which is the
 /// default. The spec lookup sends only the ship class name; the price lookup sends nothing about the player
-/// (every price is downloaded and the cargo/balance filter runs here).
+/// (whole lists are downloaded and the planning runs here).
 /// </summary>
 public sealed partial class StarCitizenViewModel
 {
@@ -25,8 +25,7 @@ public sealed partial class StarCitizenViewModel
 
     private string? _specsFor;
     private ScShipSpecs? _specs;
-    private string _combatKey = "", _specKey = "", _tradeKey = "";
-    private long _lastBalance;
+    private string _combatKey = "", _specKey = "";
 
     // --- combat
     [ObservableProperty] private bool _hasCombat;
@@ -41,17 +40,10 @@ public sealed partial class StarCitizenViewModel
     /// <summary>"Label: value" lines from the Wiki.</summary>
     public ObservableCollection<string> SpecLines { get; } = new();
 
-    // --- trade
-    [ObservableProperty] private string _tradeStatus = "Uses your ship's cargo and your balance, which stay on this PC. Prices from UEX Corp.";
-    [ObservableProperty] private bool _tradeBusy;
-    /// <summary>The best buy → sell runs, most profitable first.</summary>
-    public ObservableCollection<string> TradeLines { get; } = new();
-
     private void ShowCombatAndCommunity(ScTelemetrySnapshot? snap)
     {
         var v = snap?.Vehicle;
         FollowActivity(ActivityOf(snap));
-        if (snap?.Actor is { } a) _lastBalance = a.Balance;
         HasCombat = v is not null;
         var lines = new List<string>();
         if (v is not null)
@@ -83,6 +75,7 @@ public sealed partial class StarCitizenViewModel
             else if (_runningDev) SpecsStatus = "Developer mode: no lookups.";
             else LookUpSpecsAsync(ship).Forget("Star Citizen: ship specs");
         }
+        FollowTrade(snap);
     }
 
     /// <summary>
@@ -119,30 +112,5 @@ public sealed partial class StarCitizenViewModel
         Add("Quantum fuel", N(specs.QuantumFuelCapacity));
         Add("In-game price", N(specs.PriceAuec, " aUEC"));
         SyncLines(SpecLines, lines, ref _specKey);
-    }
-
-    /// <summary>Asks UEX for current prices and lists the best runs for this ship's cargo and the player's balance.</summary>
-    [RelayCommand]
-    private async Task FindTradeRoutesAsync()
-    {
-        if (TradeBusy) return;
-        if (!_settings().UseCommunityData) { TradeStatus = "Online lookups are off in Settings."; return; }
-        var scu = (int)Math.Max(1, _specs?.CargoScu ?? 0);
-        if (_specs?.CargoScu is not > 0) { TradeStatus = "Board a ship with cargo space first (specs needed)."; return; }
-        var budget = _lastBalance > 0 ? _lastBalance : 100_000;
-        TradeBusy = true;
-        TradeStatus = "Fetching prices…";
-        try
-        {
-            var prices = await Uex.Value.GetAllCommodityPricesAsync().ConfigureAwait(true);
-            if (prices.Count == 0) { TradeStatus = "UEX did not answer; try again later."; SyncLines(TradeLines, [], ref _tradeKey); return; }
-            var routes = UexTradeAdvisor.BestRoutes(prices, scu, budget, top: 5);
-            TradeStatus = $"{scu:N0} SCU, budget {budget:N0} aUEC · {prices.Count:N0} prices";
-            var lines = routes.Select(r =>
-                $"{r.CommodityName}: {r.BuyTerminal.TerminalName} → {r.SellTerminal.TerminalName}, {r.Scu:N0} SCU, +{r.Profit:N0} aUEC").ToList();
-            if (lines.Count == 0) lines.Add("No profitable run fits this cargo and budget.");
-            SyncLines(TradeLines, lines, ref _tradeKey);
-        }
-        finally { TradeBusy = false; }
     }
 }

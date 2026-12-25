@@ -44,8 +44,11 @@ public static class ScMaterialMarket
         var systems = data.Terminals.GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.First().StarSystemName);
         string? SystemOf(UexCommodityPrice p) => p.StarSystemName ?? systems.GetValueOrDefault(p.IdTerminal);
 
+        // UEX keeps the prices of places that are no longer in the live game.
+        var gone = data.Terminals.Where(t => !t.IsAvailable).Select(t => t.Id).ToHashSet();
+
         IReadOnlyList<ScMarketRow> Sales(IEnumerable<UexCommodityPrice> prices) =>
-            UexTradeAdvisor.BestOreSellTerminals(prices, material, int.MaxValue, scu)
+            UexTradeAdvisor.BestOreSellTerminals(prices.Where(p => !gone.Contains(p.IdTerminal)), material, int.MaxValue, scu)
                 .GroupBy(s => SystemOf(s.Price))
                 .SelectMany(g => g.Take(SellPlacesPerSystem))
                 .OrderByDescending(s => s.PricePerScu)

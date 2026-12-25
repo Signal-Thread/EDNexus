@@ -106,9 +106,10 @@ dotnet run --project src/OrbitOS.Cli -- [--sc-log <Game.log>] [--events] [--watc
 
 # EXPERIMENTAL: community data (network, in-memory cache only; see src/StarCitizen.Community/README.md).
 # Ship specs from the Star Citizen Wiki API (display or telemetry class name), and the top single-hop UEX
-# trade runs for a hold size and budget (default 96 SCU, 100000 aUEC; optional UEX_API_TOKEN).
+# trade runs for a hold size and budget (default 96 SCU, 100000 aUEC; optional UEX_API_TOKEN), then a looping
+# route from --from <place> (what the Trade routes card plans).
 dotnet run --project src/OrbitOS.Cli -- --sc-ship DRAK_Cutlass_Black
-dotnet run --project src/OrbitOS.Cli -- --sc-trade 96 100000
+dotnet run --project src/OrbitOS.Cli -- --sc-trade 96 100000 --from "Area18"
 
 # Unit tests (xUnit v3 on Microsoft.Testing.Platform; global.json opts dotnet test into it, so the
 # solution/project goes after --solution/--project). Filter with xUnit's own options, e.g.

@@ -253,7 +253,10 @@ public sealed class UexClient : IDisposable
                 OutpostName: r.Prop("outpost_name").Str(),
                 IsRefinery: r.Prop("is_refinery").Flag(),
                 HasLoadingDock: r.Prop("has_loading_dock").Flag(),
-                MaxContainerSize: r.Prop("max_container_size").Int()));
+                MaxContainerSize: r.Prop("max_container_size").Int())
+            {
+                IsAvailable = r.Prop("is_available_live").Int() != 0,
+            });
         }
         return list;
     }

@@ -8,6 +8,7 @@ No dependency on EDNexus. Nothing here touches the game.
 | `Wiki.ScWikiClient` | `GetVehicleAsync(nameOrClass)` → `ScShipSpecs` (or null) from the Star Citizen Wiki API |
 | `Uex.UexClient` | Commodity prices (one terminal or one commodity, or everything), raw-ore prices, terminals, commodities from UEX Corp API 2.0 |
 | `Uex.UexTradeAdvisor` | `BestRoutes(prices, cargoScu, budget, top)` ranks single-hop buy→sell runs; `BestOreSellTerminals(prices, ore, top, scu)` for mining |
+| `Uex.UexRoutePlanner` | `Plan(prices, terminals, request)` chains trades from a location until they loop |
 
 Shared behaviour: per-request timeout (15 s wiki, 20 s UEX), body-size cap, `User-Agent: EDNexus` (no user,
 machine or version details), in-memory cache of successful answers only (24 h wiki specs; 10 min UEX prices;
@@ -79,6 +80,10 @@ affiliated with Cloud Imperium Games.
   `min(hold, floor(budget / buy price), reported buy stock, reported sell demand)`. Stock and demand only limit it
   when UEX reported a positive figure. Results are ranked by run profit, then margin per SCU, then lower outlay.
   Single hop only: no distances, travel time, pad sizes or risk.
+- `UexRoutePlanner.Plan` starts at the player's market (or with an empty trip to the best first pick-up when they are
+  in space or have nothing worth carrying there), chains one-commodity trades, and closes them into a loop. Money
+  earned pays for later legs. Routes are compared by profit over 12 trips: the lead-in once, then laps. The trip that
+  closes a loop may be empty. It is a bounded search, and like `BestRoutes` it ignores distance and travel time.
 - `BestOreSellTerminals` ranks rows that buy the named ore (by name or code) by sell price. A trailing
   `(Ore)` / `(Raw)` is ignored, so `"Quantanium"` matches raw-price rows named `"Quantanium (Raw)"`. Pass
   `commodities_prices` rows for refined ore and `commodities_raw_prices` rows for raw ore.
@@ -87,5 +92,5 @@ affiliated with Cloud Imperium Games.
 
 ```sh
 dotnet run --project src/OrbitOS.Cli -- --sc-ship "Cutlass Black"   # or DRAK_Cutlass_Black
-dotnet run --project src/OrbitOS.Cli -- --sc-trade 96 100000       # hold SCU, budget aUEC
+dotnet run --project src/OrbitOS.Cli -- --sc-trade 96 100000 --from "Area18"   # hold SCU, budget aUEC, start
 ```

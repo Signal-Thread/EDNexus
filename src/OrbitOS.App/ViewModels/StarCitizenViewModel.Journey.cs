@@ -34,6 +34,7 @@ public sealed partial class StarCitizenViewModel
         ResetLocation();
         ResetPilot();
         ResetContract();
+        ResetTrade();
     }
 
     /// <summary>
