@@ -184,8 +184,8 @@ secret (`SENTRY_DSN`), so source builds have no DSN and reporting stays disabled
 OrbitOS asks separately for its own crash reports and usage statistics, both off by default. Its DSN is
 `ORBITOS_SENTRY_DSN`, as a CI secret and locally. Its crash reports leave out the text of the error message, and its
 usage statistics never include anything from the game: see [OrbitOS: data use](docs/ORBITOS.md#data-use).
-Both apps report to the same Sentry project; the `app` tag (an attribute on metrics) says which one a report or
-count came from.
+Each app reports to its own Sentry project (`ednexus` and `orbitos`). The `app` tag (an attribute on metrics) also names
+the app.
 
 ## Everything EDNexus sends over the network
 

@@ -1,11 +1,11 @@
 <Project>
   <!--
-    Sentry build settings shared by the desktop apps.
+    Sentry build settings shared by the desktop apps; each imports this after setting SentryProject.
 
     The DSN is injected at release build time from a CI secret and baked into assembly metadata (read back by
     Nexus.UI's SentryConfig.ResolveDsn). It is NEVER committed to the repo. Local/dev builds leave it empty, so
-    crash reporting stays disabled unless <APP>_SENTRY_DSN is set at runtime. Each app has its own DSN secret; both
-    currently point at the one Sentry project below.
+    crash reporting stays disabled unless <APP>_SENTRY_DSN is set at runtime. Each app has its own Sentry project,
+    and so its own DSN secret.
       dotnet publish ... -p:SentryDsn=$SENTRY_DSN
   -->
   <ItemGroup Condition="'$(SentryDsn)' != ''">
@@ -22,7 +22,6 @@
   -->
   <PropertyGroup Condition="'$(SENTRY_AUTH_TOKEN)' != '' AND '$(SentryDsn)' != ''">
     <SentryOrg Condition="'$(SentryOrg)' == ''">signal-thread-llc</SentryOrg>
-    <SentryProject Condition="'$(SentryProject)' == ''">ednexus</SentryProject>
     <SentryUploadSymbols>true</SentryUploadSymbols>
     <SentryUploadSources>true</SentryUploadSources>
   </PropertyGroup>
