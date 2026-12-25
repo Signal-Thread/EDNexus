@@ -39,11 +39,10 @@ public readonly record struct ScPresencePrivacy(bool ShowLocation, bool ShowHand
 public static class ScDiscordPresenceMapper
 {
     /// <summary>
-    /// The Discord application the presence is registered under. OrbitOS has no Discord application of its
-    /// own yet (ADR 0001: the maintainer creates one), so this is the one Star Citizen mode used inside EDNexus;
-    /// swap in OrbitOS's id, with its own art assets, once it exists.
+    /// OrbitOS's own Discord application, which gives the activity its name on Discord. Its images only show once
+    /// the files in <c>assets/discord/orbitos</c> are uploaded to it; the presence works without them.
     /// </summary>
-    public const string DefaultApplicationId = "1557985945393827911";
+    public const string DefaultApplicationId = "1585894937080365220";
 
     /// <summary>Large-image tooltip.</summary>
     public const string GameName = "Star Citizen";
@@ -61,8 +60,8 @@ public static class ScDiscordPresenceMapper
     public static readonly DiscordPresenceButton GetOrbitOSButton =
         new("Get OrbitOS", $"https://github.com/{AppIdentity.DefaultRepository}/releases");
 
-    // An art asset of the application above; replace with OrbitOS's own with the application id.
-    private const string LargeImageKey = "ednexus_logo";
+    // An art asset of the application above.
+    private const string LargeImageKey = "orbitos_logo";
     private const string RsiCitizenUrl = "https://robertsspaceindustries.com/citizens/";
 
     /// <summary>The application id to connect with: the player's override when set, else <see cref="DefaultApplicationId"/>.</summary>

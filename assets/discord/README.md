@@ -10,11 +10,20 @@ only from files uploaded to the Discord **application**, so they have to be uplo
 | `docked.png` | `docked` | The small badge while docked. |
 | `cruising.png` | `cruising` | The small badge while in flight. |
 
+OrbitOS has its own application (id `1585894937080365220`, see `ScDiscordPresenceMapper`) and its own images in
+[`orbitos/`](orbitos):
+
+| File | Asset key | Where it shows |
+|---|---|---|
+| `orbitos/orbitos_logo.png` | `orbitos_logo` | The large image on every presence. |
+| `orbitos/cruising.png` | `cruising` | The small badge while in a ship. |
+
 ## Uploading
 
-1. Open the application at <https://discord.com/developers/applications> (id `1557985945393827911`).
+1. Open the application at <https://discord.com/developers/applications>
+   (EDNexus: id `1557985945393827911`; OrbitOS: id `1585894937080365220`).
 2. Left sidebar -> **Rich Presence** -> **Art Assets** -> **Add Image(s)**.
-3. Select the three PNGs. The key defaults to the file name without the extension; Discord lower-cases it, so
+3. Select that application's PNGs. The key defaults to the file name without the extension; Discord lower-cases it, so
    leave the names as they are.
 4. Click **Save Changes**. New assets can take a few minutes to appear in presence.
 

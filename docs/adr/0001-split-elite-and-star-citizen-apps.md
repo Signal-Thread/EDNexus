@@ -22,7 +22,7 @@ into two apps that share game-agnostic code through libraries.
 | Settings / data folder | OrbitOS uses its own folder (`OrbitOS` next to `EDNexus` under the same base, via `AppDataPaths`). On first run it copies a pre-release's `VerseNexus` folder if OrbitOS has no settings yet, otherwise imports SC settings from EDNexus (#408). |
 | Windows identity | New Inno Setup AppId `{F1DCA3C0-146F-4A91-8AC7-23D6BE1D2E6F}` (kept through the rename, so OrbitOS upgrades an installed pre-release in place), own AUMID / single-instance key `OrbitOS`. |
 | Flatpak / winget | `io.github.Signal_Thread.OrbitOS` / `SignalThread.OrbitOS`. |
-| Discord Rich Presence | OrbitOS needs its own Discord application id (maintainer creates it). Until then it reuses the current SC presence id from settings. |
+| Discord Rich Presence | OrbitOS has its own Discord application (id `1585894937080365220`). Art: `assets/discord/orbitos`. |
 | Plugins (#67) | Elite only for now. Plugin abstractions expose Elite state. |
 | Twitch | Elite only. |
 

@@ -49,6 +49,7 @@ public class ScDiscordPresenceMapperTests
 
         Assert.Equal("Flying Drake Cutlass Black", p.Details);
         Assert.Equal(T0, p.StartedAt);
+        Assert.Equal("orbitos_logo", p.LargeImageKey);
         Assert.Equal("cruising", p.SmallImageKey);
         Assert.Equal(ScDiscordPresenceMapper.GameName, p.LargeImageText);
     }
@@ -177,6 +178,7 @@ public class ScDiscordPresenceMapperTests
     [Fact]
     public void The_application_id_is_the_built_in_one_unless_overridden()
     {
+        Assert.Equal("1585894937080365220", ScDiscordPresenceMapper.DefaultApplicationId);   // OrbitOS's own, not EDNexus's
         Assert.Equal(ScDiscordPresenceMapper.DefaultApplicationId, ScDiscordPresenceMapper.ResolveApplicationId(null));
         Assert.Equal(ScDiscordPresenceMapper.DefaultApplicationId, ScDiscordPresenceMapper.ResolveApplicationId("  "));
         Assert.Equal("123456789012345678", ScDiscordPresenceMapper.ResolveApplicationId("123456789012345678"));
