@@ -101,7 +101,7 @@ public class UsageStatsTests
     public void The_player_is_told_what_is_and_is_not_sent()
     {
         Assert.Contains("usage statistics", StarCitizenStrings.ModeDisclosure);
-        Assert.Contains("install id", ConsentPrompts.UsageStats.NeverSent);
+        Assert.Contains("install id", ConsentPrompts.UsageStats.Sent);
         Assert.Contains("telemetry", ConsentPrompts.UsageStats.NeverSent);
         Assert.Contains("Game.log", ConsentPrompts.UsageStats.NeverSent);
     }

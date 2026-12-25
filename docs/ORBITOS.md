@@ -53,7 +53,7 @@ or captures network traffic. Details of every card and alert are in [STAR_CITIZE
   - `settings.feature_toggled`: when one of those is switched on or off (`feature`, `enabled`)
   - `settings.opened`
   - `trade.route`: Find trade routes was pressed; `market.prices`: Get prices was pressed (`card`: mining or salvage)
-  - with each: the app's name and version. Not the install id, so counts can't be tied to one install
+  - with each: the app's name and version, and the same random install id as crash reports
 
   Never your telemetry, passphrase, `Game.log`, ship, location, balance or handle, nor the material, cargo or budget
   you typed or picked.

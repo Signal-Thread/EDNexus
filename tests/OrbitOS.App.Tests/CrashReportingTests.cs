@@ -98,7 +98,8 @@ public class CrashReportingTests
         Assert.Contains("\"market.prices\"", sent);
         // Both apps share a Sentry project, and a scope tag does not reach metrics.
         Assert.Contains("\"app\":{\"value\":\"OrbitOS\"", sent);
-        Assert.DoesNotContain("install-1", sent);   // as the consent prompt and privacy policy say
+        // On every metric, so installs can be counted; the SDK leaves it off by itself.
+        Assert.Equal(2, sent.Split("\"user.id\":{\"value\":\"install-1\"").Length - 1);
         Assert.DoesNotContain("InvalidOperationException", sent);
         Assert.DoesNotContain("\"type\":\"session\"", sent);
         Assert.DoesNotContain(Quoted, sent);
