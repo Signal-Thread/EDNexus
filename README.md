@@ -13,7 +13,7 @@
 A single, does-it-all **[Elite Dangerous](https://www.elitedangerous.com/) commander console** — a
 free, open-source tool that replaces the sprawl of separate market, trade route, engineering,
 exobiology, colonisation, and materials tools with one desktop app for Windows. A Flatpak bundle
-for Linux (including Steam Deck) is attached to each release; macOS is not yet supported. The
+for Linux (including Steam Deck) is attached to each release. The
 in-game overlay and voice callouts are Windows-only.
 
 **[📖 Homepage & downloads](https://signal-thread.github.io/EDNexus/)** ·
@@ -84,7 +84,7 @@ and folds that into a single live commander state that every feature reads from.
 
 ## Stack
 
-- **.NET 10** — cross-platform (Windows / Linux / macOS)
+- **.NET 10** — cross-platform (Windows / Linux)
 - **Avalonia 12** — the desktop UI
 - **CommunityToolkit.Mvvm** — view models
 
@@ -310,8 +310,6 @@ Installers are self-contained (no separate .NET install needed).
   newer bundle or update through Flathub once listed. The overlay and voice callouts are not
   available on Linux, and the radio needs the system's LibVLC.
 
-macOS is not yet supported.
-
 Preferences are stored in **`%LOCALAPPDATA%\EDNexus`**, alongside the logs — never in the install
 directory, so the app folder can stay read-only.
 They deliberately do **not** live in Documents: that folder is commonly cloud-synced (OneDrive
@@ -343,9 +341,8 @@ self-contained tarball (the payload the Flatpak consumes) and the `.flatpak` bun
 with the app's name (`EDNexus-…` / `OrbitOS-…`, which is what each app's updater matches), with a `.sha256` checksum beside every file —
 injecting the DSN from the `SENTRY_DSN` secret (and uploading debug symbols when
 `SENTRY_AUTH_TOKEN` is set) — and attaches them to a GitHub Release. See the workflow header for
-the required Actions secrets. The Windows installer is not yet Authenticode-signed (the workflow has
-an optional signing step that activates when signing secrets are configured), so Windows SmartScreen
-may warn on first run.
+the required Actions secrets. Windows SmartScreen may warn the first time you run the
+installer.
 
 ## Roadmap
 
@@ -361,8 +358,6 @@ may warn on first run.
 - [x] Mining, radio, Discord Rich Presence
 - [x] Twitch stream card (extension + EBS)
 - [x] Plugin loading in the desktop app (SDK, host and loader are wired in, deny-all; plugins are approved in Settings → Plugins, #61)
-- [ ] Signed Windows installer
-- [ ] macOS build
 
 ## License
 
