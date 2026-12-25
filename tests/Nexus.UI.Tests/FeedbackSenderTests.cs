@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using Nexus.Core;
 using Nexus.UI.Telemetry;
-using OrbitOS.App.Tests;
 
 namespace Nexus.UI.Tests;
 
@@ -76,17 +75,12 @@ public class FeedbackSenderTests
     [Theory]
     [InlineData("README.md")]
     [InlineData("docs/privacy.html")]
-    [InlineData("docs/ORBITOS.md")]
-    [InlineData("docs/STAR_CITIZEN.md")]
     [InlineData("installer/windows/ednexus-privacy.txt")]
-    [InlineData("installer/windows/orbitos-privacy.txt")]
     public void The_privacy_texts_mention_it(string path)
         => Assert.Contains("feedback form", File.ReadAllText(Path.Combine(ArchitectureTests.RepoRoot(), path)), StringComparison.OrdinalIgnoreCase);
 
-    [Theory]
-    [InlineData("src/EDNexus.App/Views/SettingsWindow.axaml")]
-    [InlineData("src/OrbitOS.App/Views/SettingsWindow.axaml")]
-    [InlineData("src/OrbitOS.App/Views/AboutWindow.axaml")]
-    public void Both_apps_offer_it(string view)
-        => Assert.Contains("Click=\"OnSendFeedback\"", File.ReadAllText(Path.Combine(ArchitectureTests.RepoRoot(), view)));
+    [Fact]
+    public void Settings_offers_it()
+        => Assert.Contains("Click=\"OnSendFeedback\"",
+            File.ReadAllText(Path.Combine(ArchitectureTests.RepoRoot(), "src/EDNexus.App/Views/SettingsWindow.axaml")));
 }

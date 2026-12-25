@@ -1,3 +1,0 @@
-#!/bin/sh
-# Flatpak entry point: the self-contained .NET apphost lives in /app/lib/orbitos.
-exec /app/lib/orbitos/OrbitOS "$@"

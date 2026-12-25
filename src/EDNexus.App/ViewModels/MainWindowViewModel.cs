@@ -669,9 +669,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// The releases page OrbitOS, the Star Citizen app, ships from (one tag releases both apps, ADR 0001).
+    /// The releases page OrbitOS, the Star Citizen app, ships from: its own repository.
     /// </summary>
-    public const string OrbitOSReleasesUrl = "https://github.com/" + Nexus.Core.AppIdentity.DefaultRepository + "/releases/latest";
+    public const string OrbitOSReleasesUrl = "https://github.com/Signal-Thread/OrbitOS/releases/latest";
 
     /// <summary>
     /// A one-time notice for commanders who had Star Citizen mode on: it moved to its own app, OrbitOS.

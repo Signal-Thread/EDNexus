@@ -1,8 +1,7 @@
 name: Flatpak
 
 # Runs Flathub's own linter on the EDNexus manifest and metainfo (packaging/flatpak/README.md, "Linting"),
-# and builds, installs and starts each app's bundle, so a runtime bump is tried before a release. Also checks
-# that OrbitOS's runtime and release list keep up with EDNexus's.
+# and builds, installs and starts the bundle, so a runtime bump is tried before a release.
 # Path-filtered because it needs the network (Flathub, GitHub, the homepage) and a large image.
 on:
   push:
@@ -21,25 +20,6 @@ permissions:
   contents: read
 
 jobs:
-  # Both apps ship from one tag. OrbitOS once stayed on an end-of-life runtime and an old release list while
-  # EDNexus moved on. Software stores warn users about that.
-  in-step:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Same runtime and same releases for both apps
-        run: |
-          facts() {
-            grep '^runtime-version:' "packaging/flatpak/io.github.Signal_Thread.$1.yml"
-            grep -o '<release version="[^"]*" date="[^"]*"' "packaging/flatpak/io.github.Signal_Thread.$1.metainfo.xml"
-          }
-          if ! diff <(facts EDNexus) <(facts OrbitOS); then
-            echo "::error::EDNexus (<) and OrbitOS (>) differ in Flatpak runtime or release list."
-            exit 1
-          fi
-
   ednexus:
     runs-on: ubuntu-latest
     env:
@@ -72,13 +52,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [EDNexus, OrbitOS]
     env:
-      APP: ${{ matrix.app }}
-      APP_ID: io.github.Signal_Thread.${{ matrix.app }}
+      APP: EDNexus
+      APP_ID: io.github.Signal_Thread.EDNexus
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,7 +71,7 @@ jobs:
           RUNTIME="$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" "packaging/flatpak/$APP_ID.yml")"
           flatpak install -y --user flathub "org.freedesktop.Platform//$RUNTIME" "org.freedesktop.Sdk//$RUNTIME"
       - name: Build the bundle
-        run: ./packaging/flatpak/build-flatpak.sh 0.0.0-ci "$APP"
+        run: ./packaging/flatpak/build-flatpak.sh 0.0.0-ci
       - name: Install and start it
         run: |
           flatpak install -y --user "packaging/flatpak/out/$APP-0.0.0-ci.flatpak"

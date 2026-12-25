@@ -35,15 +35,9 @@ jobs:
       - name: Test
         run: dotnet test --solution EDNexus.slnx --configuration Release --no-build --verbosity normal
 
-  # Publishes each app's self-contained Linux payload through the release script (tarball only, no
-  # Flatpak tooling), so a publish-only break (RID, trimming, asset naming) shows up before a tag does.
-  # Both apps build and test in build-test through EDNexus.slnx; an app whose project is not in the
-  # tree yet (OrbitOS, ADR 0001) is skipped by the script.
+  # Publishes the self-contained Linux payload through the release script (tarball only, no Flatpak
+  # tooling), so a publish-only break (RID, trimming, asset naming) shows up before a tag does.
   package:
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [EDNexus, OrbitOS]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,13 +48,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Publish ${{ matrix.app }} (linux-x64 payload)
+      - name: Publish EDNexus (linux-x64 payload)
         env:
-          APP: ${{ matrix.app }}
           SKIP_FLATPAK_BUNDLE: '1'
         run: |
-          ./packaging/flatpak/build-flatpak.sh 0.0.0-ci "$APP"
-          if [[ -f "src/$APP.App/$APP.App.csproj" ]]; then
-            ls -l packaging/flatpak/out/
-            test -f "packaging/flatpak/out/$APP-0.0.0-ci-linux-x64.tar.gz"
-          fi
+          ./packaging/flatpak/build-flatpak.sh 0.0.0-ci
+          ls -l packaging/flatpak/out/
+          test -f packaging/flatpak/out/EDNexus-0.0.0-ci-linux-x64.tar.gz

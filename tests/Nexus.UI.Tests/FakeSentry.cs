@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 
-namespace OrbitOS.App.Tests;
+namespace Nexus.UI.Tests;
 
 /// <summary>Accepts what the Sentry SDK sends, on this machine only, so a test can read exactly what would leave it.</summary>
 internal sealed class FakeSentry : IDisposable

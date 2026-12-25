@@ -9,15 +9,9 @@ dotnet run --project src/EDNexus.App        # the desktop app
 dotnet run --project src/EDNexus.Cli -- --once   # headless validation
 ```
 
-Star Citizen support is a separate app, OrbitOS, in the same repo and solution
-([ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)); EDNexus has no Star Citizen code. Run it with
-`dotnet run --project src/OrbitOS.App -- --sample` (sample data) and its headless harness with
-`dotnet run --project src/OrbitOS.Cli` (see [docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md#try-it)).
-Shared, game-agnostic code goes in `src/Nexus.Core` (and `src/Nexus.UI` for Avalonia pieces); `EDNexus.*` must
-not reference `SignalThread.Orbit`, `StarCitizen.*` or `OrbitOS.*`, and OrbitOS must not reference `EDNexus.*` (architecture tests
-on both sides enforce it).
-SC-specific docs: [docs/ORBITOS.md](docs/ORBITOS.md); licence notices per app:
-[packaging/notices/README.md](packaging/notices/README.md).
+Star Citizen support is a separate app, [OrbitOS](https://github.com/Signal-Thread/OrbitOS). It builds the game-agnostic `src/Nexus.Core` and
+`src/Nexus.UI` from this repository ([ADR 0002](docs/adr/0002-orbitos-in-its-own-repository.md)), so keep those free of
+`EDNexus.*` types (architecture tests enforce it).
 
 Requires the **.NET 10 SDK**. The journal folder is auto-detected; override with
 `EDNEXUS_JOURNAL_DIR` if needed.

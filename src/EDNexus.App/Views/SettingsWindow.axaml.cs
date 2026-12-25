@@ -558,7 +558,7 @@ public partial class SettingsWindow : Window
         SystemShell.Open(InaraApiKeysUrl, "the Inara API keys page");
     }
 
-    private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e) => AppWindows.OpenPrivacyPolicy();
+    private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e) => AppWindows.OpenPrivacyPolicy(EDNexus.Core.EDNexusApp.Identity);
 
     private void OnSendFeedback(object? sender, RoutedEventArgs e) => FeedbackPrompt.Create().ShowDialog(this);
 

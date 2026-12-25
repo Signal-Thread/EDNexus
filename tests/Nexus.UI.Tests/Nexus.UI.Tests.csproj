@@ -21,7 +21,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\OrbitOS.App.Tests\FakeSentry.cs" Link="FakeSentry.cs" />
   </ItemGroup>
 
   <ItemGroup>

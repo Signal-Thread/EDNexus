@@ -90,7 +90,10 @@ public partial class FeedbackWindow : Window
         if (_sender is not null) SystemShell.Open(IssuesUrl(_sender.Identity), "the GitHub issue page");
     }
 
-    private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e) => AppWindows.OpenPrivacyPolicy();
+    private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e)
+    {
+        if (_sender is not null) AppWindows.OpenPrivacyPolicy(_sender.Identity);
+    }
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
 }

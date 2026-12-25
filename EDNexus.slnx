@@ -9,10 +9,6 @@
     <Project Path="src/Nexus.Core/Nexus.Core.csproj" />
     <Project Path="src/Nexus.UI/Nexus.UI.csproj" />
     <Project Path="src/SignalThread.Elite/SignalThread.Elite.csproj" />
-    <Project Path="src/SignalThread.Orbit/SignalThread.Orbit.csproj" />
-    <Project Path="src/StarCitizen.Community/StarCitizen.Community.csproj" />
-    <Project Path="src/OrbitOS.App/OrbitOS.App.csproj" />
-    <Project Path="src/OrbitOS.Cli/OrbitOS.Cli.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/HelloCommander/HelloCommander.csproj" />
@@ -27,9 +23,5 @@
     <Project Path="tests/EDNexus.Ebs.Tests/EDNexus.Ebs.Tests.csproj" />
     <Project Path="tests/Nexus.Core.Tests/Nexus.Core.Tests.csproj" />
     <Project Path="tests/Nexus.UI.Tests/Nexus.UI.Tests.csproj" />
-    <Project Path="tests/SignalThread.Orbit.Tests/SignalThread.Orbit.Tests.csproj" />
-    <Project Path="tests/StarCitizen.Community.Tests/StarCitizen.Community.Tests.csproj" />
-    <Project Path="tests/OrbitOS.App.Tests/OrbitOS.App.Tests.csproj" />
-    <Project Path="tests/OrbitOS.Cli.Tests/OrbitOS.Cli.Tests.csproj" />
   </Folder>
 </Solution>

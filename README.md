@@ -110,8 +110,7 @@ every window.
 | `src/EDNexus.Plugins.Hosting` | Plugin package installer and loader (isolated load contexts; not a security sandbox) |
 | `samples/HelloCommander` | Sample plugin and copy-paste template; see [`docs/PLUGINS.md`](docs/PLUGINS.md) |
 | `src/SignalThread.Elite` | Standalone Elite Dangerous library, published to NuGet: journal reader and EDDN, EDSM, EliteBGS, Galnet, Inara, Raven Colonial and Spansh clients (no EDNexus dependency; see `docs/libraries.md`) |
-| `src/Nexus.Core`, `src/Nexus.UI` | Game-agnostic code and Avalonia pieces shared by EDNexus and OrbitOS ([ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)) |
-| `src/OrbitOS.App`, `src/OrbitOS.Cli`, `src/SignalThread.Orbit`, `src/StarCitizen.Community` | OrbitOS, the separate Star Citizen app, and its libraries (see [docs/ORBITOS.md](docs/ORBITOS.md)); EDNexus references none of them |
+| `src/Nexus.Core`, `src/Nexus.UI` | Game-agnostic code and Avalonia pieces, which [OrbitOS](https://github.com/Signal-Thread/OrbitOS) also builds from ([ADR 0002](docs/adr/0002-orbitos-in-its-own-repository.md)) |
 | `tests/` | xUnit test projects |
 
 ## Running
@@ -179,7 +178,7 @@ your commander name, or any journal contents.
 
 ### Feedback
 
-The feedback form (**Settings → Send feedback**, also in OrbitOS's About window) sends what you write to that app's Sentry project. It works
+The feedback form (**Settings → Send feedback**) sends what you write to Sentry. It works
 whether or not you opted in to anything above, because nothing is sent until you press Send. It carries your message, your
 email address if you give one, the app's name and version, and your operating system: no logs, no install id and nothing
 from the game. Prefer a public thread? [Open an issue](https://github.com/Signal-Thread/EDNexus/issues/new/choose).
@@ -187,12 +186,6 @@ from the game. Prefer a public thread? [Open an issue](https://github.com/Signal
 The Sentry DSN is **not stored in this repository**. It is injected at release-build time from a CI
 secret (`SENTRY_DSN`), so source builds have no DSN and reporting stays disabled. Developers can set
 `EDNEXUS_SENTRY_DSN` locally to test.
-
-OrbitOS asks separately for its own crash reports and usage statistics, both off by default. Its DSN is
-`ORBITOS_SENTRY_DSN`, as a CI secret and locally. Its crash reports leave out the text of the error message, and its
-usage statistics never include anything from the game: see [OrbitOS: data use](docs/ORBITOS.md#data-use).
-Each app reports to its own Sentry project (`ednexus` and `orbitos`). The `app` tag (an attribute on metrics) also names
-the app.
 
 ## Everything EDNexus sends over the network
 
@@ -265,13 +258,13 @@ and not queued for a later re-send.
 ## Star Citizen: OrbitOS
 
 EDNexus is an Elite Dangerous app only. Its former experimental Star Citizen mode is now a separate app,
-**OrbitOS** (a companion app for Star Citizen), built from this repository and attached to the same
-[releases](https://github.com/Signal-Thread/EDNexus/releases/latest) as `OrbitOS-…` assets. If you had
+**[OrbitOS](https://github.com/Signal-Thread/OrbitOS)** (a companion app for Star Citizen), with its own repository and releases. If you had
 Star Citizen mode switched on, EDNexus shows a one-time notice pointing there; your old Star Citizen settings
-are kept untouched in EDNexus's settings file so OrbitOS can import them. What OrbitOS does, the data it uses and
-its limits are in [docs/ORBITOS.md](docs/ORBITOS.md); the developer notes are in
-[docs/STAR_CITIZEN.md](docs/STAR_CITIZEN.md), and the reasons for the split in
-[ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md).
+are kept untouched in EDNexus's settings file so OrbitOS can import them.
+
+EDNexus's releases also carry the newest OrbitOS installer for a while. It is only there so that copies of OrbitOS
+from before it had its own repository can update themselves
+([ADR 0002](docs/adr/0002-orbitos-in-its-own-repository.md)).
 
 OrbitOS: **This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.**
 
@@ -324,21 +317,20 @@ sync, share or keep in version control.
 ### Building the installers locally
 
 ```powershell
-# Windows (needs Inno Setup 6: choco install innosetup). -App EDNexus|OrbitOS|All (default All).
+# Windows (needs Inno Setup 6: choco install innosetup).
 installer\windows\build.ps1 -Version 0.1.0
 ```
 ```sh
-# Linux (self-contained payload the Flatpak consumes; prints the tarball + sha256). App: EDNexus|OrbitOS.
-packaging/flatpak/build-flatpak.sh 0.1.0 EDNexus
+# Linux (self-contained payload the Flatpak consumes; prints the tarball + sha256)
+packaging/flatpak/build-flatpak.sh 0.1.0
 ```
 
 ## Releases
 
 Tagging a release (`git tag v0.1.0 && git push --tags`) triggers `.github/workflows/release.yml`,
-(after the test suite passes) builds, for each app (EDNexus and OrbitOS; see
-[ADR 0001](docs/adr/0001-split-elite-and-star-citizen-apps.md)), the Windows installer, the Linux
+(after the test suite passes) builds the Windows installer, the Linux
 self-contained tarball (the payload the Flatpak consumes) and the `.flatpak` bundle, every asset prefixed
-with the app's name (`EDNexus-…` / `OrbitOS-…`, which is what each app's updater matches), with a `.sha256` checksum beside every file —
+with `EDNexus-` (which is what the updater matches), with a `.sha256` checksum beside every file —
 injecting the DSN from the `SENTRY_DSN` secret (and uploading debug symbols when
 `SENTRY_AUTH_TOKEN` is set) — and attaches them to a GitHub Release. See the workflow header for
 the required Actions secrets. Windows SmartScreen may warn the first time you run the
@@ -365,8 +357,7 @@ EDNexus is released under the [MIT License](LICENSE). Copyright (c) 2026 Signal 
 
 The app ships with third-party components under their own licences, including LibVLC (LGPL-2.1-or-later)
 and the Inter typeface (SIL OFL 1.1). See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which is also
-installed next to the app. OrbitOS has its own notices file (see
-[packaging/notices/README.md](packaging/notices/README.md)). Data fetched at runtime from community services is not covered by the EDNexus
+installed next to the app. Data fetched at runtime from community services is not covered by the EDNexus
 licence; see the data-source table above.
 
 Elite Dangerous is a trademark of Frontier Developments plc. EDNexus is not affiliated with or endorsed by

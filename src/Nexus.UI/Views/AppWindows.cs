@@ -32,6 +32,10 @@ public static class AppWindows
             ? desktop.Windows.OfType<PopOutWindow>().FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow
             : null;
 
-    /// <summary>Open the privacy policy (<see cref="AppIdentity.PrivacyPolicyUrl"/>) in the default browser.</summary>
-    public static void OpenPrivacyPolicy() => SystemShell.Open(AppIdentity.PrivacyPolicyUrl, "the privacy policy");
+    /// <summary>Open the app's privacy policy (<see cref="AppIdentity.PrivacyPolicyUrl"/>) in the default browser.</summary>
+    public static void OpenPrivacyPolicy(AppIdentity app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        SystemShell.Open(app.PrivacyPolicyUrl, "the privacy policy");
+    }
 }

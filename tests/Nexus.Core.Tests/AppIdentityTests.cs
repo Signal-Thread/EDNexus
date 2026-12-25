@@ -9,7 +9,8 @@ public class AppIdentityTests
         Assert.Equal("OrbitOS", id.AssetPrefix);
         Assert.Equal("OrbitOS", id.DataFolderName);
         Assert.Equal("OrbitOS", id.SingleInstanceKey);
-        Assert.Equal(AppIdentity.DefaultRepository, id.Repository);
+        Assert.Equal("Signal-Thread/OrbitOS", id.Repository);
+        Assert.Equal("https://signal-thread.github.io/OrbitOS/privacy.html", id.PrivacyPolicyUrl);
         Assert.Equal("OrbitOS-Radio", id.UserAgent("Radio"));
         Assert.Equal(Path.Combine("Backups", "OrbitOS", "Keybinds"), id.KeybindBackupRelativeFolder);
     }
@@ -31,6 +32,14 @@ public class AppIdentityTests
     [InlineData("../evil")]
     public void Unsafe_names_are_refused(string name)
         => Assert.ThrowsAny<ArgumentException>(() => new AppIdentity(name));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("EDNexus")]
+    [InlineData("Signal-Thread/")]
+    [InlineData("Signal-Thread/EDNexus/issues")]
+    public void A_repository_is_an_owner_and_a_name(string repository)
+        => Assert.ThrowsAny<ArgumentException>(() => new AppIdentity("EDNexus", repository: repository));
 
     [Fact]
     public void Data_directory_is_the_named_folder_under_the_app_data_root()

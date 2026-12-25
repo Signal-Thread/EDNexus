@@ -11,30 +11,25 @@ namespace Nexus.Core;
 /// </summary>
 public sealed partial record AppIdentity
 {
-    /// <summary>The GitHub repository both apps release from.</summary>
-    public const string DefaultRepository = "Signal-Thread/EDNexus";
-
-    /// <summary>
-    /// The published privacy policy (<c>docs/privacy.html</c>). One page covers both apps. The installers, the
-    /// winget manifests and the docs carry the same address; a test keeps them equal.
-    /// </summary>
-    public const string PrivacyPolicyUrl = "https://signal-thread.github.io/EDNexus/privacy.html";
+    /// <summary>The GitHub organisation the apps' repositories are in.</summary>
+    private const string Owner = "Signal-Thread";
 
     /// <summary>Declare an app.</summary>
     /// <param name="name">Product name, e.g. <c>EDNexus</c>. Letters, digits, '.', '_' and '-' only: it goes into file and folder names.</param>
     /// <param name="assetPrefix">Prefix of the app's release assets (<c>&lt;prefix&gt;-&lt;version&gt;-setup.exe</c>); defaults to <paramref name="name"/>.</param>
     /// <param name="dataFolderName">Folder under the per-user data folder; defaults to <paramref name="name"/>.</param>
     /// <param name="singleInstanceKey">Key for the single-instance lock and Windows AUMID; defaults to <paramref name="name"/>.</param>
-    /// <param name="repository"><c>owner/name</c> of the GitHub repository the app updates from.</param>
+    /// <param name="repository"><c>owner/name</c> of the GitHub repository the app updates from; defaults to the one named after the app.</param>
     public AppIdentity(string name, string? assetPrefix = null, string? dataFolderName = null,
-        string? singleInstanceKey = null, string repository = DefaultRepository)
+        string? singleInstanceKey = null, string? repository = null)
     {
         Name = Validate(name, nameof(name));
         AssetPrefix = Validate(assetPrefix ?? name, nameof(assetPrefix));
         DataFolderName = Validate(dataFolderName ?? name, nameof(dataFolderName));
         SingleInstanceKey = Validate(singleInstanceKey ?? name, nameof(singleInstanceKey));
-        ArgumentException.ThrowIfNullOrWhiteSpace(repository);
-        Repository = repository;
+        Repository = repository ?? $"{Owner}/{name}";
+        if (Repository.Split('/') is not [{ Length: > 0 }, { Length: > 0 }])
+            throw new ArgumentException($"'{Repository}' is not an owner/name repository.", nameof(repository));
     }
 
     /// <summary>Product name shown to users and sent in user agents.</summary>
@@ -51,6 +46,13 @@ public sealed partial record AppIdentity
 
     /// <summary><c>owner/name</c> of the GitHub repository the app updates from.</summary>
     public string Repository { get; }
+
+    /// <summary>
+    /// The app's published privacy policy: <c>docs/privacy.html</c> of <see cref="Repository"/>, on GitHub Pages. The
+    /// installer, the winget manifest and the docs carry the same address; a test in each repository keeps them equal.
+    /// </summary>
+    public string PrivacyPolicyUrl
+        => Repository.Split('/') is [var owner, var repo] ? $"https://{owner.ToLowerInvariant()}.github.io/{repo}/privacy.html" : "";
 
     /// <summary>User agent for one component, e.g. <c>EDNexus-Updater</c> for <c>UserAgent("Updater")</c>.</summary>
     public string UserAgent(string component) => $"{Name}-{component}";

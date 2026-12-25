@@ -126,13 +126,31 @@ public sealed class UpdateCheckerTests : IDisposable
     [Fact]
     public async Task Another_apps_installer_is_never_taken_from_the_shared_release()
     {
-        // One tag releases both apps (ADR 0001); OrbitOS must not offer EDNexus's installer, and the
+        // OrbitOS up to 1.4 updates from EDNexus's releases; it must not offer EDNexus's installer, and the
         // request says which app is asking.
         var (gh, _, _) = ReleaseWith("v0.2.0", "{exe}.sha256", b => Sha(b));
         var res = await Make(gh, app: "OrbitOS").CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateStatus.NoInstaller, res.Status);
         Assert.All(gh.Requests, r => Assert.Equal("OrbitOS-Updater", r.Headers.UserAgent.ToString()));
+    }
+
+    [Fact]
+    public async Task A_carried_over_installer_is_taken_whatever_its_own_version()
+    {
+        // How copies of OrbitOS from before the repository split get out: EDNexus's release carries the newest
+        // OrbitOS installer, whose version is its own, not the tag's (release.yml, "Carry over OrbitOS").
+        const string tag = "v0.3.0", exe = "OrbitOS-0.2.7-setup.exe";
+        var installer = Encoding.UTF8.GetBytes("MZ OrbitOS");
+        var gh = new FakeGitHub();
+        gh.Json(tag, ("EDNexus-0.3.0-setup.exe", AssetUrl(tag, "EDNexus-0.3.0-setup.exe")), (exe, AssetUrl(tag, exe)), (exe + ".sha256", AssetUrl(tag, exe + ".sha256")));
+        gh.Bytes(AssetUrl(tag, exe), installer);
+        gh.Bytes(AssetUrl(tag, exe + ".sha256"), Encoding.UTF8.GetBytes(Sha(installer)));
+
+        var res = await Make(gh, app: "OrbitOS").CheckAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(UpdateStatus.Downloaded, res.Status);
+        Assert.Equal(exe, Path.GetFileName(res.Path));
     }
 
     [Fact]

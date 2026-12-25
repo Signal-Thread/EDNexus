@@ -12,7 +12,6 @@ on:
 # The Sentry DSN / auth token live ONLY in repo/org Actions secrets and are injected at build time —
 # never committed. Configure at Settings → Secrets and variables → Actions:
 #   SENTRY_DSN         (EDNexus's DSN; required to enable crash reporting in its released builds)
-#   ORBITOS_SENTRY_DSN (the same for OrbitOS, from its own Sentry project: `orbitos`)
 #   SENTRY_AUTH_TOKEN  (optional; enables debug-symbol upload for readable stack traces)
 # Least privilege by default; only the job that publishes the release is granted write access.
 permissions:
@@ -51,56 +50,31 @@ jobs:
       - name: Test
         run: dotnet test --solution EDNexus.slnx --configuration Release
 
-  # One tag releases both apps (docs/adr/0001-split-elite-and-star-citizen-apps.md). Every asset is
-  # prefixed with its app's name (EDNexus-… / OrbitOS-…) and each app's updater only takes its own
-  # prefix. An app whose project is not in the tree yet is skipped (OrbitOS lands after this
-  # workflow), so the per-app steps below are gated on its .csproj.
+  # Every asset is prefixed with EDNexus-: the updater takes nothing else (Nexus.Core UpdateChecker).
   windows:
     needs: [version, test]
     runs-on: windows-latest
-    strategy:
-      fail-fast: true
-      matrix:
-        app: [EDNexus, OrbitOS]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - id: present
-        name: Is ${{ matrix.app }} in the tree?
-        shell: bash
-        env:
-          APP: ${{ matrix.app }}
-        run: |
-          if [[ -f "src/$APP.App/$APP.App.csproj" ]]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::src/$APP.App is not in the tree yet; no $APP installer this release."
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        if: steps.present.outputs.present == 'true'
         with:
           dotnet-version: '10.0.x'
       - name: Install Inno Setup
-        if: steps.present.outputs.present == 'true'
         run: choco install innosetup --version=6.7.1 -y --no-progress
       - name: Build installer (Inno Setup)
-        if: steps.present.outputs.present == 'true'
         shell: pwsh
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          ORBITOS_SENTRY_DSN: ${{ secrets.ORBITOS_SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
-          APP: ${{ matrix.app }}
-        run: ./installer/windows/build.ps1 -Version $env:VERSION -App $env:APP
+        run: ./installer/windows/build.ps1 -Version $env:VERSION
       # OPTIONAL Authenticode signing (not yet exercised; skipped unless the secrets below exist).
       # A checksum published beside the installer proves integrity only; a signature from a code-signing
       # certificate is what lets users (and a future updater check) trust who built it.
       #   WINDOWS_SIGNING_CERT_PFX_BASE64  base64 of the .pfx   WINDOWS_SIGNING_CERT_PASSWORD  its password
       - name: Sign installer (optional)
-        if: steps.present.outputs.present == 'true'
         shell: pwsh
         env:
           SIGNING_CERT: ${{ secrets.WINDOWS_SIGNING_CERT_PFX_BASE64 }}
@@ -117,53 +91,32 @@ jobs:
             }
           } finally { Remove-Item $pfx -Force -ErrorAction SilentlyContinue }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.present.outputs.present == 'true'
         with:
-          name: windows-installer-${{ matrix.app }}
-          path: installer/windows/out/${{ matrix.app }}-*-setup.exe
+          name: windows-installer-EDNexus
+          path: installer/windows/out/EDNexus-*-setup.exe
           if-no-files-found: error
 
   linux:
     needs: [version, test]
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: true
-      matrix:
-        app: [EDNexus, OrbitOS]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - id: present
-        name: Is ${{ matrix.app }} in the tree?
-        env:
-          APP: ${{ matrix.app }}
-        run: |
-          if [[ -f "src/$APP.App/$APP.App.csproj" ]]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::src/$APP.App is not in the tree yet; no $APP Linux build this release."
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        if: steps.present.outputs.present == 'true'
         with:
           dotnet-version: '10.0.x'
       - name: Install Flatpak tooling
-        if: steps.present.outputs.present == 'true'
-        env:
-          APP: ${{ matrix.app }}
         run: |
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
-          # The runtime each app's manifest names, so a bump there needs no change here.
-          RUNTIME="$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" "packaging/flatpak/io.github.Signal_Thread.$APP.yml")"
+          # The runtime the manifest names, so a bump there needs no change here.
+          RUNTIME="$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" packaging/flatpak/io.github.Signal_Thread.EDNexus.yml)"
           flatpak install -y --user flathub "org.freedesktop.Platform//$RUNTIME" "org.freedesktop.Sdk//$RUNTIME"
       # Lists this version in the metainfo that goes into the bundle, when the tagged commit doesn't already
       # (packaging/flatpak/README.md, "Release list"). A missing entry must never stop a release.
       - name: Add this version to the metainfo release list
-        if: steps.present.outputs.present == 'true'
         continue-on-error: true
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -171,22 +124,18 @@ jobs:
       # Produces the self-contained payload tarball (for Flathub) and a standalone .flatpak
       # bundle users can sideload from the Release.
       - name: Build Flatpak bundle + payload
-        if: steps.present.outputs.present == 'true'
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          ORBITOS_SENTRY_DSN: ${{ secrets.ORBITOS_SENTRY_DSN }}
           VERSION: ${{ needs.version.outputs.version }}
-          APP: ${{ matrix.app }}
         run: |
           chmod +x packaging/flatpak/build-flatpak.sh
-          ./packaging/flatpak/build-flatpak.sh "$VERSION" "$APP"
+          ./packaging/flatpak/build-flatpak.sh "$VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.present.outputs.present == 'true'
         with:
-          name: linux-flatpak-${{ matrix.app }}
+          name: linux-flatpak-EDNexus
           path: |
-            packaging/flatpak/out/${{ matrix.app }}-*.flatpak
-            packaging/flatpak/out/${{ matrix.app }}-*.tar.gz
+            packaging/flatpak/out/EDNexus-*.flatpak
+            packaging/flatpak/out/EDNexus-*.tar.gz
           if-no-files-found: error
 
   release:
@@ -206,19 +155,29 @@ jobs:
           find artifacts -type f ! -name '*.sha256' -print0 | while IFS= read -r -d '' f; do
             sha256sum "$f" | cut -d' ' -f1 > "$f.sha256"
           done
-      # Star Citizen Developer Terms (#371): the independence disclaimer goes with the Star Citizen
-      # app's assets only, so it sits inside the OrbitOS entry (EDNexus has no Star Citizen mode).
+      # OrbitOS up to 1.4 was released from here and looks for updates only in this repository's latest release.
+      # Attaching the newest OrbitOS installer to it moves those copies to a version that updates from
+      # Signal-Thread/OrbitOS. A release without it would leave them behind, so a failure here stops the release.
+      # Remove this step (and the notes' OrbitOS part) once hardly anyone is on OrbitOS 1.4 or older.
+      - name: Carry over OrbitOS's installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p artifacts/orbitos carried
+          gh release download --repo Signal-Thread/OrbitOS --dir carried \
+            --pattern 'OrbitOS-*-setup.exe' --pattern 'OrbitOS-*-setup.exe.sha256'
+          exe=(carried/OrbitOS-*-setup.exe)
+          [[ ${#exe[@]} -eq 1 && -f "${exe[0]}" ]] || { echo "::error::expected one OrbitOS installer"; exit 1; }
+          echo "$(tr -d '[:space:]' < "${exe[0]}.sha256")  ${exe[0]}" | sha256sum --check -
+          mv "${exe[0]}" "${exe[0]}.sha256" artifacts/orbitos/
+      # Star Citizen Developer Terms (#371): the independence disclaimer goes with the OrbitOS asset.
       - name: Write release notes
         run: |
           {
-            echo "This release contains:"
+            echo "**EDNexus** is a free companion app for Elite Dangerous."
             echo
-            echo "- **EDNexus** (\`EDNexus-*\` assets): a free companion app for Elite Dangerous."
-            if [[ -n "$(find artifacts -type f -name 'OrbitOS-*' -print -quit)" ]]; then
-              echo "- **OrbitOS** (\`OrbitOS-*\` assets): a free companion app for Star Citizen."
-              echo
-              echo "  This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games."
-            fi
+            echo "The \`OrbitOS-*\` installer is here only so that older copies of OrbitOS can update themselves. OrbitOS, a free companion app for Star Citizen, now has [its own releases](https://github.com/Signal-Thread/OrbitOS/releases/latest)."
+            echo "OrbitOS is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games."
           } > release-notes.md
           cat release-notes.md
       - name: Create GitHub release
@@ -241,21 +200,17 @@ jobs:
     needs: [release]
     if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [EDNexus, OrbitOS]
     env:
       WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
     steps:
       - name: Skip notice
         if: env.WINGET_TOKEN == ''
-        run: Write-Host "WINGET_TOKEN is not set; not submitting ${{ matrix.app }} to winget."
+        run: Write-Host "WINGET_TOKEN is not set; not submitting EDNexus to winget."
       - uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
         if: env.WINGET_TOKEN != ''
         with:
-          identifier: SignalThread.${{ matrix.app }}
-          # Only this app's Inno installer; the .sha256 sidecars and the other app's assets never match.
-          installers-regex: '(^|/)${{ matrix.app }}-[0-9][^/]*-setup\.exe$'
+          identifier: SignalThread.EDNexus
+          # Only EDNexus's Inno installer; the .sha256 sidecars and the carried-over OrbitOS installer never match.
+          installers-regex: '(^|/)EDNexus-[0-9][^/]*-setup\.exe$'
           release-tag: ${{ github.ref_name }}
           token: ${{ env.WINGET_TOKEN }}

@@ -7,7 +7,7 @@ public static class EDNexusApp
 {
     /// <summary>
     /// EDNexus: <c>EDNexus-&lt;version&gt;-setup.exe</c> assets, <c>EDNexus-*</c> user agents, the <c>EDNexus</c>
-    /// data folder and single-instance key, released from <see cref="AppIdentity.DefaultRepository"/>.
+    /// data folder and single-instance key, released from <c>Signal-Thread/EDNexus</c>.
     /// </summary>
     public static AppIdentity Identity { get; } = new("EDNexus");
 }
