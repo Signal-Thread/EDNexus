@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.News;
 
@@ -61,12 +62,14 @@ public sealed class NewsReadTracker
             var ids = JsonSerializer.Deserialize<List<string>>(File.ReadAllText(path));
             return ids is null ? new HashSet<string>() : new HashSet<string>(ids);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            Failures.Report("Galnet: load read articles", ex);
             return new HashSet<string>(); // a corrupt read-state file just means everything looks new again.
         }
-        catch (IOException)
+        catch (IOException ex)
         {
+            Failures.Report("Galnet: load read articles", ex);
             return new HashSet<string>();
         }
     }
@@ -88,9 +91,10 @@ public sealed class NewsReadTracker
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             File.WriteAllText(_path, JsonSerializer.Serialize(_seen));
         }
-        catch (IOException)
+        catch (IOException ex)
         {
             // Best-effort; a failed save must not crash the app — worst case a headline shows as new again.
+            Failures.Report("Galnet: save read articles", ex);
         }
     }
 }

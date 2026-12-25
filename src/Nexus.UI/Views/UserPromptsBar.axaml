@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="clr-namespace:Nexus.Core.Telemetry;assembly=Nexus.Core"
+             x:Class="Nexus.UI.Views.UserPromptsBar">
+  <!-- Problems only the user can put right, one line each. Takes no room while there are none. -->
+  <ItemsControl x:Name="Prompts">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="t:UserPrompt">
+        <Border Background="{StaticResource AmberChipBg}" BorderBrush="{StaticResource CardBorder}"
+                BorderThickness="0,1,0,0" Padding="20,8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding Message, StringFormat='⚠ {0}'}" Foreground="{StaticResource AmberBrush}"
+                       TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+            <Button Grid.Column="1" Content="Dismiss" Click="OnDismiss" Classes="action" Margin="12,0,0,0"
+                    VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

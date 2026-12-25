@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nexus.Core.Telemetry;
 using Nexus.Core;
 using Nexus.Core.Dashboard;
 using Nexus.Core.Settings;
@@ -110,7 +111,7 @@ public sealed class EdNexusSettingsImporter : ISettingsImporter
             }
             catch (Exception ex)
             {
-                Trace.TraceWarning($"Settings import: could not read {candidate}: {ex.Message}");
+                Failures.Report("Settings import: read EDNexus settings", ex);
             }
         }
         path = null;
@@ -129,7 +130,7 @@ public sealed class EdNexusSettingsImporter : ISettingsImporter
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
         {
-            Trace.TraceWarning($"Settings import: skipped EDNexus's {name} section: {ex.Message}");
+            Failures.Report("Settings import: read a section", ex);
             return false;
         }
     }

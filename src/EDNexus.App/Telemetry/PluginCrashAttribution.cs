@@ -75,11 +75,7 @@ public static class PluginCrashAttribution
     }
 
     /// <summary><see cref="object.ToString"/> that survives an exception which overrides it to throw.</summary>
-    public static string Describe(Exception exception)
-    {
-        try { return exception.ToString(); }
-        catch { return exception.GetType().FullName + " (the exception could not be described)"; }
-    }
+    public static string Describe(Exception exception) => Nexus.Core.Telemetry.Failures.Describe(exception);
 
     private static string? Visit(Exception exception, int depth, ref int budget)
     {

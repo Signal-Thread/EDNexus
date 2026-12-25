@@ -1,5 +1,6 @@
 using Avalonia.Threading;
 using Nexus.Core.Discord;
+using Nexus.Core.Telemetry;
 using OrbitOS.App.Services;
 
 namespace OrbitOS.App.ViewModels;
@@ -18,7 +19,7 @@ public sealed partial class MainWindowViewModel
         _discord = new PresencePublisher(BuildPresence, () =>
         {
             try { return new DiscordRpcClientAdapter(ScDiscordPresenceMapper.ResolveApplicationId(_boot.Settings.Discord.ApplicationId)); }
-            catch { return NoOpDiscordRpcClient.Instance; }   // unsupported platform, etc.
+            catch (Exception ex) { Failures.Report("Discord: create client", ex); return NoOpDiscordRpcClient.Instance; }   // unsupported platform, etc.
         });
         _boot.DiscordSettingsChanged += OnDiscordSettingsChanged;
         _discord.SetEnabled(_boot.Settings.Discord.Enabled);

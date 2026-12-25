@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using EDNexus.Core.Dev;
 using EDNexus.Core.News;
 using EDNexus.Core.State;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App.ViewModels;
 
@@ -253,6 +254,7 @@ public sealed partial class GalnetCardViewModel : CardViewModel
         }
         catch (Exception ex)
         {
+            Failures.Report("Galnet: load", ex);
             NewsStatus = $"Galnet unavailable: {ex.Message}";
         }
         finally

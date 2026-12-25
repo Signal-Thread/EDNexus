@@ -9,6 +9,7 @@ using EDNexus.App.Resources;
 using EDNexus.Core.Colonisation;
 using EDNexus.Core.Dev;
 using EDNexus.Core.State;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.RavenColonial;
 
 namespace EDNexus.App.ViewModels;
@@ -363,6 +364,7 @@ public sealed partial class ColonisationCardViewModel : CardViewModel
         }
         catch (Exception ex)
         {
+            Failures.Report("Colonisation: adopt project", ex);
             AdoptError = ColonisationCardStrings.AdoptFailed(ex.Message);
         }
         finally
@@ -572,6 +574,7 @@ public sealed partial class ColonisationCardViewModel : CardViewModel
         {
             // The local depot snapshot is authoritative for this commander's own deliveries, so a
             // shared lookup that fails simply leaves the extra block off the card.
+            Failures.Report("Colonisation: shared project lookup", ex);
             ClearShared();
             if (buildId is not null) RecordAdopted(buildId, null, ColonisationCardStrings.AdoptedUnavailable(ex.Message));
         }

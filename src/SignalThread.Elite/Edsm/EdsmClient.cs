@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Edsm;
 
@@ -116,14 +117,17 @@ public sealed class EdsmClient : IDisposable
         {
             using var response = await GetWithRetryAsync(url, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
+            {
+                LibraryFaults.ReportStatus("EDSM: query", response.StatusCode);
                 return EdsmResult<T>.Failure($"HTTP {(int)response.StatusCode}");
+            }
 
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             return parse(body);
         }
-        catch (JsonException ex) { return EdsmResult<T>.Failure("unparseable response: " + ex.Message); }
+        catch (JsonException ex) { LibraryFaults.Report("EDSM: query", ex); return EdsmResult<T>.Failure("unparseable response: " + ex.Message); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return EdsmResult<T>.Failure(ex.Message); }   // incl. an HttpClient timeout
+        catch (Exception ex) { LibraryFaults.Report("EDSM: query", ex); return EdsmResult<T>.Failure(ex.Message); }   // incl. an HttpClient timeout
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.IO;
+using Nexus.Core.Telemetry;
 using Nexus.Core;
 
 namespace Nexus.UI.Shell;
@@ -47,12 +48,14 @@ public static class LogRetention
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     // In use by another instance, or not ours to delete — leave it.
+                    Failures.Report("Log files: prune", ex);
                 }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // The folder vanished or is unreadable: logging is best-effort, so is its housekeeping.
+            Failures.Report("Log files: prune", ex);
         }
 
         return removed;

@@ -9,6 +9,7 @@ using EDNexus.Core.Exobio;
 using EDNexus.Core.Exploration;
 using EDNexus.Core.Factions;
 using EDNexus.Core.Journal;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.Market;
 using EDNexus.Core.Mining;
@@ -504,7 +505,7 @@ public sealed class EngineHost : IDisposable
             _discordPresence = new DiscordPresenceController(State, () =>
             {
                 try { return new DiscordRpcClientAdapter(DiscordPresenceService.ResolveApplicationId(discord.ApplicationId)); }
-                catch { return NoOpDiscordRpcClient.Instance; }   // unsupported platform, etc.
+                catch (Exception ex) { Failures.Report("Discord status: start", ex); return NoOpDiscordRpcClient.Instance; }   // unsupported platform, etc.
             }, reportingSuppressed, creditsPerHour: () => Ledger.InProgressNetPerHour);
             _discordPresence.Apply(discord);
             // Only shown when the commander opted in (DiscordSettings.ShowSessionEarnings); the throttle
@@ -623,7 +624,7 @@ public sealed class EngineHost : IDisposable
         if (JournalDirectory is null) return;
         try { Fleet.SweepHistory(JournalDirectory, _cts.Token); }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Fleet: journal history sweep failed: {ex.Message}"); }
+        catch (Exception ex) { Failures.Report("Fleet: read journal history", ex); }
     }
 
     /// <summary>
@@ -634,7 +635,7 @@ public sealed class EngineHost : IDisposable
     {
         try { this.RamTah.LoadHistory(journalDir, _cts.Token); }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Ram Tah: journal history sweep failed: {ex.Message}"); }
+        catch (Exception ex) { Failures.Report("Ram Tah: read journal history", ex); }
     }
 
     private void BeginWatching(JournalWatcher watcher)
@@ -683,9 +684,6 @@ public sealed class EngineHost : IDisposable
             TaskScheduler.Default);
     }
 
-    /// <summary>Raised when the journal watcher hits an unexpected error (the loop keeps running unless it died).</summary>
-    public event Action<Exception>? WatcherError;
-
     /// <summary>
     /// Raised, on a background thread, when carrier cargo sharing stopped itself (Raven Colonial refused
     /// the API key, or another tool is reporting the same carrier). By the time it fires the setting is
@@ -701,11 +699,8 @@ public sealed class EngineHost : IDisposable
         CarrierShareFaulted?.Invoke(fault);
     }
 
-    private void OnWatcherError(Exception ex)
-    {
-        System.Diagnostics.Trace.TraceError("Journal watcher error: " + ex);
-        WatcherError?.Invoke(ex);
-    }
+    // An unexpected error in the watcher; its loop keeps running unless it died.
+    private static void OnWatcherError(Exception ex) => Failures.Report("Journal: watch", ex);
 
     public void Dispose()
     {
@@ -719,7 +714,7 @@ public sealed class EngineHost : IDisposable
         catch (AggregateException) { /* cancellation */ }
         // Flush any queued reports before tearing down the shared HttpClient.
         try { _reporters?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); }
-        catch (AggregateException) { /* best effort */ }
+        catch (AggregateException ex) { Failures.Report("Uploads: finish at exit", ex); /* best effort */ }
         _colonisationProjects?.Dispose();
         Modes.Dispose();
         Factions.Dispose();   // before _http goes: cancels any EliteBGS lookup in flight

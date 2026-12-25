@@ -12,6 +12,7 @@ using System.IO;
 using Nexus.Core.Backup;
 using Nexus.Core.Dashboard;
 using Nexus.Core.Settings;
+using Nexus.Core.Telemetry;
 using Nexus.UI.Services;
 using Nexus.UI.Views;
 
@@ -81,7 +82,8 @@ public partial class SettingsWindow : Window
     /// </summary>
     private void WatchPlugins(EDNexus.App.Services.Plugins.PluginService plugins)
     {
-        var manager = new ViewModels.PluginsViewModel(plugins, action => Dispatcher.UIThread.Post(action), OpenFolder);
+        var manager = new ViewModels.PluginsViewModel(plugins, action => Dispatcher.UIThread.Post(action),
+            folder => SystemShell.Open(folder, "the plugins folder"));
         PluginsSection.DataContext = manager;
         PluginsSection.IsVisible = true;
         Closed += (_, _) => manager.Dispose();
@@ -131,6 +133,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
+            Failures.Report("Keybind backup", ex);
             KeybindBackupStatus.Text = $"Backup failed: {ex.Message}";
             return;
         }
@@ -163,17 +166,14 @@ public partial class SettingsWindow : Window
         try
         {
             System.IO.Directory.CreateDirectory(folder);
-            OpenFolder(folder);
+            SystemShell.Open(folder, "the keybind backup folder");
         }
         catch (Exception ex)
         {
+            Failures.Report("Settings: open backup folder", ex);
             KeybindBackupStatus.Text = $"Could not open {folder}: {ex.Message}";
         }
     }
-
-    // Same as "Open logs": hand the folder to the OS (Explorer, Finder, or xdg-open on Linux).
-    private static void OpenFolder(string folder)
-        => Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true })?.Dispose();
 
     public SettingsWindow(Bootstrap boot,ViewModels.MainWindowViewModel? dashboard = null) : this()
     {
@@ -321,8 +321,9 @@ public partial class SettingsWindow : Window
             var ver = System.Diagnostics.FileVersionInfo.GetVersionInfo(typeof(Program).Assembly.Location).ProductVersion;
             VersionLine.Text = ver ?? "(unknown)";
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Settings: read version", ex);
             VersionLine.Text = "(unknown)";
         }
 
@@ -339,8 +340,9 @@ public partial class SettingsWindow : Window
                 UpdateLine.Text = Nexus.UI.Services.AutoUpdateService.LastMessage ?? "No update downloaded.";
             }
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Settings: read update state", ex);
             UpdateLine.Text = "(unknown)";
         }
     }
@@ -391,7 +393,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             // An async void handler that throws takes the UI thread down with it.
-            System.Diagnostics.Trace.TraceError($"Settings: save failed: {ex}");
+            Failures.Report("Settings: apply", ex);
             ShowSaveError($"Could not save every setting: {ex.Message}", null);
         }
         finally
@@ -471,7 +473,7 @@ public partial class SettingsWindow : Window
                 // Best-effort: the clear is already queued for retry, so a failure here must not skip
                 // the remaining settings or keep the dialog open.
                 try { _boot.TwitchCleanup.Complete(off, await card.TakeOffAirAsync(off.Endpoint, off.Token)); }
-                catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Twitch: could not clear the card directly; it stays queued: {ex.Message}"); }
+                catch (Exception ex) { Failures.Report("Twitch card: take off air", ex); }
             }
             // Switching the card on (or changing which sections show) changes what viewers should
             // see without touching the commander picture, so the publisher has nothing to react to —
@@ -553,32 +555,12 @@ public partial class SettingsWindow : Window
 
     private void OnOpenInaraApiKeys(object? sender, RoutedEventArgs e)
     {
-        // UseShellExecute hands the URL to the OS's registered default http(s) handler, so it opens in
-        // whatever browser the commander chose — not a hardcoded one.
-        try { Process.Start(new ProcessStartInfo(InaraApiKeysUrl) { UseShellExecute = true })?.Dispose(); }
-        catch { /* Best-effort: no browser registered must not crash the settings dialog. */ }
+        SystemShell.Open(InaraApiKeysUrl, "the Inara API keys page");
     }
 
     private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e) => AppWindows.OpenPrivacyPolicy();
 
-    private void OnOpenLogs(object? sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var dir = EDNexus.Core.EDNexusApp.Identity.LocalDataPath("logs");
-            Directory.CreateDirectory(dir);
-            var psi = new ProcessStartInfo
-            {
-                FileName = dir,
-                UseShellExecute = true
-            };
-            Process.Start(psi);
-        }
-        catch
-        {
-            // Best-effort; failure to open explorer must not crash the settings dialog.
-        }
-    }
+    private void OnOpenLogs(object? sender, RoutedEventArgs e) => AppLog.OpenFolder(EDNexus.Core.EDNexusApp.Identity);
 
     /// <summary>EDNexus's licence catalogue, embedded from Assets/third-party-licenses.json.</summary>
     private static readonly Uri LicenseCatalog = new("avares://EDNexus.App/Assets/third-party-licenses.json");
@@ -603,7 +585,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             UpdateLine.Text = $"Check failed: {ex.Message}";
-            System.Diagnostics.Trace.TraceWarning($"Settings: update check failed: {ex}");
+            Failures.Report("Update: check", ex);
         }
         finally
         {
@@ -816,6 +798,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
+            Failures.Report("Twitch: sign in", ex);
             ShowTwitchAuthStatus($"Sign-in failed: {ex.Message}");
         }
         finally
@@ -1031,6 +1014,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
+            Failures.Report("Dashboard layout: export", ex);
             ShowLayoutStatus($"Export failed: {ex.Message}");
         }
     }
@@ -1065,6 +1049,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
+            Failures.Report("Dashboard layout: import", ex);
             ShowLayoutStatus($"Import failed: {ex.Message}");
         }
     }

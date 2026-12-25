@@ -8,6 +8,7 @@ using EDNexus.App.Views.Overlay;
 using EDNexus.Core.Overlay;
 using EDNexus.Core.Overlay.Widgets;
 using Nexus.Core.Overlay;
+using Nexus.Core.Telemetry;
 using Nexus.UI.Overlay;
 using Nexus.Core.Settings;
 
@@ -68,9 +69,10 @@ public sealed class WindowsOverlay : IOverlay
                 StartFocusTimer();
                 ApplyVisibility();
             }
-            catch
+            catch (Exception ex)
             {
                 // Best-effort — see class remarks.
+                Failures.Report("Overlay: show", ex);
             }
         });
     }
@@ -94,7 +96,7 @@ public sealed class WindowsOverlay : IOverlay
                 if (!_arranging) _focusTimer?.Stop();
                 ApplyVisibility();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: hide", ex); /* best-effort */ }
         });
     }
 
@@ -119,7 +121,7 @@ public sealed class WindowsOverlay : IOverlay
 
                 if (_window.PanelShown != (_arranging || _presence.IsVisible)) ApplyVisibility();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: update", ex); /* best-effort */ }
         });
     }
 
@@ -136,7 +138,7 @@ public sealed class WindowsOverlay : IOverlay
                 foreach (var widget in _widgets.Values) widget.ApplyBackgroundOpacity(settings.BackgroundOpacity);
                 ApplyVisibility();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: apply visibility", ex); /* best-effort */ }
         });
     }
 
@@ -150,7 +152,7 @@ public sealed class WindowsOverlay : IOverlay
                 _widgetFrame = frame;
                 if (!_arranging) ApplyWidgets();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: update widgets", ex); /* best-effort */ }
         });
     }
 
@@ -171,7 +173,7 @@ public sealed class WindowsOverlay : IOverlay
 
                 ApplyWidgets();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: configure widgets", ex); /* best-effort */ }
         });
     }
 
@@ -196,7 +198,7 @@ public sealed class WindowsOverlay : IOverlay
                 ApplyWidgets();
                 ApplyVisibility();
             }
-            catch { /* best-effort */ }
+            catch (Exception ex) { Failures.Report("Overlay: arrange", ex); /* best-effort */ }
         });
     }
 
@@ -281,7 +283,7 @@ public sealed class WindowsOverlay : IOverlay
     private void OnFocusTick(object? sender, EventArgs e)
     {
         try { ApplyVisibility(); }
-        catch { /* best-effort */ }
+        catch (Exception ex) { Failures.Report("Overlay: apply visibility", ex); /* best-effort */ }
     }
 
     /// <summary>Shows or hides the window to match the policy. Does nothing when the state is already right.</summary>
@@ -323,8 +325,9 @@ public sealed class WindowsOverlay : IOverlay
             _lastForegroundName = process.ProcessName;
             return _lastForegroundName;
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Overlay: read the foreground window", ex);
             return null;
         }
     }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Spansh;
 
@@ -118,7 +119,7 @@ public sealed partial class SpanshClient
                 return SpanshBodiesResult.Failure($"server returned {rows.Count} rows but none matched the requested filters");
             return SpanshBodiesResult.Ok(list);
         }
-        catch (JsonException ex) { return SpanshBodiesResult.Failure("unparseable response: " + ex.Message); }
+        catch (JsonException ex) { LibraryFaults.Report("Spansh: body search", ex); return SpanshBodiesResult.Failure("unparseable response: " + ex.Message); }
     }
 
     /// <summary>
@@ -195,7 +196,7 @@ public sealed partial class SpanshClient
                 return SpanshServiceStationsResult.Failure($"server returned {rows.Count} rows but none matched the requested filters");
             return SpanshServiceStationsResult.Ok(list);
         }
-        catch (JsonException ex) { return SpanshServiceStationsResult.Failure("unparseable response: " + ex.Message); }
+        catch (JsonException ex) { LibraryFaults.Report("Spansh: service search", ex); return SpanshServiceStationsResult.Failure("unparseable response: " + ex.Message); }
     }
 
     /// <summary>True when the row lists <paramref name="service"/> in its services array or has the matching <c>has_*</c> flag.</summary>
@@ -227,7 +228,7 @@ public sealed partial class SpanshClient
             return (await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false), null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return (null, ex.Message); }
+        catch (Exception ex) { LibraryFaults.Report("Spansh: search", ex); return (null, ex.Message); }
     }
 
     /// <summary>The object rows under <c>results</c>; <paramref name="recognised"/> is false when <c>results</c> is not an array.</summary>

@@ -1,3 +1,5 @@
+using Nexus.Core.Telemetry;
+
 namespace Nexus.Core.Discord;
 
 /// <summary>
@@ -71,7 +73,7 @@ public sealed class PresencePublisher : IDisposable
             {
                 IDiscordRpcClient client;
                 try { client = _clientFactory(); }
-                catch { client = NoOpDiscordRpcClient.Instance; }
+                catch (Exception ex) { Failures.Report("Discord: create client", ex); client = NoOpDiscordRpcClient.Instance; }
                 try { client.TryInitialize(); } catch { /* the client must not throw; be safe anyway */ }
                 _client = client;
                 _throttle = new PresenceThrottle(_minInterval, _time.GetUtcNow);
@@ -109,7 +111,7 @@ public sealed class PresencePublisher : IDisposable
         var client = _client!;
         DiscordPresencePayload? payload;
         try { payload = _source(); }
-        catch { return; }   // a failing source keeps the last presence rather than breaking the publisher
+        catch (Exception ex) { Failures.Report("Discord: build presence", ex); return; }   // a failing source keeps the last presence rather than breaking the publisher
 
         if (payload is null)
         {
@@ -173,8 +175,8 @@ public sealed class PresencePublisher : IDisposable
     private static void Retire(IDiscordRpcClient? client)
     {
         if (client is null) return;
-        try { client.Clear(); } catch { }
-        try { client.Dispose(); } catch { }
+        try { client.Clear(); } catch (Exception ex) { Failures.Report("Discord: clear", ex); }
+        try { client.Dispose(); } catch (Exception ex) { Failures.Report("Discord: disconnect", ex); }
     }
 
     /// <summary>Clears the presence and closes the connection. Idempotent.</summary>

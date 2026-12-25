@@ -1,4 +1,5 @@
 using EDNexus.Plugins.Hosting.Bridge;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Plugins.Hosting;
 
@@ -196,7 +197,7 @@ public sealed class PluginSupervisor : IDisposable
                 e.AttachTracked = true;
             }
         }
-        catch { /* the context factory must not fail because of bookkeeping */ }
+        catch (Exception ex) { Failures.Report("Plugins: track a load", ex); /* the context factory must not fail because of bookkeeping */ }
     }
 
     /// <summary>
@@ -382,7 +383,7 @@ public sealed class PluginSupervisor : IDisposable
         {
             ReportFaultCore(error.PluginId, $"handler for '{error.EventName}' threw {error.ExceptionType}: {error.Message}", null, error.Generation);
         }
-        catch { /* an error sink must not fault the thread that reports to it */ }
+        catch (Exception ex) { Failures.Report("Plugins: report a handler error", ex); /* an error sink must not fault the thread that reports to it */ }
     }
 
     /// <summary>
@@ -437,7 +438,7 @@ public sealed class PluginSupervisor : IDisposable
                     quarantine = e.QuarantinePending = true;
             }
         }
-        catch { /* never fault the reporting thread */ }
+        catch (Exception ex) { Failures.Report("Plugins: report a handler error", ex); /* never fault the reporting thread */ }
         if (quarantine)
             ScheduleQuarantine(pluginId);
     }
@@ -469,7 +470,7 @@ public sealed class PluginSupervisor : IDisposable
             }
             Raise(id);
         }
-        catch { /* runs on the pool: nothing may escape */ }
+        catch (Exception ex) { Failures.Report("Plugins: quarantine", ex); /* runs on the pool: nothing may escape */ }
     }
 
     /// <summary>
@@ -515,6 +516,7 @@ public sealed class PluginSupervisor : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Failures.Report("Plugins: list folders", ex);
             return false;
         }
     }
@@ -632,6 +634,6 @@ public sealed class PluginSupervisor : IDisposable
         var status = GetStatus(id);
         if (status is null) return;
         try { StatusChanged?.Invoke(status); }
-        catch { /* a faulty subscriber must not break lifecycle */ }
+        catch (Exception ex) { Failures.Report("Plugins: notify", ex); /* a faulty subscriber must not break lifecycle */ }
     }
 }

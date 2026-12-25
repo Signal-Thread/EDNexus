@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using Nexus.Core.Telemetry;
 using OrbitOS.App.Services;
 
 namespace OrbitOS.App.ViewModels;
@@ -35,7 +35,7 @@ public sealed partial class MainWindowViewModel
         catch (Exception ex)
         {
             // An odd frame must not take the 250 ms tick down.
-            Trace.TraceWarning("Overlay update failed: " + ex.Message);
+            Failures.Report("Overlay: update", ex);
         }
     }
 

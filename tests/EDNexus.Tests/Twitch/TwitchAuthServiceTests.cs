@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Twitch;
+using Nexus.Core.Telemetry;
 using Xunit;
 
 namespace EDNexus.Tests.Twitch;
@@ -170,8 +172,14 @@ public class TwitchAuthServiceTests : IDisposable
         });
 
         var service = new TwitchAuthService(settings, store, Options, api, browser, listener);
-        var result = await service.LoginAsync(TestContext.Current.CancellationToken);
+        var reported = new ConcurrentQueue<Failure>();
+        TwitchAuthResult result;
+        Failures.Reported += reported.Enqueue;
+        try { result = await service.LoginAsync(TestContext.Current.CancellationToken); }
+        finally { Failures.Reported -= reported.Enqueue; }
 
+        // Signing in again fixes it, so it is not a bug to send to crash reporting.
+        Assert.Equal(FailureKind.UserAction, Assert.Single(reported, f => f.Exception.Message == "PKCE verifier did not match").Kind);
         Assert.Equal(TwitchAuthStatus.Error, result.Status);
         Assert.Contains("PKCE verifier did not match", result.Error);
         Assert.False(service.IsLoggedIn);

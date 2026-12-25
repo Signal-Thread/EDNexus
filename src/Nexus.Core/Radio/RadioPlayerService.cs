@@ -1,5 +1,6 @@
 using Nexus.Core.Settings;
 using LibVLCSharp.Shared;
+using Nexus.Core.Telemetry;
 
 namespace Nexus.Core.Radio;
 
@@ -308,6 +309,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
             }
             catch (Exception ex)
             {
+                Failures.Report("Radio: pause", ex);
                 SetError(ex.Message);
             }
         }, ct);
@@ -335,6 +337,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
             }
             catch (Exception ex)
             {
+                Failures.Report("Radio: stop", ex);
                 SetError(ex.Message);
             }
         }, ct);
@@ -399,6 +402,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
             }
             catch (Exception ex)
             {
+                Failures.Report("Radio: suspend", ex);
                 SetError(ex.Message);
             }
         }, ct);
@@ -464,6 +468,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
             }
             catch (Exception ex)
             {
+                Failures.Report("Radio: volume", ex);
                 SetError(ex.Message);
             }
         }, ct);
@@ -490,6 +495,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
             }
             catch (Exception ex)
             {
+                Failures.Report("Radio: mute", ex);
                 SetError(ex.Message);
             }
         }, ct);
@@ -544,6 +550,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
         }
         catch (Exception ex)
         {
+            Failures.Report("Radio: play", ex);
             SetError(ex.Message);
         }
         finally
@@ -588,6 +595,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
         {
             // Missing/broken native libvlc, unsupported platform, etc. Never let this take the
             // process down; the radio card should just show an error state. A later play tries again.
+            Failures.Report("Radio: start the player", ex, FailureKind.Environmental);
             lock (_gate) { if (ReferenceEquals(_engineInit, init)) _engineInit = null; }
             SetError($"Radio engine unavailable: {ex.GetBaseException().Message}");
             return null;
@@ -671,7 +679,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                         if (_disposed || _suspended || attempt != _playAttempt || _status != RadioPlaybackStatus.Buffering) return;
                         player = LivePlayerLocked();
                     }
-                    try { player?.Stop(); } catch { /* best effort */ } // outside _gate (#144)
+                    try { player?.Stop(); } catch (Exception ex) { Failures.Report("Radio: connect timeout", ex); /* best effort */ } // outside _gate (#144)
                 }
 
                 // The check and the write share one lock section: a newer play can start between the
@@ -688,6 +696,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
             }
             catch (Exception ex)
             {
+                Failures.Report("Radio: connect timeout", ex);
                 SetError(ex.Message);
             }
         }, TaskScheduler.Default);
@@ -733,7 +742,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
             {
                 string? title;
                 try { title = await _titleReader(url, CancellationToken.None).ConfigureAwait(false); }
-                catch { title = null; }
+                catch (Exception ex) { Failures.Report("Radio: stream title", ex); title = null; }
 
                 if (title is not null)
                 {
@@ -859,7 +868,7 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
         // Stopping and releasing LibVLC happens off this thread with a bounded wait: if the native
         // side wedges, app exit carries on and the process teardown reclaims it.
         var teardown = Task.Run(TeardownEngine);
-        try { teardown.Wait(_nativeTeardownTimeout); } catch { /* best effort */ }
+        try { teardown.Wait(_nativeTeardownTimeout); } catch (Exception ex) { Failures.Report("Radio: shut down", ex); /* best effort */ }
     }
 
     /// <summary>
@@ -881,9 +890,9 @@ public sealed class RadioPlayerService : IRadioPlayer, IDisposable, IAsyncDispos
                 _mediaPlayer = null;
                 _libVlc = null;
             }
-            try { player?.Stop(); } catch { /* best effort */ }
-            try { player?.Dispose(); } catch { /* best effort */ }
-            try { libVlc?.Dispose(); } catch { /* best effort */ }
+            try { player?.Stop(); } catch (Exception ex) { Failures.Report("Radio: shut down", ex); /* best effort */ }
+            try { player?.Dispose(); } catch (Exception ex) { Failures.Report("Radio: shut down", ex); /* best effort */ }
+            try { libVlc?.Dispose(); } catch (Exception ex) { Failures.Report("Radio: shut down", ex); /* best effort */ }
         }
     }
 
@@ -908,7 +917,7 @@ internal sealed class RadioEngineHandle(LibVLC lib, MediaPlayer player)
     public void Release()
     {
         if (Interlocked.Exchange(ref _released, 1) != 0) return;
-        try { Player.Dispose(); } catch { /* best effort */ }
-        try { Lib.Dispose(); } catch { /* best effort */ }
+        try { Player.Dispose(); } catch (Exception ex) { Failures.Report("Radio: shut down", ex); /* best effort */ }
+        try { Lib.Dispose(); } catch (Exception ex) { Failures.Report("Radio: shut down", ex); /* best effort */ }
     }
 }

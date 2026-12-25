@@ -1,4 +1,5 @@
 using Nexus.Core.Settings;
+using Nexus.Core.Telemetry;
 
 namespace OrbitOS.App.Settings;
 
@@ -30,7 +31,7 @@ public sealed class OrbitOSSettingsStore : SettingsFileStore<OrbitOSSettings>
         foreach (var importer in importers)
         {
             try { imported |= importer.TryImport(settings); }
-            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Settings: import by {importer.GetType().Name} failed: {ex.Message}"); }
+            catch (Exception ex) { Failures.Report("Settings import: run", ex); }
         }
         if (imported) Save(settings);
         return settings;

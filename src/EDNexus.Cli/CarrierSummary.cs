@@ -4,6 +4,7 @@ using EDNexus.Core.Holdings;
 using EDNexus.Core.Routes;
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Cli;
 
@@ -20,15 +21,11 @@ internal static class CarrierSummary
     public static RoutePlan? SavedRoute()
     {
         try { return CarrierRouteProgress.FromSaved(new SettingsStore().Peek().Route); }
-        catch { return null; }
+        catch (Exception ex) { Failures.Report("Carrier route: read", ex); return null; }
     }
 
     /// <summary>The low-balance threshold the app saved (its default when unread).</summary>
-    public static double LowBalanceWeeks()
-    {
-        try { return new SettingsStore().Peek().Carrier.LowBalanceWeeks; }
-        catch { return CarrierSettings.DefaultLowBalanceWeeks; }
-    }
+    public static double LowBalanceWeeks() => new SettingsStore().Peek().Carrier.LowBalanceWeeks;
 
     public static void Print(
         TextWriter o,

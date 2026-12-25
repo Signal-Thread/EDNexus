@@ -1,5 +1,4 @@
-using System.Text;
-using System.Text.Json;
+using EDNexus.Core.Settings;
 
 namespace EDNexus.Core.Colonisation;
 
@@ -108,74 +107,17 @@ public sealed class ColonisationProjectData
 /// </summary>
 public sealed class ColonisationProjectStore
 {
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    private readonly CommanderDataFiles<ColonisationProjectData> _files;
 
-    private readonly string _directory;
-    private readonly object _gate = new();
-
-    public ColonisationProjectStore(string directory) => _directory = directory;
+    /// <param name="directory">The folder the per-commander files live in.</param>
+    public ColonisationProjectStore(string directory) => _files = new(directory, "colonisation", "Colonisation projects");
 
     /// <summary>Where <paramref name="commander"/>'s projects live (the file may not exist yet).</summary>
-    public string PathFor(string commander)
-    {
-        var sb = new StringBuilder();
-        var invalid = System.IO.Path.GetInvalidFileNameChars();
-        foreach (var ch in commander.Trim().ToLowerInvariant())
-            sb.Append(Array.IndexOf(invalid, ch) >= 0 || char.IsWhiteSpace(ch) ? '_' : ch);
-        return System.IO.Path.Combine(_directory, $"colonisation.{sb}.json");
-    }
+    public string PathFor(string commander) => _files.PathFor(commander);
 
-    /// <summary>The saved projects for <paramref name="commander"/>; empty when none or unreadable.</summary>
-    public ColonisationProjectData Load(string commander)
-    {
-        if (string.IsNullOrWhiteSpace(commander)) return new();
-        var path = PathFor(commander);
-        lock (_gate)
-        {
-            try
-            {
-                if (!File.Exists(path)) return new();
-                var parsed = JsonSerializer.Deserialize<ColonisationProjectData>(File.ReadAllText(path));
-                if (parsed is not null) return parsed;
-                Quarantine(path);
-            }
-            catch (JsonException)
-            {
-                Quarantine(path);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Locked right now; leave it alone and start empty for this session.
-            }
-            return new();
-        }
-    }
+    /// <summary>What is saved for <paramref name="commander"/>; empty when nothing is or it is unreadable.</summary>
+    public ColonisationProjectData Load(string commander) => _files.Load(commander);
 
-    /// <summary>Writes the data atomically (temp file, then swap). Returns false instead of throwing.</summary>
-    public bool TrySave(string commander, ColonisationProjectData data)
-    {
-        if (string.IsNullOrWhiteSpace(commander)) return false;
-        var path = PathFor(commander);
-        lock (_gate)
-        {
-            try
-            {
-                Directory.CreateDirectory(_directory);
-                var tmp = path + ".tmp";
-                File.WriteAllText(tmp, JsonSerializer.Serialize(data, Options));
-                File.Move(tmp, path, overwrite: true);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-    }
-
-    private static void Quarantine(string path)
-    {
-        try { File.Move(path, $"{path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfff}"); }
-        catch { }
-    }
+    /// <summary>Writes the data atomically. Returns false instead of throwing.</summary>
+    public bool TrySave(string commander, ColonisationProjectData data) => _files.TrySave(commander, data);
 }

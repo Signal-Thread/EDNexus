@@ -186,6 +186,7 @@
       var broadcaster = helper && helper.configuration && helper.configuration.broadcaster;
       raw = broadcaster && broadcaster.content;
     } catch (err) {
+      global.EDNexusState.logFailure('the channel settings could not be read', err);
       raw = null;
     }
     broadcasterPos = P.parseConfig(raw);

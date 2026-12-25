@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nexus.Core.Telemetry;
 
 namespace Nexus.UI.Services;
 
@@ -34,8 +35,9 @@ public static class ThirdPartyLicenseCatalog
             using var stream = Avalonia.Platform.AssetLoader.Open(resource);
             return Parse(stream);
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Licence list: load", ex);
             return [];
         }
     }

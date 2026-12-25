@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Grpc.Net.Client;
 using Sc.Game.Telemetry.V1;
+using SignalThread.Internal;
 
 namespace SignalThread.Orbit.Telemetry;
 
@@ -313,6 +314,7 @@ public sealed class ScGameActions : IScGameActions, IDisposable
             }
         }
         else if (ex is not (HttpRequestException or IOException or ObjectDisposedException)) return null;
+        LibraryFaults.Report("Game actions: call", ex is RpcException failed ? ScTelemetryClient.Unwrap(failed) : ex);
         DropChannel();
         return ScActionOutcome.Unreachable;
     }

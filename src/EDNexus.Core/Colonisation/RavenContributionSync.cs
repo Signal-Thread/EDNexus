@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Threading.Channels;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 
@@ -173,12 +174,12 @@ public sealed class RavenContributionSync : IDisposable
             {
                 try { await ShareAsync(delivery, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-                catch (Exception ex) { Trace.TraceWarning("Raven Colonial: sharing a delivery failed: " + ex.Message); }
+                catch (Exception ex) { Failures.Report("Raven Colonial: share a delivery", ex); }
                 finally { Complete(); }
             }
         }
         catch (OperationCanceledException) { /* shutting down */ }
-        catch (Exception ex) { Trace.TraceError("Raven Colonial: delivery worker stopped: " + ex); }
+        catch (Exception ex) { Failures.Report("Raven Colonial: delivery worker", ex); }
         finally
         {
             // Anything still queued will never run; release whoever is waiting on it.

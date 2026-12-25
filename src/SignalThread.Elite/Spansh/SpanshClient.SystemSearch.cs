@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Spansh;
 
@@ -54,11 +55,15 @@ public sealed partial class SpanshClient
             var request = new { filters, size, page = 0 };
             using var response = await SendWithRetryAsync(
                 c => _http.PostAsJsonAsync($"{_options.BaseUrl.TrimEnd('/')}/systems/search", request, Json, c), ct).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode) return SpanshSystemSearchResult.Failure($"HTTP {(int)response.StatusCode}");
+            if (!response.IsSuccessStatusCode)
+            {
+                LibraryFaults.ReportStatus("Spansh: system search", response.StatusCode);
+                return SpanshSystemSearchResult.Failure($"HTTP {(int)response.StatusCode}");
+            }
             body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return SpanshSystemSearchResult.Failure(ex.Message); }
+        catch (Exception ex) { LibraryFaults.Report("Spansh: system search", ex); return SpanshSystemSearchResult.Failure(ex.Message); }
 
         try
         {
@@ -82,7 +87,7 @@ public sealed partial class SpanshClient
             }
             return SpanshSystemSearchResult.Ok(list);
         }
-        catch (JsonException ex) { return SpanshSystemSearchResult.Failure("unparseable response: " + ex.Message); }
+        catch (JsonException ex) { LibraryFaults.Report("Spansh: system search", ex); return SpanshSystemSearchResult.Failure("unparseable response: " + ex.Message); }
     }
 }
 

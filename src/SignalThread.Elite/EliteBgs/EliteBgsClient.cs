@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.EliteBgs;
 
@@ -90,7 +91,7 @@ public sealed class EliteBgsClient : IDisposable
     private bool IsAllowed()
     {
         try { return _options.IsEnabled?.Invoke() ?? true; }
-        catch { return false; }   // a throwing consent gate is treated as "disabled"
+        catch (Exception ex) { LibraryFaults.Report("EliteBGS: read the setting", ex); return false; }   // a throwing consent gate is treated as "disabled"
     }
 
     private async Task<EliteBgsResult<T>> LookupAsync<T>(
@@ -140,7 +141,7 @@ public sealed class EliteBgsClient : IDisposable
             {
                 EliteBgsResult<T> result;
                 try { result = await FetchAsync(key, url, trimmed, parseDoc, _lifetime.Token).ConfigureAwait(false); }
-                catch (Exception ex) { result = EliteBgsResult<T>.Failure(ex.Message); }
+                catch (Exception ex) { LibraryFaults.Report("EliteBGS: lookup", ex); result = EliteBgsResult<T>.Failure(ex.Message); }
                 // Before the result is published, so a caller that asks again at once gets a new request.
                 lock (_gate) _inflight.Remove(key);
                 owner.SetResult(result);
@@ -158,6 +159,7 @@ public sealed class EliteBgsClient : IDisposable
         try
         {
             using var response = await GetWithRetryAsync(url, ct).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode) LibraryFaults.ReportStatus("EliteBGS: lookup", response.StatusCode);
             if (response.StatusCode is HttpStatusCode.TooManyRequests)
             {
                 StartCooldown(ReadRetryAfter(response));
@@ -184,14 +186,15 @@ public sealed class EliteBgsClient : IDisposable
                 case Match.Candidates:
                     return EliteBgsResult<T>.Ok(null);   // not cached: the exact match may be on a later page
                 case Match.Unrecognised:
+                    LibraryFaults.ReportBadData("EliteBGS: lookup", "unrecognised response shape");
                     return EliteBgsResult<T>.Failure("unrecognised response shape");
                 default:
                     Store(key, null);
                     return EliteBgsResult<T>.Ok(null);
             }
         }
-        catch (JsonException ex) { return EliteBgsResult<T>.Failure("unparseable response: " + ex.Message); }
-        catch (Exception ex) { return EliteBgsResult<T>.Failure(ex.Message); }   // incl. an HttpClient timeout
+        catch (JsonException ex) { LibraryFaults.Report("EliteBGS: lookup", ex); return EliteBgsResult<T>.Failure("unparseable response: " + ex.Message); }
+        catch (Exception ex) { LibraryFaults.Report("EliteBGS: lookup", ex); return EliteBgsResult<T>.Failure(ex.Message); }   // incl. an HttpClient timeout
     }
 
     /// <summary>Read the body up to <see cref="EliteBgsClientOptions.MaxResponseBytes"/>; null when it is larger.</summary>

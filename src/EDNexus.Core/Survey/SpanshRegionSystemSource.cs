@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EDNexus.Core.Navigation;
 using EDNexus.Core.Trade;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Spansh;
 
 namespace EDNexus.Core.Survey;
@@ -108,7 +109,7 @@ public sealed class SpanshRegionSystemSource : IRegionSystemSource
             centre = new SystemCoords(systems.Average(s => s.Coords.X), systems.Average(s => s.Coords.Y), systems.Average(s => s.Coords.Z));
 
         try { _cache?.Put(key, JsonSerializer.Serialize(new CachedListing(systems, centre, truncated), Json)); }
-        catch { /* caching is best effort */ }
+        catch (Exception ex) { Failures.Report("Cache: write", ex); /* caching is best effort */ }
         return RegionListing.Ok(systems, centre, truncated, SourceName);
     }
 

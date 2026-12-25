@@ -11,6 +11,7 @@ using EDNexus.Core.Dev;
 using EDNexus.Core.Routes;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Ship;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App.ViewModels;
 
@@ -238,6 +239,7 @@ public sealed partial class RouteCardViewModel
         }
         catch (System.Exception ex)
         {
+            Failures.Report("Route: find bodies", ex);
             BodyStatus = RouteCardStrings.FinderFailed(ex.Message);
         }
         finally

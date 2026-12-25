@@ -273,6 +273,15 @@
     },
     {
       "kind": "package",
+      "name": "Sentry",
+      "version": "7.1.0",
+      "license": "MIT",
+      "url": "https://sentry.io/",
+      "authors": "Sentry Team and Contributors",
+      "direct": true
+    },
+    {
+      "kind": "package",
       "name": "SkiaSharp",
       "version": "3.119.4",
       "license": "MIT",

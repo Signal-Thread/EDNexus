@@ -199,6 +199,7 @@
     return delay;
   }
 
+  /** For the browser console only: Twitch's content policy lets an extension call its own backend and nothing else. */
   function logFailure(what, err) {
     if (global.console && global.console.error) global.console.error('EDNexus: ' + what, err);
   }
@@ -359,7 +360,9 @@
           }
         })
         // Unreachable EBS, or aborted: keep the card and try again on a later tick.
-        .catch(function () { settle(); });
+        .catch(function (err) {
+          if (settle()) logFailure('could not recheck the card', err);
+        });
     }
 
     helper.listen('broadcast', function (_target, _contentType, message) {
@@ -446,9 +449,11 @@
           if (handlers.shouldStop()) return;
           var snapshot = normalize(body);
           if (snapshot) deliver(snapshot);
-        }, function () {
+        }, function (err) {
           // The body never arrived intact: a transport problem, so retry.
-          if (finish()) failed(0);
+          if (!finish()) return;
+          logFailure('the card data could not be read', err);
+          failed(0);
         });
       }, function () {
         if (finish()) failed(0);
@@ -483,10 +488,14 @@
         onStatus('live');
         onSnapshot(snapshot);
       })
-      .catch(function () { onStatus('error'); });
+      .catch(function (err) {
+        logFailure('could not load the sample card', err);
+        onStatus('error');
+      });
   }
 
   global.EDNexusState = {
+    logFailure: logFailure,
     connect: connect,
     SUPPORTED_SCHEMA: SUPPORTED_SCHEMA,
     STALE_AFTER_MS: STALE_AFTER_MS,

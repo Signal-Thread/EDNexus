@@ -15,7 +15,7 @@
 # before OrbitOS lands.
 #
 # Usage:   ./build-flatpak.sh [version] [app]      e.g. ./build-flatpak.sh 0.1.0 OrbitOS  (app defaults to EDNexus)
-# SENTRY_DSN, if exported, is injected into the published app (kept out of the repo).
+# SENTRY_DSN (EDNexus) and ORBITOS_SENTRY_DSN (OrbitOS), if exported, are injected into the published app (kept out of the repo).
 # SKIP_FLATPAK_BUNDLE=1 builds the tarball only (CI uses it to check the publish without flatpak tooling).
 set -euo pipefail
 
@@ -26,8 +26,8 @@ FLATHUB_REPO="https://flathub.org/repo/flathub.flatpakrepo"
 
 # One entry per app. Add the next app here (and its manifest, .desktop, metainfo and launcher beside this script).
 case "$APP" in
-  EDNexus)    PROJECT="src/EDNexus.App/EDNexus.App.csproj" ;;
-  OrbitOS) PROJECT="src/OrbitOS.App/OrbitOS.App.csproj" ;;
+  EDNexus)    PROJECT="src/EDNexus.App/EDNexus.App.csproj"; DSN="${SENTRY_DSN:-}" ;;
+  OrbitOS) PROJECT="src/OrbitOS.App/OrbitOS.App.csproj"; DSN="${ORBITOS_SENTRY_DSN:-}" ;;
   *) echo "Unknown app '$APP' (expected EDNexus or OrbitOS)" >&2; exit 2 ;;
 esac
 APP_ID="io.github.Signal_Thread.$APP"
@@ -56,7 +56,7 @@ dotnet publish "$ROOT/$PROJECT" \
   --configuration Release \
   --runtime "$RUNTIME" --self-contained true \
   -p:Version="$VERSION" \
-  -p:SentryDsn="${SENTRY_DSN:-}" \
+  -p:SentryDsn="$DSN" \
   -p:InvariantGlobalization=true \
   --output "$PUBLISH"
 

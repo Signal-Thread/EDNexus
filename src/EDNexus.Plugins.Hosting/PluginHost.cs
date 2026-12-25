@@ -1,5 +1,6 @@
 using System.Reflection;
 using EDNexus.Plugins.Abstractions;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Plugins.Hosting;
 
@@ -262,6 +263,7 @@ public sealed class PluginHost : IDisposable
         {
             // Backstop: Load contains plugin failures itself, so this is a host bug, but one
             // folder must still never stop the rest.
+            Failures.Report("Plugins: load", ex);
             return new PluginLoadResult(candidate.Directory, candidate.Manifest, PluginLoadStatus.Failed,
                 [Describe("the host failed while loading this plugin", ex)], null);
         }
@@ -288,7 +290,7 @@ public sealed class PluginHost : IDisposable
         if (filter is null)
             return true;
         try { return filter(id); }
-        catch { return false; }
+        catch (Exception ex) { Failures.Report("Plugins: read enablement", ex); return false; }
     }
 
     /// <summary>

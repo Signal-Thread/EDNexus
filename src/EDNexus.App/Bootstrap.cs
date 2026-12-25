@@ -7,6 +7,7 @@ using EDNexus.Core.Twitch;
 using IOverlay = EDNexus.Core.Overlay.IOverlay;
 using IVoice = Nexus.Core.Voice.IVoice;
 using Nexus.Core.Dashboard;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App;
 
@@ -71,13 +72,13 @@ public sealed class Bootstrap
             save => store.TrySave(save),
             post => dispatcher.Post(post),
             isSimulated: () => Dev.Enabled,
-            onError: ex => crash.Capture(ex, "plugins"),
+            onError: ex => Failures.Report("Plugins: host", ex),
             canPostToUi: () => !_uiShuttingDown);
         TwitchCleanup = new EbsCleanupQueue(settings, store);
         TwitchCleanup.Start();
         Twitch = BuildTwitchAuth();
         KeybindBackup = new Nexus.UI.Services.KeybindBackupMonitor(settings, EDNexus.Core.EDNexusApp.Identity,
-            Services.AppKeybindSources.For(), ex => crash.Capture(ex, "keybind-backup"));
+            Services.AppKeybindSources.For(), ex => Failures.Report("Keybind backup: run", ex));
         KeybindBackup.Start();
 
         // The overlay's visibility rule must be in force before it is first shown.

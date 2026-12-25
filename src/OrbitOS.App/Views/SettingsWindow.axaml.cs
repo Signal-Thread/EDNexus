@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Nexus.Core.Backup;
+using Nexus.Core.Telemetry;
 using Nexus.UI.Services;
 using Nexus.UI.Views;
 using OrbitOS.App.Resources;
@@ -41,6 +42,11 @@ public partial class SettingsWindow : Window
         FollowDelayBox.Value = s.TabFollowDelaySeconds;
 
         CommunityDataToggle.IsChecked = s.UseCommunityData;
+        CrashToggle.IsChecked = s.CrashReportingEnabled == true;
+        CrashStatus.Text = s.CrashReportingEnabled == true && !boot.Crash.IsActive
+            ? "This build has no Sentry project configured, so nothing is sent."
+            : "";
+        CrashStatus.IsVisible = CrashStatus.Text.Length > 0;
 
         DiscordToggle.IsChecked = s.Discord.Enabled;
         DiscordLocationToggle.IsChecked = s.Discord.ShowLocation;
@@ -95,6 +101,9 @@ public partial class SettingsWindow : Window
             speakAlerts: SpeakAlertsToggle.IsChecked == true,
             tabFollowOff: FollowToggles().Where(t => t.Toggle.IsChecked != true).Select(t => t.Activity),
             tabFollowDelaySeconds: (int)(FollowDelayBox.Value ?? 0));
+        // Left unanswered while the player has never answered and has not opted in now: that is not a refusal.
+        if (_boot.Settings.CrashReportingEnabled is not null || CrashToggle.IsChecked == true)
+            _boot.ApplyCrashReportingChoice(CrashToggle.IsChecked == true);
         // An opt-in to send data is never kept alive behind a disabled checkbox: the privacy choices only
         // matter while Discord is on, and are saved as they are shown.
         _boot.ApplyDiscordChoice(DiscordToggle.IsChecked == true, DiscordLocationToggle.IsChecked == true,
@@ -198,6 +207,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
+            Failures.Report("Keybind backup", ex);
             KeybindBackupStatus.Text = $"Backup failed: {ex.Message}";
             return;
         }
@@ -238,7 +248,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             UpdateLine.Text = $"Check failed: {ex.Message}";
-            Trace.TraceWarning($"Settings: update check failed: {ex}");
+            Failures.Report("Update: check", ex);
         }
         finally
         {
@@ -248,17 +258,5 @@ public partial class SettingsWindow : Window
 
     private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e) => AppWindows.OpenPrivacyPolicy();
 
-    private void OnOpenLogs(object? sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var dir = OrbitOSApp.Identity.LocalDataPath("logs");
-            Directory.CreateDirectory(dir);
-            Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true })?.Dispose();
-        }
-        catch
-        {
-            // Best-effort: failing to open the file manager must not crash the dialog.
-        }
-    }
+    private void OnOpenLogs(object? sender, RoutedEventArgs e) => AppLog.OpenFolder(OrbitOSApp.Identity);
 }

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.Reporting;
 using EDNexus.Core.Settings;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Inara;
 using Xunit;
 
@@ -103,6 +104,31 @@ public class InaraBridgeResilienceTests
         await SettleAsync(bridge, time);
 
         Assert.Equal(1, handler.CallCount);
+    }
+
+    [Fact]
+    public async Task A_refused_key_asks_the_user_and_a_new_key_sends_again_and_takes_the_prompt_down()
+    {
+        static bool Asked() => UserPrompts.Current.Any(p => p.Key == InaraBridge.RefusedPrompt);
+        var bus = new JournalEventBus();
+        var handler = new RecordingHandler(n => (HttpStatusCode.OK,
+            n == 1 ? """{ "header": { "eventStatus": 400, "eventStatusText": "Invalid API key" } }""" : Ok));
+        var time = new ManualTimeProvider();
+        var settings = EnabledSettings();
+        await using var bridge = new InaraBridge(bus, settings, new InaraClient(ClientOptions, new HttpClient(handler)),
+            TimeSpan.Zero, TimeSpan.Zero, isSuppressed: null, log: null, retryBackoff: TimeSpan.FromMilliseconds(5), time: time);
+
+        bus.Publish(Entry(Commander));
+        bus.Publish(Entry(Dock));
+        await SettleAsync(bridge, time);
+        Assert.True(Asked());
+
+        settings.Reporting.Inara.ApiKey = "new key";
+        bus.Publish(Entry(Dock));
+        await SettleAsync(bridge, time);
+
+        Assert.Equal(2, handler.CallCount);
+        Assert.False(Asked());
     }
 
     [Fact]

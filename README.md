@@ -144,11 +144,12 @@ The full privacy policy, covering the app, the Twitch extension and its backend,
 That page is the authoritative version; this section summarises the crash and usage reporting.
 
 EDNexus can send **anonymized** crash and error reports (via [Sentry](https://sentry.io)) so bugs
-get found and fixed. It is **opt-in**: nothing is sent until you agree to the first-run prompt, and
+get found and fixed. That covers errors the app recovers from, but only ones a code change can fix: a lost
+connection, a refused key or a full disk stays in the log on your PC. It is **opt-in**: nothing is sent until you agree to the first-run prompt, and
 you can change your mind any time in **Settings**.
 
 **What is sent** (only with your consent):
-- App version, operating system, and the error with its stack trace
+- App version, operating system, which part of the app failed, and the error with its stack trace
 - A random *install id* generated on your machine — not linked to your commander, account, or OS user
 
 **What is never sent:**
@@ -179,6 +180,10 @@ your commander name, or any journal contents.
 The Sentry DSN is **not stored in this repository**. It is injected at release-build time from a CI
 secret (`SENTRY_DSN`), so source builds have no DSN and reporting stays disabled. Developers can set
 `EDNEXUS_SENTRY_DSN` locally to test.
+
+OrbitOS has its own opt-in crash reports, with their own Sentry project (`ORBITOS_SENTRY_DSN`, as a CI secret and
+locally) and no usage statistics. They leave out the text of the error message: see
+[OrbitOS: data use](docs/ORBITOS.md#data-use).
 
 ## Everything EDNexus sends over the network
 
