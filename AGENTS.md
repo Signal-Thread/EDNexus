@@ -200,6 +200,18 @@ ad hoc. The actual token values live in code, not just the doc:
 8. **No hardcoded colors.** Every color in `src/EDNexus.App` and `src/Nexus.UI` comes from the palette (`src/Nexus.UI/Themes/Palettes`) via
    `{StaticResource ...}`; every color in `extension/` comes from `extension/css/tokens.css` via
    `var(--ednx-...)`. See **Design system** above before introducing a new one.
+9. **No silent failures.** A `catch` that carries on calls `Failures.Report("Area: step", ex)` (`Nexus.Core.Telemetry`), which
+   logs it and sends it to Sentry only when it is a *fault* and the user has opted in. `FailureClassifier` decides which:
+   - *environmental* (no network, a service down, a locked file): the local log. Retry or do without.
+   - *the user can fix it* (a refused key or sign-in, a full disk): call `Failures.Prompt` with what to do, and
+     `UserPrompts.Clear` once it works again. Never sent to Sentry.
+   - *fault* (a bug, data in a shape we don't understand): log, send, and recover as well as possible.
+
+   Keep the area text constant (it groups reports) and free of user data. Not failures, so not reported: cancellation the
+   app asked for, and input a person is still typing. Start background work with `.Forget(...)`, never `_ =`. The
+   `SignalThread.*` and `StarCitizen.Community` libraries can't reference `Nexus.Core`: they call `LibraryFaults` (`src/Shared`), which
+   `LibraryFaultListener` picks up. In `ebs-worker/` the same three kinds go through `report()` in `src/report.ts`; in
+   `extension/` use `logFailure` (console only).
 
 ## How work is organised
 

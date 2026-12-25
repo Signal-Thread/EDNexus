@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Edsm;
 
@@ -126,7 +127,10 @@ public sealed class EdAstroClient : IDisposable
             if ((int)response.StatusCode is >= 300 and < 400)
                 return EdsmResult<IReadOnlyList<GecPoi>>.Failure($"HTTP {(int)response.StatusCode} (redirects are not followed)");
             if (!response.IsSuccessStatusCode)
+            {
+                LibraryFaults.ReportStatus("EDAstro: query", response.StatusCode);
                 return EdsmResult<IReadOnlyList<GecPoi>>.Failure($"HTTP {(int)response.StatusCode}");
+            }
 
             // Covers a supplied HttpClient that followed a redirect on its own.
             var final = response.RequestMessage?.RequestUri;
@@ -144,9 +148,9 @@ public sealed class EdAstroClient : IDisposable
 
             return EdsmResult<IReadOnlyList<GecPoi>>.Ok(Parse(body));
         }
-        catch (JsonException ex) { return EdsmResult<IReadOnlyList<GecPoi>>.Failure("unparseable response: " + ex.Message); }
+        catch (JsonException ex) { LibraryFaults.Report("EDAstro: points of interest", ex); return EdsmResult<IReadOnlyList<GecPoi>>.Failure("unparseable response: " + ex.Message); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return EdsmResult<IReadOnlyList<GecPoi>>.Failure(ex.Message); }   // incl. an HttpClient or body-read timeout
+        catch (Exception ex) { LibraryFaults.Report("EDAstro: points of interest", ex); return EdsmResult<IReadOnlyList<GecPoi>>.Failure(ex.Message); }   // incl. an HttpClient or body-read timeout
     }
 
     private static List<GecPoi> Parse(byte[] body)

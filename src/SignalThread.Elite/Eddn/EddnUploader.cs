@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Eddn;
 
@@ -245,7 +246,7 @@ public sealed class EddnUploader : IAsyncDisposable
 
     private void Raise(EddnUploadResult result)
     {
-        try { Completed?.Invoke(result); } catch { /* observer must never break the pump */ }
+        try { Completed?.Invoke(result); } catch (Exception ex) { LibraryFaults.Report("EDDN: upload result handler", ex); /* observer must never break the pump */ }
     }
 
     /// <summary>Index of the retry due soonest, or -1 when none is waiting. Caller holds <see cref="_gate"/>.</summary>
@@ -295,8 +296,11 @@ public sealed class EddnUploader : IAsyncDisposable
             TimeSpan? retryAfter = null;
             if (response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
                 retryAfter = ReadRetryAfter(response.Headers.RetryAfter);
-            return new EddnUploadResult(false, response.StatusCode, schemaRef,
-                await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false), item.Message, retryAfter);
+            var answer = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            // Without the answer: a schema error quotes the journal value it refused, and a fault may leave the PC.
+            // Whoever listens to Completed gets it.
+            LibraryFaults.ReportStatus($"EDDN: upload ({schemaRef})", response.StatusCode);
+            return new EddnUploadResult(false, response.StatusCode, schemaRef, answer, item.Message, retryAfter);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -304,6 +308,7 @@ public sealed class EddnUploader : IAsyncDisposable
         }
         catch (Exception ex)
         {
+            LibraryFaults.Report("EDDN: upload", ex);
             return new EddnUploadResult(false, null, schemaRef, ex.Message, item.Message);
         }
     }
@@ -357,11 +362,11 @@ public sealed class EddnUploader : IAsyncDisposable
         }
 
         try { await Task.WhenAny(worker, Task.Delay(_options.DisposeGrace)).ConfigureAwait(false); }
-        catch { /* best effort */ }
+        catch (Exception ex) { LibraryFaults.Report("EDDN: stop", ex); /* best effort */ }
 
         try { _cts.Cancel(); } catch { }
         try { await worker.ConfigureAwait(false); }
-        catch { /* best effort */ }
+        catch (Exception ex) { LibraryFaults.Report("EDDN: stop", ex); /* best effort */ }
 
         _cts.Dispose();
         if (_ownsHttp) _http.Dispose();

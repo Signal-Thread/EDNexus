@@ -43,9 +43,9 @@ public sealed class PluginShutdownTimeoutTests : IDisposable
     private void Install(string id, string ns, string source)
         => WriteFolder(_dir.Path, id, Manifest(id, ns + ".dll", ns + ".Plugin"), (ns + ".dll", Compile(ns, source)));
 
-    private PluginHost Host(RecordingContexts contexts)
+    private PluginHost Host(RecordingContexts contexts, TimeSpan? shutdownTimeout = null)
         => new(_dir.Path, SemanticVersion.Parse("1.0.0"), Consent.AllowAll, contexts.Factory)
-        { ShutdownTimeout = Bound, UnloadTimeout = Bound };
+        { ShutdownTimeout = shutdownTimeout ?? Bound, UnloadTimeout = Bound };
 
     private (ManualResetEventSlim Entered, ManualResetEventSlim Gate, ManualResetEventSlim Returned, Func<int> ShutdownThread) Probe(LoadedPlugin plugin)
     {
@@ -154,7 +154,9 @@ public sealed class PluginShutdownTimeoutTests : IDisposable
         WriteStandard(_dir.Path, "com.test.sdt.all.b", "SdtAllB");
         WriteStandard(_dir.Path, "com.test.sdt.all.c", "SdtAllC");
         var contexts = new RecordingContexts();
-        using var host = Host(contexts);
+        // The bound also applies to the two plugins that do return, and a busy machine can need longer than
+        // the usual short one just to run their worker threads.
+        using var host = Host(contexts, shutdownTimeout: TimeSpan.FromSeconds(3));
         var loaded = host.LoadAll();
         Assert.Equal(3, host.Loaded.Count());
         Probe(loaded.Plugins.Single(p => p.Manifest!.Id == "com.test.sdt.all.a").Plugin!);

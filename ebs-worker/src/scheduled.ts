@@ -5,6 +5,7 @@ import { pruneRateLimits } from './db/ratelimit';
 import { pruneExpiredState } from './db/state';
 import { dueForRefresh, markTwitchGrantInvalid, updateTwitchTokens } from './db/tokens';
 import type { Env } from './env';
+import { report } from './report';
 import { refreshToken, TwitchOAuthError } from './twitch/oauth';
 import { checkCredentials } from './twitch/probe';
 
@@ -21,11 +22,20 @@ export const CRON_CREDENTIAL_CHECK = '0 */6 * * *';
 const MAX_REFRESHES_PER_RUN = 40;
 
 /** Replaces the three background services of the ASP.NET build. */
-export async function runScheduled(env: Env, cron: string, now: () => Date = () => new Date()): Promise<void> {
-  const result = configFor(env);
-  if (!result.ok) return; // already logged by configFor
-  const deps: Deps = { env, db: env.DB, config: result.config, now };
+export async function runScheduled(env: Env, cron: string, now: () => Date = () => new Date(), waitUntil?: Deps['waitUntil']): Promise<void> {
+  const result = configFor(env, waitUntil);
+  if (!result.ok) return; // already reported by configFor
+  const deps: Deps = { env, db: env.DB, config: result.config, now, waitUntil };
 
+  try {
+    await runJob(deps, cron);
+  } catch (error) {
+    report(deps, `Scheduled job ${cron}`, error);
+    throw error; // so Cloudflare counts the run as failed
+  }
+}
+
+async function runJob(deps: Deps, cron: string): Promise<void> {
   switch (cron) {
     case CRON_PRUNE: {
       // A snapshot whose clear never arrived does not stay public forever, and expired logins and counters do not pile up.
@@ -40,7 +50,7 @@ export async function runScheduled(env: Env, cron: string, now: () => Date = () 
       await checkCredentials(deps);
       return;
     default:
-      console.warn(`Unrecognised cron "${cron}"; nothing to do.`);
+      report(deps, 'Scheduled job', new Error(`Unrecognised cron "${cron}"; nothing to do.`), 'fault');
   }
 }
 
@@ -72,12 +82,13 @@ export async function refreshDueGrants(deps: Deps): Promise<void> {
       );
     } catch (error) {
       if (error instanceof TwitchOAuthError && error.isGrantRejection) {
-        console.warn(`Failed to refresh the Twitch grant for channel ${record.channelId}; marking it invalid until the broadcaster re-authenticates: ${error.message}`);
+        // The broadcaster has to sign in again; marking the grant invalid makes the desktop app ask them to.
+        report(deps, 'Twitch grant: refresh', error, 'userAction', `channel ${record.channelId}; marking it invalid until the broadcaster re-authenticates`);
         await markTwitchGrantInvalid(deps, record.channelId);
       } else {
         // A network blip, timeout, Twitch 5xx/429, an unparseable body, or "invalid client" from a
         // misconfigured secret: the grant is left valid and simply retried on the next run.
-        console.warn(`Transient error refreshing the Twitch grant for channel ${record.channelId}; will retry next run: ${error instanceof Error ? error.message : error}`);
+        report(deps, 'Twitch grant: refresh', error, undefined, `channel ${record.channelId}; will retry next run`);
       }
     }
   }

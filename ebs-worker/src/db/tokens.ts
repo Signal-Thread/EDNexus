@@ -1,5 +1,6 @@
 import { DecryptionError, decryptText, encryptText, randomToken, sha256Hex, TOKEN_BYTES } from '../crypto';
 import { iso, type Deps } from '../context';
+import { report } from '../report';
 
 export interface BroadcasterToken {
   channelId: string;
@@ -127,7 +128,7 @@ async function readRow(deps: Deps, row: Row): Promise<BroadcasterToken> {
     if (!(error instanceof DecryptionError)) throw error;
     // TOKEN_ENCRYPTION_KEY was changed or lost: the grant is unrecoverable. Surface it as invalid so
     // /api/update-state answers 401 and the desktop client prompts the commander to log in again.
-    console.warn(`Could not decrypt the stored Twitch grant for channel ${row.channel_id}; treating it as invalid until the broadcaster re-authenticates.`);
+    report(deps, 'Twitch grant: decrypt', error, 'userAction', `channel ${row.channel_id}; treating it as invalid until the broadcaster re-authenticates`);
     isGrantValid = false;
   }
   return {

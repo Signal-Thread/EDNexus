@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Threading.Channels;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
 using SignalThread.Elite.RavenColonial;
@@ -195,12 +196,12 @@ public sealed class RavenCarrierCargoSync : IDisposable
             {
                 try { await ShareAsync(movement, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-                catch (Exception ex) { Trace.TraceWarning("Raven Colonial: sharing a carrier cargo change failed: " + ex.Message); }
+                catch (Exception ex) { Failures.Report("Raven Colonial: share a carrier cargo change", ex); }
                 finally { Complete(); }
             }
         }
         catch (OperationCanceledException) { /* shutting down */ }
-        catch (Exception ex) { Trace.TraceError("Raven Colonial: carrier cargo worker stopped: " + ex); }
+        catch (Exception ex) { Failures.Report("Raven Colonial: carrier cargo worker", ex); }
         finally
         {
             // Anything still queued will never run; release whoever is waiting on it.
@@ -293,7 +294,7 @@ public sealed class RavenCarrierCargoSync : IDisposable
         _drift.Reset();
         _lookups.Clear();
         try { _onFault(fault); }
-        catch (Exception ex) { Trace.TraceError("Raven Colonial: reporting a carrier sharing fault failed: " + ex.Message); }
+        catch (Exception ex) { Failures.Report("Raven Colonial: notify", ex); }
     }
 
     private void Complete()

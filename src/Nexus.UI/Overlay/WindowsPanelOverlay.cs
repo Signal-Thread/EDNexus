@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Avalonia.Threading;
 using Nexus.Core.Overlay;
+using Nexus.Core.Telemetry;
 
 namespace Nexus.UI.Overlay;
 
@@ -93,7 +94,7 @@ public sealed class WindowsPanelOverlay : IPanelOverlay
     private static void Safe(Action action)
     {
         try { action(); }
-        catch (Exception ex) { Trace.TraceWarning("Overlay: " + ex.Message); }
+        catch (Exception ex) { Failures.Report("Overlay: update", ex); }
     }
 
     /// <summary>Shows or hides the window to match the focus rule. Does nothing when the state is already right.</summary>
@@ -123,8 +124,9 @@ public sealed class WindowsPanelOverlay : IPanelOverlay
             _lastForegroundName = process.ProcessName;
             return _lastForegroundName;
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Overlay: read the foreground window", ex);
             return null;
         }
     }

@@ -1,3 +1,6 @@
+using Avalonia.Threading;
+using Nexus.Core.Telemetry;
+
 namespace Nexus.UI.Shell;
 
 /// <summary>
@@ -23,6 +26,18 @@ public sealed class UiExceptionPolicy
         _maxInWindow = maxInWindow;
         _window = window ?? TimeSpan.FromSeconds(10);
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
+    }
+
+    /// <summary>
+    /// Last line of defence for anything that escapes onto the UI thread (a handler, a binding, a timer tick):
+    /// attach it to <see cref="Dispatcher.UnhandledException"/>. The failure is reported either way; a survivable
+    /// one is marked handled so the app carries on, and anything else is left to end the process.
+    /// </summary>
+    public void Handle(object? sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        e.Handled = ShouldSwallow(e.Exception);
+        // Always a bug, whatever its type: some code let it escape.
+        Failures.Report(e.Handled ? "UI thread" : "UI thread (fatal)", e.Exception, FailureKind.Fault);
     }
 
     /// <summary>Exceptions that mean the process can no longer be trusted to carry on.</summary>

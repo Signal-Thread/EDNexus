@@ -197,7 +197,6 @@ public sealed class PluginService : IDisposable
         }
         catch (Exception ex)
         {
-            Trace.TraceError($"Plugins: could not set up the plugin host: {ex}");
             Report(ex);
             return false;
         }
@@ -244,7 +243,6 @@ public sealed class PluginService : IDisposable
             }
             catch (Exception ex)
             {
-                Trace.TraceError($"Plugins: loading failed: {ex}");
                 Report(ex);
             }
             finally
@@ -383,7 +381,7 @@ public sealed class PluginService : IDisposable
         }
         catch (Exception ex)
         {
-            Trace.TraceWarning($"Plugins: could not shut the plugin host down: {ex.Message}");
+            Report(ex);
             return false;
         }
     }
@@ -407,7 +405,7 @@ public sealed class PluginService : IDisposable
         }
         catch (Exception ex)
         {
-            Trace.TraceWarning($"Plugins: could not shut the plugin host down on exit: {ex.Message}");
+            Report(ex);
             return false;
         }
         finally
@@ -467,7 +465,6 @@ public sealed class PluginService : IDisposable
         }
         catch (Exception ex)
         {
-            Trace.TraceError($"Plugins: shutting down the plugin host failed: {ex}");
             Report(ex);
         }
         finally

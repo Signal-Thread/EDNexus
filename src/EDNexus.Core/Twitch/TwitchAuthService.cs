@@ -1,4 +1,5 @@
 using EDNexus.Core.Settings;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Twitch;
 
@@ -24,6 +25,9 @@ public sealed record TwitchSessionState(bool LoggedIn, string? Username, string?
 /// </remarks>
 public sealed class TwitchAuthService
 {
+    /// <summary>The <see cref="UserPrompts"/> key of "sign in to Twitch again"; taken down by signing in or out.</summary>
+    internal const string SignInPrompt = "Twitch: sign-in refused";
+
     private readonly AppSettings _settings;
     private readonly SettingsStore _store;
     private readonly TwitchOAuthOptions _options;
@@ -95,6 +99,7 @@ public sealed class TwitchAuthService
         }
         catch (Exception ex)
         {
+            Failures.Report("Twitch: sign in", ex);
             return TwitchAuthResult.Failed(TwitchAuthStatus.Error, $"Could not start the local OAuth callback listener: {ex.Message}");
         }
 
@@ -112,6 +117,7 @@ public sealed class TwitchAuthService
             }
             catch (Exception ex)
             {
+                Failures.Report("Twitch: sign in", ex);
                 return TwitchAuthResult.Failed(TwitchAuthStatus.Error, $"Could not open the default browser: {ex.Message}");
             }
 
@@ -127,6 +133,7 @@ public sealed class TwitchAuthService
             }
             catch (Exception ex)
             {
+                Failures.Report("Twitch: sign in", ex);
                 return TwitchAuthResult.Failed(TwitchAuthStatus.Error, ex.Message);
             }
         }
@@ -152,6 +159,8 @@ public sealed class TwitchAuthService
         }
         catch (EbsAuthApiException ex)
         {
+            // A 4xx is a refused sign-in (the code expired or was already used): signing in again fixes it.
+            Failures.Report("Twitch: sign in", ex, ex.StatusCode is >= 400 and < 500 ? FailureKind.UserAction : null);
             return TwitchAuthResult.Failed(TwitchAuthStatus.Error, ex.Message);
         }
         catch (OperationCanceledException)
@@ -175,7 +184,7 @@ public sealed class TwitchAuthService
             if (TwitchOAuthOptions.IsSecureEbsUrl(_options.RevokeEndpoint))
             {
                 try { await _api.RevokeAsync(_options.RevokeEndpoint, token, ct).ConfigureAwait(false); }
-                catch { _cleanup?.Enqueue(EbsCleanupKind.Revoke, _options.RevokeEndpoint, token); }
+                catch (Exception ex) { Failures.Report("Twitch: sign out", ex); _cleanup?.Enqueue(EbsCleanupKind.Revoke, _options.RevokeEndpoint, token); }
             }
         }
         ClearSession();
@@ -187,6 +196,7 @@ public sealed class TwitchAuthService
         Twitch.ChannelId = token.ChannelId;
         Twitch.Username = token.Username;
         _store.Save(_settings);
+        UserPrompts.Clear(SignInPrompt);
     }
 
     private void ClearSession()
@@ -195,6 +205,7 @@ public sealed class TwitchAuthService
         Twitch.ChannelId = null;
         Twitch.Username = null;
         _store.Save(_settings);
+        UserPrompts.Clear(SignInPrompt);
     }
 
     private string BuildAuthorizeUrl(string redirectUri, string codeChallenge, string state) =>

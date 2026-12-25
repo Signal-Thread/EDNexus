@@ -12,6 +12,7 @@ using EDNexus.Core.Routes;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Ship;
 using EDNexus.Core.State;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App.ViewModels;
 
@@ -292,6 +293,7 @@ public sealed partial class RouteCardViewModel : CardViewModel
         }
         catch (Exception ex)
         {
+            Failures.Report("Route: plot", ex);
             RouteStatus = "Route plot failed: " + ex.Message;
         }
         finally
@@ -460,7 +462,7 @@ public sealed partial class RouteCardViewModel : CardViewModel
             if (direct is { } ly && RouteHasPlan)
                 RouteSummary += $" · {ly:N0} ly direct";
         }
-        catch { /* best effort — the route itself is already shown */ }
+        catch (Exception ex) { Failures.Report("Route: direct distance", ex); /* best effort — the route itself is already shown */ }
     }
 
     private static RouteHopLine ToLine(int index, RouteHop h, RouteMode mode)

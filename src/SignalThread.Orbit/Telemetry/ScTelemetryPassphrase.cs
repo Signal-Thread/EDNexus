@@ -1,4 +1,5 @@
 using System.Xml;
+using SignalThread.Internal;
 
 namespace SignalThread.Orbit.Telemetry;
 
@@ -77,13 +78,13 @@ public static class ScPassphraseLocator
             if (clients is null) continue;
             IEnumerable<string> clientDirs;
             try { clientDirs = Directory.EnumerateDirectories(clients).ToList(); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Star Citizen: read profile", ex); continue; }
             foreach (var client in clientDirs)
             {
                 var file = Child(Child(Child(client, "Profiles"), "default"), "attributes.xml", file: true);
                 if (file is null) continue;
                 try { files.Add((File.GetLastWriteTimeUtc(file), file)); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Star Citizen: read profile", ex); }
             }
         }
         return files.OrderByDescending(f => f.Modified).ThenBy(f => f.Path, StringComparer.Ordinal).Select(f => f.Path).ToList();
@@ -96,7 +97,7 @@ public static class ScPassphraseLocator
         {
             string xml;
             try { xml = File.ReadAllText(file); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Star Citizen: read profile", ex); continue; }
             if (FromAttributesXml(xml) is { } found) return found;
         }
         return null;
@@ -118,7 +119,11 @@ public static class ScPassphraseLocator
                     return ScTelemetryPassphrase.Parse(reader.GetAttribute("value"));
             }
         }
-        catch (XmlException) { }
+        catch (XmlException)
+        {
+            // Not the exception itself: it can quote the file, and the file holds the passphrase.
+            LibraryFaults.ReportBadData("Star Citizen: read profile", "attributes.xml is not valid XML");
+        }
         return null;
     }
 
@@ -130,6 +135,6 @@ public static class ScPassphraseLocator
             var entries = file ? Directory.EnumerateFiles(dir) : Directory.EnumerateDirectories(dir);
             return entries.FirstOrDefault(p => string.Equals(Path.GetFileName(p), name, StringComparison.OrdinalIgnoreCase));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Star Citizen: read profile", ex); return null; }
     }
 }

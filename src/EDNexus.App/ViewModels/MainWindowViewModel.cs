@@ -14,6 +14,8 @@ using EDNexus.Core.Overlay;
 using EDNexus.Core.Overlay.Widgets;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Voice;
+using Nexus.Core.Telemetry;
+using Nexus.Core.Updates;
 using Nexus.UI.Dashboard;
 using Nexus.Core.Radio;
 using Nexus.Core.Dashboard;
@@ -510,7 +512,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             if (ReferenceEquals(_host, host)) _modeSwitcher?.OnActiveModesChanged(host.Modes.ActiveModes);
         });
-        host.WatcherError += ex => _boot.Crash.Capture(ex, "journal-watcher"); // throttled per fault; a dead watcher is not silent
 
         // The stream card talks to a network service and can fail in several distinct ways. Without
         // this the only feedback is a label in the settings dialog, so a commander whose card never
@@ -524,11 +525,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 UpdateTwitchWarning(result);
                 TwitchPublishCompleted?.Invoke(result);
             };
-            twitchCard.ReauthRequired += () =>
-            {
-                Trace.TraceWarning("Twitch: the backend rejected this machine's token; publishing stopped until re-login.");
-                TwitchReauthRequired?.Invoke();
-            };
+            twitchCard.ReauthRequired += () => TwitchReauthRequired?.Invoke();
         }
         host.CarrierShareFaulted += OnCarrierShareFaulted;
         host.VoiceCallouts.CalloutRaised += OnVoiceCalloutRaised;
@@ -594,7 +591,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             // after the app has gone. Bounded, so an unreachable EBS cannot hold up closing; whatever
             // does not finish is in the cleanup queue and is retried on the next launch.
             try { _host.TakeTwitchCardOffAirForExit(TimeSpan.FromSeconds(2)); }
-            catch (Exception ex) { Trace.TraceWarning($"Twitch: could not take the card off the air on exit: {ex.Message}"); }
+            catch (Exception ex) { Failures.Report("Twitch card: take off air", ex); }
             try
             {
                 _host.Dispose();
@@ -622,8 +619,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             // A journal the replay can't get through must not take the app down with it: carry on
             // with whatever state was built, and say so.
-            Trace.TraceError($"Engine start failed: {ex}");
-            _boot.Crash.Capture(ex);
+            Failures.Report("Engine: start", ex);
         }
         finally
         {
@@ -693,11 +689,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Opens the releases page where OrbitOS can be downloaded.</summary>
     [RelayCommand]
-    private void OpenOrbitOSReleases()
-    {
-        try { Process.Start(new ProcessStartInfo(OrbitOSReleasesUrl) { UseShellExecute = true })?.Dispose(); }
-        catch { /* no browser registered: nothing useful to do */ }
-    }
+    private void OpenOrbitOSReleases() => SystemShell.Open(OrbitOSReleasesUrl, "the OrbitOS download page");
 
     /// <summary>
     /// An error, shown in red on the main window, that Raven Colonial carrier sharing stopped itself
@@ -726,7 +718,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         => Dispatcher.UIThread.Post(() =>
         {
             try { _boot.ApplyShareCarrierCargo(false, _boot.Settings.Colonisation.RavenApiKey); }
-            catch (Exception ex) { Trace.TraceError("Settings: could not save that carrier sharing was switched off: " + ex.Message); }
+            catch (Exception ex) { Failures.Report("Settings: switch carrier sharing off", ex); }
             CarrierShareError = fault.Message;
         });
 
@@ -848,17 +840,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void OpenUpdateFolder()
     {
         if (string.IsNullOrEmpty(UpdatePath)) return;
-        try
-        {
-            var dir = Path.GetDirectoryName(UpdatePath) ?? Path.GetTempPath();
-            var psi = new ProcessStartInfo
-            {
-                FileName = dir,
-                UseShellExecute = true
-            };
-            Process.Start(psi);
-        }
-        catch { }
+        SystemShell.Open(Path.GetDirectoryName(UpdatePath) ?? Path.GetTempPath(), "the update's folder");
     }
 
     [RelayCommand]
@@ -890,29 +872,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         // Re-hash right before running it, so a file swapped on disk since the check (or while the dialog
         // was open) is refused rather than launched elevated.
-        if (!await Task.Run(() => Nexus.Core.Updates.UpdateChecker.HashMatches(installerPath, verifiedSha)))
+        if (!await Task.Run(() => UpdateChecker.HashMatches(installerPath, verifiedSha)))
         {
-            Trace.TraceWarning($"Update: {installerPath} failed re-verification; not installing");
+            Failures.Prompt("Update: verify download", UpdateChecker.ChangedOnDiskPrompt);
             UpdateAvailable = false;
             UpdatePath = "";
             return;
         }
 
-        try
-        {
-            var psi = new ProcessStartInfo
-            {
-                FileName = installerPath,
-                UseShellExecute = true
-            };
-            Process.Start(psi)?.Dispose();
-        }
-        catch (Exception ex)
-        {
-            // Launch failed (e.g. UAC declined) — stay open so the user isn't left with nothing running.
-            Trace.TraceWarning($"Update: failed to launch installer {installerPath}: {ex.Message}");
-            return;
-        }
+        // Launch failed (e.g. UAC declined): stay open so the user isn't left with nothing running.
+        if (!SystemShell.Open(installerPath, "the update installer")) return;
 
         // The installer can't replace EDNexus's files while this process holds them open, so exit
         // once it's launched. Shutdown raises ShutdownRequested, which disposes the engine.
@@ -996,7 +965,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            Trace.TraceWarning($"Engine: disposing the previous host failed: {ex.Message}");
+            Failures.Report("Engine: stop", ex);
         }
 
         // The window closed while the old engine was being torn down: Dispose has already run, so a
@@ -1013,8 +982,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             // The old engine is gone and there is no new one. Leave the dashboard on its last
             // contents, stop the tick reading the disposed host, and say so.
-            Trace.TraceError($"Engine: rebuild failed: {ex}");
-            _boot.Crash.Capture(ex);
+            Failures.Report("Engine: rebuild", ex);
             _hostFailed = true;
             _loading = false;
             UpdateJournalStatus();
@@ -1095,8 +1063,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void OnCardUpdateFailed(CardViewModel card, Exception ex, int failures, bool paused)
     {
-        Trace.TraceError($"Card '{card.Id}' update failed ({failures}x{(paused ? ", paused" : "")}): {ex}");
-        if (failures == 1) _boot.Crash.Capture(ex);   // one report per streak, not one per tick
+        if (failures == 1) Failures.Report($"Card: update {card.Id}", ex, FailureKind.Fault);   // one report per streak, not one per tick
+        if (paused) Trace.TraceWarning($"Card '{card.Id}' failed {failures} times in a row; its updates are paused.");
     }
 
     /// <summary>

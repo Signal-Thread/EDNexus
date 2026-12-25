@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
+using Nexus.Core.Telemetry;
 using Nexus.UI.Services;
 using OrbitOS.App.Settings;
 
@@ -19,7 +20,8 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        StartFileLog();
+        AppLog.Start(OrbitOSApp.Identity);
+        using var unhandled = new UnhandledExceptions();
 
         // Before loading (and so before the EDNexus importer): a VerseNexus pre-release player keeps their data.
         VerseNexusDataMigration.Run();
@@ -41,27 +43,6 @@ internal static class Program
             .WithInterFont()
             .LogToTrace();
 
-    /// <summary>One log file per launch in the per-user logs folder, the newest few kept. Best-effort.</summary>
-    private static void StartFileLog()
-    {
-        try
-        {
-            var identity = OrbitOSApp.Identity;
-            var logDir = identity.LocalDataPath("logs");
-            Directory.CreateDirectory(logDir);
-            var file = Path.Combine(logDir, LogRetention.LogFileName(identity, DateTime.UtcNow));
-            var writer = new StreamWriter(File.Open(file, FileMode.Create, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
-            Trace.Listeners.Add(new TextWriterTraceListener(writer));
-            Trace.AutoFlush = true;
-            Trace.TraceInformation($"{identity.Name} starting, log file: {file}");
-            LogRetention.Prune(logDir, LogRetention.LogFilePattern(identity));
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to initialise file logging: {ex}");
-        }
-    }
-
     private static void CheckForUpdatesInBackground() => Task.Run(async () =>
     {
         try
@@ -71,7 +52,7 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            Trace.TraceWarning($"Update check failed: {ex.Message}");
+            Failures.Report("Update: check", ex);
         }
     });
 }

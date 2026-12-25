@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.RavenColonial;
 
@@ -150,12 +151,13 @@ public sealed class RavenColonialClient : IDisposable
                 token => _http.PostAsync(url, new StringContent(json, Encoding.UTF8, "application/json"), token), ct)
                 .ConfigureAwait(false);
 
-            return response.IsSuccessStatusCode
-                ? RavenResult<RavenContribution>.Ok(new RavenContribution(buildId.Trim(), send))
-                : RavenResult<RavenContribution>.Failure($"HTTP {(int)response.StatusCode}", (int)response.StatusCode);
+            if (response.IsSuccessStatusCode)
+                return RavenResult<RavenContribution>.Ok(new RavenContribution(buildId.Trim(), send));
+            LibraryFaults.ReportStatus("Raven Colonial: contribute", response.StatusCode);
+            return RavenResult<RavenContribution>.Failure($"HTTP {(int)response.StatusCode}", (int)response.StatusCode);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return RavenResult<RavenContribution>.Failure(ex.Message); }   // incl. an HttpClient timeout
+        catch (Exception ex) { LibraryFaults.Report("Raven Colonial: contribute", ex); return RavenResult<RavenContribution>.Failure(ex.Message); }   // incl. an HttpClient timeout
     }
 
     /// <summary>
@@ -259,13 +261,16 @@ public sealed class RavenColonialClient : IDisposable
             }, ct).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
+            {
+                LibraryFaults.ReportStatus("Raven Colonial: carrier cargo", response.StatusCode);
                 return RavenResult<RavenCarrierCargoUpdate>.Failure($"HTTP {(int)response.StatusCode}", (int)response.StatusCode);
+            }
 
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             return RavenResult<RavenCarrierCargoUpdate>.Ok(new RavenCarrierCargoUpdate(send, ReadCargoReply(body)));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return RavenResult<RavenCarrierCargoUpdate>.Failure(ex.Message.Replace(key, "***")); }   // incl. an HttpClient timeout
+        catch (Exception ex) { LibraryFaults.Report("Raven Colonial: carrier cargo", ex, key); return RavenResult<RavenCarrierCargoUpdate>.Failure(ex.Message.Replace(key, "***")); }   // incl. an HttpClient timeout
     }
 
     private string Base => _options.BaseUrl.TrimEnd('/');
@@ -283,14 +288,17 @@ public sealed class RavenColonialClient : IDisposable
                 return RavenResult<T>.Ok(null);
 
             if (!response.IsSuccessStatusCode)
+            {
+                LibraryFaults.ReportStatus("Raven Colonial: query", response.StatusCode);
                 return RavenResult<T>.Failure($"HTTP {(int)response.StatusCode}", (int)response.StatusCode);
+            }
 
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             return string.IsNullOrWhiteSpace(body) ? RavenResult<T>.Ok(null) : parse(body);
         }
-        catch (JsonException ex) { return RavenResult<T>.Failure("unparseable response: " + ex.Message); }
+        catch (JsonException ex) { LibraryFaults.Report("Raven Colonial: query", ex); return RavenResult<T>.Failure("unparseable response: " + ex.Message); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return RavenResult<T>.Failure(ex.Message); }   // incl. an HttpClient timeout
+        catch (Exception ex) { LibraryFaults.Report("Raven Colonial: query", ex); return RavenResult<T>.Failure(ex.Message); }   // incl. an HttpClient timeout
     }
 
     /// <summary>
@@ -371,7 +379,7 @@ public sealed class RavenColonialClient : IDisposable
             using var doc = JsonDocument.Parse(body);
             return ReadCargoMap(doc.RootElement);
         }
-        catch (JsonException) { return new Dictionary<string, int>(); }
+        catch (JsonException ex) { LibraryFaults.Report("Raven Colonial: carrier cargo reply", ex); return new Dictionary<string, int>(); }
     }
 
     /// <summary>Commodity to tons in Raven's spelling; entries that are not whole numbers, or are zero, are left out.</summary>

@@ -1,4 +1,5 @@
 import { iso, type Deps } from '../context';
+import { report } from '../report';
 
 /** What the EBS last learned about whether Twitch accepts the credentials it signs PubSub calls with. */
 export type CredentialState = 'unknown' | 'accepted' | 'rejected';
@@ -46,7 +47,7 @@ async function write(deps: Deps, state: CredentialState, httpStatus: number | nu
       .bind(KEY, JSON.stringify({ state, httpStatus }), iso(deps.now()))
       .run();
   } catch (error) {
-    console.warn(`Could not record the PubSub credential status: ${error instanceof Error ? error.message : error}`);
+    report(deps, 'PubSub credential status: save', error);
   }
 }
 

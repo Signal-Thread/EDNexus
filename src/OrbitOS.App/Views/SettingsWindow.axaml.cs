@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Nexus.Core.Backup;
+using Nexus.Core.Telemetry;
 using Nexus.UI.Services;
 using Nexus.UI.Views;
 using OrbitOS.App.Resources;
@@ -171,6 +172,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
+            Failures.Report("Keybind backup", ex);
             KeybindBackupStatus.Text = $"Backup failed: {ex.Message}";
             return;
         }
@@ -211,7 +213,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             UpdateLine.Text = $"Check failed: {ex.Message}";
-            Trace.TraceWarning($"Settings: update check failed: {ex}");
+            Failures.Report("Update: check", ex);
         }
         finally
         {
@@ -221,17 +223,5 @@ public partial class SettingsWindow : Window
 
     private void OnOpenPrivacyPolicy(object? sender, RoutedEventArgs e) => AppWindows.OpenPrivacyPolicy();
 
-    private void OnOpenLogs(object? sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var dir = OrbitOSApp.Identity.LocalDataPath("logs");
-            Directory.CreateDirectory(dir);
-            Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true })?.Dispose();
-        }
-        catch
-        {
-            // Best-effort: failing to open the file manager must not crash the dialog.
-        }
-    }
+    private void OnOpenLogs(object? sender, RoutedEventArgs e) => AppLog.OpenFolder(OrbitOSApp.Identity);
 }

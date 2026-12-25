@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using SignalThread.Internal;
 
 namespace SignalThread.Elite.Spansh;
 
@@ -22,11 +23,15 @@ public sealed partial class SpanshClient
             using var response = await SendWithRetryAsync(
                 c => _http.GetAsync($"{_options.BaseUrl.TrimEnd('/')}/dump/{systemAddress}", c), ct).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NotFound) return SpanshSystemDumpResult.Ok(null);
-            if (!response.IsSuccessStatusCode) return SpanshSystemDumpResult.Failure($"HTTP {(int)response.StatusCode}");
+            if (!response.IsSuccessStatusCode)
+            {
+                LibraryFaults.ReportStatus("Spansh: system dump", response.StatusCode);
+                return SpanshSystemDumpResult.Failure($"HTTP {(int)response.StatusCode}");
+            }
             body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { return SpanshSystemDumpResult.Failure(ex.Message); }
+        catch (Exception ex) { LibraryFaults.Report("Spansh: system dump", ex); return SpanshSystemDumpResult.Failure(ex.Message); }
 
         try
         {
@@ -48,7 +53,7 @@ public sealed partial class SpanshClient
                 system.TryGetProperty("bodyCount", out var c) && c.ValueKind == JsonValueKind.Number && c.TryGetInt32(out var n) ? n : null,
                 bodies));
         }
-        catch (JsonException ex) { return SpanshSystemDumpResult.Failure("unparseable response: " + ex.Message); }
+        catch (JsonException ex) { LibraryFaults.Report("Spansh: system dump", ex); return SpanshSystemDumpResult.Failure("unparseable response: " + ex.Message); }
     }
 
     private static SpanshDumpBody ParseDumpBody(JsonElement b)

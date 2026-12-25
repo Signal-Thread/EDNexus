@@ -12,6 +12,7 @@ import {
 import { removeState } from '../db/state';
 import { getByToken, issueToken, revoke } from '../db/tokens';
 import { isPlainObject, json, problem, readJsonBody } from '../http';
+import { report } from '../report';
 import { broadcast } from '../twitch/pubsub';
 import { exchangeAuthorizationCode, getUser, revokeToken, TwitchOAuthError } from '../twitch/oauth';
 
@@ -155,7 +156,7 @@ export function registerOAuthRoutes(app: Hono<AppEnv>): void {
       return c.redirect(buildDesktopRedirect(desktop, session.desktopState, { code: authCode }), 302);
     } catch (error) {
       if (!(error instanceof TwitchOAuthError)) throw error;
-      console.warn(`Twitch rejected the OAuth callback exchange: ${error.message}`);
+      report(deps, 'Twitch sign-in: callback', error, error.isGrantRejection ? 'userAction' : undefined);
       return c.redirect(buildDesktopRedirect(desktop, session.desktopState, { error: 'server_error', errorDescription: 'Twitch rejected the login.' }), 302);
     }
   });
@@ -222,8 +223,8 @@ export function registerOAuthRoutes(app: Hono<AppEnv>): void {
     // and expires on Twitch's own schedule.
     try {
       await revokeToken(deps.config, record.twitchAccessToken);
-    } catch {
-      /* best-effort */
+    } catch (error) {
+      report(deps, 'Twitch sign-out: revoke the grant', error);
     }
 
     return new Response(null, { status: 200 });

@@ -10,6 +10,7 @@ using EDNexus.App.Resources;
 using EDNexus.Core.Dev;
 using EDNexus.Core.State;
 using EDNexus.Core.Trade;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.App.ViewModels;
 
@@ -135,6 +136,7 @@ public sealed partial class TradeCardViewModel
         }
         catch (System.Exception ex)
         {
+            Failures.Report("Trade: plot route", ex);
             RouteStatus = TradeRouteStrings.Failed(ex.Message);
         }
         finally

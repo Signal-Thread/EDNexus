@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using EDNexus.Core.ShoppingList;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Settings;
 
@@ -24,8 +25,8 @@ public sealed class LenientShoppingEntryListConverter : JsonConverter<List<Shopp
                 var entry = item.Deserialize<ShoppingEntry>(options);
                 if (entry is not null && entry.Key is not null && entry.Name is not null) result.Add(entry);
             }
-            catch (JsonException) { }
-            catch (InvalidOperationException) { }
+            catch (JsonException ex) { Failures.Report("Settings: read a shopping list entry", ex); }
+            catch (InvalidOperationException ex) { Failures.Report("Settings: read a shopping list entry", ex); }
         }
         return result;
     }

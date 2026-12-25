@@ -70,6 +70,14 @@ game. This is a plain-language summary for orientation, not legal advice; the fu
 Only the schemas and generated code carry these terms, and our own code is MIT. The two ship in one assembly
 though, so in practice the rules above apply to every application that uses SignalThread.Orbit.
 
+## Errors
+
+The libraries don't log. A client returns a result that says what went wrong, and a failure it recovers from by itself is
+also written to a [`DiagnosticListener`](https://learn.microsoft.com/dotnet/api/system.diagnostics.diagnosticlistener)
+named `SignalThread`, as the event `SignalThread.Fault` with a `KeyValuePair<string, Exception>`: where it happened and
+what was thrown. Nothing is written unless an application subscribes. API keys and the telemetry passphrase are never in
+it. `src/Nexus.Core/Telemetry/LibraryFaultListener.cs` is a complete subscriber.
+
 ## Releasing
 
 `.github/workflows/libraries.yml` runs on a tag, one library at a time, each with its own version:

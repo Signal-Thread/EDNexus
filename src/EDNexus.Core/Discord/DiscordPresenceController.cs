@@ -1,6 +1,7 @@
 using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using Nexus.Core.Discord;
+using Nexus.Core.Telemetry;
 
 namespace EDNexus.Core.Discord;
 
@@ -115,7 +116,7 @@ public sealed class DiscordPresenceController : IDisposable
         {
             IDiscordRpcClient client;
             try { client = _clientFactory(); }
-            catch { client = NoOpDiscordRpcClient.Instance; }   // never let a bad transport throw out
+            catch (Exception ex) { Failures.Report("Discord status: start", ex); client = NoOpDiscordRpcClient.Instance; }   // never let a bad transport throw out
             _service = new DiscordPresenceService(_state, client, _minInterval, _isSuppressed, null, _privacy, creditsPerHour: _creditsPerHour);
         }
         else

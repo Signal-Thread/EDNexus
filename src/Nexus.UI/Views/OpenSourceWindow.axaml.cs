@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Nexus.UI.Services;
+using Nexus.UI.Shell;
 
 namespace Nexus.UI.Views;
 
@@ -40,7 +41,7 @@ public partial class OpenSourceWindow : Window
     {
         // SafeUrl is already restricted to http(s); anything else leaves Tag null and the button hidden.
         if (sender is not Button { Tag: string url }) return;
-        AppWindows.OpenUrl(url);
+        SystemShell.Open(url, "the project page");
     }
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();

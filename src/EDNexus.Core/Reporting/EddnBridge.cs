@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.Settings;
 using SignalThread.Elite.Eddn;
@@ -33,6 +34,9 @@ public sealed class EddnBridge : IAsyncDisposable
     // Most backfill messages handed to the uploader and not yet finished, so a months-long catch-up
     // never holds more than this in memory.
     private const int MaxBackfillInFlight = 200;
+
+    // How much of a refusal is worth logging: enough for the rule that was broken.
+    private const int MaxLoggedAnswer = 500;
 
     // Serialises bus callbacks with the batch-flush timer; protects _state and the pending signal run.
     private readonly object _gate = new();
@@ -222,7 +226,7 @@ public sealed class EddnBridge : IAsyncDisposable
             completed = true;
         }
         catch (OperationCanceledException) { }
-        catch { /* a journal we can't read: stop here, the mark stays put */ }
+        catch (Exception ex) { Failures.Report("EDDN: catch-up", ex); /* a journal we can't read: stop here, the mark stays put */ }
         finally
         {
             lock (_backfillGate)
@@ -278,6 +282,15 @@ public sealed class EddnBridge : IAsyncDisposable
     private void OnUploadCompleted(EddnUploadResult result)
     {
         OnBackfillCompleted(result);
+        if (result.Status is HttpStatusCode.BadRequest or HttpStatusCode.UpgradeRequired)
+        {
+            // Which rule of the schema the message broke. It quotes the journal, so it is for the local log only:
+            // Environmental is never sent to crash reporting. The library reports the refusal itself, without the text.
+            var answer = result.Error ?? "";
+            Failures.Report("EDDN: why it was refused", new HttpRequestException(
+                $"{result.SchemaRef}: {(answer.Length > MaxLoggedAnswer ? answer[..MaxLoggedAnswer] : answer)}", null, result.Status),
+                FailureKind.Environmental);
+        }
         if (_log is null) return;
         string? payload = null;
         if (result.Message is not null) _outbound.TryRemove(result.Message, out payload);
@@ -303,8 +316,9 @@ public sealed class EddnBridge : IAsyncDisposable
                 header["uploaderID"] = "[redacted]";
             return node?.ToJsonString();
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("EDDN: log an upload", ex);
             return null;
         }
     }
@@ -321,7 +335,7 @@ public sealed class EddnBridge : IAsyncDisposable
         {
             try { _backfillCts?.Cancel(); } catch { }
         }
-        try { await _backfillTask.ConfigureAwait(false); } catch { }
+        try { await _backfillTask.ConfigureAwait(false); } catch (Exception ex) { Failures.Report("EDDN: catch-up", ex); }
 
         await _uploader.DisposeAsync().ConfigureAwait(false);
         _catchUp?.Flush();   // after the uploader, so the last finished uploads count

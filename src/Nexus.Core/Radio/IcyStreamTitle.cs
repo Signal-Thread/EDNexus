@@ -1,4 +1,5 @@
 using System.Text;
+using Nexus.Core.Telemetry;
 
 namespace Nexus.Core.Radio;
 
@@ -70,8 +71,9 @@ public static class IcyStreamTitle
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            Failures.Report("Radio: stream title", ex);
             return null; // our deadline, DNS, TLS, reset… the title just stays as it was
         }
     }

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DiscordRPC;
 using DiscordRPC.Logging;
+using Nexus.Core.Telemetry;
 
 namespace Nexus.Core.Discord;
 
@@ -39,7 +40,7 @@ public sealed class DiscordRpcClientAdapter : IDiscordRpcClient
     {
         if (_disposed) return false;
         try { return _client.Initialize(); }
-        catch { return false; }
+        catch (Exception ex) { Failures.Report("Discord: connect", ex); return false; }
     }
 
     public void SetPresence(DiscordPresencePayload payload)
@@ -55,7 +56,7 @@ public sealed class DiscordRpcClientAdapter : IDiscordRpcClient
         if (_disposed) return;
         _log.Cleared();
         try { _client.ClearPresence(); }
-        catch { }
+        catch (Exception ex) { Failures.Report("Discord: clear", ex); }
     }
 
     public void Dispose()
@@ -63,7 +64,7 @@ public sealed class DiscordRpcClientAdapter : IDiscordRpcClient
         if (_disposed) return;
         _disposed = true;
         try { _client.Dispose(); }
-        catch { }
+        catch (Exception ex) { Failures.Report("Discord: disconnect", ex); }
     }
 
     private static RichPresence ToRichPresence(DiscordPresencePayload payload)

@@ -1,5 +1,6 @@
-using System.Text;
 using System.Text.RegularExpressions;
+using EDNexus.Core.Journal;
+using Nexus.Core.Telemetry;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.Navigation;
 
@@ -294,8 +295,9 @@ public sealed partial class RegionSurveyService : IDisposable
             if (_suppressed()) return;
             data = ExportLocked();
         }
+        // The store has reported why; keep the changes pending so the next flush tries again.
         if (!_store.TrySave(data))
-            System.Diagnostics.Trace.TraceWarning($"Region survey: could not save {_store.Path}.");
+            lock (_gate) _dirty = true;
     }
 
     /// <summary>Completes when the latest journal-history sweep has been applied (tests, the CLI).</summary>
@@ -390,7 +392,7 @@ public sealed partial class RegionSurveyService : IDisposable
             {
                 await previous.ConfigureAwait(false);
                 try { SweepHistory(dir, surveyId); }
-                catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"Region survey: journal history sweep failed: {ex.Message}"); }
+                catch (Exception ex) { Failures.Report("Region survey: read journal history", ex); }
             });
         }
     }
@@ -398,18 +400,14 @@ public sealed partial class RegionSurveyService : IDisposable
     /// <summary>Apply every arrival and scan in the journals on disk to one survey. Never throws for a bad file.</summary>
     private void SweepHistory(string dir, string surveyId)
     {
-        IEnumerable<string> files;
-        try { files = Directory.EnumerateFiles(dir, "Journal.*.log").ToList(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return; }
-
         var changed = false;
-        foreach (var file in files)
+        foreach (var file in JournalHistory.Files(dir))
         {
             lock (_gate)
                 if (_disposed || Find(surveyId) is null) return;
 
             var marks = new List<(long? Address, string? Name, DateTimeOffset At, bool Scanned)>();
-            foreach (var line in Lines(file))
+            foreach (var line in JournalHistory.Lines(file))
             {
                 var m = EventNameRegex().Match(line);
                 if (!m.Success) continue;
@@ -435,28 +433,6 @@ public sealed partial class RegionSurveyService : IDisposable
             }
         }
         if (changed) Changed?.Invoke();
-    }
-
-    private static IEnumerable<string> Lines(string path)
-    {
-        StreamReader reader;
-        try
-        {
-            reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), Encoding.UTF8);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { yield break; }
-
-        using (reader)
-        {
-            while (true)
-            {
-                string? line;
-                try { line = reader.ReadLine(); }
-                catch (IOException) { yield break; }
-                if (line is null) yield break;
-                yield return line;
-            }
-        }
     }
 
     [GeneratedRegex("\"event\"\\s*:\\s*\"(?<name>[A-Za-z]+)\"", RegexOptions.CultureInvariant)]

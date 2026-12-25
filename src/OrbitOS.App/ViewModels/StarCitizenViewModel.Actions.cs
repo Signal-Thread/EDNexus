@@ -79,7 +79,7 @@ public sealed partial class StarCitizenViewModel
         else if (!_actionListAsked)
         {
             _actionListAsked = true;
-            _ = LoadActionListAsync();
+            LoadActionListAsync().Forget("Game actions: list");
         }
 
         SyncPadButtons();

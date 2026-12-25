@@ -43,6 +43,7 @@
       var broadcaster = helper && helper.configuration && helper.configuration.broadcaster;
       return broadcaster && typeof broadcaster.content === 'string' ? broadcaster.content : null;
     } catch (err) {
+      state.logFailure('the channel settings could not be read', err);
       return null;
     }
   }
@@ -258,10 +259,12 @@
     }
 
     function currentConfig() {
+      if (!rawConfig) return {}; // nothing saved yet
       try {
         var parsed = JSON.parse(rawConfig);
         return parsed && typeof parsed === 'object' ? parsed : {};
       } catch (err) {
+        state.logFailure('the saved settings are not valid and will be replaced', err);
         return {};
       }
     }
