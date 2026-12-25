@@ -63,6 +63,12 @@
   </content_rating>
   <!-- Newest first. add-release.sh adds an entry; see "Release list" in README.md. -->
   <releases>
+    <release version="1.4.1" date="2026-12-25">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.4.1</url>
+      <description>
+        <p>No visible changes to EDNexus: OrbitOS, our Star Citizen app, now has its own releases.</p>
+      </description>
+    </release>
     <release version="1.4.0" date="2026-12-25">
       <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.4.0</url>
       <description>
