@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\OrbitOS.App.Tests\FakeSentry.cs" Link="FakeSentry.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Only the shared UI library: these tests must not need either game's code. -->
     <ProjectReference Include="..\..\src\Nexus.UI\Nexus.UI.csproj" />
   </ItemGroup>

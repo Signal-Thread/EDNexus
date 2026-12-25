@@ -122,7 +122,10 @@ public abstract class CrashReporter : IDisposable
     internal SentryMetric? FilterMetric(SentryMetric metric)
     {
         if (_settings?.UsageStatsEnabled != true) return null;
-        metric.SetAttribute("app", _identity.Name);   // scope tags don't reach metrics, and the apps may share a project
+        // The scope's tags and user don't reach metrics. The apps may share a project, and the random install id is what
+        // tells one install from another (the consent prompts say it is sent).
+        metric.SetAttribute("app", _identity.Name);
+        metric.SetAttribute("user.id", _installId);
         return metric;
     }
 

@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Nexus.UI.Views.FeedbackWindow"
+        Title="Send feedback"
+        Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False" Background="{StaticResource CardBg}">
+  <Panel Margin="24">
+    <StackPanel x:Name="FormPanel" Spacing="14">
+      <TextBlock Text="Report a problem or suggest something" Foreground="{StaticResource AmberBrush}"
+                 FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <StackPanel Spacing="6">
+        <TextBlock x:Name="MessageLabel" Text="What happened, or what would you like to see?" Foreground="{StaticResource Ink}" FontSize="13" />
+        <TextBox x:Name="MessageBox" AcceptsReturn="True" TextWrapping="Wrap" Height="150"
+                 PlaceholderText="For a problem: what you were doing, what you expected and what you got instead"
+                 VerticalContentAlignment="Top"
+                 AutomationProperties.LabeledBy="{Binding #MessageLabel}" />
+      </StackPanel>
+      <StackPanel Spacing="6">
+        <TextBlock x:Name="EmailLabel" Text="Email (optional, only if you want a reply)" Foreground="{StaticResource Ink}" FontSize="13" />
+        <TextBox x:Name="EmailBox" MaxLength="254" PlaceholderText="you@example.com"
+                 AutomationProperties.LabeledBy="{Binding #EmailLabel}" />
+      </StackPanel>
+      <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="14">
+        <TextBlock x:Name="SentText" Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap" />
+      </Border>
+      <TextBlock x:Name="StatusLine" IsVisible="False" Foreground="{StaticResource Bad}" FontSize="12" TextWrapping="Wrap"
+                 AutomationProperties.LiveSetting="Polite" />
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Privacy policy ↗" Click="OnOpenPrivacyPolicy" Padding="8,2" FontSize="11"
+                  ToolTip.Tip="Opens the privacy policy in your default browser." />
+          <Button Content="Use GitHub instead ↗" Click="OnOpenGitHub" Padding="8,2" FontSize="11"
+                  ToolTip.Tip="Opens the project's issue page in your default browser. Issues there are public and need a GitHub account." />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+          <Button Content="Cancel" Click="OnClose" Padding="16,8" IsCancel="True" />
+          <Button x:Name="SendButton" Content="Send" Click="OnSend" Padding="16,8"
+                  Background="{StaticResource AmberBrush}" Foreground="{StaticResource OnBrand}" FontWeight="SemiBold" />
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+
+    <StackPanel x:Name="ThanksPanel" Spacing="14" IsVisible="False">
+      <TextBlock Text="Thank you, it was sent" Foreground="{StaticResource AmberBrush}" FontSize="17" FontWeight="SemiBold" />
+      <TextBlock x:Name="ThanksText" Foreground="{StaticResource Ink}" FontSize="13" TextWrapping="Wrap" />
+      <Button x:Name="DoneButton" Content="Close" Click="OnClose" Padding="16,8" HorizontalAlignment="Right" IsDefault="True" />
+    </StackPanel>
+  </Panel>
+</Window>

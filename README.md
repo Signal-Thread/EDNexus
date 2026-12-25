@@ -177,6 +177,13 @@ counted in developer mode.
 **What is never sent:** what you typed or searched for (systems, commodities), API keys or tokens,
 your commander name, or any journal contents.
 
+### Feedback
+
+The feedback form (**Settings → Send feedback**, also in OrbitOS's About window) sends what you write to the same Sentry project. It works
+whether or not you opted in to anything above, because nothing is sent until you press Send. It carries your message, your
+email address if you give one, the app's name and version, and your operating system: no logs, no install id and nothing
+from the game. Prefer a public thread? [Open an issue](https://github.com/Signal-Thread/EDNexus/issues/new/choose).
+
 The Sentry DSN is **not stored in this repository**. It is injected at release-build time from a CI
 secret (`SENTRY_DSN`), so source builds have no DSN and reporting stays disabled. Developers can set
 `EDNEXUS_SENTRY_DSN` locally to test.
@@ -196,6 +203,7 @@ that is not listed here.
 |---|---|---|---|
 | Crash reports | Sentry | **Opt-in** (first-run prompt / Settings) | See above |
 | Usage statistics | Sentry | **Opt-in**, separate from crash reports (prompt / Settings) | Feature on/off states and usage counts; see above |
+| Feedback | Sentry | Only when you press Send in **Settings → Send feedback** | What you wrote, your email address if you gave one, app version, operating system |
 | Market/scan/travel data | EDDN | **Opt-in**, live events, plus ones the game logged while EDNexus was closed (from its first run on; never ones logged while EDDN was off) | Anonymized game-world data |
 | Commander sync | Inara | **Opt-in**, needs your Inara API key | Identity, credits, ranks, travel (see below) |
 | Stream card | EDNexus EBS (`ednexus.signal-and-thread.com`) → Twitch viewers | **Opt-in**: you log in with Twitch and switch the card on | A public snapshot of the sections you enable: commander name and rank, ship, location, carrier, exobiology, mining, missions, cargo. The credit balance is off by default. Cleared when you switch it off or sign out |
