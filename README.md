@@ -182,8 +182,8 @@ secret (`SENTRY_DSN`), so source builds have no DSN and reporting stays disabled
 `EDNEXUS_SENTRY_DSN` locally to test.
 
 OrbitOS has its own opt-in crash reports and no usage statistics. Its DSN is `ORBITOS_SENTRY_DSN`, as a CI secret and
-locally. Both apps report to the same Sentry project; the `app` tag says which one a report came from. They leave out the text of the error message: see
-[OrbitOS: data use](docs/ORBITOS.md#data-use).
+locally. OrbitOS's reports leave out the text of the error message: see [OrbitOS: data use](docs/ORBITOS.md#data-use).
+Both apps report to the same Sentry project; the `app` tag says which one a report came from.
 
 ## Everything EDNexus sends over the network
 
