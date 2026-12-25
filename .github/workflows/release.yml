@@ -181,6 +181,10 @@ jobs:
             echo
             echo "The \`OrbitOS-*\` installer is here only so that older copies of OrbitOS can update themselves. OrbitOS, a free companion app for Star Citizen, now has [its own releases](https://github.com/Signal-Thread/OrbitOS/releases/latest)."
             echo "OrbitOS is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games."
+            echo
+            echo "**Privacy:** EDNexus works from files on your computer. Crash reports, usage statistics, the Twitch stream card and sharing with community services such as EDDN and Inara are off until you turn them on. Two lookups are on from the start and can be switched off in Settings: systems you visit or have on your route (Spansh) and colonisation depots you dock at (Raven Colonial). Searches and route plots you run go to Spansh or EDSM. [Full privacy policy](https://signal-thread.github.io/EDNexus/privacy.html)."
+            echo
+            echo "**Support and privacy questions:** <support@signal-and-thread.com>"
           } > release-notes.md
           cat release-notes.md
       - name: Create GitHub release

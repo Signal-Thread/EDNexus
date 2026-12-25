@@ -19,6 +19,15 @@ Description: |-
   EDNexus is a free companion app for Elite Dangerous. It reads the game's own journal files
   (no memory reading, no injection) to drive market, trade-route, exobiology, materials and
   colonisation tools in one dashboard.
+
+  Privacy: EDNexus works from files on your computer. Crash reports, usage statistics, the Twitch
+  stream card and sharing with community services such as EDDN and Inara are off until you turn
+  them on. Two lookups are on from the start and can be switched off in Settings: systems you visit
+  or have on your route (Spansh) and colonisation depots you dock at (Raven Colonial). Searches and
+  route plots you run go to Spansh or EDSM.
+  Full privacy policy: https://signal-thread.github.io/EDNexus/privacy.html
+
+  Support and privacy questions: support@signal-and-thread.com
 Moniker: ednexus
 Tags:
   - elite-dangerous

@@ -27,6 +27,14 @@
     <p>
       EDNexus is an independent, fan-made tool and is not affiliated with Frontier Developments.
     </p>
+    <p>
+      Privacy: EDNexus works from files on your computer. Crash reports, usage statistics, the Twitch
+      stream card and sharing with community services such as EDDN and Inara are off until you turn
+      them on. Two lookups are on from the start and can be switched off in Settings: systems you
+      visit or have on your route (Spansh) and colonisation depots you dock at (Raven Colonial).
+      Searches and route plots you run go to Spansh or EDSM.
+    </p>
+    <p>Support and privacy questions: support@signal-and-thread.com</p>
   </description>
   <launchable type="desktop-id">io.github.Signal_Thread.EDNexus.desktop</launchable>
   <!-- Rendered from sample data by tools/Screenshots ("store"); served by GitHub Pages from docs/ on main. -->
@@ -54,6 +62,9 @@
   </branding>
   <url type="homepage">https://signal-thread.github.io/EDNexus/</url>
   <url type="bugtracker">https://github.com/Signal-Thread/EDNexus/issues</url>
+  <!-- AppStream has no privacy URL type and a description may not hold a web address, so this link leads to
+       the support address on the privacy policy page. -->
+  <url type="contact">https://signal-thread.github.io/EDNexus/privacy.html#contact</url>
   <url type="vcs-browser">https://github.com/Signal-Thread/EDNexus</url>
   <!-- social-info is "intense" (sharing information that lets others identify the user) because of two
        opt-ins: the Twitch stream card shows commander details to a channel's viewers, and Inara
