@@ -6,6 +6,11 @@ namespace SignalThread.Elite.EliteBgs;
 public sealed record BgsState(string State, int? Trend = null);
 
 /// <summary>An open or recent conflict between two factions in a system.</summary>
+/// <param name="Type">The kind of conflict, e.g. "war" or "election".</param>
+/// <param name="Status">Its stage, as EliteBGS spells it.</param>
+/// <param name="OpponentName">The other faction.</param>
+/// <param name="Stake">What the winner takes, when anything.</param>
+/// <param name="DaysWon">Days this faction has won.</param>
 public sealed record BgsConflict(
     string Type,
     string? Status,
@@ -18,6 +23,15 @@ public sealed record BgsConflict(
 /// states. Like every model in this file, the EliteBGS v5 field names behind it are unverified
 /// against the live API (see <see cref="EliteBgsClient"/>).
 /// </summary>
+/// <param name="SystemName">The system.</param>
+/// <param name="State">The faction's main state there.</param>
+/// <param name="Influence">Influence as a 0..1 fraction; null when missing or out of range.</param>
+/// <param name="Happiness">Happiness, as EliteBGS spells it.</param>
+/// <param name="ActiveStates">States in effect now.</param>
+/// <param name="PendingStates">States about to start.</param>
+/// <param name="RecoveringStates">States that are ending.</param>
+/// <param name="Conflicts">The faction's conflicts there.</param>
+/// <param name="UpdatedAt">When EliteBGS last updated this entry.</param>
 public sealed record BgsFactionPresence(
     string SystemName,
     string? State,
@@ -30,6 +44,11 @@ public sealed record BgsFactionPresence(
     DateTimeOffset? UpdatedAt);
 
 /// <summary>A faction and every system it is present in.</summary>
+/// <param name="Name">The faction's name.</param>
+/// <param name="Allegiance">Its superpower allegiance.</param>
+/// <param name="Government">Its government type.</param>
+/// <param name="UpdatedAt">When EliteBGS last updated it.</param>
+/// <param name="Presence">Its standing in each system it is present in.</param>
 public sealed record BgsFaction(
     string Name,
     string? Allegiance,
@@ -41,6 +60,12 @@ public sealed record BgsFaction(
 /// One faction as listed inside a system, with its standing there. <see cref="Influence"/> is a 0..1
 /// fraction, scaled with its siblings by <see cref="InfluenceScale"/>; null when missing or out of range.
 /// </summary>
+/// <param name="Name">The faction's name.</param>
+/// <param name="State">Its main state in the system.</param>
+/// <param name="Influence">Influence as a 0..1 fraction; null when missing or out of range.</param>
+/// <param name="ActiveStates">States in effect now.</param>
+/// <param name="PendingStates">States about to start.</param>
+/// <param name="RecoveringStates">States that are ending.</param>
 public sealed record BgsSystemFaction(
     string Name,
     string? State,
@@ -50,6 +75,15 @@ public sealed record BgsSystemFaction(
     IReadOnlyList<BgsState> RecoveringStates);
 
 /// <summary>A system, its controlling faction and every faction present, highest influence first.</summary>
+/// <param name="Name">The system's name.</param>
+/// <param name="ControllingFaction">The faction that controls it.</param>
+/// <param name="Allegiance">Its superpower allegiance.</param>
+/// <param name="Government">Its government type.</param>
+/// <param name="Security">Its security level.</param>
+/// <param name="Population">Its population.</param>
+/// <param name="UpdatedAt">When EliteBGS last updated it.</param>
+/// <param name="Factions">The factions present, highest influence first.</param>
+/// <param name="Conflicts">The conflicts in the system.</param>
 public sealed record BgsSystem(
     string Name,
     string? ControllingFaction,
@@ -84,8 +118,10 @@ public sealed class EliteBgsResult<T> where T : class
     /// <summary>True when the value was served from the in-memory cache rather than the network.</summary>
     public bool FromCache { get; init; }
 
+    /// <summary>A successful result; a null <paramref name="value"/> means the service had nothing for the query.</summary>
     public static EliteBgsResult<T> Ok(T? value, bool fromCache = false) => new() { IsOk = true, Value = value, FromCache = fromCache };
 
+    /// <summary>A failed result.</summary>
     public static EliteBgsResult<T> Failure(string message, bool rateLimited = false) =>
         new() { IsOk = false, Error = message, IsRateLimited = rateLimited };
 }

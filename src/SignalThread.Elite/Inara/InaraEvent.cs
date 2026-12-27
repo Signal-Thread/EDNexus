@@ -7,8 +7,11 @@ namespace SignalThread.Elite.Inara;
 /// </summary>
 public sealed class InaraEvent
 {
+    /// <summary>Inara's name for the event, e.g. <c>setCommanderCredits</c>.</summary>
     public required string EventName { get; init; }
+    /// <summary>When it happened in the game.</summary>
     public required DateTimeOffset EventTimestamp { get; init; }
+    /// <summary>The event's data: an object, a list, or null.</summary>
     public object? EventData { get; init; }
 
     /// <summary>Generic factory for any Inara event.</summary>
@@ -17,6 +20,7 @@ public sealed class InaraEvent
 
     // --- Convenience factories for the common commander/travel events. ---
 
+    /// <summary>The commander's credit balance, and optionally their loan.</summary>
     public static InaraEvent SetCommanderCredits(DateTimeOffset ts, long credits, long? loan = null)
     {
         var data = new Dictionary<string, object?> { ["commanderCredits"] = credits };
@@ -41,6 +45,7 @@ public sealed class InaraEvent
             ["majorfactionReputation"] = f.Reputation,
         }).ToList());
 
+    /// <summary>The ship the commander is flying. <paramref name="shipType"/> is the journal's ship symbol, e.g. "python".</summary>
     public static InaraEvent SetCommanderShip(DateTimeOffset ts, string shipType, long? shipGameId = null, string? shipName = null, string? shipIdent = null)
     {
         var data = new Dictionary<string, object?> { ["shipType"] = shipType };
@@ -50,6 +55,7 @@ public sealed class InaraEvent
         return Create("setCommanderShip", ts, data);
     }
 
+    /// <summary>Where the commander is now, without adding to their flight log.</summary>
     public static InaraEvent SetCommanderTravelLocation(DateTimeOffset ts, string starSystem, string? station = null, long? marketId = null)
     {
         var data = new Dictionary<string, object?> { ["starsystemName"] = starSystem };
@@ -58,6 +64,7 @@ public sealed class InaraEvent
         return Create("setCommanderTravelLocation", ts, data);
     }
 
+    /// <summary>A docking, added to the commander's flight log.</summary>
     public static InaraEvent AddCommanderTravelDock(DateTimeOffset ts, string starSystem, string station, long? marketId = null, string? shipType = null)
     {
         var data = new Dictionary<string, object?>
@@ -70,6 +77,7 @@ public sealed class InaraEvent
         return Create("addCommanderTravelDock", ts, data);
     }
 
+    /// <summary>A hyperspace jump, added to the commander's flight log.</summary>
     public static InaraEvent AddCommanderTravelFSDJump(DateTimeOffset ts, string starSystem, double jumpDistanceLy, string? shipType = null)
     {
         var data = new Dictionary<string, object?>

@@ -40,6 +40,15 @@ public sealed record InaraReadResult<T>(
 }
 
 /// <summary>A commander's public Inara profile.</summary>
+/// <param name="CommanderName">The in-game commander name.</param>
+/// <param name="InaraName">The Inara user name.</param>
+/// <param name="InaraUrl">The profile's page on Inara.</param>
+/// <param name="SquadronName">The commander's squadron.</param>
+/// <param name="SquadronRank">Their rank in it.</param>
+/// <param name="Allegiance">Their preferred superpower.</param>
+/// <param name="Power">Their preferred Powerplay power.</param>
+/// <param name="Ranks">Their pilot ranks.</param>
+/// <param name="Reputations">Their major-faction reputations.</param>
 /// <remarks>Response field names are unverified best-effort guesses against Inara's docs; see <see cref="InaraReadClient"/>. Members may be null when Inara omits them, and the shape may change.</remarks>
 public sealed record InaraCommanderProfile(
     string? CommanderName, string? InaraName, string? InaraUrl,
@@ -47,40 +56,87 @@ public sealed record InaraCommanderProfile(
     IReadOnlyList<InaraRank> Ranks, IReadOnlyList<InaraReputation> Reputations);
 
 /// <summary>A pilot rank entry. <see cref="Progress"/> is 0..1 when supplied.</summary>
+/// <param name="Name">The rank's name, e.g. the career it belongs to.</param>
+/// <param name="Value">The rank reached, as a number.</param>
+/// <param name="Progress">Progress to the next rank, 0..1, when supplied.</param>
 /// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
 public sealed record InaraRank(string Name, int? Value, double? Progress);
 
 /// <summary>A major-faction reputation (-100..100).</summary>
+/// <param name="Faction">The major faction's name.</param>
+/// <param name="Reputation">The reputation, -100..100.</param>
 /// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
 public sealed record InaraReputation(string Faction, double? Reputation);
 
 /// <summary>Kinds of service for <see cref="InaraReadClient.GetNearestServicesAsync"/>.</summary>
 /// <remarks>The wire <c>serviceType</c> codes these map to are unverified best-effort guesses.</remarks>
-public enum InaraServiceKind { Engineer, MaterialTrader, TechnologyBroker, InterstellarFactors, Shipyard, Outfitting }
+public enum InaraServiceKind
+{
+    /// <summary>An engineer's base.</summary>
+    Engineer,
+    /// <summary>A material trader.</summary>
+    MaterialTrader,
+    /// <summary>A technology broker.</summary>
+    TechnologyBroker,
+    /// <summary>An interstellar factors contact.</summary>
+    InterstellarFactors,
+    /// <summary>A shipyard.</summary>
+    Shipyard,
+    /// <summary>An outfitting shop.</summary>
+    Outfitting,
+}
 
 /// <summary>A station or engineer base near a reference system.</summary>
+/// <param name="Name">The station or engineer.</param>
+/// <param name="StarSystem">The system it is in.</param>
+/// <param name="DistanceLy">Distance from the reference system, in light years.</param>
+/// <param name="DistanceLs">Distance from the arrival star, in light seconds.</param>
+/// <param name="StationType">The type of station.</param>
+/// <param name="MarketId">The station's market id.</param>
 /// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
 public sealed record InaraNearbyService(string? Name, string? StarSystem, double? DistanceLy, double? DistanceLs, string? StationType, long? MarketId);
 
 /// <summary>An engineer with unlock requirements and the blueprints they offer.</summary>
+/// <param name="Name">The engineer's name.</param>
+/// <param name="StarSystem">The system their base is in.</param>
+/// <param name="Station">The base's name.</param>
+/// <param name="UnlockRequirements">What it takes to unlock them, as text.</param>
+/// <param name="Blueprints">The blueprints they offer.</param>
 /// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
 public sealed record InaraEngineer(string Name, string? StarSystem, string? Station, string? UnlockRequirements, IReadOnlyList<InaraBlueprint> Blueprints);
 
 /// <summary>An engineering blueprint with its material list.</summary>
+/// <param name="Name">The blueprint's name.</param>
+/// <param name="Grade">Its grade.</param>
+/// <param name="Materials">The materials it needs.</param>
 /// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
 public sealed record InaraBlueprint(string Name, int? Grade, IReadOnlyList<InaraMaterialCost> Materials);
 
 /// <summary>A material requirement. <see cref="Count"/> is null when Inara's count was missing or out of range (never silently zero).</summary>
+/// <param name="Name">The material's name.</param>
+/// <param name="Count">How many are needed; null when missing or out of range.</param>
 /// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
 public sealed record InaraMaterialCost(string Name, int? Count);
 
 /// <summary>An active community goal.</summary>
+/// <param name="Id">The goal's id.</param>
+/// <param name="Title">Its title.</param>
+/// <param name="StarSystem">The system it is run from.</param>
+/// <param name="Station">The station it is run from.</param>
+/// <param name="Expires">When it ends.</param>
+/// <param name="IsCompleted">Whether it is over.</param>
+/// <param name="ContributorsNum">How many commanders have contributed.</param>
+/// <param name="Objective">What to do, as text.</param>
+/// <param name="Tiers">Its reward tiers.</param>
 /// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
 public sealed record InaraCommunityGoal(
     long? Id, string? Title, string? StarSystem, string? Station, DateTimeOffset? Expires,
     bool IsCompleted, long? ContributorsNum, string? Objective, IReadOnlyList<InaraGoalTier> Tiers);
 
 /// <summary>One reward tier of a community goal.</summary>
+/// <param name="Name">The tier's name.</param>
+/// <param name="Target">The total needed to reach it.</param>
+/// <param name="Reward">The reward, as text.</param>
 /// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
 public sealed record InaraGoalTier(string? Name, long? Target, string? Reward);
 

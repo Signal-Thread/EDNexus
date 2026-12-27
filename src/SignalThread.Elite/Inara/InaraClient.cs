@@ -22,6 +22,9 @@ public sealed class InaraClient : IDisposable
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;
 
+    /// <summary>Creates the client.</summary>
+    /// <param name="options">The calling application's identity and the endpoint.</param>
+    /// <param name="http">Your own <see cref="HttpClient"/>, which stays yours to dispose; null to let this one create and own it.</param>
     public InaraClient(InaraClientOptions options, HttpClient? http = null)
     {
         _options = options;
@@ -136,6 +139,7 @@ public sealed class InaraClient : IDisposable
         }
     }
 
+    /// <summary>Disposes the <see cref="HttpClient"/> if this client created it.</summary>
     public void Dispose()
     {
         if (_ownsHttp) _http.Dispose();

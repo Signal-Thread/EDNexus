@@ -19,7 +19,7 @@ namespace SignalThread.Elite.Spansh;
 /// against the live API — useful because the field names are covered by fixture tests, not a live call.
 /// The Road to Riches, exobiology, tourist, body-search and service-search endpoints (in
 /// <c>SpanshClient.Extras.cs</c>) are NOT covered by that isolation: their request field names and
-/// result shapes are largely unverified against the live API (see issue #98) and are documented as such
+/// result shapes are largely unverified against the live API (see Signal-Thread/EDNexus#98) and are documented as such
 /// on each method.
 /// </remarks>
 public sealed partial class SpanshClient : IDisposable
@@ -30,6 +30,9 @@ public sealed partial class SpanshClient : IDisposable
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;
 
+    /// <summary>Creates the client.</summary>
+    /// <param name="options">The calling application's identity and the client's settings.</param>
+    /// <param name="http">Your own <see cref="HttpClient"/>, which stays yours to dispose; null to let this one create and own it.</param>
     public SpanshClient(SpanshClientOptions options, HttpClient? http = null)
     {
         _options = options;
@@ -509,6 +512,7 @@ public sealed partial class SpanshClient : IDisposable
         return string.IsNullOrEmpty(cleaned) ? "app" : cleaned;
     }
 
+    /// <summary>Disposes the <see cref="HttpClient"/> if this client created it.</summary>
     public void Dispose()
     {
         if (_ownsHttp) _http.Dispose();

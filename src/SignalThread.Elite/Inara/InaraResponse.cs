@@ -50,4 +50,6 @@ public sealed class InaraResponse
 }
 
 /// <summary>The status Inara returned for a single submitted event.</summary>
+/// <param name="Status">Inara's status code for the event: 200 is OK, 2xx a soft warning, 400 and above an error.</param>
+/// <param name="StatusText">Inara's explanation, when it gave one.</param>
 public sealed record InaraEventStatus(int Status, string? StatusText);

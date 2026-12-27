@@ -39,7 +39,9 @@ public sealed class GalnetResult<T> where T : class
     /// <summary>Failure detail when <see cref="IsOk"/> is false; null on success.</summary>
     public string? Error { get; init; }
 
+    /// <summary>A successful result; a null <paramref name="value"/> means the service had nothing for the query.</summary>
     public static GalnetResult<T> Ok(T? value) => new() { IsOk = true, Value = value };
 
+    /// <summary>A failed result.</summary>
     public static GalnetResult<T> Failure(string message) => new() { IsOk = false, Error = message };
 }

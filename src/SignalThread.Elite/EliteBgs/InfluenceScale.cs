@@ -3,7 +3,7 @@ namespace SignalThread.Elite.EliteBgs;
 /// <summary>
 /// Turns influence values as a source reported them into 0..1 fractions (0.4231 = 42.31%). The game's
 /// journal and, as far as we know, EliteBGS report fractions, but EliteBGS's v5 shapes are unverified
-/// (#247), so a reply in percent must not be read as "every faction at 100%".
+/// (Signal-Thread/EDNexus#247), so a reply in percent must not be read as "every faction at 100%".
 /// </summary>
 /// <remarks>
 /// A single value is ambiguous below 1 (0.8 could be 80% or 0.8%), so the decision is made over the

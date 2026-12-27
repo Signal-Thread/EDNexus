@@ -3,6 +3,8 @@
 An unofficial .NET library for Elite Dangerous tools: a reader for the player journal, and clients for the
 community services. No package dependencies. It powers [EDNexus](https://github.com/Signal-Thread/EDNexus).
 
+Guides and the API reference: <https://github.com/Signal-Thread/EDNexus/wiki>.
+
 | Namespace | What it does |
 |---|---|
 | `SignalThread.Elite.Journal` | Finds and tails the journal and the status files (`Status.json`, `Cargo.json`, `Market.json`, ...), and publishes every event on a bus. |
@@ -11,7 +13,7 @@ community services. No package dependencies. It powers [EDNexus](https://github.
 | `SignalThread.Elite.EliteBgs` | Faction influence and background simulation states from EliteBGS. |
 | `SignalThread.Elite.Galnet` | Galnet news articles. |
 | `SignalThread.Elite.Inara` | Inara commander API: sending events, and rate-limited, cached reads. |
-| `SignalThread.Elite.RavenColonial` | Colonisation projects from Raven Colonial (read-only). |
+| `SignalThread.Elite.RavenColonial` | Colonisation projects and fleet carriers from Raven Colonial, and reporting deliveries and carrier cargo to it. |
 | `SignalThread.Elite.Spansh` | Stations, systems, bodies and route plotting from Spansh. |
 
 ## Read the journal

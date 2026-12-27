@@ -33,8 +33,11 @@ public sealed partial class SpanshClient
     /// nearest first. Never throws, except that it rethrows <see cref="OperationCanceledException"/> when
     /// <paramref name="ct"/> is cancelled.
     /// </summary>
+    /// <param name="referenceSystem">The system at the centre of the sphere.</param>
+    /// <param name="radiusLy">The sphere's radius, in light years.</param>
     /// <param name="page">Zero-based page number.</param>
     /// <param name="size">Systems per page, clamped to 1..<see cref="MaxRegionPageSize"/>.</param>
+    /// <param name="ct">Cancels the call.</param>
     public Task<SpanshRegionPage> SearchSphereAsync(
         string referenceSystem, double radiusLy, int page, int size = MaxRegionPageSize, CancellationToken ct = default)
     {
@@ -60,8 +63,10 @@ public sealed partial class SpanshClient
     /// trailing <c>*</c> is added for the prefix match). Never throws, except that it rethrows
     /// <see cref="OperationCanceledException"/> when <paramref name="ct"/> is cancelled.
     /// </summary>
+    /// <param name="namePrefix">What the name starts with.</param>
     /// <param name="page">Zero-based page number.</param>
     /// <param name="size">Systems per page, clamped to 1..<see cref="MaxRegionPageSize"/>.</param>
+    /// <param name="ct">Cancels the call.</param>
     public Task<SpanshRegionPage> SearchNamePrefixAsync(
         string namePrefix, int page, int size = MaxRegionPageSize, CancellationToken ct = default)
     {
