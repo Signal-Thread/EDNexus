@@ -8,13 +8,44 @@
         x:Class="EDNexus.App.Views.SettingsWindow"
         Title="EDNexus — Settings"
         Icon="/Assets/ednexus.png"
-        Width="880" SizeToContent="Height"
+        Width="880" Height="720"
         MinWidth="380" MinHeight="240"
         WindowStartupLocation="CenterOwner"
         CanResize="True" Background="{StaticResource CardBg}">
-  <!-- The dialog auto-sizes to its content but is capped to the display in code-behind, so the body
-       scrolls rather than running off the bottom of a short screen. The action row is docked so
-       Save/Close stay reachable however far the body has scrolled. -->
+  <!-- Settings are grouped into tabs. The window keeps one size while you move between them, capped to the
+       display in code-behind, and each tab scrolls on its own. The action row is docked, and Save applies
+       every tab, not just the one showing. -->
+  <Window.Styles>
+    <!-- Tab headers in the app's own look: Fluent's default is far larger than the rest of this dialog. -->
+    <Style Selector="TabControl.pages">
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="TabControl.pages > TabItem">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="Foreground" Value="{StaticResource InkDim}" />
+    </Style>
+    <Style Selector="TabControl.pages > TabItem:selected">
+      <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
+    </Style>
+    <Style Selector="TabControl.pages > TabItem:selected /template/ Border#PART_SelectedPipe">
+      <Setter Property="Background" Value="{StaticResource AmberBrush}" />
+    </Style>
+    <Style Selector="TabControl.pages /template/ ItemsPresenter#PART_ItemsPresenter">
+      <Setter Property="Margin" Value="12,6,12,0" />
+    </Style>
+    <!-- One tab's body: its sections are packed into however many columns the current width fits, so
+         nothing is padded out to match a neighbour's height. -->
+    <Style Selector="controls|MasonryPanel.page">
+      <Setter Property="Margin" Value="24,16,24,20" />
+      <Setter Property="MinColumnWidth" Value="340" />
+      <Setter Property="ColumnSpacing" Value="16" />
+      <Setter Property="RowSpacing" Value="16" />
+    </Style>
+  </Window.Styles>
+
   <DockPanel>
     <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource CardBorder}" BorderThickness="0,1,0,0" Padding="24,14">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
@@ -30,133 +61,8 @@
     <TextBlock x:Name="SaveErrorLine" DockPanel.Dock="Bottom" Margin="24,8,24,0" IsVisible="False"
                Foreground="{StaticResource Bad}" FontSize="12" TextWrapping="Wrap" />
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-      <!-- Each section is a free-standing block: the panel packs them into however many columns the
-           current width fits, so nothing is padded out to match a neighbour's height. -->
-      <controls:MasonryPanel Margin="24,24,24,20" MinColumnWidth="340" ColumnSpacing="16" RowSpacing="16">
-
-        <StackPanel Spacing="8">
-          <TextBlock Text="PRIVACY" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
-          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
-            <StackPanel Spacing="10">
-              <CheckBox x:Name="CrashToggle" Content="Send anonymous crash &amp; error reports"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="App version, OS, and errors with stack traces, plus a random install id. Never your commander name, systems, journal contents, or user name / paths." />
-              <CheckBox x:Name="UsageToggle" Content="Send anonymous usage statistics"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Which features are switched on, and counts such as radio plays, searches and route plots, plus the same random install id. Never what you typed or searched for, your commander name, systems, or journal contents." />
-              <Button Content="Privacy policy ↗" Click="OnOpenPrivacyPolicy" HorizontalAlignment="Left"
-                      Padding="8,2" FontSize="11" ToolTip.Tip="Opens the privacy policy in your default browser." />
-              <TextBlock x:Name="StatusLine" Foreground="{StaticResource InkDim}" FontSize="11" TextWrapping="Wrap" />
-            </StackPanel>
-          </Border>
-        </StackPanel>
-
-        <StackPanel Spacing="8">
-          <TextBlock Text="DATA REPORTING" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
-          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
-            <StackPanel Spacing="10">
-              <CheckBox x:Name="EddnToggle" Content="Contribute anonymized data to EDDN"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Uploads market, scan, and travel data to the community Elite Dangerous Data Network. The relay obfuscates your uploader id — no personal identity is shared." />
-            </StackPanel>
-          </Border>
-
-          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
-            <StackPanel Spacing="10">
-              <CheckBox x:Name="InaraToggle" Content="Sync my commander to Inara"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Sends your identity, credits, ranks, and travel to your Inara profile on session start, docking, and FSD jumps. Requires your personal Inara API key (Inara → Profile → API keys)." />
-              <!-- Masked by default: keys get leaked through streams and screenshots, not local attackers. -->
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBox x:Name="InaraApiKey" PlaceholderText="Inara API key" PasswordChar="●"
-                         Foreground="{StaticResource Ink}" Background="{StaticResource CardBg}" />
-                <CheckBox x:Name="RevealApiKey" Grid.Column="1" Content="Show" Margin="10,0,0,0"
-                          Foreground="{StaticResource InkDim}" IsCheckedChanged="OnRevealApiKeyChanged" />
-              </Grid>
-              <Button Content="Open Inara API keys page ↗" Click="OnOpenInaraApiKeys" HorizontalAlignment="Left"
-                      Padding="8,2" FontSize="11"
-                      ToolTip.Tip="Opens inara.cz/settings-api in your default browser. You must be signed in to Inara." />
-              <TextBlock x:Name="InaraRateLimitNote" IsVisible="False" Foreground="{StaticResource Warning}"
-                         FontSize="12" TextWrapping="Wrap" />
-            </StackPanel>
-          </Border>
-
-          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
-            <StackPanel Spacing="10">
-              <CheckBox x:Name="SystemBodyLookupToggle" Content="Look up system bodies on Spansh"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="When you arrive in a system, its address is sent to Spansh so the Exploration card can list and value bodies you haven't scanned yet. The next systems on your in-game and plotted routes are looked up too, to flag undiscovered ones. Turn this off to keep to your own scans and send nothing." />
-            </StackPanel>
-          </Border>
-
-          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
-            <StackPanel Spacing="10">
-              <CheckBox x:Name="EliteBgsToggle" Content="Look up faction influence on EliteBGS"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="When you arrive in or dock in a system, its name is sent to elitebgs.app so the Factions card can add what EliteBGS knows (pending states, factions your journal did not list). The card always works from your own journal; turn this off to send nothing." />
-            </StackPanel>
-          </Border>
-
-          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
-            <StackPanel Spacing="10">
-              <CheckBox x:Name="RavenLookupToggle" Content="Look up shared colonisation projects on Raven Colonial"
-                        Foreground="{StaticResource Ink}" IsCheckedChanged="OnRavenLookupChanged" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="When you dock at a construction site, the system name and market id are sent to Raven Colonial to find a shared project for it. Turn this off to keep colonisation lookups on this machine." />
-              <CheckBox x:Name="ShareDeliveriesToggle" Content="Also share my deliveries with that project"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Sends your commander NAME and what you delivered to Raven Colonial after each delivery. Its endpoint is unauthenticated: anyone can post under any name, and your deliveries are added to the project's totals as sent. If another tool (SrvSurvey, for example) also reports your deliveries to the same project, they will be counted twice. Needs the lookup above." />
-            </StackPanel>
-          </Border>
-
-          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
-            <StackPanel Spacing="10">
-              <CheckBox x:Name="ShareCarrierToggle" Content="Share my fleet carrier's cargo with Raven Colonial"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Reports each change to the cargo in your own fleet carrier (what you transfer to or from your ship, and what you buy or sell at its market) to Raven Colonial, so your squadron can see what is stocked. Only your own carrier is shared, and only if it is registered to you on Raven Colonial (linked to your account there); anything else is skipped. Needs your personal Raven Colonial API key, from your account on ravencolonial.com." />
-              <!-- Masked by default, like the Inara key: keys get leaked through streams and screenshots. -->
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBox x:Name="RavenApiKeyBox" PlaceholderText="Raven Colonial API key" PasswordChar="●"
-                         Foreground="{StaticResource Ink}" Background="{StaticResource CardBg}" />
-                <CheckBox x:Name="RevealRavenKey" Grid.Column="1" Content="Show" Margin="10,0,0,0"
-                          Foreground="{StaticResource InkDim}" IsCheckedChanged="OnRevealRavenKeyChanged" />
-              </Grid>
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="What leaves this machine: your carrier's market id, and the commodities and tons that moved, sent with your API key (which identifies your Raven Colonial account). Raven Colonial decides who can see a carrier's cargo; EDNexus cannot restrict that. The key is kept in your settings file on this machine, like the Inara key, and is removed from crash reports. If another tool (the RavenColonial EDMC plugin, SrvSurvey) also reports your carrier, every movement is counted twice. EDNexus watches for that: if the carrier's totals stop adding up, it switches this off and shows a red error on the main window. Use one reporter at a time." />
-            </StackPanel>
-          </Border>
-        </StackPanel>
-
-        <StackPanel Spacing="8">
-          <TextBlock Text="KEYBIND BACKUP" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
-          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
-            <StackPanel Spacing="10">
-              <CheckBox x:Name="KeybindBackupToggle" Content="Back up my Elite Dangerous keybinds"
-                        Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Copies Elite's .binds files into a dated folder when EDNexus starts and whenever they change. Leave the folder blank to use Backups\EDNexus\Keybinds in your OneDrive. The 20 newest snapshots are kept. Your game files are only read, never changed." />
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBox x:Name="KeybindBackupFolderBox" Foreground="{StaticResource Ink}" Background="{StaticResource CardBg}" />
-                <Button Grid.Column="1" Content="Browse…" Click="OnBrowseKeybindBackupFolder" Margin="10,0,0,0" Padding="10" />
-              </Grid>
-              <WrapPanel ItemSpacing="10" LineSpacing="6">
-                <Button Content="Back up now" Click="OnBackUpKeybindsNow" Padding="10" />
-                <Button Content="Open backup folder" Click="OnOpenKeybindBackupFolder" Padding="10" />
-              </WrapPanel>
-              <TextBlock x:Name="KeybindBackupStatus" Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap" />
-            </StackPanel>
-          </Border>
-        </StackPanel>
-
+    <TabControl x:Name="Tabs" Classes="pages">
+      <TabItem Header="General"><ScrollViewer><controls:MasonryPanel Classes="page">
         <StackPanel Spacing="8">
           <TextBlock Text="WHEN YOU QUIT ELITE" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
@@ -195,21 +101,41 @@
         </StackPanel>
 
         <StackPanel Spacing="8">
-          <TextBlock Text="MINING" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
+          <TextBlock Text="KEYBIND BACKUP" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
             <StackPanel Spacing="10">
-              <TextBlock Text="MIN VALUE TO CALL OUT (CR)" Foreground="{StaticResource Ink}" FontSize="12" />
-              <TextBox x:Name="MiningThresholdBox" PlaceholderText="e.g. 50000" />
+              <CheckBox x:Name="KeybindBackupToggle" Content="Back up my Elite Dangerous keybinds"
+                        Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="A prospected material — or deep-core motherlode — at or above this galactic-average price is called out on the mining card and rings a chime. Leave blank to turn the highlight off." />
-
-              <CheckBox x:Name="MiningSpotAnnounceToggle" Content="Call out known planetary mining spots on arrival" Foreground="{StaticResource Ink}" />
-              <TextBlock x:Name="MiningSpotsSummary" Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Whenever you refine a commodity at or above the value above from an SRV, EDNexus records where on the planet you mined it. Arriving in that system again speaks the spots worth mining. Needs voice callouts turned on under Overlay &amp; Voice." />
+                         Text="Copies Elite's .binds files into a dated folder when EDNexus starts and whenever they change. Leave the folder blank to use Backups\EDNexus\Keybinds in your OneDrive. The 20 newest snapshots are kept. Your game files are only read, never changed." />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox x:Name="KeybindBackupFolderBox" Foreground="{StaticResource Ink}" Background="{StaticResource CardBg}" />
+                <Button Grid.Column="1" Content="Browse…" Click="OnBrowseKeybindBackupFolder" Margin="10,0,0,0" Padding="10" />
+              </Grid>
+              <WrapPanel ItemSpacing="10" LineSpacing="6">
+                <Button Content="Back up now" Click="OnBackUpKeybindsNow" Padding="10" />
+                <Button Content="Open backup folder" Click="OnOpenKeybindBackupFolder" Padding="10" />
+              </WrapPanel>
+              <TextBlock x:Name="KeybindBackupStatus" Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
         </StackPanel>
 
+        <!-- Radio player — the on/off switch. Station, volume and mute live on the Space Radio card and
+             the title-bar transport, and are saved as they change. -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="RADIO PLAYER" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <CheckBox x:Name="RadioToggle" Content="Enable the radio player" Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Streams community and ambient space radio stations in the background. Turning this off stops playback and keeps the radio silent on the next launch. Pick a station, volume and mute from the Space Radio card or the title-bar controls; pressing play there turns the radio back on." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </controls:MasonryPanel></ScrollViewer></TabItem>
+
+      <TabItem x:Name="DashboardTab" Header="Dashboard"><ScrollViewer><controls:MasonryPanel Classes="page">
         <!-- Activity modes (#194): a tab per activity, optionally switched to automatically. -->
         <StackPanel x:Name="ModesSection" Spacing="8">
           <TextBlock Text="{x:Static res:WorkspaceStrings.SettingsHeader}" Foreground="{StaticResource AmberBrush}" FontSize="12"
@@ -288,11 +214,13 @@
             </StackPanel>
           </Border>
         </StackPanel>
+      </controls:MasonryPanel></ScrollViewer></TabItem>
 
+      <TabItem Header="Overlay &amp; voice"><ScrollViewer><controls:MasonryPanel Classes="page">
         <!-- Overlay & voice — Phase 6. The overlay is Windows-only; elsewhere the toggle is harmless
              (IOverlay degrades to a no-op) but left visible so the setting still round-trips. -->
         <StackPanel Spacing="8">
-          <TextBlock Text="OVERLAY &amp; VOICE" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
+          <TextBlock Text="OVERLAY" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
             <StackPanel Spacing="10">
               <CheckBox x:Name="OverlayToggle" Content="Show in-game overlay" Foreground="{StaticResource Ink}" />
@@ -334,7 +262,10 @@
               </StackPanel>
             </StackPanel>
           </Border>
+        </StackPanel>
 
+        <StackPanel Spacing="8">
+          <TextBlock Text="VOICE" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
             <StackPanel Spacing="10">
               <CheckBox x:Name="VoiceToggle" Content="Speak callouts" Foreground="{StaticResource Ink}" />
@@ -363,15 +294,152 @@
           </Border>
         </StackPanel>
 
-        <!-- Radio player — the on/off switch. Station, volume and mute live on the Space Radio card and
-             the title-bar transport, and are saved as they change. -->
         <StackPanel Spacing="8">
-          <TextBlock Text="RADIO PLAYER" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
+          <TextBlock Text="MINING" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
             <StackPanel Spacing="10">
-              <CheckBox x:Name="RadioToggle" Content="Enable the radio player" Foreground="{StaticResource Ink}" />
+              <TextBlock Text="MIN VALUE TO CALL OUT (CR)" Foreground="{StaticResource Ink}" FontSize="12" />
+              <TextBox x:Name="MiningThresholdBox" PlaceholderText="e.g. 50000" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Streams community and ambient space radio stations in the background. Turning this off stops playback and keeps the radio silent on the next launch. Pick a station, volume and mute from the Space Radio card or the title-bar controls; pressing play there turns the radio back on." />
+                         Text="A prospected material — or deep-core motherlode — at or above this galactic-average price is called out on the mining card and rings a chime. Leave blank to turn the highlight off." />
+
+              <CheckBox x:Name="MiningSpotAnnounceToggle" Content="Call out known planetary mining spots on arrival" Foreground="{StaticResource Ink}" />
+              <TextBlock x:Name="MiningSpotsSummary" Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Whenever you refine a commodity at or above the value above from an SRV, EDNexus records where on the planet you mined it. Arriving in that system again speaks the spots worth mining. Needs voice callouts turned on under Voice." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </controls:MasonryPanel></ScrollViewer></TabItem>
+
+      <TabItem Header="Online &amp; privacy"><ScrollViewer><controls:MasonryPanel Classes="page">
+        <StackPanel Spacing="8">
+          <TextBlock Text="PRIVACY" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <CheckBox x:Name="CrashToggle" Content="Send anonymous crash &amp; error reports"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="App version, OS, and errors with stack traces, plus a random install id. Never your commander name, systems, journal contents, or user name / paths." />
+              <CheckBox x:Name="UsageToggle" Content="Send anonymous usage statistics"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Which features are switched on, and counts such as radio plays, searches and route plots, plus the same random install id. Never what you typed or searched for, your commander name, systems, or journal contents." />
+              <Button Content="Privacy policy ↗" Click="OnOpenPrivacyPolicy" HorizontalAlignment="Left"
+                      Padding="8,2" FontSize="11" ToolTip.Tip="Opens the privacy policy in your default browser." />
+              <TextBlock x:Name="StatusLine" Foreground="{StaticResource InkDim}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+          <TextBlock Text="DATA REPORTING" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <CheckBox x:Name="EddnToggle" Content="Contribute anonymized data to EDDN"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Uploads market, scan, and travel data to the community Elite Dangerous Data Network. The relay obfuscates your uploader id — no personal identity is shared." />
+            </StackPanel>
+          </Border>
+
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <CheckBox x:Name="InaraToggle" Content="Sync my commander to Inara"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Sends your identity, credits, ranks, and travel to your Inara profile on session start, docking, and FSD jumps. Requires your personal Inara API key (Inara → Profile → API keys)." />
+              <!-- Masked by default: keys get leaked through streams and screenshots, not local attackers. -->
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox x:Name="InaraApiKey" PlaceholderText="Inara API key" PasswordChar="●"
+                         Foreground="{StaticResource Ink}" Background="{StaticResource CardBg}" />
+                <CheckBox x:Name="RevealApiKey" Grid.Column="1" Content="Show" Margin="10,0,0,0"
+                          Foreground="{StaticResource InkDim}" IsCheckedChanged="OnRevealApiKeyChanged" />
+              </Grid>
+              <Button Content="Open Inara API keys page ↗" Click="OnOpenInaraApiKeys" HorizontalAlignment="Left"
+                      Padding="8,2" FontSize="11"
+                      ToolTip.Tip="Opens inara.cz/settings-api in your default browser. You must be signed in to Inara." />
+              <TextBlock x:Name="InaraRateLimitNote" IsVisible="False" Foreground="{StaticResource Warning}"
+                         FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <CheckBox x:Name="SystemBodyLookupToggle" Content="Look up system bodies on Spansh"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="When you arrive in a system, its address is sent to Spansh so the Exploration card can list and value bodies you haven't scanned yet. The next systems on your in-game and plotted routes are looked up too, to flag undiscovered ones. Turn this off to keep to your own scans and send nothing." />
+            </StackPanel>
+          </Border>
+
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <CheckBox x:Name="EliteBgsToggle" Content="Look up faction influence on EliteBGS"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="When you arrive in or dock in a system, its name is sent to elitebgs.app so the Factions card can add what EliteBGS knows (pending states, factions your journal did not list). The card always works from your own journal; turn this off to send nothing." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+          <TextBlock Text="RAVEN COLONIAL" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <CheckBox x:Name="RavenLookupToggle" Content="Look up shared colonisation projects on Raven Colonial"
+                        Foreground="{StaticResource Ink}" IsCheckedChanged="OnRavenLookupChanged" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="When you dock at a construction site, the system name and market id are sent to Raven Colonial to find a shared project for it. Turn this off to keep colonisation lookups on this machine." />
+              <CheckBox x:Name="ShareDeliveriesToggle" Content="Also share my deliveries with that project"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Sends your commander NAME and what you delivered to Raven Colonial after each delivery. Its endpoint is unauthenticated: anyone can post under any name, and your deliveries are added to the project's totals as sent. If another tool (SrvSurvey, for example) also reports your deliveries to the same project, they will be counted twice. Needs the lookup above." />
+            </StackPanel>
+          </Border>
+
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <CheckBox x:Name="ShareCarrierToggle" Content="Share my fleet carrier's cargo with Raven Colonial"
+                        Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Reports each change to the cargo in your own fleet carrier (what you transfer to or from your ship, and what you buy or sell at its market) to Raven Colonial, so your squadron can see what is stocked. Only your own carrier is shared, and only if it is registered to you on Raven Colonial (linked to your account there); anything else is skipped. Needs your personal Raven Colonial API key, from your account on ravencolonial.com." />
+              <!-- Masked by default, like the Inara key: keys get leaked through streams and screenshots. -->
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox x:Name="RavenApiKeyBox" PlaceholderText="Raven Colonial API key" PasswordChar="●"
+                         Foreground="{StaticResource Ink}" Background="{StaticResource CardBg}" />
+                <CheckBox x:Name="RevealRavenKey" Grid.Column="1" Content="Show" Margin="10,0,0,0"
+                          Foreground="{StaticResource InkDim}" IsCheckedChanged="OnRevealRavenKeyChanged" />
+              </Grid>
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="What leaves this machine: your carrier's market id, and the commodities and tons that moved, sent with your API key (which identifies your Raven Colonial account). Raven Colonial decides who can see a carrier's cargo; EDNexus cannot restrict that. The key is kept in your settings file on this machine, like the Inara key, and is removed from crash reports. If another tool (the RavenColonial EDMC plugin, SrvSurvey) also reports your carrier, every movement is counted twice. EDNexus watches for that: if the carrier's totals stop adding up, it switches this off and shows a red error on the main window. Use one reporter at a time." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </controls:MasonryPanel></ScrollViewer></TabItem>
+
+      <TabItem Header="Discord &amp; Twitch"><ScrollViewer><controls:MasonryPanel Classes="page">
+        <!-- Discord Rich Presence — a local IPC link to the commander's own Discord client. Applied
+             live on Save: off disconnects, the privacy toggles re-push the presence immediately. -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="DISCORD PRESENCE" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
+          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
+            <StackPanel Spacing="10">
+              <CheckBox x:Name="DiscordToggle" Content="Enable Discord Rich Presence" Foreground="{StaticResource Ink}"
+                        IsCheckedChanged="OnDiscordToggleChanged" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="Shows your ship, location, and activity on your Discord profile while EDNexus is running. EDNexus hands this to the Discord app on this machine, and Discord shares it with your friends and servers like any other game status. Hidden while developer mode is on." />
+
+              <CheckBox x:Name="DiscordShowSystemToggle" Content="Show current star system name" Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="When off, your presence reads &quot;In flight&quot; or &quot;Docked&quot; — no system, body, station, or carrier name, and no Inara link (Inara shows your location) — so you can't be stream-sniped or give away a fresh discovery." />
+
+              <CheckBox x:Name="DiscordShowCommanderToggle" Content="Show commander identity (Inara link, ship ID)" Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="When off, the &quot;View on Inara&quot; button (which carries your commander name) and your ship's ID are left out." />
+
+              <CheckBox x:Name="DiscordShowEarningsToggle" Content="{x:Static session:SessionStrings.Setting_DiscordSessionEarnings}" Foreground="{StaticResource Ink}" />
+              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
+                         Text="{x:Static session:SessionStrings.Setting_SessionEarningsHint}" />
             </StackPanel>
           </Border>
         </StackPanel>
@@ -450,37 +518,13 @@
             </StackPanel>
           </Border>
         </StackPanel>
+      </controls:MasonryPanel></ScrollViewer></TabItem>
 
-        <!-- Discord Rich Presence — a local IPC link to the commander's own Discord client. Applied
-             live on Save: off disconnects, the privacy toggles re-push the presence immediately. -->
-        <StackPanel Spacing="8">
-          <TextBlock Text="DISCORD PRESENCE" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
-          <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
-            <StackPanel Spacing="10">
-              <CheckBox x:Name="DiscordToggle" Content="Enable Discord Rich Presence" Foreground="{StaticResource Ink}"
-                        IsCheckedChanged="OnDiscordToggleChanged" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Shows your ship, location, and activity on your Discord profile while EDNexus is running. EDNexus hands this to the Discord app on this machine, and Discord shares it with your friends and servers like any other game status. Hidden while developer mode is on." />
-
-              <CheckBox x:Name="DiscordShowSystemToggle" Content="Show current star system name" Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="When off, your presence reads &quot;In flight&quot; or &quot;Docked&quot; — no system, body, station, or carrier name, and no Inara link (Inara shows your location) — so you can't be stream-sniped or give away a fresh discovery." />
-
-              <CheckBox x:Name="DiscordShowCommanderToggle" Content="Show commander identity (Inara link, ship ID)" Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="When off, the &quot;View on Inara&quot; button (which carries your commander name) and your ship's ID are left out." />
-
-              <CheckBox x:Name="DiscordShowEarningsToggle" Content="{x:Static session:SessionStrings.Setting_DiscordSessionEarnings}" Foreground="{StaticResource Ink}" />
-              <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="{x:Static session:SessionStrings.Setting_SessionEarningsHint}" />
-            </StackPanel>
-          </Border>
-        </StackPanel>
-
+      <TabItem x:Name="PluginsTab" Header="Plugins" IsVisible="False"><ScrollViewer><controls:MasonryPanel Classes="page">
         <!-- Plugins (#61). Bound to PluginsViewModel; every action applies immediately (Save is not
              involved). Consent is recorded only by "Allow to run" / "Save permissions", for exactly the
              files and capabilities that row shows. -->
-        <StackPanel x:Name="PluginsSection" Spacing="8" IsVisible="False" x:DataType="vm:PluginsViewModel">
+        <StackPanel x:Name="PluginsSection" Spacing="8" x:DataType="vm:PluginsViewModel">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Grid.Column="0" Text="PLUGINS" Foreground="{StaticResource AmberBrush}" FontSize="12"
                        FontWeight="SemiBold" LetterSpacing="2" VerticalAlignment="Center" />
@@ -560,9 +604,11 @@
             </StackPanel>
           </Border>
         </StackPanel>
+      </controls:MasonryPanel></ScrollViewer></TabItem>
 
+      <TabItem x:Name="DevTab" Header="Developer" IsVisible="False"><ScrollViewer><controls:MasonryPanel Classes="page">
         <!-- Developer options — hidden entirely when the dev tools are stripped/disabled (FeatureFlags). -->
-        <StackPanel x:Name="DevSection" Spacing="8" IsVisible="False">
+        <StackPanel Spacing="8">
           <TextBlock Text="DEVELOPER OPTIONS" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
             <StackPanel Spacing="10">
@@ -578,7 +624,7 @@
             </StackPanel>
           </Border>
         </StackPanel>
-      </controls:MasonryPanel>
-    </ScrollViewer>
+      </controls:MasonryPanel></ScrollViewer></TabItem>
+    </TabControl>
   </DockPanel>
 </Window>

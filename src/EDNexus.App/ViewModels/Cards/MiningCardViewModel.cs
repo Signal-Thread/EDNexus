@@ -11,7 +11,7 @@ namespace EDNexus.App.ViewModels;
 /// <summary>
 /// Mining session helper: every prospected asteroid this session, with each material — and any
 /// deep-core motherlode — called out when its galactic-average price clears the credit threshold set
-/// in Settings → Mining. Learns those average prices passively from every station market visited
+/// in Settings → Overlay &amp; voice. Learns those average prices passively from every station market visited
 /// (Frontier does not expose the figure anywhere else), so the highlight gets more complete the more
 /// the commander plays rather than depending on a static, drift-prone price table.
 /// </summary>
@@ -159,7 +159,7 @@ public sealed partial class MiningCardViewModel : CardViewModel
             LatestSummary = latest.AnyWorthMining
                 ? "Worth mining: " + string.Join(", ", latest.WorthMiningNames)
                 : threshold <= 0
-                    ? "Set a credit threshold in Settings → Mining to start highlighting worthwhile finds."
+                    ? "Set a credit threshold in Settings → Overlay & voice to start highlighting worthwhile finds."
                     : "Nothing in this rock clears your threshold.";
         }
 

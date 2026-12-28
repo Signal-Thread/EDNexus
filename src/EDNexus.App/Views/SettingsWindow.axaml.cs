@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using EDNexus.App.ViewModels;
@@ -81,7 +82,7 @@ public partial class SettingsWindow : Window
         var manager = new ViewModels.PluginsViewModel(plugins, action => Dispatcher.UIThread.Post(action),
             folder => SystemShell.Open(folder, "the plugins folder"));
         PluginsSection.DataContext = manager;
-        PluginsSection.IsVisible = true;
+        PluginsTab.IsVisible = true;
         Closed += (_, _) => manager.Dispose();
         manager.RefreshAsync().Forget("Plugins: list for Settings");
     }
@@ -175,8 +176,7 @@ public partial class SettingsWindow : Window
     {
         _boot = boot;
         _dashboard = dashboard;
-        DashboardSection.IsVisible = dashboard is not null;
-        ModesSection.IsVisible = dashboard is not null;
+        DashboardTab.IsVisible = dashboard is not null;
         CompactDensity.IsChecked = dashboard?.IsCompact == true;
         ComfortableDensity.IsChecked = CompactDensity.IsChecked != true;
         LoadModes();
@@ -247,8 +247,8 @@ public partial class SettingsWindow : Window
 
         WatchPlugins(boot.Plugins);
 
-        // The whole section disappears when the dev tools are compiled out / disabled.
-        DevSection.IsVisible = boot.Dev.Available;
+        // The whole tab disappears when the dev tools are compiled out / disabled.
+        DevTab.IsVisible = boot.Dev.Available;
         DevModeToggle.IsChecked = boot.Dev.Enabled;
 
         UpdateStatus();
@@ -256,10 +256,9 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>
-    /// The window auto-sizes to its content, which grows every time a section is added and had
-    /// started running off the bottom of shorter (or scaled) displays. Cap both dimensions to the
-    /// screen's working area — the body <see cref="ScrollViewer"/> takes over from there, and the
-    /// masonry panel just packs into fewer columns when the width has to come down.
+    /// Keeps the window on shorter (or scaled) displays: both dimensions are capped to the screen's
+    /// working area. Each tab's <see cref="ScrollViewer"/> takes over from there, and its masonry panel
+    /// just packs into fewer columns when the width has to come down.
     /// </summary>
     private void FitToScreen()
     {
@@ -281,6 +280,7 @@ public partial class SettingsWindow : Window
             // The default width buys a second column of settings; on a small display take what
             // fits instead, rather than opening wider than the desktop.
             Width = Math.Min(Width, MaxWidth);
+            Height = Math.Min(Height, MaxHeight);
         }
         catch (ObjectDisposedException)
         {
@@ -401,8 +401,16 @@ public partial class SettingsWindow : Window
     {
         SaveErrorLine.Text = message;
         SaveErrorLine.IsVisible = true;
-        offender?.BringIntoView();
-        offender?.Focus();
+        if (offender is null) return;
+
+        // The bad value can be on another tab, whose controls can't be scrolled to or focused until that
+        // tab is showing and laid out.
+        if (offender.FindLogicalAncestorOfType<TabItem>() is { } tab) Tabs.SelectedItem = tab;
+        Dispatcher.UIThread.Post(() =>
+        {
+            offender.BringIntoView();
+            offender.Focus();
+        }, DispatcherPriority.Loaded);
     }
 
     private void HideSaveError() => SaveErrorLine.IsVisible = false;

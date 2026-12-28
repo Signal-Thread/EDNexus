@@ -309,7 +309,7 @@ public sealed class InaraBridge : IAsyncDisposable
         {
             lock (_gate) _refusedKey = identity.ApiKey;   // e.g. invalid API key: stop until it is changed or re-enabled
             Failures.Prompt(RefusedPrompt,
-                $"Inara refused the update ({response.StatusText}), so nothing more is sent. Check your Inara API key in Settings > Reporting.");
+                $"Inara refused the update ({response.StatusText}), so nothing more is sent. Check your Inara API key in Settings > Online & privacy.");
             return;
         }
         if (response.IsOk) UserPrompts.Clear(RefusedPrompt);
