@@ -203,7 +203,7 @@ that is not listed here.
 | Commander sync | Inara | **Opt-in**, needs your Inara API key | Identity, credits, ranks, travel (see below) |
 | Stream card | EDNexus EBS (`ednexus.signal-and-thread.com`) → Twitch viewers | **Opt-in**: you log in with Twitch and switch the card on | A public snapshot of the sections you enable: commander name and rank, ship, location, carrier, exobiology, mining, missions, cargo. The credit balance is off by default. Cleared when you switch it off or sign out |
 | Discord Rich Presence | Your own Discord client (local IPC, not an upload by EDNexus) | When enabled in Settings | System/ship/activity; options hide the system and the commander name |
-| Colonisation lookups (read) | Raven Colonial | When you dock at a construction depot, unless switched off in Settings → Data reporting | The depot's system name and market id, then the matched project's id |
+| Colonisation lookups (read) | Raven Colonial | When you dock at a construction depot, unless switched off in Settings → Online & privacy | The depot's system name and market id, then the matched project's id |
 | Adopted colonisation projects (read) | Raven Colonial | When you adopt a project by pasting its link or id into the Colonisation card, and each time an adopted project is shown or refreshed; not at all while the lookup above is switched off | The project's id |
 | Colonisation deliveries (write) | Raven Colonial | **Opt-in, default off**; each live delivery you make at a depot that has a shared project, and only while the lookup above is also on | **Your commander name**, the project id, and the commodities and tons you delivered (see below) |
 | Fleet carrier cargo (write) | Raven Colonial | **Opt-in, default off, needs your Raven Colonial API key**; each live change to the cargo in **your own** carrier (transfers, and trades at its market), and only if that carrier is registered to you on Raven Colonial | The carrier's market id and the commodities and tons that moved, sent with your API key (see below) |
@@ -211,16 +211,16 @@ that is not listed here.
 | Route & market search | Spansh, EDSM | When you run a search | The search/route parameters (systems, ranges, commodities) |
 | Trade route planner | Spansh (`spansh.co.uk/api/trade/route`) | When you press Plot route on the Trade card (Route mode) | The starting system and station (or its market id), the cargo space and credits shown in the card (filled from your journal unless you change them), and the hop and station filters. Plotted routes are cached on disk for 30 minutes |
 | Region surveys (read) | Spansh (`spansh.co.uk/api/systems/search`) | When you create a survey on the Region Survey card (never for replayed history or in developer mode) | The centre system and radius, or the boxel name. Up to 10 pages of 500 systems, 1 s apart; the listing is cached on disk for 7 days. Progress is worked out locally from your journal and saved in `surveys.json` beside the settings |
-| System bodies (read) | Spansh (`spansh.co.uk/api/dump/<address>`) | Once per system when you arrive (never for replayed history or in developer mode), unless switched off in Settings → Data reporting | The system's address (its `SystemAddress` id). Replies are cached on disk for a day |
-| Route lookahead (read) | Spansh (`spansh.co.uk/api/systems/search`) | For the next systems on your in-game or plotted route, unless switched off with the system body lookup in Settings → Data reporting (never in developer mode) | Those systems' ids, or their names when the route has no id. Replies are cached on disk |
-| Faction influence & BGS states (read) | EliteBGS (elitebgs.app) | **Opt-in, default off** (Settings → Data reporting); when you arrive or dock in a system | The system's name, plus a `User-Agent` with the software name and version. Replies are cached briefly in memory |
+| System bodies (read) | Spansh (`spansh.co.uk/api/dump/<address>`) | Once per system when you arrive (never for replayed history or in developer mode), unless switched off in Settings → Online & privacy | The system's address (its `SystemAddress` id). Replies are cached on disk for a day |
+| Route lookahead (read) | Spansh (`spansh.co.uk/api/systems/search`) | For the next systems on your in-game or plotted route, unless switched off with the system body lookup in Settings → Online & privacy (never in developer mode) | Those systems' ids, or their names when the route has no id. Replies are cached on disk |
+| Faction influence & BGS states (read) | EliteBGS (elitebgs.app) | **Opt-in, default off** (Settings → Online & privacy); when you arrive or dock in a system | The system's name, plus a `User-Agent` with the software name and version. Replies are cached briefly in memory |
 | News | Galnet | When the Galnet card refreshes | A plain request for the public RSS feed |
 | Update check | GitHub (api.github.com / github.com) | Only if **Automatically download updates on startup** is on, or you press **Check for updates now** | A request for the latest release; no identifying data and no token is sent |
 
 Replaying an old journal (e.g. the CLI `--once` harness) never uploads anything.
 
 **Sharing your colonisation deliveries (Raven Colonial).** Turning on *Also share my deliveries with that
-project* (Settings → Data reporting) reports each delivery you make at a construction depot to the shared
+project* (Settings → Online & privacy) reports each delivery you make at a construction depot to the shared
 [Raven Colonial](https://ravencolonial.com) project for that depot, so squadmates see the remaining need fall.
 Two caveats, both on Raven Colonial's side rather than something EDNexus can fix:
 
@@ -235,7 +235,7 @@ Only live deliveries are sent (never a replayed journal, never developer-mode da
 not list are skipped, and a failed send is logged and not queued for a later re-send.
 
 **Sharing your fleet carrier's cargo (Raven Colonial).** Turning on *Share my fleet carrier's cargo with Raven
-Colonial* (Settings → Data reporting, with your Raven Colonial API key) reports each change to the cargo in your
+Colonial* (Settings → Online & privacy, with your Raven Colonial API key) reports each change to the cargo in your
 **own** carrier — a `CargoTransfer` to or from your ship, or a trade at the carrier's market — as a signed change
 to that carrier on [Raven Colonial](https://ravencolonial.com), so your squadron can see what is stocked.
 

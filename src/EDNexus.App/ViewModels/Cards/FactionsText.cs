@@ -29,7 +29,7 @@ internal static class FactionsText
     /// <summary>{0} = how long ago, e.g. "3h".</summary>
     public const string TrendSinceFormat = "Change since {0} ago";
 
-    public const string BgsOff = "EliteBGS enrichment is off (Settings → Data reporting).";
+    public const string BgsOff = "EliteBGS enrichment is off (Settings → Online & privacy).";
     public const string BgsPending = "Checking EliteBGS…";
 
     /// <summary>{0} = how long ago EliteBGS last updated the system, e.g. "6h".</summary>
