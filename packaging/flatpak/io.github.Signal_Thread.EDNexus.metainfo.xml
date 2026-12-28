@@ -74,6 +74,15 @@
   </content_rating>
   <!-- Newest first. add-release.sh adds an entry; see "Release list" in README.md. -->
   <releases>
+    <release version="1.5.0" date="2026-12-28">
+      <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.5.0</url>
+      <description>
+        <ul>
+          <li>Callouts can use the Phonon voices, which run offline on your computer. They are a download of about 84 MB that you start in Settings.</li>
+          <li>Settings is split into tabs.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.4.1" date="2026-12-25">
       <url type="details">https://github.com/Signal-Thread/EDNexus/releases/tag/v1.4.1</url>
       <description>
