@@ -21,7 +21,7 @@ finish-args:
   - --device=dri
   # Lookups (Spansh, EDSM, Galnet...), opt-in uploads (EDDN, Inara) and radio streams.
   - --share=network
-  # The mining alert sound, played with the runtime's paplay.
+  # The mining alert sound and the spoken callouts, played with the runtime's paplay.
   - --socket=pulseaudio
   # Discord Rich Presence: the client's socket in $XDG_RUNTIME_DIR (-0 is the first one a running
   # client takes), or the Discord Flatpak's own directory.

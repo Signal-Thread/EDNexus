@@ -3,6 +3,7 @@
         xmlns:res="clr-namespace:EDNexus.App.Resources"
         xmlns:vm="clr-namespace:EDNexus.App.ViewModels"
         xmlns:controls="clr-namespace:Nexus.UI.Controls;assembly=Nexus.UI"
+        xmlns:nexusViews="clr-namespace:Nexus.UI.Views;assembly=Nexus.UI"
         xmlns:session="clr-namespace:EDNexus.Core.Session;assembly=EDNexus.Core"
         x:Class="EDNexus.App.Views.SettingsWindow"
         Title="EDNexus — Settings"
@@ -217,7 +218,7 @@
 
       <TabItem Header="Overlay &amp; voice"><ScrollViewer><controls:MasonryPanel Classes="page">
         <!-- Overlay & voice — Phase 6. The overlay is Windows-only; elsewhere the toggle is harmless
-             (IOverlay/IVoice degrade to no-ops) but left visible so the setting still round-trips. -->
+             (IOverlay degrades to a no-op) but left visible so the setting still round-trips. -->
         <StackPanel Spacing="8">
           <TextBlock Text="OVERLAY" Foreground="{StaticResource AmberBrush}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" />
           <Border Background="{StaticResource SurfaceField}" CornerRadius="6" Padding="16">
@@ -269,13 +270,9 @@
             <StackPanel Spacing="10">
               <CheckBox x:Name="VoiceToggle" Content="Speak callouts" Foreground="{StaticResource Ink}" />
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
-                         Text="Announces fuel low, a completed exobiology scan, a colonisation shopping-list item fully aboard, and your fleet carrier's jump locking in, its cooldown ending and a low carrier balance, being scanned with stolen cargo aboard, and reaching a ground target. Windows only (SAPI) — a no-op on other platforms." />
+                         Text="Announces fuel low, a completed exobiology scan, a colonisation shopping-list item fully aboard, and your fleet carrier's jump locking in, its cooldown ending and a low carrier balance, being scanned with stolen cargo aboard, and reaching a ground target." />
 
-              <TextBlock Text="VOICE" Foreground="{StaticResource Ink}" FontSize="12" />
-              <ComboBox x:Name="VoiceNameCombo" HorizontalAlignment="Stretch" PlaceholderText="System default" />
-
-              <TextBlock Text="VOLUME" Foreground="{StaticResource Ink}" FontSize="12" />
-              <Slider x:Name="VoiceVolumeSlider" Minimum="0" Maximum="100" TickFrequency="10" />
+              <nexusViews:VoiceOptions x:Name="VoiceChoice" />
 
               <TextBlock Text="CALLOUTS" Foreground="{StaticResource Ink}" FontSize="12" />
               <CheckBox x:Name="FuelLowToggle" Content="Fuel low" Foreground="{StaticResource Ink}" />
@@ -293,9 +290,6 @@
               </StackPanel>
               <TextBlock Foreground="{StaticResource InkDim}" FontSize="12" TextWrapping="Wrap"
                          Text="One more callout fires when you arrive in a system: known planetary mining spots. It is set under Mining (&quot;Call out known planetary mining spots on arrival&quot;) and also needs Speak callouts on." />
-
-              <Button x:Name="TestVoiceButton" Content="Test voice" Click="OnTestVoice"
-                      Padding="10" HorizontalAlignment="Left" />
             </StackPanel>
           </Border>
         </StackPanel>

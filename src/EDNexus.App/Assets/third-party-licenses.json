@@ -388,6 +388,26 @@
       "authors": "Frontier Developments",
       "direct": true,
       "note": "News feed, fetched at runtime. Elite Dangerous is a trademark of Frontier Developments plc; EDNexus is not affiliated with or endorsed by Frontier."
+    },
+    {
+      "kind": "native",
+      "name": "Phonon ptts (offline voices)",
+      "version": "0.10.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/gradium-ai/xn-ptts",
+      "authors": "Gradium",
+      "direct": true,
+      "note": "Not shipped: downloaded from its GitHub release only when you ask for the Phonon voices in Settings."
+    },
+    {
+      "kind": "data",
+      "name": "Phonon 31M English model and voices",
+      "version": null,
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/gradium/phonon-31m-en",
+      "authors": "Gradium",
+      "direct": true,
+      "note": "Not shipped: downloaded from Hugging Face together with ptts, and run on this PC."
     }
   ]
 }
