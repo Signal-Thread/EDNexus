@@ -14,7 +14,7 @@ A single, does-it-all **[Elite Dangerous](https://www.elitedangerous.com/) comma
 free, open-source tool that replaces the sprawl of separate market, trade route, engineering,
 exobiology, colonisation, and materials tools with one desktop app for Windows. A Flatpak bundle
 for Linux (including Steam Deck) is attached to each release. The
-in-game overlay and voice callouts are Windows-only.
+in-game overlay is Windows-only.
 
 **[📖 Homepage & downloads](https://signal-thread.github.io/EDNexus/)** ·
 **[⬇ Latest release](https://github.com/Signal-Thread/EDNexus/releases/latest)** ·
@@ -63,7 +63,9 @@ and folds that into a single live commander state that every feature reads from.
 - **Radio** — a background internet-radio player with station, volume and mute remembered.
 - **In-game overlay & voice callouts** — a transparent click-through HUD over the game and spoken
   callouts (fuel low, scan complete, shopping-list item acquired, carrier jump locked in, carrier ready to
-  jump, carrier balance low, scanned with stolen cargo aboard, ground target reached). Windows-only; both are off by default.
+  jump, carrier balance low, scanned with stolen cargo aboard, ground target reached). Both are off by default,
+  and the overlay is Windows-only. Callouts can use the Windows voices or Gradium's Phonon voices
+  (one download, then offline); on Linux, only Phonon.
   The overlay panel comes up for a few seconds when something changes, then fades; Settings can keep it up, move it
   and set how see-through it is.
 - **Discord Rich Presence** — mirrors your system/ship/activity onto your own Discord client, with
@@ -203,6 +205,7 @@ that is not listed here.
 | Commander sync | Inara | **Opt-in**, needs your Inara API key | Identity, credits, ranks, travel (see below) |
 | Stream card | EDNexus EBS (`ednexus.signal-and-thread.com`) → Twitch viewers | **Opt-in**: you log in with Twitch and switch the card on | A public snapshot of the sections you enable: commander name and rank, ship, location, carrier, exobiology, mining, missions, cargo. The credit balance is off by default. Cleared when you switch it off or sign out |
 | Discord Rich Presence | Your own Discord client (local IPC, not an upload by EDNexus) | When enabled in Settings | System/ship/activity; options hide the system and the commander name |
+| Phonon voices | GitHub and Hugging Face | Only when you press **Download the voices** in Settings | A plain download. The voices then run on your PC and send nothing |
 | Colonisation lookups (read) | Raven Colonial | When you dock at a construction depot, unless switched off in Settings → Data reporting | The depot's system name and market id, then the matched project's id |
 | Adopted colonisation projects (read) | Raven Colonial | When you adopt a project by pasting its link or id into the Colonisation card, and each time an adopted project is shown or refreshed; not at all while the lookup above is switched off | The project's id |
 | Colonisation deliveries (write) | Raven Colonial | **Opt-in, default off**; each live delivery you make at a depot that has a shared project, and only while the lookup above is also on | **Your commander name**, the project id, and the commodities and tons you delivered (see below) |
@@ -302,8 +305,8 @@ Installers are self-contained (no separate .NET install needed).
 - **Linux (including Steam Deck)** — install the `EDNexus-<version>.flatpak` bundle attached to the
   release (`flatpak install --user ./EDNexus-<version>.flatpak`); see
   [`packaging/flatpak/`](packaging/flatpak/). There is no in-app self-update on Linux; reinstall the
-  newer bundle or update through Flathub once listed. The overlay and voice callouts are not
-  available on Linux, and the radio needs the system's LibVLC.
+  newer bundle or update through Flathub once listed. The overlay is not
+  available on Linux, voice callouts need the Phonon voices there, and the radio needs the system's LibVLC.
 
 Preferences are stored in **`%LOCALAPPDATA%\EDNexus`**, alongside the logs — never in the install
 directory, so the app folder can stay read-only.

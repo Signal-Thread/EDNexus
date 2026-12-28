@@ -6,7 +6,7 @@ using EDNexus.Core.Mining;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Twitch;
 using IOverlay = EDNexus.Core.Overlay.IOverlay;
-using IVoice = Nexus.Core.Voice.IVoice;
+using VoiceService = Nexus.Core.Voice.VoiceService;
 using Nexus.Core.Dashboard;
 using Nexus.Core.Telemetry;
 
@@ -29,7 +29,7 @@ public sealed class Bootstrap
     public IOverlay Overlay { get; } = Services.Overlay.OverlayFactory.Create();
 
     /// <summary>Spoken callouts — Windows SAPI, or a no-op elsewhere.</summary>
-    public IVoice Voice { get; } = Nexus.UI.Services.Voice.VoiceFactory.Create();
+    public VoiceService Voice { get; } = Nexus.UI.Services.Voice.VoiceFactory.Create(EDNexus.Core.EDNexusApp.Identity);
 
     /// <summary>
     /// The desktop side of the Twitch login flow. Standalone — it talks only to the EBS, and only
@@ -87,8 +87,7 @@ public sealed class Bootstrap
         Overlay.ConfigureWidgets(Settings.Overlay.Widgets);
 
         // Apply the saved voice choice up front so the very first callout already uses it.
-        Voice.SetVoice(Settings.Voice.VoiceName);
-        Voice.SetVolume(Settings.Voice.Volume);
+        Voice.Configure(Settings.Voice);
 
         Usage.ReportLaunch(FeatureStates.Capture(Settings));
     }
@@ -478,19 +477,17 @@ public sealed class Bootstrap
     }
 
     /// <summary>
-    /// Persist the voice-callout choices and apply the voice/volume live, so a change here doesn't
+    /// Persist the voice-callout choices and apply the engine, voice and volume live, so a change here doesn't
     /// need a restart to take effect.
     /// </summary>
-    public void ApplyVoiceChoice(bool enabled, string? voiceName, int volume, IEnumerable<string> disabledCallouts)
+    public void ApplyVoiceChoice(bool enabled, Nexus.Core.Settings.VoiceSettings choice, IEnumerable<string> disabledCallouts)
     {
         Settings.Voice.Enabled = enabled;
-        Settings.Voice.VoiceName = string.IsNullOrWhiteSpace(voiceName) ? null : voiceName;
-        Settings.Voice.Volume = Math.Clamp(volume, 0, 100);
+        Settings.Voice.CopyVoiceFrom(choice);
         Settings.Voice.DisabledCallouts = disabledCallouts.ToHashSet(StringComparer.OrdinalIgnoreCase);
         Store.Save(Settings);
 
-        Voice.SetVoice(Settings.Voice.VoiceName);
-        Voice.SetVolume(Settings.Voice.Volume);
+        Voice.Configure(Settings.Voice);
     }
 
     /// <summary>

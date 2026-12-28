@@ -35,10 +35,6 @@ public partial class SettingsWindow : Window
     private bool? _crashConsentAtOpen;
     private bool? _usageConsentAtOpen;
 
-    // Set by "Test voice", which applies the voice and volume live; a dialog closed without saving puts
-    // the saved ones back.
-    private bool _voiceTested;
-
     // Guards against a second click while Save is still awaiting the EBS.
     private bool _saving;
 
@@ -227,9 +223,7 @@ public partial class SettingsWindow : Window
         ArrangeWidgetsButton.IsEnabled = ResetWidgetPositionsButton.IsEnabled = boot.Overlay.IsSupported;
 
         VoiceToggle.IsChecked = boot.Settings.Voice.Enabled;
-        VoiceNameCombo.ItemsSource = boot.Voice.AvailableVoices;
-        VoiceNameCombo.SelectedItem = boot.Settings.Voice.VoiceName;
-        VoiceVolumeSlider.Value = boot.Settings.Voice.Volume;
+        VoiceChoice.Load(boot.Voice, boot.Settings.Voice, "EDNexus voice callouts are working.");
         FuelLowToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.FuelLow));
         ScanCompleteToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.ScanComplete));
         ShoppingListToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.ShoppingListItemAcquired));
@@ -451,8 +445,7 @@ public partial class SettingsWindow : Window
                 _boot.ApplyOverlayWidget(row.Id, row.Enabled.IsChecked == true, row.Scale.Value);
             _boot.ApplyVoiceChoice(
                 VoiceToggle.IsChecked == true,
-                VoiceNameCombo.SelectedItem as string,
-                (int)VoiceVolumeSlider.Value,
+                VoiceChoice.Choice,
                 DisabledCalloutNames());
             // Blank keeps the saved radius.
             if (GroundTargetRadiusBox.Value is { } radius) _boot.ApplyGroundTargetRadius((int)radius);
@@ -508,16 +501,6 @@ public partial class SettingsWindow : Window
         if (CarrierLowBalanceToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierLowBalance);
         if (ScannedWithStolenCargoToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.ScannedWithStolenCargo);
         if (GroundTargetReachedToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.GroundTargetReached);
-    }
-
-    /// <summary>Speak a short sample line through the currently selected voice/volume, without saving.</summary>
-    private void OnTestVoice(object? sender, RoutedEventArgs e)
-    {
-        if (_boot is null) return;
-        _voiceTested = true;
-        _boot.Voice.SetVoice(VoiceNameCombo.SelectedItem as string);
-        _boot.Voice.SetVolume((int)VoiceVolumeSlider.Value);
-        _boot.Voice.Speak("EDNexus voice callouts are working.");
     }
 
     /// <summary>Fabricate the three callout-triggering events through the real bus, via developer mode.</summary>
@@ -869,14 +852,6 @@ public partial class SettingsWindow : Window
     {
         // Arrange mode makes the panel and widgets draggable (not click-through); never leave it on over the game.
         if (ArrangeWidgetsButton.IsChecked == true) _boot?.Overlay.SetArrangeMode(false);
-
-        // "Test voice" applied the unsaved choice live. After a Save the saved settings are that choice;
-        // after Close they are what the commander had, which is what should be speaking.
-        if (_voiceTested && _boot is not null)
-        {
-            _boot.Voice.SetVoice(_boot.Settings.Voice.VoiceName);
-            _boot.Voice.SetVolume(_boot.Settings.Voice.Volume);
-        }
 
         _twitchLogin?.Cancel();
         _twitchLogin?.Dispose();
