@@ -148,7 +148,7 @@ What the EDNexus manifest grants, and what needs it:
 - A path that does not exist when the app starts is not mounted. After the game's first ever launch, or
   if Discord was started later, restart EDNexus.
 - The radio card needs LibVLC, which is not part of `org.freedesktop.Platform`; without it the radio reports
-  an error state rather than crashing. Voice callouts are Windows-only.
+  an error state rather than crashing. Voice callouts play through the runtime's `paplay`, with the Phonon voices.
 
 ## Journal detection under the sandbox (read this)
 

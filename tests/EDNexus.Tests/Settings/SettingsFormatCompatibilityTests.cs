@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using EDNexus.Core.Settings;
 using Nexus.Core.Settings;
+using Nexus.Core.Voice;
 
 namespace EDNexus.Tests.Settings;
 
@@ -88,6 +89,10 @@ public class SettingsFormatCompatibilityTests : IDisposable
         Assert.True(after.AsObject().Remove("GroundTargets"));
         foreach (var key in new[] { "AlwaysVisible", "ShowSeconds", "BackgroundOpacity", "X", "Y" })
             Assert.True(after["Overlay"]!.AsObject().Remove(key), key);
+        // An old file stays on the system's voice.
+        Assert.Equal((int)VoiceEngine.System, after["Voice"]!["Engine"]!.GetValue<int>());
+        foreach (var key in new[] { "Engine", "PhononVoice" })
+            Assert.True(after["Voice"]!.AsObject().Remove(key), key);
 
         // Same keys and values at every level; only the order of top-level keys may differ, since the
         // shared ones now come from the base class.
