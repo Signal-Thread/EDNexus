@@ -267,7 +267,10 @@ public sealed class EngineHost : IDisposable
         ISharedProjectLookup? sharedProjects = null)
     {
         JournalDirectory = journalDir ?? JournalPaths.Resolve();
+        // Before every other subscriber: see StateTracker on how a commander switch is ordered.
         _tracker = new StateTracker(Bus, State);
+        // What other people see waits, after a switch, until the new commander's own data is in.
+        bool PublishingHeld() => reportingSuppressed?.Invoke() == true || !State.IsWarm;
         Colonisation = new ColonisationTracker(Bus, State);
         // Remembers construction projects between sessions. Wired only with settings (so the CLI's
         // replay never writes) and silent while developer mode fabricates projects.
@@ -511,7 +514,7 @@ public sealed class EngineHost : IDisposable
             {
                 try { return new DiscordRpcClientAdapter(DiscordPresenceService.ResolveApplicationId(discord.ApplicationId)); }
                 catch (Exception ex) { Failures.Report("Discord status: start", ex); return NoOpDiscordRpcClient.Instance; }   // unsupported platform, etc.
-            }, reportingSuppressed, creditsPerHour: () => Ledger.InProgressNetPerHour);
+            }, PublishingHeld, creditsPerHour: () => Ledger.InProgressNetPerHour);
             _discordPresence.Apply(discord);
             // Only shown when the commander opted in (DiscordSettings.ShowSessionEarnings); the throttle
             // still bounds how often it is sent.
@@ -539,8 +542,12 @@ public sealed class EngineHost : IDisposable
                 updateStateEndpoint: () => new TwitchOAuthOptions { EbsBaseUrl = twitch.EbsBaseUrl }.UpdateStateEndpoint,
                 token: () => twitch.StreamCardEnabled ? twitch.Token : null,
                 visibility: () => twitch.Card.ToVisibility(),
-                isSuppressed: reportingSuppressed,
+                isSuppressed: PublishingHeld,
                 cleanup: twitchCleanup);
+            State.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(CommanderState.IsWarm) && State.IsWarm) _twitchCard.NotifySourcesChanged();
+            };
 
             // The card is a live picture: it comes down when the game exits and goes back up when a
             // session starts. Fabricated developer-mode events say nothing about the real game.

@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using EDNexus.Core.Journal;
-using SignalThread.Elite.Journal;
 using EDNexus.Core.State;
+using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.RamTah;
 
@@ -39,6 +39,7 @@ public sealed class RamTahTracker
 
     private static readonly string[] Events =
     {
+        "Commander", "LoadGame",   // whose missions these are
         "MissionAccepted", "MissionCompleted", "MissionFailed", "MissionAbandoned", "MissionRedirected", "Missions",
         "Docked", "Undocked", "Location", "FSDJump", "CarrierJump", "ApproachSettlement", "MaterialCollected",
     };
@@ -48,7 +49,10 @@ public sealed class RamTahTracker
     private readonly CommanderState? _state;
     private readonly Func<bool>? _isSuppressed;
     private readonly object _gate = new();
-    private readonly Dictionary<long, RamTahMission> _missions = new();
+    // Missions are kept per commander: the history sweep reads every commander's journals. Sites and obelisks
+    // are places, the same for everyone.
+    private readonly PerCommander<Dictionary<long, RamTahMission>> _perCommander = new(() => new());
+    private Dictionary<long, RamTahMission> Missions => _perCommander.Current;
     private readonly Dictionary<string, GuardianSite> _sites = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ObeliskScan> _scans = new();
 
@@ -76,7 +80,7 @@ public sealed class RamTahTracker
     /// <summary>Ram Tah missions still held, newest first.</summary>
     public IReadOnlyList<RamTahMission> Active
     {
-        get { lock (_gate) return _missions.Values.Where(m => m.IsActive).OrderByDescending(m => m.Accepted).ToList(); }
+        get { lock (_gate) return Missions.Values.Where(m => m.IsActive).OrderByDescending(m => m.Accepted).ToList(); }
     }
 
     /// <summary>Recently ended Ram Tah missions, newest first.</summary>
@@ -107,7 +111,7 @@ public sealed class RamTahTracker
         List<ObeliskScan> scans;
         lock (_gate)
         {
-            active = _missions.Values.Where(m => m.IsActive).OrderByDescending(m => m.Accepted).ToList();
+            active = Missions.Values.Where(m => m.IsActive).OrderByDescending(m => m.Accepted).ToList();
             ended = EndedLocked();
             sites = _sites.Values.OrderByDescending(s => s.LastVisited).ToList();
             scans = _scans.OrderByDescending(s => s.When).ToList();
@@ -187,7 +191,7 @@ public sealed class RamTahTracker
     {
         lock (_gate)
         {
-            _missions.Clear();
+            _perCommander.Clear();
             _sites.Clear();
             _scans.Clear();
             _system = null;
@@ -204,6 +208,7 @@ public sealed class RamTahTracker
         {
             return e.Event switch
             {
+                "Commander" or "LoadGame" => _perCommander.Observe(e),
                 "MissionAccepted" => OnAccepted(e),
                 "MissionCompleted" => OnEnded(e, RamTahMissionStatus.Completed),
                 "MissionFailed" => OnEnded(e, RamTahMissionStatus.Failed),
@@ -232,7 +237,7 @@ public sealed class RamTahTracker
         if (!RamTahRules.IsRamTahMission(name, localised, faction, _dockedStation, _system, destStation, destSystem))
             return false;
 
-        _missions[id] = new RamTahMission(
+        Missions[id] = new RamTahMission(
             MissionId: id,
             Title: localised ?? name ?? "Ram Tah mission",
             Faction: faction,
@@ -254,9 +259,9 @@ public sealed class RamTahTracker
     {
         if (e.GetInt64("MissionID") is not long id) return false;
 
-        if (_missions.TryGetValue(id, out var mission))
+        if (Missions.TryGetValue(id, out var mission))
         {
-            _missions[id] = mission with
+            Missions[id] = mission with
             {
                 Status = status,
                 Ended = e.Timestamp,
@@ -274,7 +279,7 @@ public sealed class RamTahTracker
         if (!RamTahRules.IsRamTahMission(name, localised, faction, _dockedStation, _system, destStation, destSystem))
             return false;
 
-        _missions[id] = new RamTahMission(
+        Missions[id] = new RamTahMission(
             id, localised ?? name ?? "Ram Tah mission", faction, ReadRequirements(e), destSystem, destStation,
             Expiry: null, Reward: e.GetInt64("Reward") ?? 0, Accepted: e.Timestamp, Status: status, Ended: e.Timestamp);
         TrimEnded();
@@ -283,8 +288,8 @@ public sealed class RamTahTracker
 
     private bool OnRedirected(JournalEntry e)
     {
-        if (e.GetInt64("MissionID") is not long id || !_missions.TryGetValue(id, out var mission)) return false;
-        _missions[id] = mission with
+        if (e.GetInt64("MissionID") is not long id || !Missions.TryGetValue(id, out var mission)) return false;
+        Missions[id] = mission with
         {
             DestinationSystem = e.GetString("NewDestinationSystem") ?? mission.DestinationSystem,
             DestinationStation = e.GetString("NewDestinationStation") ?? mission.DestinationStation,
@@ -308,11 +313,11 @@ public sealed class RamTahTracker
         if (e.Raw.TryGetProperty("Failed", out var failedArr) && failedArr.ValueKind == JsonValueKind.Array) Collect(failedArr, failed);
 
         var changed = false;
-        foreach (var mission in _missions.Values.Where(m => m.IsActive).ToList())
+        foreach (var mission in Missions.Values.Where(m => m.IsActive).ToList())
         {
             if (live.Contains(mission.MissionId)) continue;
             var status = failed.Contains(mission.MissionId) ? RamTahMissionStatus.Failed : RamTahMissionStatus.Gone;
-            _missions[mission.MissionId] = mission with { Status = status, Ended = e.Timestamp };
+            Missions[mission.MissionId] = mission with { Status = status, Ended = e.Timestamp };
             changed = true;
         }
 
@@ -422,17 +427,17 @@ public sealed class RamTahTracker
     }
 
     private IReadOnlyList<RamTahMission> EndedLocked()
-        => _missions.Values.Where(m => !m.IsActive).OrderByDescending(m => m.Ended ?? m.Accepted).ToList();
+        => Missions.Values.Where(m => !m.IsActive).OrderByDescending(m => m.Ended ?? m.Accepted).ToList();
 
     /// <summary>Keep only the newest <see cref="EndedHistory"/> ended missions.</summary>
     private void TrimEnded()
     {
-        var excess = _missions.Values.Where(m => !m.IsActive)
+        var excess = Missions.Values.Where(m => !m.IsActive)
             .OrderByDescending(m => m.Ended ?? m.Accepted)
             .Skip(EndedHistory)
             .Select(m => m.MissionId)
             .ToList();
-        foreach (var id in excess) _missions.Remove(id);
+        foreach (var id in excess) Missions.Remove(id);
     }
 
     private static DateTimeOffset? ReadTime(JournalEntry e, string prop)

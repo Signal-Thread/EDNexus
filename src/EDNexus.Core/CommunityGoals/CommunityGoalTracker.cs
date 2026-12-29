@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using EDNexus.Core.State;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.CommunityGoals;
@@ -18,13 +19,17 @@ namespace EDNexus.Core.CommunityGoals;
 public sealed class CommunityGoalTracker
 {
     private readonly object _gate = new();
-    private readonly Dictionary<long, CommunityGoal> _goals = new();
+
+    // Contribution, tier and "joined" are one commander's, and only CommunityGoalJoin says the last.
+    private readonly PerCommander<Dictionary<long, CommunityGoal>> _perCommander = new(() => new());
+    private Dictionary<long, CommunityGoal> Goals => _perCommander.Current;
 
     /// <summary>Raised after any community goal event changes the tracked picture.</summary>
     public event Action? Changed;
 
     public CommunityGoalTracker(JournalEventBus bus)
     {
+        bus.SubscribeAny(OnAny);
         bus.Subscribe("CommunityGoal", OnSnapshot);
         bus.Subscribe("CommunityGoalJoin", OnJoin);
         bus.Subscribe("CommunityGoalReward", OnReward);
@@ -34,14 +39,21 @@ public sealed class CommunityGoalTracker
     /// <summary>Every goal currently tracked, soonest to expire first.</summary>
     public IReadOnlyList<CommunityGoal> Active
     {
-        get { lock (_gate) return _goals.Values.OrderBy(g => g.Expiry ?? DateTimeOffset.MaxValue).ToList(); }
+        get { lock (_gate) return Goals.Values.OrderBy(g => g.Expiry ?? DateTimeOffset.MaxValue).ToList(); }
     }
 
     /// <summary>Forget everything — used by "reset to live data".</summary>
     public void Clear()
     {
-        lock (_gate) _goals.Clear();
+        lock (_gate) _perCommander.Clear();
         Changed?.Invoke();
+    }
+
+    private void OnAny(JournalEntry e)
+    {
+        bool switched;
+        lock (_gate) switched = _perCommander.Observe(e);
+        if (switched) Changed?.Invoke();
     }
 
     /// <summary>
@@ -61,10 +73,10 @@ public sealed class CommunityGoalTracker
             {
                 if (!TryGetInt64(item, "CGID", out var id)) continue;
 
-                _goals.TryGetValue(id, out var previous);
+                Goals.TryGetValue(id, out var previous);
                 var (topTierName, topTierBonus) = ReadTopTier(item);
 
-                _goals[id] = new CommunityGoal(
+                Goals[id] = new CommunityGoal(
                     CGID: id,
                     Title: GetString(item, "Title") ?? previous?.Title ?? "Community Goal",
                     System: GetString(item, "SystemName") ?? previous?.System,
@@ -99,7 +111,7 @@ public sealed class CommunityGoalTracker
 
         lock (_gate)
         {
-            _goals[id] = _goals.TryGetValue(id, out var existing)
+            Goals[id] = Goals.TryGetValue(id, out var existing)
                 ? existing with { Joined = true }
                 : Stub(id, e, joined: true);
         }
@@ -117,7 +129,7 @@ public sealed class CommunityGoalTracker
 
         lock (_gate)
         {
-            _goals[id] = _goals.TryGetValue(id, out var existing)
+            Goals[id] = Goals.TryGetValue(id, out var existing)
                 ? existing with { IsComplete = true, Rewarded = true, RewardAmount = reward, RewardBonus = bonus }
                 : Stub(id, e, joined: true) with { IsComplete = true, Rewarded = true, RewardAmount = reward, RewardBonus = bonus };
         }
@@ -131,7 +143,7 @@ public sealed class CommunityGoalTracker
         if (e.GetInt64("CGID") is not long id) return;
 
         bool removed;
-        lock (_gate) removed = _goals.Remove(id);
+        lock (_gate) removed = Goals.Remove(id);
         if (removed) Changed?.Invoke();
     }
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EDNexus.Core.Exobio;
 using Nexus.Core.Telemetry;
+using EDNexus.Core.State;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Exploration;
@@ -25,7 +26,7 @@ public sealed class SystemSurveyTracker
     private readonly object _gate = new();
 
     private readonly List<BodyState> _bodies = new();
-    private readonly IdentifiedSpecies _identified = new();   // kept across visits
+    private readonly IdentifiedSpecies _identified = new();   // kept across visits, not across commanders
     private long? _address;
     private string _name = "";
     private int? _bodyCount;
@@ -53,6 +54,7 @@ public sealed class SystemSurveyTracker
         _catalog = catalog ?? ExobiologyCatalog.Default;
         _ct = ct;
 
+        _ = new CommanderSwitch(bus, ForgetCommander);
         bus.Subscribe("FSDJump", OnArrival);
         bus.Subscribe("CarrierJump", OnArrival);
         bus.Subscribe("Location", OnArrival);
@@ -161,6 +163,30 @@ public sealed class SystemSurveyTracker
 
     // --- Journal. ---
 
+    /// <summary>A different commander: their system, scans and samples are not the last one's. Their <c>Location</c> starts it again.</summary>
+    private void ForgetCommander()
+    {
+        lock (_gate)
+        {
+            _identified.Clear();
+            _address = null;
+            _name = "";
+            ClearSystemLocked();
+        }
+        Changed?.Invoke();
+    }
+
+    private void ClearSystemLocked()
+    {
+        _bodies.Clear();
+        _bodyCount = null;
+        _honkBodyCount = null;
+        _remoteKnown = null;
+        _remoteBodyCount = null;
+        _lookup = LookupStatus.Off;
+        _lookupAttempted = false;
+    }
+
     private void OnArrival(JournalEntry e) => EnterSystem(e, e.GetString("StarSystem"));
 
     /// <summary>
@@ -184,13 +210,7 @@ public sealed class SystemSurveyTracker
             if (_address != address)
             {
                 _address = address;
-                _bodies.Clear();
-                _bodyCount = null;
-                _honkBodyCount = null;
-                _remoteKnown = null;
-                _remoteBodyCount = null;
-                _lookup = LookupStatus.Off;
-                _lookupAttempted = false;
+                ClearSystemLocked();
             }
             _name = name ?? _name;
         }

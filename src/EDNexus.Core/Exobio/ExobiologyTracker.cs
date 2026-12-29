@@ -16,25 +16,37 @@ public sealed class ExobiologyTracker
     private readonly ExobiologyCatalog _catalog;
     private readonly object _gate = new();
 
-    private readonly Dictionary<BodyKey, BodyBioSignals> _signals = new();
-    private readonly Dictionary<(BodyKey Body, string Species), OrganicScan> _scans = new();
-    private readonly Dictionary<BodyKey, string> _bodyNames = new();
-    private readonly Dictionary<BodyKey, BodyEnvironment> _environments = new();
-    private readonly IdentifiedSpecies _identified = new();
+    // Kept apart per commander, not dropped on a switch: unsold samples are still theirs when they come back.
+    private readonly PerCommander<Notebook> _notebooks = new(() => new Notebook());
+    private Notebook Mine => _notebooks.Current;
 
-    /// <summary>Finished samples already sold: gone from the pending list, but still collected.</summary>
-    private readonly IdentifiedSpecies _sold = new();
+    // What every sale so far paid, whoever made it. Never goes down, so the ledger can take differences.
+    private long _soldEver;
 
-    /// <summary>
-    /// Bodies sampled while nobody had set foot on them. A later scan may report footfall (by then the
-    /// commander has walked there), which must not take the bonus away from what they sampled.
-    /// </summary>
-    private readonly HashSet<BodyKey> _sampledFirst = new();
+    /// <summary>Everything one commander has scanned, sampled and sold.</summary>
+    private sealed class Notebook
+    {
+        public readonly Dictionary<BodyKey, BodyBioSignals> Signals = new();
+        public readonly Dictionary<(BodyKey Body, string Species), OrganicScan> Scans = new();
+        public readonly Dictionary<BodyKey, string> BodyNames = new();
+        public readonly Dictionary<BodyKey, BodyEnvironment> Environments = new();
+        public readonly IdentifiedSpecies Identified = new();
 
-    private BodyKey? _currentBody;
-    private long _soldValue;
-    private long _soldBonus;
-    private int _soldCount;
+        /// <summary>Finished samples already sold: gone from the pending list, but still collected.</summary>
+        public readonly IdentifiedSpecies Sold = new();
+
+        /// <summary>
+        /// Bodies sampled while nobody had set foot on them. A later scan may report footfall (by then the
+        /// commander has walked there), which must not take the bonus away from what they sampled.
+        /// </summary>
+        public readonly HashSet<BodyKey> SampledFirst = new();
+
+        public BodyKey? CurrentBody;
+        public long SoldValue;
+        public long SoldBonus;
+        public int SoldCount;
+        public int NewDiscoveries;
+    }
 
     /// <summary>Raised after any scanner/sampler event changes the tracked picture.</summary>
     public event Action? Changed;
@@ -44,6 +56,7 @@ public sealed class ExobiologyTracker
         _state = state;
         _catalog = catalog ?? ExobiologyCatalog.Default;
 
+        bus.SubscribeAny(OnAny);
         bus.Subscribe("Scan", OnScan);
         bus.Subscribe("SAASignalsFound", OnSaaSignals);
         bus.Subscribe("FSSBodySignals", OnFssSignals);
@@ -63,7 +76,7 @@ public sealed class ExobiologyTracker
         get
         {
             lock (_gate)
-                return _signals.Values
+                return Mine.Signals.Values
                     .Where(b => b.SignalCount > 0)
                     .OrderByDescending(b => b.ValueRange?.Max ?? 0)
                     .ThenBy(b => b.BodyName, StringComparer.OrdinalIgnoreCase)
@@ -80,14 +93,14 @@ public sealed class ExobiologyTracker
         get
         {
             lock (_gate)
-                return _currentBody is BodyKey k && _signals.TryGetValue(k, out var b) ? b : null;
+                return Mine.CurrentBody is BodyKey k && Mine.Signals.TryGetValue(k, out var b) ? b : null;
         }
     }
 
     /// <summary>Sample runs in progress or finished, most recently touched first.</summary>
     public IReadOnlyList<OrganicScan> Scans
     {
-        get { lock (_gate) return _scans.Values.OrderByDescending(s => s.Updated).Select(Priced).ToList(); }
+        get { lock (_gate) return Mine.Scans.Values.OrderByDescending(s => s.Updated).Select(Priced).ToList(); }
     }
 
     /// <summary>The run currently under way — the one the suit is part-way through.</summary>
@@ -96,7 +109,7 @@ public sealed class ExobiologyTracker
         get
         {
             lock (_gate)
-                return _scans.Values
+                return Mine.Scans.Values
                     .Where(s => !s.Complete)
                     .OrderByDescending(s => s.Updated)
                     .Select(Priced)
@@ -111,9 +124,19 @@ public sealed class ExobiologyTracker
         {
             lock (_gate)
                 return new ExobiologySession(
-                    _scans.Values.Where(s => s.Complete).Select(Priced).OrderByDescending(s => s.Value).ToList(),
-                    _soldValue, _soldBonus, _soldCount);
+                    Mine.Scans.Values.Where(s => s.Complete).Select(Priced).OrderByDescending(s => s.Value).ToList(),
+                    Mine.SoldValue, Mine.SoldBonus, Mine.SoldCount);
         }
+    }
+
+    /// <summary>What every sale seen has paid, across commanders and sessions, for taking differences.</summary>
+    internal long SoldEver { get { lock (_gate) return _soldEver; } }
+
+    private void OnAny(JournalEntry e)
+    {
+        bool switched;
+        lock (_gate) switched = _notebooks.Observe(e);
+        if (switched) Changed?.Invoke();
     }
 
     // --- Scanners: which bodies carry signals. ---
@@ -134,19 +157,19 @@ public sealed class ExobiologyTracker
         bool changed;
         lock (_gate)
         {
-            if (_sampledFirst.Contains(key))
+            if (Mine.SampledFirst.Contains(key))
                 env = env with { WasFootfalled = false };
-            _environments[key] = env;
+            Mine.Environments[key] = env;
             if (e.GetString("BodyName") is { Length: > 0 } name)
-                _bodyNames[key] = name;
+                Mine.BodyNames[key] = name;
 
             // Most scanned planets carry no biology; only redraw when one that does gains its physics.
-            changed = _signals.TryGetValue(key, out var existing);
+            changed = Mine.Signals.TryGetValue(key, out var existing);
             if (changed)
-                _signals[key] = WithPredictions(existing! with { Environment = env });
+                Mine.Signals[key] = WithPredictions(existing! with { Environment = env });
             // A sample taken before this scan was seen is priced from it now.
-            var sampled = _identified.On(key).Count > 0;
-            if (sampled && env.FirstFootfallLikely) _sampledFirst.Add(key);
+            var sampled = Mine.Identified.On(key).Count > 0;
+            if (sampled && env.FirstFootfallLikely) Mine.SampledFirst.Add(key);
             changed |= sampled;
         }
         if (changed) Changed?.Invoke();
@@ -196,7 +219,7 @@ public sealed class ExobiologyTracker
         lock (_gate)
         {
             // Never let an FSS count overwrite genera a DSS pass already established.
-            if (_signals.TryGetValue(key, out var existing) && existing.Mapped) return;
+            if (Mine.Signals.TryGetValue(key, out var existing) && existing.Mapped) return;
         }
 
         Record(key, e, count, Array.Empty<BioGenus>(), mapped: false);
@@ -207,9 +230,9 @@ public sealed class ExobiologyTracker
         var name = e.GetString("BodyName") ?? _state?.Body ?? "Unknown body";
         lock (_gate)
         {
-            _bodyNames[key] = name;
-            _signals[key] = WithPredictions(new BodyBioSignals(
-                key, name, count, genera, mapped, Environment: _environments.GetValueOrDefault(key)));
+            Mine.BodyNames[key] = name;
+            Mine.Signals[key] = WithPredictions(new BodyBioSignals(
+                key, name, count, genera, mapped, Environment: Mine.Environments.GetValueOrDefault(key)));
         }
         Changed?.Invoke();
     }
@@ -220,11 +243,11 @@ public sealed class ExobiologyTracker
     /// </summary>
     private BodyBioSignals WithPredictions(BodyBioSignals body)
     {
-        var identified = _identified.On(body.Key);
+        var identified = Mine.Identified.On(body.Key);
         return body with
         {
             Identified = identified,
-            Sold = _sold.On(body.Key),
+            Sold = Mine.Sold.On(body.Key),
             Predictions = body.Environment is { } env
                 ? _catalog.Predict(env, body.Genera, identified)
                 : Array.Empty<BioPrediction>(),
@@ -233,7 +256,7 @@ public sealed class ExobiologyTracker
 
     /// <summary>A run with the first-footfall bonus applied where its body earns it. Call under <c>_gate</c>.</summary>
     private OrganicScan Priced(OrganicScan scan)
-        => scan with { FirstFootfall = _environments.GetValueOrDefault(scan.Key)?.FirstFootfallLikely == true };
+        => scan with { FirstFootfall = Mine.Environments.GetValueOrDefault(scan.Key)?.FirstFootfallLikely == true };
 
     /// <summary>The biological entry in a signals array, or 0 when the body has none.</summary>
     private static int BiologicalCount(JournalEntry e)
@@ -282,10 +305,10 @@ public sealed class ExobiologyTracker
         lock (_gate)
         {
             // "Sample" repeats when a run is resumed, so never let a later event walk progress back.
-            var prior = _scans.GetValueOrDefault(indexKey);
+            var prior = Mine.Scans.GetValueOrDefault(indexKey);
             var reached = Math.Max(samples, prior?.Samples ?? 0);
 
-            _scans[indexKey] = new OrganicScan(
+            Mine.Scans[indexKey] = new OrganicScan(
                 key,
                 BodyNameFor(key),
                 species,
@@ -298,9 +321,9 @@ public sealed class ExobiologyTracker
 
             if (species is not null)
             {
-                _identified.Add(key, species);
-                if (_environments.GetValueOrDefault(key)?.FirstFootfallLikely == true) _sampledFirst.Add(key);
-                if (_signals.TryGetValue(key, out var body)) _signals[key] = WithPredictions(body);
+                Mine.Identified.Add(key, species);
+                if (Mine.Environments.GetValueOrDefault(key)?.FirstFootfallLikely == true) Mine.SampledFirst.Add(key);
+                if (Mine.Signals.TryGetValue(key, out var body)) Mine.Signals[key] = WithPredictions(body);
             }
         }
         Changed?.Invoke();
@@ -331,16 +354,17 @@ public sealed class ExobiologyTracker
 
         lock (_gate)
         {
-            _soldValue += value + bonus;
-            _soldBonus += bonus;
-            _soldCount += count;
+            _soldEver += value + bonus;
+            Mine.SoldValue += value + bonus;
+            Mine.SoldBonus += bonus;
+            Mine.SoldCount += count;
 
             foreach (var symbol in soldSpecies)
-                foreach (var k in _scans.Where(kv => kv.Value.Complete && kv.Key.Species == symbol).Select(kv => kv.Key).ToList())
+                foreach (var k in Mine.Scans.Where(kv => kv.Value.Complete && kv.Key.Species == symbol).Select(kv => kv.Key).ToList())
                 {
-                    if (_scans[k].Species is { } species) _sold.Add(k.Body, species);
-                    _scans.Remove(k);
-                    if (_signals.TryGetValue(k.Body, out var body)) _signals[k.Body] = WithPredictions(body);
+                    if (Mine.Scans[k].Species is { } species) Mine.Sold.Add(k.Body, species);
+                    Mine.Scans.Remove(k);
+                    if (Mine.Signals.TryGetValue(k.Body, out var body)) Mine.Signals[k.Body] = WithPredictions(body);
                 }
         }
         Changed?.Invoke();
@@ -357,12 +381,12 @@ public sealed class ExobiologyTracker
         if (e.GetString("SubCategory") is not { } sub || !sub.Contains("Organic", StringComparison.OrdinalIgnoreCase))
             return;
 
-        lock (_gate) NewDiscoveries++;
+        lock (_gate) Mine.NewDiscoveries++;
         Changed?.Invoke();
     }
 
     /// <summary>First-discovery codex entries seen this session — each one earns the bonus when sold.</summary>
-    public int NewDiscoveries { get; private set; }
+    public int NewDiscoveries { get { lock (_gate) return Mine.NewDiscoveries; } }
 
     // --- Where the commander is, so the card can lead with "signals here". ---
 
@@ -371,8 +395,8 @@ public sealed class ExobiologyTracker
         if (KeyOf(e) is not BodyKey key) return;
         lock (_gate)
         {
-            _currentBody = key;
-            if (e.GetString("Body") is { Length: > 0 } name) _bodyNames[key] = name;
+            Mine.CurrentBody = key;
+            if (e.GetString("Body") is { Length: > 0 } name) Mine.BodyNames[key] = name;
         }
         Changed?.Invoke();
     }
@@ -389,7 +413,7 @@ public sealed class ExobiologyTracker
 
     private void OnLeaveBody(JournalEntry e)
     {
-        lock (_gate) _currentBody = null;
+        lock (_gate) Mine.CurrentBody = null;
         Changed?.Invoke();
     }
 
@@ -404,8 +428,8 @@ public sealed class ExobiologyTracker
     {
         lock (_gate)
         {
-            _scans.Clear();
-            _currentBody = null;
+            Mine.Scans.Clear();
+            Mine.CurrentBody = null;
         }
         Changed?.Invoke();
     }
@@ -424,7 +448,7 @@ public sealed class ExobiologyTracker
     }
 
     private string BodyNameFor(BodyKey key)
-        => _bodyNames.GetValueOrDefault(key) ?? _state?.Body ?? "Unknown body";
+        => Mine.BodyNames.GetValueOrDefault(key) ?? _state?.Body ?? "Unknown body";
 
     private static string? ReadString(JsonElement item, string prop)
         => item.TryGetProperty(prop, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;

@@ -20,6 +20,7 @@ public sealed class ColonisationProjectPersistence : IDisposable
     private readonly object _gate = new();
     private readonly Timer _timer;
     private string? _commander;
+    private long _epoch;
     private bool _dirty;
     private bool _disposed;
 
@@ -37,7 +38,7 @@ public sealed class ColonisationProjectPersistence : IDisposable
         _isSuppressed = isSuppressed;
         _timer = new Timer(_ => Flush(), null, Timeout.Infinite, Timeout.Infinite);
 
-        // Subscribed after StateTracker, so by now it has adopted the name from the same event.
+        // StateTracker has adopted the commander from the same event in the bus's any-event phase.
         bus.Subscribe("Commander", _ => OnCommander());
         bus.Subscribe("LoadGame", _ => OnCommander());
         tracker.Changed += OnChanged;
@@ -49,14 +50,18 @@ public sealed class ColonisationProjectPersistence : IDisposable
     {
         if (Suppressed || _state.Name is not { Length: > 0 } name) return;
 
-        bool switchedCommander;
+        var epoch = _state.Epoch.Number;
+        bool switchedCommander, renamed;
         lock (_gate)
         {
-            if (string.Equals(_commander, name, StringComparison.OrdinalIgnoreCase)) return;
+            if (epoch == _epoch && string.Equals(_commander, name, StringComparison.OrdinalIgnoreCase)) return;
             // Saving the old commander's projects under the new name would mix them up: write them first.
             if (_dirty) FlushLocked();
-            switchedCommander = _commander is not null;
+            // A rename is the same commander: their projects go on under the new name.
+            switchedCommander = _commander is not null && epoch != _epoch;
+            renamed = _commander is not null && !switchedCommander;
             _commander = name;
+            _epoch = epoch;
         }
 
         // The previous commander's projects must not be merged into (and later saved under) the new one.
@@ -64,6 +69,7 @@ public sealed class ColonisationProjectPersistence : IDisposable
 
         // Restore outside the lock: it raises Changed, which re-enters OnChanged.
         _tracker.Restore(_store.Load(name));
+        if (renamed) OnChanged();   // so they are saved under the new name even if nothing else changes
     }
 
     private void OnChanged()

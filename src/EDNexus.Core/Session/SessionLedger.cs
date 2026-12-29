@@ -64,7 +64,7 @@ public sealed class SessionLedger
         _session = session;
         _exobio = exobio;
         _state = state;
-        _exoSoldSeen = exobio.Session.SoldValue;
+        _exoSoldSeen = exobio.SoldEver;
 
         session.Started += _ => Reset();
         session.Ended += OnSessionEnded;
@@ -339,7 +339,7 @@ public sealed class SessionLedger
     {
         // The tracker has already folded this sale in; what it added is what it paid. The baseline moves
         // even outside a session, so a sale nobody counted is never attributed to the next session.
-        var sold = _exobio.Session.SoldValue;
+        var sold = _exobio.SoldEver;
         long delta;
         lock (_gate)
         {

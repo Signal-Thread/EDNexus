@@ -15,6 +15,10 @@ namespace EDNexus.Core.Exobio;
 /// <param name="Latitude">Degrees, where the commander stood.</param>
 /// <param name="Longitude">Degrees, where the commander stood.</param>
 /// <param name="Taken">When the sample was taken (journal time).</param>
+/// <param name="Commander">
+/// Who took it: their Frontier id, or name when the id was not known. Null in files saved before this was
+/// recorded, which match every commander.
+/// </param>
 public sealed record SampleSite(
     long SystemAddress,
     int BodyId,
@@ -23,7 +27,8 @@ public sealed record SampleSite(
     int Stage,
     double Latitude,
     double Longitude,
-    DateTimeOffset Taken)
+    DateTimeOffset Taken,
+    string? Commander = null)
 {
     /// <summary>The body this sample is on.</summary>
     public BodyKey Body => new(SystemAddress, BodyId);
@@ -82,6 +87,7 @@ public sealed class SampleSiteStore
 /// <item>Positions are kept per body and species, so leaving the body and coming back keeps them; they are
 /// shown only while the commander is back on that body. Positions older than <see cref="MaxAge"/> are
 /// dropped on load.</item>
+/// <item>Each position belongs to the commander who took it: another one neither sees nor discards it.</item>
 /// </list>
 /// </remarks>
 public sealed class SampleSiteTracker
@@ -126,17 +132,22 @@ public sealed class SampleSiteTracker
         bus.Subscribe("Died", OnDied);
     }
 
-    /// <summary>Every recorded position, oldest first.</summary>
+    /// <summary>Every recorded position of the current commander's, oldest first.</summary>
     public IReadOnlyList<SampleSite> Sites
     {
-        get { lock (_gate) return _sites.ToList(); }
+        get { lock (_gate) return _sites.Where(IsMine).ToList(); }
     }
+
+    private bool IsMine(SampleSite site)
+        => site.Commander is not { } owner
+           || string.Equals(owner, _state.Epoch.FrontierId, StringComparison.OrdinalIgnoreCase)
+           || string.Equals(owner, _state.Epoch.Name, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The recorded positions for one species on one body, oldest first.</summary>
     public IReadOnlyList<SampleSite> SitesFor(BodyKey body, string speciesKey)
     {
         lock (_gate)
-            return _sites.Where(s => s.Body == body && string.Equals(s.SpeciesKey, speciesKey, StringComparison.Ordinal)).ToList();
+            return _sites.Where(s => IsMine(s) && s.Body == body && string.Equals(s.SpeciesKey, speciesKey, StringComparison.Ordinal)).ToList();
     }
 
     /// <summary>
@@ -169,7 +180,7 @@ public sealed class SampleSiteTracker
             {
                 // The species is complete: nothing left to keep clear of. Only positions taken before it, so a
                 // replayed Analyse of an earlier run never wipes a later run of the same species.
-                changed = _sites.RemoveAll(s => s.SystemAddress == system && s.BodyId == (int)body && s.Taken <= e.Timestamp
+                changed = _sites.RemoveAll(s => IsMine(s) && s.SystemAddress == system && s.BodyId == (int)body && s.Taken <= e.Timestamp
                                                 && string.Equals(s.SpeciesKey, speciesKey, StringComparison.Ordinal)) > 0;
             }
             else if (e.IsHistorical)
@@ -184,7 +195,7 @@ public sealed class SampleSiteTracker
                 if (stage == 1)
                 {
                     // A new Log restarts the species on this body: earlier positions of an abandoned run go.
-                    changed = _sites.RemoveAll(s => s.SystemAddress == system && s.BodyId == (int)body
+                    changed = _sites.RemoveAll(s => IsMine(s) && s.SystemAddress == system && s.BodyId == (int)body
                                                     && string.Equals(s.SpeciesKey, speciesKey, StringComparison.Ordinal)) > 0;
                 }
 
@@ -210,9 +221,10 @@ public sealed class SampleSiteTracker
             return false;
 
         // A repeated stage (a resumed run) replaces the earlier position for that stage.
-        _sites.RemoveAll(s => s.SystemAddress == system && s.BodyId == body && s.Stage == stage
+        _sites.RemoveAll(s => IsMine(s) && s.SystemAddress == system && s.BodyId == body && s.Stage == stage
                               && string.Equals(s.SpeciesKey, speciesKey, StringComparison.Ordinal));
-        _sites.Add(new SampleSite(system, body, bodyName, speciesKey, stage, pos.Latitude, pos.Longitude, e.Timestamp));
+        _sites.Add(new SampleSite(system, body, bodyName, speciesKey, stage, pos.Latitude, pos.Longitude, e.Timestamp,
+            _state.Epoch.FrontierId ?? _state.Epoch.Name));
         return true;
     }
 
@@ -223,7 +235,7 @@ public sealed class SampleSiteTracker
         {
             // Samples taken before the death are forfeit. Bounded by time so a replayed death from earlier
             // in the journal never wipes positions recorded after it.
-            changed = _sites.RemoveAll(s => s.Taken <= e.Timestamp) > 0;
+            changed = _sites.RemoveAll(s => IsMine(s) && s.Taken <= e.Timestamp) > 0;
         }
 
         if (!changed) return;

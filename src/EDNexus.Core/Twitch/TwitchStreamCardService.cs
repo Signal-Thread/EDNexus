@@ -476,6 +476,7 @@ public sealed class TwitchStreamCardService : IDisposable
         if (!GameRunning) return await ClearForClosedGameAsync(token!, ct).ConfigureAwait(false);
 
         var snapshot = StreamCardMapper.Map(_state, _sources, _visibility(), _clock());
+        if (_isSuppressed()) return null;   // began while it was being built (a commander switch, say)
 
         // Keyed on destination and credential too: an unchanged card still has to reach a different
         // EBS, or the same one after a restart wiped its in-memory tokens.

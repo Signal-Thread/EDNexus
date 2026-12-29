@@ -1,3 +1,4 @@
+using EDNexus.Core.State;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Statistics;
@@ -19,7 +20,15 @@ public sealed class StatisticsTracker
     /// <summary>Raised after a new snapshot replaces the tracked one.</summary>
     public event Action? Changed;
 
-    public StatisticsTracker(JournalEventBus bus) => bus.Subscribe("Statistics", OnStatistics);
+    public StatisticsTracker(JournalEventBus bus)
+    {
+        _ = new CommanderSwitch(bus, () =>
+        {
+            lock (_gate) _latest = null;
+            Changed?.Invoke();
+        });
+        bus.Subscribe("Statistics", OnStatistics);
+    }
 
     /// <summary>The newest snapshot seen, or null before the first <c>Statistics</c> event.</summary>
     public CommanderStatistics? Latest

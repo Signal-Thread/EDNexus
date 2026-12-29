@@ -63,15 +63,22 @@ public sealed class DeveloperMode
     /// </summary>
     public void Randomize(JournalEventBus bus, Random rng, string? cardKey = null)
     {
+        // Say who this is before anything else: only the ship and session samples load a commander, and
+        // switching to one partway would clear what the earlier samples had filled in.
+        if (cardKey is null) Publish(bus, SamplePools.CommanderLine(rng));
+
         foreach (var source in Sources)
         {
             if (cardKey is not null && !string.Equals(source.CardKey, cardKey, StringComparison.OrdinalIgnoreCase))
                 continue;
             if (cardKey is null && !source.InFullReshuffle) continue;
 
-            foreach (var line in source.Sample(rng))
-                if (JournalEntry.TryParse(line, historical: false, out var entry))
-                    bus.Publish(entry);
+            foreach (var line in source.Sample(rng)) Publish(bus, line);
         }
+    }
+
+    private static void Publish(JournalEventBus bus, string line)
+    {
+        if (JournalEntry.TryParse(line, historical: false, out var entry)) bus.Publish(entry);
     }
 }

@@ -17,6 +17,9 @@ internal sealed class IdentifiedSpecies
         byGenus[species.GenusSymbol] = species;
     }
 
+    /// <summary>Forget every body.</summary>
+    public void Clear() => _byBody.Clear();
+
     /// <summary>The species sampled on a body, as a snapshot safe to hand out.</summary>
     public IReadOnlyList<BioSpecies> On(BodyKey body)
         => _byBody.TryGetValue(body, out var byGenus) ? byGenus.Values.ToList() : Array.Empty<BioSpecies>();

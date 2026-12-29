@@ -59,6 +59,7 @@ public sealed class DiscordPresenceService : IDisposable
         nameof(CommanderState.ShipIdent),
         nameof(CommanderState.CargoTons),
         nameof(CommanderState.Name),
+        nameof(CommanderState.IsWarm),   // held back after a commander switch until this turns true
     };
 
     private readonly CommanderState _state;
@@ -225,6 +226,13 @@ public sealed class DiscordPresenceService : IDisposable
         try { payload = ComputeLocked(); }
         catch (Exception ex) { Failures.Report("Discord status: update", ex); return; }   // a failing mapping keeps the last presence rather than breaking the service
 
+        if (_isSuppressed())
+        {
+            // It began while this was being computed (a commander switch on the journal's thread).
+            RequestUpdateLocked(immediate, forceClearIfSuppressed);
+            return;
+        }
+
         if (_lastComputed is not null && payload.Equals(_lastComputed)) return;
         _lastComputed = payload;
 
@@ -254,7 +262,7 @@ public sealed class DiscordPresenceService : IDisposable
         {
             try { rate = _creditsPerHour(); } catch (Exception ex) { Failures.Report("Discord status: update", ex); /* never let a feature read break presence */ }
         }
-        return DiscordPresenceMapper.Map(_state, _sessionStartedAt, _systemEnteredAt, _privacy, rate);
+        return _state.ReadOneCommander(() => DiscordPresenceMapper.Map(_state, _sessionStartedAt, _systemEnteredAt, _privacy, rate));
     }
 
     private void Send(DiscordPresencePayload payload)

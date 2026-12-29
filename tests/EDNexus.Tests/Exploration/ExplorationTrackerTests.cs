@@ -214,7 +214,6 @@ public class ExplorationTrackerTests
     [Theory]
     [InlineData("gap")]
     [InlineData("shutdown")]
-    [InlineData("commander")]
     public void A_new_session_clears_the_totals(string how)
     {
         var rig = new Rig();
@@ -227,7 +226,6 @@ public class ExplorationTrackerTests
         {
             case "gap": rig.Publish(LoadGame(120)); break;
             case "shutdown": rig.Publish(Shutdown(4)); rig.Publish(LoadGame(5)); break;
-            case "commander": rig.Publish(LoadGame(5, fid: "F2")); break;
         }
 
         var snap = rig.Snap;
@@ -242,6 +240,26 @@ public class ExplorationTrackerTests
         Assert.Equal(0, rig.Snap.Session.BodiesScanned);
         rig.Publish(Jump(131, 200, 15));
         Assert.Equal(1, rig.Snap.Travel.Jumps);
+    }
+
+    [Fact]
+    public void A_different_commander_starts_with_nothing_scanned_and_nowhere()
+    {
+        var rig = new Rig();
+        rig.Publish(LoadGame(0));
+        rig.Publish(Jump(1, 100, 10));
+        rig.Publish(Planet(2, 1, address: 100));
+
+        rig.Publish(LoadGame(5, fid: "F2"));
+
+        Assert.True(rig.Snap.Session.IsEmpty);
+        Assert.True(rig.Snap.Travel.IsEmpty);
+        Assert.Null(rig.Snap.System);
+
+        // The same body is new to them, whoever scanned it before.
+        rig.Publish(Jump(6, 100, 10));
+        rig.Publish(Planet(7, 1, address: 100));
+        Assert.Equal(1, rig.Snap.Session.BodiesScanned);
     }
 
     // --- Current system and body details. ---

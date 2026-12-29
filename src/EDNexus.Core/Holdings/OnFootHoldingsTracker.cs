@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EDNexus.Core.State;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Holdings;

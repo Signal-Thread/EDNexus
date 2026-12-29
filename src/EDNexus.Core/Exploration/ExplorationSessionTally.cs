@@ -1,4 +1,5 @@
 using EDNexus.Core.Exobio;
+using EDNexus.Core.State;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Exploration;
@@ -7,7 +8,7 @@ namespace EDNexus.Core.Exploration;
 /// Decides when a play session starts, by the rule in the Session ledger issue (#304): a session starts
 /// at the first <c>LoadGame</c> after the game was closed, meaning a <c>Shutdown</c>, or a gap with no
 /// journal events longer than <see cref="Gap"/> (default 30 minutes). A relog inside the gap (a mode
-/// switch, a crash) continues the same session.
+/// switch, a crash) continues the same session, unless a different commander loads.
 /// </summary>
 /// <remarks>
 /// TODO(#304): replace with the shared <c>PlaySession</c> once the Session ledger lands, so every
@@ -15,6 +16,7 @@ namespace EDNexus.Core.Exploration;
 /// </remarks>
 public sealed class LocalSessionBoundary
 {
+    private readonly CommanderEpochTracker _commander = new();
     private DateTimeOffset? _last;
     private bool _closed = true;   // nothing seen yet counts as "the game was closed"
 
@@ -37,6 +39,7 @@ public sealed class LocalSessionBoundary
         var gapped = _last is { } last && ts != default && ts - last > Gap;
         if (ts != default) _last = ts;
 
+        if (_commander.Observe(e)) _closed = true;   // someone else's LoadGame never continues a session
         if (e.Event == "Shutdown") { _closed = true; return false; }
         if (gapped) _closed = true;
         if (e.Event != "LoadGame" || !_closed) return false;
