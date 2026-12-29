@@ -26,16 +26,18 @@ public interface ISharedCarrierCargo
     /// </summary>
     Task<SharedCarrierLookup> FindAsync(string commander, long marketId, CancellationToken ct = default);
 
-    /// <summary>Reports a signed change to the carrier's cargo (commodity, in the tracker's spelling, to tons).</summary>
-    Task<SharedCarrierWrite> PatchAsync(long marketId, IReadOnlyDictionary<string, int> deltas, CancellationToken ct = default);
+    /// <summary>
+    /// Reports a signed change to the carrier's cargo (commodity, in the tracker's spelling, to tons) with
+    /// <paramref name="apiKey"/>, the key that was set when the change happened.
+    /// </summary>
+    Task<SharedCarrierWrite> PatchAsync(long marketId, string apiKey, IReadOnlyDictionary<string, int> deltas, CancellationToken ct = default);
 }
 
 /// <summary>
 /// The engine-side <see cref="ISharedCarrierCargo"/> adapter over the reusable <see cref="RavenColonialClient"/>.
 /// </summary>
 /// <remarks>
-/// The commander's API key is read through <c>apiKey</c> on every call, so changing it in Settings takes
-/// effect on the next movement, and it is never kept here. This adapter never decides <em>whether</em> to
+/// The commander's API key comes with every call and is never kept here. This adapter never decides <em>whether</em> to
 /// send — that is the caller's opt-in — and only maps names and outcomes.
 /// </remarks>
 public sealed class RavenColonialCarrierCargo : ISharedCarrierCargo
@@ -43,13 +45,8 @@ public sealed class RavenColonialCarrierCargo : ISharedCarrierCargo
     private static readonly IReadOnlyDictionary<string, int> NoCargo = new Dictionary<string, int>();
 
     private readonly RavenColonialClient _client;
-    private readonly Func<string> _apiKey;
 
-    public RavenColonialCarrierCargo(RavenColonialClient client, Func<string> apiKey)
-    {
-        _client = client;
-        _apiKey = apiKey;
-    }
+    public RavenColonialCarrierCargo(RavenColonialClient client) => _client = client;
 
     public async Task<SharedCarrierLookup> FindAsync(string commander, long marketId, CancellationToken ct = default)
     {
@@ -62,9 +59,9 @@ public sealed class RavenColonialCarrierCargo : ISharedCarrierCargo
     }
 
     public async Task<SharedCarrierWrite> PatchAsync(
-        long marketId, IReadOnlyDictionary<string, int> deltas, CancellationToken ct = default)
+        long marketId, string apiKey, IReadOnlyDictionary<string, int> deltas, CancellationToken ct = default)
     {
-        var key = _apiKey()?.Trim() ?? "";
+        var key = apiKey.Trim();
         if (key.Length == 0) return new SharedCarrierWrite(NoCargo, "no Raven Colonial API key set");
 
         var sent = await _client.PatchCarrierCargoAsync(marketId, key, deltas, ct).ConfigureAwait(false);

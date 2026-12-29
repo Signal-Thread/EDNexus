@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using EDNexus.Core.Colonisation;
 using SignalThread.Elite.Journal;
+using EDNexus.Core.Settings;
 using EDNexus.Core.State;
 using SignalThread.Elite.RavenColonial;
 using Xunit;
@@ -20,7 +21,7 @@ public class RavenCarrierCargoSyncTests
     private const long Mine = 3711552256;
     private const long Other = 3700009999;
 
-    private sealed record Patched(long MarketId, IReadOnlyDictionary<string, int> Deltas);
+    private sealed record Patched(long MarketId, string ApiKey, IReadOnlyDictionary<string, int> Deltas);
 
     /// <summary>An honest tracker: it holds cargo, applies what it is sent, and says what it now holds.</summary>
     private sealed class FakeCarrier : ISharedCarrierCargo
@@ -31,6 +32,8 @@ public class RavenCarrierCargoSyncTests
         public bool KeyRejected { get; set; }
         public Exception? ThrowOnPatch { get; set; }
         public Action? OnFind { get; set; }
+        public Func<CancellationToken, Task>? FindGate { get; set; }
+        public Func<CancellationToken, Task>? PatchGate { get; set; }
         public int FindCalls;
         public List<string> FoundFor { get; } = new();
         public List<Patched> Patches { get; } = new();
@@ -38,24 +41,26 @@ public class RavenCarrierCargoSyncTests
         /// <summary>Another tool reporting the same movement: applied to the server on top of ours.</summary>
         public bool SecondReporter { get; set; }
 
-        public Task<SharedCarrierLookup> FindAsync(string commander, long marketId, CancellationToken ct = default)
+        public async Task<SharedCarrierLookup> FindAsync(string commander, long marketId, CancellationToken ct = default)
         {
             Interlocked.Increment(ref FindCalls);
             lock (FoundFor) FoundFor.Add(commander);
             OnFind?.Invoke();
-            return Task.FromResult(Lookup);
+            if (FindGate is { } gate) await gate(ct);
+            return Lookup;
         }
 
-        public Task<SharedCarrierWrite> PatchAsync(long marketId, IReadOnlyDictionary<string, int> deltas, CancellationToken ct = default)
+        public async Task<SharedCarrierWrite> PatchAsync(long marketId, string apiKey, IReadOnlyDictionary<string, int> deltas, CancellationToken ct = default)
         {
             if (ThrowOnPatch is not null) throw ThrowOnPatch;
-            lock (Patches) Patches.Add(new Patched(marketId, new Dictionary<string, int>(deltas)));
-            if (KeyRejected) return Task.FromResult(new SharedCarrierWrite(new Dictionary<string, int>(), "HTTP 401", KeyRejected: true));
-            if (PatchError is not null) return Task.FromResult(new SharedCarrierWrite(new Dictionary<string, int>(), PatchError));
+            lock (Patches) Patches.Add(new Patched(marketId, apiKey, new Dictionary<string, int>(deltas)));
+            if (PatchGate is { } gate) await gate(ct);
+            if (KeyRejected) return new SharedCarrierWrite(new Dictionary<string, int>(), "HTTP 401", KeyRejected: true);
+            if (PatchError is not null) return new SharedCarrierWrite(new Dictionary<string, int>(), PatchError);
 
             foreach (var (name, units) in deltas)
                 Server[name] = Math.Max(0, Server.GetValueOrDefault(name) + units * (SecondReporter ? 2 : 1));
-            return Task.FromResult(new SharedCarrierWrite(Server.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value)));
+            return new SharedCarrierWrite(Server.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value));
         }
     }
 
@@ -71,7 +76,8 @@ public class RavenCarrierCargoSyncTests
         public JournalEventBus Bus { get; } = new();
         public CommanderState State { get; } = new() { Name = "Jane Doe", CarrierId = Mine, MarketId = Mine };
         public FakeCarrier Carrier { get; } = new();
-        public bool Enabled { get; set; } = true;
+        public ColonisationSettings Settings { get; } = new() { ShareCarrierCargo = true, RavenApiKey = "key-a" };
+        public bool Enabled { get => Settings.ShareCarrierCargo; set => Settings.ShareCarrierCargo = value; }
         public bool Suppressed { get; set; }
         public List<CarrierShareFault> Faults { get; } = new();
         public MovableClock Clock { get; } = new(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
@@ -80,9 +86,9 @@ public class RavenCarrierCargoSyncTests
 
         public Rig()
         {
-            // A fault switches sharing off, as the app does, before the callback returns.
-            Sync = new RavenCarrierCargoSync(Bus, State, Carrier, () => Enabled,
-                fault => { Faults.Add(fault); Enabled = false; }, () => Suppressed, Clock);
+            // The sync, not the callback, retires the precise failing sharing choice.
+            Sync = new RavenCarrierCargoSync(Bus, State, Carrier, Settings,
+                fault => Faults.Add(fault), () => Suppressed, Clock);
             Bus.HandlerError += (_, ex) => HandlerErrors.Add(ex);
         }
 
@@ -93,7 +99,40 @@ public class RavenCarrierCargoSyncTests
             await Sync.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }
 
+        /// <summary>Hands an event over without waiting for it to be sent.</summary>
+        public void Publish(string json)
+        {
+            Assert.True(JournalEntry.TryParse(json, false, out var entry), "sample JSON failed to parse");
+            Bus.Publish(entry);
+        }
+
+        public Task IdleAsync() => Sync.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
         public void Dispose() => Sync.Dispose();
+    }
+
+    /// <summary>Holds the first call until released (or cancelled); later ones pass.</summary>
+    private sealed class Gate
+    {
+        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _open = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public CancellationToken Token { get; private set; }
+        public Task Reached => _reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        public void Open() => _open.TrySetResult();
+
+        public Task WaitAsync(CancellationToken ct)
+        {
+            if (!_reached.Task.IsCompleted) Token = ct;
+            _reached.TrySetResult();
+            return _open.Task.WaitAsync(ct);
+        }
+
+        /// <summary>As above, but like a server that answers all the same: cancelling does not end the wait.</summary>
+        public Task IgnoreCancelAsync(CancellationToken ct)
+        {
+            _ = WaitAsync(ct);
+            return _open.Task;
+        }
     }
 
     private static string Transfer(string type = "steel", int count = 100, string direction = "tocarrier", string timestamp = "2026-11-02T04:05:52Z") => $$"""
@@ -437,7 +476,7 @@ public class RavenCarrierCargoSyncTests
         var fault = Assert.Single(rig.Faults);
         Assert.Equal(CarrierShareFaultKind.KeyRejected, fault.Kind);
         Assert.Contains("API key", fault.Message);
-        Assert.False(rig.Enabled);                      // switched off by the fault callback
+        Assert.False(rig.Enabled);                      // switched off before the fault callback
         Assert.Single(rig.Carrier.Patches);             // and nothing was tried after it
     }
 
@@ -553,6 +592,196 @@ public class RavenCarrierCargoSyncTests
         Assert.Empty(rig.HandlerErrors);
     }
 
+    // --- What a movement was captured under (#494) ---
+
+    public static TheoryData<string> Interruptions => ["key", "key and back", "off", "off and on", "commander", "commander and back"];
+
+    private static void Interrupt(Rig rig, string how)
+    {
+        var s = rig.Settings;
+        switch (how)
+        {
+            case "key": s.RavenApiKey = "key-b"; break;
+            case "key and back": s.RavenApiKey = "key-b"; s.RavenApiKey = "key-a"; break;
+            case "off": s.ShareCarrierCargo = false; break;
+            case "off and on": s.ShareCarrierCargo = false; s.ShareCarrierCargo = true; break;
+            case "commander": rig.State.Epoch = rig.State.Epoch with { Number = 1 }; break;
+            case "commander and back": rig.State.Epoch = rig.State.Epoch with { Number = 2 }; break;
+            default: throw new ArgumentOutOfRangeException(nameof(how));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Interruptions))]
+    public async Task Movements_captured_before_a_change_are_dropped(string how)
+    {
+        using var rig = new Rig();
+        var gate = new Gate();
+        rig.Carrier.FindGate = gate.WaitAsync;
+        rig.Publish(Transfer(count: 1));            // held in its lookup
+        await gate.Reached;
+        rig.Publish(Sell(count: 2));                // waiting behind it
+
+        Interrupt(rig, how);
+        gate.Open();
+        await rig.IdleAsync();
+
+        Assert.Empty(rig.Carrier.Patches);
+        Assert.Empty(rig.Faults);
+
+        // What happens from now on goes out, under what holds now.
+        if (how == "off") return;
+        await rig.PublishAsync(Buy(count: 3));
+        var patch = Assert.Single(rig.Carrier.Patches);
+        Assert.Equal((-3, how == "key" ? "key-b" : "key-a"), (patch.Deltas["steel"], patch.ApiKey));
+    }
+
+    [Theory]
+    [InlineData("key")]
+    [InlineData("off")]
+    [InlineData("off and on")]
+    public async Task Withdrawing_cancels_a_request_under_way_and_never_repeats_it(string how)
+    {
+        using var rig = new Rig();
+        var gate = new Gate();
+        rig.Carrier.PatchGate = gate.WaitAsync;
+        rig.Publish(Transfer(count: 5));
+        await gate.Reached;
+
+        Interrupt(rig, how);
+
+        Assert.True(gate.Token.IsCancellationRequested);
+        await rig.IdleAsync();
+        gate.Open();
+        rig.Enabled = true;
+        await rig.PublishAsync(Sell(count: 7));
+        Assert.Equal([5, 7], rig.Carrier.Patches.Select(p => p.Deltas["steel"]));
+        Assert.Empty(rig.Faults);
+    }
+
+    [Fact]
+    public async Task A_commander_switch_does_not_cut_off_the_previous_commanders_own_request()
+    {
+        using var rig = new Rig();
+        var gate = new Gate();
+        rig.Carrier.PatchGate = gate.WaitAsync;
+        rig.Publish(Transfer(count: 5));
+        await gate.Reached;
+
+        Interrupt(rig, "commander");
+
+        Assert.False(gate.Token.IsCancellationRequested);
+        gate.Open();
+        await rig.IdleAsync();
+        Assert.Equal("key-a", Assert.Single(rig.Carrier.Patches).ApiKey);
+    }
+
+    [Fact]
+    public async Task A_previous_session_response_does_not_reuse_its_baseline_when_the_commander_returns()
+    {
+        using var rig = new Rig();
+        await rig.PublishAsync(Transfer(count: 5));
+        var gate = new Gate();
+        rig.Carrier.PatchGate = gate.WaitAsync;
+        rig.Publish(Sell(count: 400));
+        await gate.Reached;
+        Interrupt(rig, "commander and back");
+        gate.Open();                                  // server counted it in the old session
+        await rig.IdleAsync();
+        rig.Carrier.PatchGate = null;
+        rig.Carrier.Lookup = new(true, new Dictionary<string, int>(rig.Carrier.Server));
+
+        await rig.PublishAsync(Buy(count: 3));
+
+        Assert.Equal(2, rig.Carrier.FindCalls);
+        Assert.Empty(rig.Faults);
+        Assert.True(rig.Enabled);
+    }
+
+    [Fact]
+    public async Task A_cancelled_change_that_arrived_after_all_is_not_taken_for_a_second_reporter()
+    {
+        using var rig = new Rig();
+        await rig.PublishAsync(Transfer(count: 5));   // a baseline is known
+        var gate = new Gate();
+        rig.Carrier.PatchGate = gate.WaitAsync;
+        rig.Publish(Sell(count: 400));
+        await gate.Reached;
+        Interrupt(rig, "off and on");
+        await rig.IdleAsync();
+        rig.Carrier.PatchGate = null;
+        rig.Carrier.Server["steel"] += 400;           // the tracker had taken it
+        rig.Carrier.Lookup = new(true, new Dictionary<string, int>(rig.Carrier.Server));
+
+        await rig.PublishAsync(Buy(count: 3));
+
+        Assert.Equal(2, rig.Carrier.FindCalls);       // asked again rather than trusting what it knew
+        Assert.Empty(rig.Faults);
+        Assert.True(rig.Enabled);
+    }
+
+    [Fact]
+    public async Task A_refusal_of_the_old_key_does_not_switch_off_sharing_under_the_new_one()
+    {
+        using var rig = new Rig();
+        var gate = new Gate();
+        rig.Carrier.PatchGate = gate.IgnoreCancelAsync;
+        rig.Carrier.KeyRejected = true;
+        rig.Publish(Transfer());
+        await gate.Reached;
+
+        Interrupt(rig, "key");
+        gate.Open();
+        await rig.IdleAsync();
+
+        Assert.Empty(rig.Faults);
+        Assert.True(rig.Enabled);
+    }
+
+    [Theory]
+    [InlineData("key")]
+    [InlineData("key and back")]
+    [InlineData("off and on")]
+    public void Fault_cannot_disable_a_choice_changed_after_the_response_guard(string how)
+    {
+        using var rig = new Rig();
+        // Model the exact interval between validating the response and taking the conditional
+        // action. Even changing back to the same values is a different generation.
+        var checkedRevision = rig.Settings.CarrierChoice.Revision;
+        Interrupt(rig, how);
+
+        Assert.False(rig.Settings.TryStopCarrierSharing(checkedRevision, out _));
+        Assert.True(rig.Enabled);
+        Assert.Equal(how == "key" ? "key-b" : "key-a", rig.Settings.RavenApiKey);
+    }
+
+    [Theory]
+    [InlineData("key")]
+    [InlineData("key and back")]
+    [InlineData("off and on")]
+    public async Task A_fault_waiting_for_the_UI_is_stale_after_a_new_choice(string how)
+    {
+        using var rig = new Rig();
+        rig.Carrier.KeyRejected = true;
+        await rig.PublishAsync(Transfer());
+
+        var fault = Assert.Single(rig.Faults);
+        Assert.False(rig.Enabled);
+        Assert.True(fault.StillAppliesTo(rig.Settings));
+
+        // The UI message is still queued when the commander changes settings.
+        Interrupt(rig, how);
+        rig.Enabled = true;
+        Assert.False(fault.StillAppliesTo(rig.Settings));
+        Assert.True(rig.Enabled);
+        Assert.Equal(how == "key" ? "key-b" : "key-a", rig.Settings.RavenApiKey);
+
+        rig.Carrier.KeyRejected = false;
+        await rig.PublishAsync(Buy(timestamp: "2026-11-02T04:06:52Z"));
+        Assert.Equal(2, rig.Carrier.Patches.Count);
+        Assert.Single(rig.Faults);
+    }
+
     // --- The adapter over the real client, against a fake handler ---
 
     private sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
@@ -568,28 +797,26 @@ public class RavenCarrierCargoSyncTests
     }
 
     private static (RavenColonialCarrierCargo adapter, FakeHandler handler) NewAdapter(
-        Func<HttpRequestMessage, HttpResponseMessage> respond, Func<string> key)
+        Func<HttpRequestMessage, HttpResponseMessage> respond)
     {
         var handler = new FakeHandler(respond);
         var client = new RavenColonialClient(
             new RavenColonialClientOptions { SoftwareName = "T", SoftwareVersion = "1", BaseUrl = "https://raven.test" },
             new HttpClient(handler));
-        return (new RavenColonialCarrierCargo(client, key), handler);
+        return (new RavenColonialCarrierCargo(client), handler);
     }
 
     private static HttpResponseMessage Reply(HttpStatusCode status, string body = "{}")
         => new(status) { Content = new StringContent(body) };
 
     [Fact]
-    public async Task The_adapter_sends_the_current_key_read_live()
+    public async Task The_adapter_sends_the_key_it_is_given()
     {
-        var key = "first-key";
-        var (adapter, handler) = NewAdapter(_ => Reply(HttpStatusCode.OK, """{ "steel": 5 }"""), () => key);
+        var (adapter, handler) = NewAdapter(_ => Reply(HttpStatusCode.OK, """{ "steel": 5 }"""));
         var deltas = new Dictionary<string, int> { ["steel"] = 5 };
 
-        await adapter.PatchAsync(Mine, deltas, TestContext.Current.CancellationToken);
-        key = "second-key";
-        await adapter.PatchAsync(Mine, deltas, TestContext.Current.CancellationToken);
+        await adapter.PatchAsync(Mine, "first-key", deltas, TestContext.Current.CancellationToken);
+        await adapter.PatchAsync(Mine, "second-key", deltas, TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "first-key", "second-key" }, handler.Requests.Select(r => r.Key));
     }
@@ -599,9 +826,9 @@ public class RavenCarrierCargoSyncTests
     [InlineData(HttpStatusCode.Forbidden)]
     public async Task The_adapter_maps_a_refused_key_to_KeyRejected(HttpStatusCode status)
     {
-        var (adapter, _) = NewAdapter(_ => Reply(status), () => "k");
+        var (adapter, _) = NewAdapter(_ => Reply(status));
 
-        var write = await adapter.PatchAsync(Mine, new Dictionary<string, int> { ["steel"] = 5 }, TestContext.Current.CancellationToken);
+        var write = await adapter.PatchAsync(Mine, "k", new Dictionary<string, int> { ["steel"] = 5 }, TestContext.Current.CancellationToken);
 
         Assert.True(write.KeyRejected);
     }
@@ -609,9 +836,9 @@ public class RavenCarrierCargoSyncTests
     [Fact]
     public async Task The_adapter_treats_a_server_error_as_a_plain_failure_not_a_rejected_key()
     {
-        var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.InternalServerError), () => "k");
+        var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.InternalServerError));
 
-        var write = await adapter.PatchAsync(Mine, new Dictionary<string, int> { ["steel"] = 5 }, TestContext.Current.CancellationToken);
+        var write = await adapter.PatchAsync(Mine, "k", new Dictionary<string, int> { ["steel"] = 5 }, TestContext.Current.CancellationToken);
 
         Assert.False(write.KeyRejected);
         Assert.NotNull(write.Error);
@@ -620,9 +847,9 @@ public class RavenCarrierCargoSyncTests
     [Fact]
     public async Task The_adapter_with_no_key_does_not_call_out()
     {
-        var (adapter, handler) = NewAdapter(_ => Reply(HttpStatusCode.OK), () => "  ");
+        var (adapter, handler) = NewAdapter(_ => Reply(HttpStatusCode.OK));
 
-        var write = await adapter.PatchAsync(Mine, new Dictionary<string, int> { ["steel"] = 5 }, TestContext.Current.CancellationToken);
+        var write = await adapter.PatchAsync(Mine, "  ", new Dictionary<string, int> { ["steel"] = 5 }, TestContext.Current.CancellationToken);
 
         Assert.NotNull(write.Error);
         Assert.Empty(handler.Requests);
@@ -631,7 +858,7 @@ public class RavenCarrierCargoSyncTests
     [Fact]
     public async Task The_adapter_reports_a_carrier_missing_from_the_commanders_list_as_not_registered()
     {
-        var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.OK, """[ { "marketId": 3700009999, "name": "SQD-1AA", "cargo": {} } ]"""), () => "k");
+        var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.OK, """[ { "marketId": 3700009999, "name": "SQD-1AA", "cargo": {} } ]"""));
 
         var lookup = await adapter.FindAsync("Jane Doe", Mine, TestContext.Current.CancellationToken);
 
@@ -642,7 +869,7 @@ public class RavenCarrierCargoSyncTests
     [Fact]
     public async Task The_adapter_reports_an_unknown_commander_as_not_registered()
     {
-        var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.OK, "[]"), () => "k");
+        var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.OK, "[]"));
 
         var lookup = await adapter.FindAsync("Nobody", Mine, TestContext.Current.CancellationToken);
 
@@ -656,7 +883,7 @@ public class RavenCarrierCargoSyncTests
         var (adapter, handler) = NewAdapter(_ => Reply(HttpStatusCode.OK, """
             [ { "marketId": 3700009999, "name": "SQD-1AA", "cargo": { "Gold": 7 } },
               { "marketId": 3711552256, "name": "X8J-LVZ", "cargo": { "Steel": 1276 } } ]
-            """), () => "k");
+            """));
 
         var lookup = await adapter.FindAsync("Jane Doe", Mine, TestContext.Current.CancellationToken);
 
@@ -669,7 +896,7 @@ public class RavenCarrierCargoSyncTests
     [Fact]
     public async Task The_adapter_reports_a_failed_registry_lookup_as_an_error_not_as_unregistered()
     {
-        var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.InternalServerError, ""), () => "k");
+        var (adapter, _) = NewAdapter(_ => Reply(HttpStatusCode.InternalServerError, ""));
 
         var lookup = await adapter.FindAsync("Jane Doe", Mine, TestContext.Current.CancellationToken);
 

@@ -474,7 +474,7 @@ public sealed class EngineHost : IDisposable
                 isSuppressed: reportingSuppressed);
 
             // The commander's own carrier cargo, with the same wiring rules: settings only, switches read
-            // live, silent in developer mode. It is authenticated, so the key is read live too.
+            // live, silent in developer mode. Each change is sent with the key it was made under.
             // The API key rides in a custom header, which the default handler would carry to another host
             // on a cross-host redirect, so this traffic gets its own client that never follows one.
             _carrierHttp = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
@@ -485,9 +485,8 @@ public sealed class EngineHost : IDisposable
             var ravenCarriers = new RavenColonialClient(
                 new RavenColonialClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _carrierHttp);
             _ravenCarrierCargo = new RavenCarrierCargoSync(
-                Bus, State, new RavenColonialCarrierCargo(ravenCarriers, () => settings.Colonisation.RavenApiKey),
-                isEnabled: () => settings.Colonisation.CarrierSharingActive,
-                onFault: fault => OnCarrierShareFault(settings, fault),
+                Bus, State, new RavenColonialCarrierCargo(ravenCarriers), settings.Colonisation,
+                onFault: OnCarrierShareFault,
                 isSuppressed: reportingSuppressed);
         }
 
@@ -709,13 +708,7 @@ public sealed class EngineHost : IDisposable
     /// </summary>
     public event Action<CarrierShareFault>? CarrierShareFaulted;
 
-    private void OnCarrierShareFault(AppSettings settings, CarrierShareFault fault)
-    {
-        // First, and before anything can throw: this is what actually stops the sending.
-        settings.Colonisation.ShareCarrierCargo = false;
-        System.Diagnostics.Trace.TraceWarning($"Raven Colonial: carrier cargo sharing switched off ({fault.Kind}).");
-        CarrierShareFaulted?.Invoke(fault);
-    }
+    private void OnCarrierShareFault(CarrierShareFault fault) => CarrierShareFaulted?.Invoke(fault);
 
     // An unexpected error in the watcher; its loop keeps running unless it died.
     private static void OnWatcherError(Exception ex) => Failures.Report("Journal: watch", ex);
