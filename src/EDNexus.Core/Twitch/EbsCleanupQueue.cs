@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using EDNexus.Core.Settings;
 using Nexus.Core.Telemetry;
 
@@ -133,7 +134,32 @@ public sealed class EbsCleanupQueue : IDisposable
     /// <summary>The queueing position so far; pass it to <see cref="Discard"/> to leave later entries alone.</summary>
     public long Mark() => Interlocked.Read(ref _sequence);
 
-    /// <summary>Records a request and persists it before anything is sent, so a crash cannot lose it.</summary>
+    /// <summary>One per EBS endpoint used in this run, so the map stays at a handful of entries.</summary>
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _turns = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Waits for this app's turn to change the card at <paramref name="endpoint"/>; dispose the result to end it.
+    /// The EBS applies requests as they arrive, so a retried clear and a publish must not be on the wire together:
+    /// the older of the two could land last. Per endpoint, so an EBS that hangs does not hold up the card on another.
+    /// Never wait for a turn with <see cref="_gate"/> held; taking <see cref="_gate"/> during a turn is fine.
+    /// </summary>
+    internal async Task<IDisposable> EnterAsync(string endpoint, CancellationToken ct)
+    {
+        var turn = _turns.GetOrAdd(endpoint, static _ => new SemaphoreSlim(1, 1));
+        await turn.WaitAsync(ct).ConfigureAwait(false);
+        return new Turn(turn);
+    }
+
+    private sealed class Turn(SemaphoreSlim semaphore) : IDisposable
+    {
+        private SemaphoreSlim? _semaphore = semaphore;
+        public void Dispose() => Interlocked.Exchange(ref _semaphore, null)?.Release();
+    }
+
+    /// <summary>
+    /// Records a request and persists it before anything is sent, so a crash cannot lose it. Asking again for one
+    /// already queued replaces its entry, so completing the earlier request leaves the later one queued.
+    /// </summary>
     public PendingEbsCleanup Enqueue(EbsCleanupKind kind, string endpoint, string token)
     {
         PendingEbsCleanup entry;
@@ -143,19 +169,25 @@ public sealed class EbsCleanupQueue : IDisposable
                 .FirstOrDefault(p => p.Kind == kind && p.Endpoint == endpoint && p.Token == token);
             if (existing is not null)
             {
-                // Asked for again: it counts as queued now, so a publish already in flight cannot discard it.
-                existing.Sequence = Interlocked.Increment(ref _sequence);
-                return existing;
+                // Asked for again: it counts as queued now, so a publish already in flight cannot discard it. That
+                // the card before was removed says nothing about the one up now, so SnapshotRemovedAt starts over.
+                entry = NewEntry(existing.QueuedAt);
+                _settings.Twitch.PendingCleanups =
+                    _settings.Twitch.PendingCleanups.Select(p => ReferenceEquals(p, existing) ? entry : p).ToList();
+                if (existing.SnapshotRemovedAt is not null) Persist(); // otherwise the file already says this
+                return entry;
             }
 
-            entry = new PendingEbsCleanup
-            {
-                Kind = kind, Endpoint = endpoint, Token = token, QueuedAt = _time.GetUtcNow(),
-                Sequence = Interlocked.Increment(ref _sequence),
-            };
+            entry = NewEntry(_time.GetUtcNow());
             _settings.Twitch.PendingCleanups = [.. _settings.Twitch.PendingCleanups, entry];
             Persist();
         }
+
+        PendingEbsCleanup NewEntry(DateTimeOffset queuedAt) => new()
+        {
+            Kind = kind, Endpoint = endpoint, Token = token, QueuedAt = queuedAt,
+            Sequence = Interlocked.Increment(ref _sequence),
+        };
 
         try { _enqueued.Release(); }
         catch (SemaphoreFullException) { /* the loop is already due to look */ }
@@ -217,7 +249,8 @@ public sealed class EbsCleanupQueue : IDisposable
 
     /// <summary>
     /// True once retrying a clear can achieve nothing more: the EBS acknowledged it, or rejected the
-    /// token, meaning it was revoked (which clears the card) or never issued by this EBS.
+    /// token, meaning it was revoked or replaced by a newer sign-in (either of which clears the card)
+    /// or never issued by this EBS.
     /// </summary>
     public static bool IsSettled(StreamStatePublishResult result) => result.IsSuccess || result.RequiresReauth;
 
@@ -234,7 +267,13 @@ public sealed class EbsCleanupQueue : IDisposable
             switch (entry.Kind)
             {
                 case EbsCleanupKind.ClearCard:
-                    return Record(entry, await _stateClient.ClearAsync(entry.Endpoint, entry.Token, ct).ConfigureAwait(false));
+                    using (await EnterAsync(entry.Endpoint, ct).ConfigureAwait(false))
+                    {
+                        // Put back on the air, cleared or asked for afresh while this waited: no longer ours to send.
+                        if (!IsQueued(entry)) return true;
+
+                        return Record(entry, await _stateClient.ClearAsync(entry.Endpoint, entry.Token, ct).ConfigureAwait(false));
+                    }
 
                 case EbsCleanupKind.Revoke:
                     // Throws when the EBS is unreachable or failed; answers 200 even for a token it
@@ -269,6 +308,11 @@ public sealed class EbsCleanupQueue : IDisposable
         }
 
         return false;
+    }
+
+    private bool IsQueued(PendingEbsCleanup entry)
+    {
+        lock (_gate) return _settings.Twitch.PendingCleanups.Any(p => ReferenceEquals(p, entry));
     }
 
     private void Remove(PendingEbsCleanup entry)
