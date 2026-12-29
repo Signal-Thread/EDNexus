@@ -81,10 +81,10 @@ public sealed class SqliteBroadcasterTokenStoreTests : IDisposable
         var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
         var store = _data.CreateTokenStore(time);
         var record = store.IssueToken("channel-1", "CMDR", "old-access", "old-refresh", time.Now.AddMinutes(5));
-        store.MarkTwitchGrantInvalid("channel-1");
+        store.InvalidateGrant("channel-1");
 
         var newExpiry = time.Now.AddHours(4);
-        store.UpdateTwitchTokens("channel-1", "new-access", "new-refresh", newExpiry);
+        store.UpdateTwitchTokens("channel-1", store.CurrentGrant("channel-1"), "new-access", "new-refresh", newExpiry);
 
         Assert.True(_data.CreateTokenStore().TryGetByToken(record.Token, out var found));
         Assert.Equal("new-access", found.TwitchAccessToken);
@@ -99,7 +99,7 @@ public sealed class SqliteBroadcasterTokenStoreTests : IDisposable
     {
         var record = _data.CreateTokenStore().IssueToken("channel-1", "CMDR", "a", "r", DateTimeOffset.UtcNow.AddHours(1));
 
-        _data.CreateTokenStore().MarkTwitchGrantInvalid("channel-1");
+        _data.CreateTokenStore().InvalidateGrant("channel-1");
 
         Assert.True(_data.CreateTokenStore().TryGetByToken(record.Token, out var found));
         Assert.False(found.IsTwitchGrantValid);
@@ -140,7 +140,7 @@ public sealed class SqliteBroadcasterTokenStoreTests : IDisposable
         const string refresh = "twitch-refresh-PLAINTEXT-MARKER";
         var store = _data.CreateTokenStore();
         var record = store.IssueToken("channel-1", "CMDR", access, refresh, DateTimeOffset.UtcNow.AddHours(1));
-        store.UpdateTwitchTokens("channel-1", access + "-2", refresh + "-2", DateTimeOffset.UtcNow.AddHours(2));
+        store.UpdateTwitchTokens("channel-1", store.CurrentGrant("channel-1"), access + "-2", refresh + "-2", DateTimeOffset.UtcNow.AddHours(2));
 
         var onDisk = _data.ReadAllDatabaseBytes();
 

@@ -95,7 +95,10 @@ public sealed class TwitchStreamCardService : IDisposable
     private readonly TimeSpan _minInterval;
     private readonly CancellationTokenSource _cts = new();
     private readonly SemaphoreSlim _dirty = new(0, 1);
-    /// <summary>Serialises publishes and clears, so a publish already in flight cannot land after a clear.</summary>
+    /// <summary>
+    /// Serialises this service's publishes and clears, so a publish already in flight cannot land after a clear.
+    /// The cleanup queue's own retries are kept apart by <see cref="EbsCleanupQueue.EnterAsync"/>, always taken second.
+    /// </summary>
     private readonly SemaphoreSlim _sendGate = new(1, 1);
     private readonly Task _pump;
 
@@ -110,6 +113,8 @@ public sealed class TwitchStreamCardService : IDisposable
     private int _disposed;
     /// <summary>1 once the host has asked for a first publish; until then state changes (a journal replay) publish nothing.</summary>
     private int _armed;
+    /// <summary>1 once <see cref="TakeOffAirForExit"/> has begun: a publish after it would leave a card up with nobody to take it down.</summary>
+    private int _exiting;
     /// <summary>0 after a <c>Shutdown</c> journal event until the game starts again. Starts at 1: no event means no evidence of an exit.</summary>
     private int _gameRunning = 1;
     /// <summary>True once the card has been taken off the air for the current closed-game period, so it is not cleared again on every wake. Read and written from the pump, journal and UI threads: use <see cref="ClosedCleared"/>.</summary>
@@ -458,8 +463,11 @@ public sealed class TwitchStreamCardService : IDisposable
     /// <summary>Returns the publish result, or null when there was nothing to send.</summary>
     private async Task<StreamStatePublishResult?> PublishIfChangedAsync(CancellationToken ct)
     {
-        if (_isSuppressed()) return null;
+        if (_isSuppressed() || Volatile.Read(ref _exiting) != 0) return null;
 
+        // Before anything this publish is decided on is read: a clear queued from here on was asked for after it
+        // began and must outlive it, however long it then waits for its turn.
+        var queueMark = _cleanup?.Mark() ?? 0;
         var token = _token();
         if (string.IsNullOrWhiteSpace(token)) return null;
 
@@ -485,15 +493,13 @@ public sealed class TwitchStreamCardService : IDisposable
         if (key == _lastPublishedKey && _clock() - _lastPublishedAt < _refreshInterval) return null;
 
         StreamStatePublishResult result;
-        long queueMark = 0;
         await _sendGate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            // The card may have been switched off while the snapshot was being built; publishing
-            // now would put it back on the air straight after the clear.
-            if (_token() != token) return null;
-            // A clear queued from here on was asked for after this publish began and must outlive it.
-            queueMark = _cleanup?.Mark() ?? 0;
+            using var turn = _cleanup is null ? null : await _cleanup.EnterAsync(endpoint, ct).ConfigureAwait(false);
+            // The card may have been switched off while the snapshot was being built or this waited;
+            // publishing now would put it back on the air straight after the clear.
+            if (_token() != token || Volatile.Read(ref _exiting) != 0) return null;
             result = await _client.PublishAsync(endpoint, token!, snapshot, ct).ConfigureAwait(false);
             if (result.IsSuccess)
             {
@@ -501,12 +507,14 @@ public sealed class TwitchStreamCardService : IDisposable
                 _lastPublishedAt = _clock();
                 ClosedCleared = false;
             }
+
+            // A clear still queued for retry (the game exited, the card was switched off) is moot now that the
+            // card is stored again on purpose; left alone it would take the new card down. Within the turn, so a
+            // retry waiting for its own finds the clear gone.
+            if (result.IsSuccess || result.Status == StreamStatePublishStatus.BackendRejectedByTwitch)
+                _cleanup?.Discard(EbsCleanupKind.ClearCard, endpoint, token!, queueMark);
         }
         finally { _sendGate.Release(); }
-
-        // A clear still queued for retry (the game exited, the card was switched off) is moot now that
-        // the card is on the air again on purpose; left alone it would take the new card down.
-        if (result.IsSuccess) _cleanup?.Discard(EbsCleanupKind.ClearCard, endpoint, token!, queueMark);
 
         if (result.RequiresReauth)
         {
@@ -566,6 +574,7 @@ public sealed class TwitchStreamCardService : IDisposable
     public bool TakeOffAirForExit(TimeSpan timeout)
     {
         if (IsDisposed) return false;
+        Volatile.Write(ref _exiting, 1);
 
         // Not gated on developer mode: a real card from before it was switched on may still be up.
         var token = _token();
@@ -603,6 +612,7 @@ public sealed class TwitchStreamCardService : IDisposable
             await _sendGate.WaitAsync(ct).ConfigureAwait(false);
             try
             {
+                using var turn = _cleanup is null ? null : await _cleanup.EnterAsync(updateStateEndpoint, ct).ConfigureAwait(false);
                 result = await _client.ClearAsync(updateStateEndpoint, token, ct).ConfigureAwait(false);
                 // Switching back on must republish even if the commander picture has not changed.
                 _lastPublishedKey = null;

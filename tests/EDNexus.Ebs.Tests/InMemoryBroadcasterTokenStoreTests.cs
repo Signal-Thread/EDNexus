@@ -115,7 +115,7 @@ public class InMemoryBroadcasterTokenStoreTests
         var record = store.IssueToken("channel-1", "CMDR", "old-access", "old-refresh", DateTimeOffset.UtcNow.AddMinutes(5));
 
         var newExpiry = DateTimeOffset.UtcNow.AddHours(4);
-        store.UpdateTwitchTokens("channel-1", "new-access", "new-refresh", newExpiry);
+        store.UpdateTwitchTokens("channel-1", store.CurrentGrant("channel-1"), "new-access", "new-refresh", newExpiry);
 
         Assert.True(store.TryGetByToken(record.Token, out var found));
         Assert.Equal("new-access", found.TwitchAccessToken);
@@ -131,7 +131,7 @@ public class InMemoryBroadcasterTokenStoreTests
         var store = new InMemoryBroadcasterTokenStore();
         var record = store.IssueToken("channel-1", "CMDR", "a", "r", DateTimeOffset.UtcNow.AddHours(1));
 
-        store.MarkTwitchGrantInvalid("channel-1");
+        store.InvalidateGrant("channel-1");
 
         Assert.True(store.TryGetByToken(record.Token, out var found));
         Assert.False(found.IsTwitchGrantValid);

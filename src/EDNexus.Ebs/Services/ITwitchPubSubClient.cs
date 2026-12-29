@@ -17,6 +17,12 @@ public enum PubSubBroadcastResult
 
     /// <summary>Anything else: a bad payload, a Twitch outage, a rate limit.</summary>
     Failed,
+
+    /// <summary>
+    /// A timeout or a lost connection: Twitch may or may not deliver the message, possibly later. The client throws;
+    /// <see cref="ChannelViewers"/> turns that into this.
+    /// </summary>
+    Unanswered,
 }
 
 /// <summary>Broadcasts state payloads to viewers of a channel via Twitch's Extensions PubSub API.</summary>

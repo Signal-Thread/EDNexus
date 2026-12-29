@@ -93,11 +93,12 @@ public class ChannelStatePruneBackgroundServiceTests
         public void Set(string channelId, JsonElement state) { }
         public bool TryGet(string channelId, out JsonElement state) { state = default; return false; }
         public void Remove(string channelId) { }
+        public IReadOnlyList<string> GetExpired() => [];
         public int PruneExpired() { Calls++; return prune(); }
     }
 
     private static ChannelStatePruneBackgroundService Create(IChannelStateStore store) =>
-        new(store, Microsoft.Extensions.Options.Options.Create(new EbsOptions()), TimeProvider.System, NullLogger<ChannelStatePruneBackgroundService>.Instance);
+        new(store, new InMemoryViewerSyncStore(TimeProvider.System), Microsoft.Extensions.Options.Options.Create(new EbsOptions()), TimeProvider.System, NullLogger<ChannelStatePruneBackgroundService>.Instance);
 
     [Fact]
     public void A_pass_asks_the_store_to_prune()

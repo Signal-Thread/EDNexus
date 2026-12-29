@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using EDNexus.Ebs.Security;
 
 namespace EDNexus.Ebs.Services;
@@ -10,8 +9,9 @@ namespace EDNexus.Ebs.Services;
 /// </summary>
 public sealed class InMemoryBroadcasterTokenStore : IBroadcasterTokenStore
 {
-    private readonly ConcurrentDictionary<string, BroadcasterToken> _tokensByToken = new();
-    private readonly ConcurrentDictionary<string, string> _tokenByChannel = new();
+    /// <summary>Guards <see cref="_byChannel"/>. Records in it are replaced, never changed, so a reader keeps what it read.</summary>
+    private readonly Lock _gate = new();
+    private readonly Dictionary<string, BroadcasterToken> _byChannel = new(StringComparer.Ordinal);
     private readonly OAuthPendingState _pending;
     private readonly TimeProvider _timeProvider;
 
@@ -37,12 +37,6 @@ public sealed class InMemoryBroadcasterTokenStore : IBroadcasterTokenStore
     /// <inheritdoc />
     public BroadcasterToken IssueToken(string channelId, string username, string twitchAccessToken, string twitchRefreshToken, DateTimeOffset twitchExpiresAtUtc)
     {
-        // Re-authenticating invalidates any prior token for this channel — one live credential per broadcaster.
-        if (_tokenByChannel.TryRemove(channelId, out var previousToken))
-        {
-            _tokensByToken.TryRemove(previousToken, out _);
-        }
-
         var record = new BroadcasterToken
         {
             Token = OpaqueToken.Generate(),
@@ -52,46 +46,74 @@ public sealed class InMemoryBroadcasterTokenStore : IBroadcasterTokenStore
             TwitchRefreshToken = twitchRefreshToken,
             TwitchExpiresAtUtc = twitchExpiresAtUtc,
             CreatedAtUtc = _timeProvider.GetUtcNow(),
+            GrantVersion = NewGrantVersion(),
         };
 
-        _tokensByToken[record.Token] = record;
-        _tokenByChannel[channelId] = record.Token;
+        // Replaces any prior record, and with it the prior token: one live credential per broadcaster.
+        lock (_gate) _byChannel[channelId] = record;
         return record;
     }
 
     /// <inheritdoc />
-    public bool TryGetByToken(string token, out BroadcasterToken record) => _tokensByToken.TryGetValue(token, out record!);
-
-    /// <inheritdoc />
-    public void UpdateTwitchTokens(string channelId, string twitchAccessToken, string twitchRefreshToken, DateTimeOffset twitchExpiresAtUtc)
+    public bool TryGetByToken(string token, out BroadcasterToken record)
     {
-        if (!_tokenByChannel.TryGetValue(channelId, out var token) || !_tokensByToken.TryGetValue(token, out var record))
-            return;
-
-        record.TwitchAccessToken = twitchAccessToken;
-        record.TwitchRefreshToken = twitchRefreshToken;
-        record.TwitchExpiresAtUtc = twitchExpiresAtUtc;
-        record.IsTwitchGrantValid = true;
-        record.LastRefreshedAtUtc = _timeProvider.GetUtcNow();
+        lock (_gate) record = _byChannel.Values.FirstOrDefault(r => r.Token == token)!;
+        return record is not null;
     }
 
     /// <inheritdoc />
-    public void MarkTwitchGrantInvalid(string channelId)
-    {
-        if (_tokenByChannel.TryGetValue(channelId, out var token) && _tokensByToken.TryGetValue(token, out var record))
-            record.IsTwitchGrantValid = false;
-    }
+    public bool UpdateTwitchTokens(string channelId, string grantVersion, string twitchAccessToken, string twitchRefreshToken, DateTimeOffset twitchExpiresAtUtc) =>
+        Replace(channelId, grantVersion, current => new BroadcasterToken
+        {
+            Token = current.Token,
+            ChannelId = current.ChannelId,
+            Username = current.Username,
+            TwitchAccessToken = twitchAccessToken,
+            TwitchRefreshToken = twitchRefreshToken,
+            TwitchExpiresAtUtc = twitchExpiresAtUtc,
+            CreatedAtUtc = current.CreatedAtUtc,
+            LastRefreshedAtUtc = _timeProvider.GetUtcNow(),
+            GrantVersion = NewGrantVersion(),
+        });
 
     /// <inheritdoc />
-    public IReadOnlyCollection<BroadcasterToken> GetAllTokens() => _tokensByToken.Values.ToList();
+    public bool MarkTwitchGrantInvalid(string channelId, string grantVersion) =>
+        Replace(channelId, grantVersion, current => new BroadcasterToken
+        {
+            Token = current.Token,
+            ChannelId = current.ChannelId,
+            Username = current.Username,
+            TwitchAccessToken = current.TwitchAccessToken,
+            TwitchRefreshToken = current.TwitchRefreshToken,
+            TwitchExpiresAtUtc = current.TwitchExpiresAtUtc,
+            IsTwitchGrantValid = false,
+            CreatedAtUtc = current.CreatedAtUtc,
+            LastRefreshedAtUtc = current.LastRefreshedAtUtc,
+            GrantVersion = current.GrantVersion,
+        });
+
+    /// <inheritdoc />
+    public IReadOnlyCollection<BroadcasterToken> GetAllTokens()
+    {
+        lock (_gate) return _byChannel.Values.ToList();
+    }
 
     /// <inheritdoc />
     public bool Revoke(string token)
     {
-        if (!_tokensByToken.TryRemove(token, out var record))
-            return false;
-
-        _tokenByChannel.TryRemove(record.ChannelId, out _);
-        return true;
+        lock (_gate)
+            return TryGetByToken(token, out var record) && _byChannel.Remove(record.ChannelId);
     }
+
+    private bool Replace(string channelId, string grantVersion, Func<BroadcasterToken, BroadcasterToken> change)
+    {
+        lock (_gate)
+        {
+            if (!_byChannel.TryGetValue(channelId, out var current) || current.GrantVersion != grantVersion) return false;
+            _byChannel[channelId] = change(current);
+            return true;
+        }
+    }
+
+    private static string NewGrantVersion() => Guid.NewGuid().ToString("N");
 }

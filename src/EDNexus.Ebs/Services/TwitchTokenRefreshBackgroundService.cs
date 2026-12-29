@@ -82,20 +82,28 @@ public sealed class TwitchTokenRefreshBackgroundService : BackgroundService
             {
                 var refreshed = await _twitch.RefreshTokenAsync(record.TwitchRefreshToken, ct).ConfigureAwait(false);
                 var expiresAt = _timeProvider.GetUtcNow().AddSeconds(refreshed.ExpiresIn);
-                _store.UpdateTwitchTokens(
+                var stored = _store.UpdateTwitchTokens(
                     record.ChannelId,
+                    record.GrantVersion,
                     refreshed.AccessToken,
                     string.IsNullOrWhiteSpace(refreshed.RefreshToken) ? record.TwitchRefreshToken : refreshed.RefreshToken,
                     expiresAt);
+                if (!stored) LogSuperseded(record.ChannelId);
             }
             catch (TwitchOAuthException ex) when (ex.IsGrantRejection)
             {
-                // Twitch explicitly rejected the refresh token (400/401: revoked/expired grant) — it really is gone.
+                // Twitch explicitly rejected the refresh token (400/401: revoked/expired grant) — it really is gone,
+                // unless it is no longer the one on file.
+                if (!_store.MarkTwitchGrantInvalid(record.ChannelId, record.GrantVersion))
+                {
+                    LogSuperseded(record.ChannelId);
+                    continue;
+                }
+
                 _logger.LogWarning(
                     ex,
-                    "Failed to refresh the Twitch grant for channel {ChannelId}; marking it invalid until the broadcaster re-authenticates.",
+                    "Failed to refresh the Twitch grant for channel {ChannelId}; marked it invalid until the broadcaster re-authenticates.",
                     record.ChannelId);
-                _store.MarkTwitchGrantInvalid(record.ChannelId);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -115,4 +123,7 @@ public sealed class TwitchTokenRefreshBackgroundService : BackgroundService
             }
         }
     }
+
+    private void LogSuperseded(string channelId) =>
+        _logger.LogInformation("Dropped the result of a Twitch token refresh for channel {ChannelId}: the grant was replaced or removed meanwhile.", channelId);
 }
