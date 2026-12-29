@@ -27,7 +27,7 @@ namespace EDNexus.Plugins.Hosting;
 /// <c>Shutdown</c>, the consent callback) on the calling thread, write the settings file (outside
 /// the lifecycle lock), and can wait up to <see cref="PluginHost.UnloadTimeout"/> for a stuck
 /// handler. <b>Call them from a background thread, never the UI thread.</b> A quarantine takes the
-/// same lock on a thread-pool thread, so a hung plugin delays other plugins' lifecycle operations
+/// same lock on a thread of its own, so a hung plugin delays other plugins' lifecycle operations
 /// (not event delivery, and not <see cref="Statuses"/> / <see cref="GetStatus"/>, which never wait
 /// on it) for that time. <see cref="StatusChanged"/> is raised after the lock is released, once
 /// per operation, on the thread that performed it; a handler may call back into the supervisor.
@@ -443,8 +443,24 @@ public sealed class PluginSupervisor : IDisposable
             ScheduleQuarantine(pluginId);
     }
 
+    /// <summary>
+    /// Quarantines on a thread of its own, like the plugin's dispatch thread and its <c>Shutdown</c>:
+    /// the unload can wait seconds for a stuck plugin, and behind a busy thread pool it would start
+    /// late and leave the failing plugin running meanwhile.
+    /// </summary>
     private void ScheduleQuarantine(string id)
-        => ThreadPool.UnsafeQueueUserWorkItem(_ => Quarantine(id), null);
+    {
+        try
+        {
+            new Thread(() => Quarantine(id)) { IsBackground = true, Name = "EDNexus plugin quarantine" }.UnsafeStart();
+        }
+        catch (Exception ex)
+        {
+            // No thread to be had (out of memory): late is better than never.
+            Failures.Report("Plugins: start a quarantine", ex);
+            ThreadPool.UnsafeQueueUserWorkItem(_ => Quarantine(id), null);
+        }
+    }
 
     private void Quarantine(string id)
     {
@@ -470,7 +486,7 @@ public sealed class PluginSupervisor : IDisposable
             }
             Raise(id);
         }
-        catch (Exception ex) { Failures.Report("Plugins: quarantine", ex); /* runs on the pool: nothing may escape */ }
+        catch (Exception ex) { Failures.Report("Plugins: quarantine", ex); /* top of its thread: nothing may escape */ }
     }
 
     /// <summary>

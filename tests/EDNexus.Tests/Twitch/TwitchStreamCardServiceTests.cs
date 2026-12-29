@@ -428,11 +428,11 @@ public class TwitchStreamCardServiceTests
     public async Task Dispose_waits_for_a_handler_already_running()
     {
         var service = Create(new CommanderState { StarSystem = "Nervi" }, new FakeStreamStateApiClient());
-        using var entered = new ManualResetEventSlim();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var release = new ManualResetEventSlim();
-        service.PublishCompleted += _ => { entered.Set(); release.Wait(TimeSpan.FromSeconds(10)); };
+        service.PublishCompleted += _ => { entered.TrySetResult(); release.Wait(TimeSpan.FromSeconds(10)); };
         service.RequestPublish();
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         // Once Dispose returns, the caller may tear down whatever the handler touches, so it must not
         // return while one is still running — including past the two seconds it gives the pump.
