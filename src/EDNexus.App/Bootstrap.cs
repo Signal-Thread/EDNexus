@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Runtime.ExceptionServices;
+using EDNexus.App.Services;
 using EDNexus.App.Services.Plugins;
 using EDNexus.App.Telemetry;
 using Nexus.UI.Telemetry;
@@ -8,6 +10,7 @@ using EDNexus.Core.Twitch;
 using IOverlay = EDNexus.Core.Overlay.IOverlay;
 using VoiceService = Nexus.Core.Voice.VoiceService;
 using Nexus.Core.Dashboard;
+using Nexus.Core.Settings;
 using Nexus.Core.Telemetry;
 
 namespace EDNexus.App;
@@ -29,7 +32,7 @@ public sealed class Bootstrap
     public IOverlay Overlay { get; } = Services.Overlay.OverlayFactory.Create();
 
     /// <summary>Spoken callouts — Windows SAPI, or a no-op elsewhere.</summary>
-    public VoiceService Voice { get; } = Nexus.UI.Services.Voice.VoiceFactory.Create(EDNexus.Core.EDNexusApp.Identity);
+    public VoiceService Voice { get; }
 
     /// <summary>
     /// The desktop side of the Twitch login flow. Standalone — it talks only to the EBS, and only
@@ -59,7 +62,12 @@ public sealed class Bootstrap
     private volatile bool _uiShuttingDown;
 
     public Bootstrap(SettingsStore store, AppSettings settings, CrashReporting crash)
+        : this(store, settings, crash, Nexus.UI.Services.Voice.VoiceFactory.Create(EDNexus.Core.EDNexusApp.Identity)) { }
+
+    /// <summary>Test seam: <paramref name="voice"/> speaks the callouts.</summary>
+    internal Bootstrap(SettingsStore store, AppSettings settings, CrashReporting crash, VoiceService voice)
     {
+        Voice = voice;
         Store = store;
         Settings = settings;
         Crash = crash;
@@ -89,16 +97,93 @@ public sealed class Bootstrap
         // Apply the saved voice choice up front so the very first callout already uses it.
         Voice.Configure(Settings.Voice);
 
-        Usage.ReportLaunch(FeatureStates.Capture(Settings));
+        ReportLaunch();
     }
+
+    // Non-null only while ApplyTogether runs its callback: what to do once the settings are written.
+    // UI thread only, like every Apply* method, so nothing here is synchronised.
+    private List<Action>? _afterWrite;
+
+    /// <summary>
+    /// Writes the settings, then runs <paramref name="effects"/>, which must read the settings when they run
+    /// rather than capture a choice. Inside <see cref="ApplyTogether"/> both wait for its one write.
+    /// </summary>
+    private void Persist(params ReadOnlySpan<Action> effects)
+    {
+        if (_afterWrite is { } later)
+        {
+            foreach (var effect in effects)
+                if (!later.Contains(effect)) later.Add(effect);   // several choices can need the same restart
+            return;
+        }
+
+        Store.Save(Settings);
+        foreach (var effect in effects) effect();
+    }
+
+    /// <summary>
+    /// Runs <paramref name="apply"/>, which calls several <c>Apply*</c> methods, and writes the settings once
+    /// for all of them. The write is made even if <paramref name="apply"/> throws (rethrown at the end), so an
+    /// opt-out already made reaches the disk. If the write fails, sharing that <paramref name="apply"/> newly
+    /// switched on is switched off again; everything else holds in memory. What the choices set off outside the
+    /// settings runs last, and sees what holds by then. UI thread only; calls cannot be nested.
+    /// </summary>
+    /// <remarks>
+    /// Only this class's own saves are folded. <see cref="TwitchCleanup"/> and the radio player write the
+    /// settings themselves, so call what reaches them last, when the document is otherwise complete.
+    /// </remarks>
+    /// <param name="faults">Gets each exception thrown by something run after the write; they stop nothing.</param>
+    internal SettingsSaveResult ApplyTogether(Action apply, ICollection<Exception> faults)
+    {
+        if (_afterWrite is not null) throw new InvalidOperationException($"{nameof(ApplyTogether)} cannot be nested.");
+
+        var before = new SharingBefore(Settings);
+        List<Action> effects = _afterWrite = [];
+        ExceptionDispatchInfo? thrown = null;
+        try { apply(); }
+        catch (Exception ex) { thrown = ExceptionDispatchInfo.Capture(ex); }
+        finally { _afterWrite = null; }
+
+        var result = Store.SaveWithResult(Settings);
+        if (!result.Saved) before.TurnOffNew(Settings);
+
+        foreach (var effect in effects)
+        {
+            try { effect(); }
+            catch (Exception ex)
+            {
+                Failures.Report("Settings: put into effect", ex);
+                faults.Add(ex);
+            }
+        }
+
+        thrown?.Throw();
+        return result;
+    }
+
+    private void RestartReporting() => Crash.Restart(Settings);
+
+    /// <summary>A no-op without usage-statistics consent.</summary>
+    private void ReportLaunch() => Usage.ReportLaunch(FeatureStates.Capture(Settings));
+
+    private void ConfigureOverlay() => Overlay.Configure(Settings.Overlay);
+
+    private void ConfigureOverlayWidgets() => Overlay.ConfigureWidgets(Settings.Overlay.Widgets);
+
+    private void ShowOrHideOverlay()
+    {
+        if (Settings.Overlay.Enabled) Overlay.Show();
+        else Overlay.Hide();
+    }
+
+    private void ConfigureVoice() => Voice.Configure(Settings.Voice);
 
     /// <summary>Persist the crash-report consent choice and restart reporting to match.</summary>
     public void ApplyCrashReportingChoice(bool enabled)
     {
         if (Settings.CrashReportingEnabled == enabled) return;
         Settings.CrashReportingEnabled = enabled;
-        Store.Save(Settings);
-        Crash.Restart(Settings);
+        Persist(RestartReporting);
     }
 
     /// <summary>
@@ -109,9 +194,7 @@ public sealed class Bootstrap
     {
         if (Settings.UsageStatsEnabled == enabled) return;
         Settings.UsageStatsEnabled = enabled;
-        Store.Save(Settings);
-        Crash.Restart(Settings);
-        if (enabled) Usage.ReportLaunch(FeatureStates.Capture(Settings));
+        Persist(RestartReporting, ReportLaunch);
     }
 
     /// <summary>
@@ -123,19 +206,19 @@ public sealed class Bootstrap
         Settings.Reporting.Eddn.Enabled = eddnEnabled;
         Settings.Reporting.Inara.Enabled = inaraEnabled;
         Settings.Reporting.Inara.ApiKey = inaraApiKey.Trim();
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist the user's auto-update preference.</summary>
     public void ApplyAutoDownloadChoice(bool enabled)
     {
         Settings.AutoDownloadUpdates = enabled;
-        Store.Save(Settings);
+        Persist();
         System.Diagnostics.Trace.TraceInformation($"Settings: AutoDownloadUpdates set to {enabled}");
     }
 
     /// <summary>Persist <see cref="AppSettings.Modes"/> after the caller changed it.</summary>
-    public void SaveModeSettings() => Store.Save(Settings);
+    public void SaveModeSettings() => Persist();
 
     /// <summary>
     /// Persist the keybind backup choice and folder (blank: the default folder in OneDrive). Turning it on, or
@@ -144,12 +227,54 @@ public sealed class Bootstrap
     public void ApplyKeybindBackup(bool enabled, string? folder)
     {
         var cfg = Settings.KeybindBackup;
-        folder = string.IsNullOrWhiteSpace(folder) ? null : folder.Trim();
+        folder = NormalizeFolder(folder);
         var changed = cfg.Enabled != enabled || !string.Equals(cfg.Folder, folder, StringComparison.Ordinal);
         cfg.Enabled = enabled;
         cfg.Folder = folder;
-        Store.Save(Settings);
-        if (changed && enabled) KeybindBackup.RunAsync().Forget("Keybind backup: after settings change");
+        if (changed && enabled) Persist(BackUpKeybindsAfterChange);
+        else Persist();
+    }
+
+    private static string? NormalizeFolder(string? folder) => string.IsNullOrWhiteSpace(folder) ? null : folder.Trim();
+
+    private void BackUpKeybindsAfterChange()
+    {
+        RunAsync().Forget("Keybind backup: after settings change");
+
+        async Task RunAsync()
+        {
+            // Saving the folder just tried by hand: two monitors must not write to it at once.
+            await _keybindsElsewhere.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await KeybindBackup.RunAsync().ConfigureAwait(false);
+        }
+    }
+
+    // The last backup made to a folder that was not the saved one.
+    private Task _keybindsElsewhere = Task.CompletedTask;
+
+    /// <summary>
+    /// Back the keybinds up now to <paramref name="folder"/> as typed (blank: the default folder in OneDrive),
+    /// whether or not it has been saved. The settings are not touched, so a Save meanwhile is not undone.
+    /// </summary>
+    /// <returns>The monitor that ran, for its results.</returns>
+    internal async Task<Nexus.UI.Services.KeybindBackupMonitor> BackUpKeybindsToAsync(string? folder)
+    {
+        var saved = Settings.KeybindBackup;
+        folder = NormalizeFolder(folder);
+        if (string.Equals(folder, NormalizeFolder(saved.Folder), StringComparison.Ordinal))
+        {
+            await KeybindBackup.RunAsync();
+            return KeybindBackup;
+        }
+
+        // Never started, so it runs this once and has no timer.
+        var once = new Nexus.UI.Services.KeybindBackupMonitor(
+            new AppSettings { KeybindBackup = new KeybindBackupSettings { Folder = folder, KeepSnapshots = saved.KeepSnapshots } },
+            EDNexus.Core.EDNexusApp.Identity, Services.AppKeybindSources.For(), ex => Failures.Report("Keybind backup: run", ex));
+        var run = once.RunAsync();
+        _keybindsElsewhere = run;
+        await run;
+        return once;
     }
 
     /// <summary>Persist that the commander dismissed the "Star Citizen moved to OrbitOS" notice.</summary>
@@ -157,14 +282,14 @@ public sealed class Bootstrap
     {
         if (Settings.OrbitOSNoticeDismissed) return;
         Settings.OrbitOSNoticeDismissed = true;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist whether EDNexus closes when the commander quits the game.</summary>
     public void ApplyCloseWhenGameExits(bool enabled)
     {
         Settings.CloseWhenGameExits = enabled;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>
@@ -175,28 +300,28 @@ public sealed class Bootstrap
     {
         Settings.Engineering.Goals = goals.ToList();
         Settings.Engineering.PinnedBlueprintId = null;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist the Ship / On-foot toggle for the Engineering card.</summary>
     public void ApplyEngineeringOnFootMode(bool onFootMode)
     {
         Settings.Engineering.OnFootMode = onFootMode;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist the dashboard arrangement (card order, visibility, width, collapse state).</summary>
     public void ApplyDashboardLayout(IEnumerable<CardLayout> layout)
     {
         Settings.Dashboard.Cards = layout.ToList();
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist the dashboard density (compact or comfortable).</summary>
     public void ApplyCompactDensity(bool compact)
     {
         Settings.Dashboard.Compact = compact;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>
@@ -205,7 +330,7 @@ public sealed class Bootstrap
     /// </summary>
     public void ApplyWorkspaces()
     {
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist the pinned Odyssey suit/weapon upgrade (null id clears the pin).</summary>
@@ -214,28 +339,28 @@ public sealed class Bootstrap
         Settings.Engineering.PinnedOnFootKind = kind;
         Settings.Engineering.PinnedOnFootId = id;
         Settings.Engineering.PinnedOnFootGrade = grade;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist the route plotter's last plotted route (or an empty one, to clear it).</summary>
     public void ApplySavedRoute(RouteSettings route)
     {
         Settings.Route = route;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist the Fleet carrier card's settings (the low-balance warning threshold).</summary>
     public void ApplyCarrierSettings(CarrierSettings carrier)
     {
         Settings.Carrier = carrier;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist the shopping list's manual lines and link toggles.</summary>
     public void ApplyShoppingSettings(ShoppingListSettings shopping)
     {
         Settings.Shopping = shopping;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>
@@ -247,14 +372,14 @@ public sealed class Bootstrap
         if (Dev.Enabled) return;
 
         Settings.Goals = goals;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist the mining card's "worth mining" credit threshold.</summary>
     public void ApplyMiningThreshold(int credits)
     {
         Settings.Mining.MinValueThreshold = Math.Max(0, credits);
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>
@@ -276,7 +401,7 @@ public sealed class Bootstrap
             Settings.Mining.KnownPrices[symbol] = mean;
             changed = true;
         }
-        if (changed) Store.Save(Settings);
+        if (changed) Persist();
     }
 
     /// <summary>
@@ -299,7 +424,7 @@ public sealed class Bootstrap
         mining.SessionDate = today;
         mining.SessionValue = 0;
         mining.SessionUnits = 0;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>
@@ -313,7 +438,7 @@ public sealed class Bootstrap
         EnsureMiningSessionDate(when);
         Settings.Mining.SessionValue += Math.Max(0, credits);
         Settings.Mining.SessionUnits += 1;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>
@@ -324,28 +449,28 @@ public sealed class Bootstrap
     {
         if (Dev.Enabled) return;   // a fabricated spot would be announced as real once developer mode is off
         Settings.Mining.KnownSpots = MiningSpotBook.Record(Settings.Mining.KnownSpots, unit, averagePrice);
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist whether arriving in a system looks its bodies up on Spansh for the Exploration card.</summary>
     public void ApplySystemBodyLookup(bool enabled)
     {
         Settings.Exploration.LookupSystemBodies = enabled;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist whether arriving or docking looks the system's factions up on EliteBGS for the Factions card.</summary>
     public void ApplyEliteBgsLookup(bool enabled)
     {
         Settings.EliteBgs.Enabled = enabled;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist whether docking at a construction site looks up a shared project on Raven Colonial.</summary>
     public void ApplySharedProjectLookup(bool enabled)
     {
         Settings.Colonisation.SharedProjectLookup = enabled;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>
@@ -355,7 +480,7 @@ public sealed class Bootstrap
     public void ApplyShareDeliveries(bool enabled)
     {
         Settings.Colonisation.ShareDeliveries = enabled;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>
@@ -367,21 +492,21 @@ public sealed class Bootstrap
     {
         Settings.Colonisation.RavenApiKey = apiKey.Trim();
         Settings.Colonisation.ShareCarrierCargo = enabled;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist the Mining option that announces known spots on arriving in a system.</summary>
     public void ApplyMiningSpotAnnouncements(bool enabled)
     {
         Settings.Mining.AnnounceKnownSpots = enabled;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist how close, in metres, counts as reaching a ground target (read live on every position).</summary>
     public void ApplyGroundTargetRadius(int metres)
     {
         Settings.GroundTargets.ArrivalRadiusMetres = metres;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>
@@ -394,15 +519,14 @@ public sealed class Bootstrap
         Settings.Overlay.AlwaysVisible = alwaysVisible;
         Settings.Overlay.ShowSeconds = showSeconds;
         Settings.Overlay.BackgroundOpacity = backgroundOpacity;
-        Store.Save(Settings);
-        Overlay.Configure(Settings.Overlay);
+        Persist(ConfigureOverlay);
     }
 
     /// <summary>Persist whether the overlay shows this session's credits per hour (read live on every refresh).</summary>
     public void ApplyOverlayCreditsPerHour(bool enabled)
     {
         Settings.Overlay.ShowCreditsPerHour = enabled;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Persist one overlay widget's on/off state and scale, and apply them to the live widget.</summary>
@@ -411,8 +535,7 @@ public sealed class Bootstrap
         var widget = Settings.Overlay.Widget(id);
         widget.Enabled = enabled;
         widget.Scale = scale;
-        Store.Save(Settings);
-        Overlay.ConfigureWidgets(Settings.Overlay.Widgets);
+        Persist(ConfigureOverlayWidgets);
     }
 
     /// <summary>Persist where the commander dragged the text panel or a widget to (arrange mode).</summary>
@@ -422,14 +545,14 @@ public sealed class Bootstrap
         {
             Settings.Overlay.X = x;
             Settings.Overlay.Y = y;
-            Store.Save(Settings);
+            Persist();
             return;
         }
 
         var widget = Settings.Overlay.Widget(id);
         widget.X = x;
         widget.Y = y;
-        Store.Save(Settings);
+        Persist();
     }
 
     /// <summary>Forget the text panel's and every widget's saved position, so each goes back to its default place.</summary>
@@ -443,18 +566,14 @@ public sealed class Bootstrap
             w.Y = null;
         }
 
-        Store.Save(Settings);
-        Overlay.Configure(Settings.Overlay);
-        Overlay.ConfigureWidgets(Settings.Overlay.Widgets);
+        Persist(ConfigureOverlay, ConfigureOverlayWidgets);
     }
 
     /// <summary>Persist the overlay's on/off state and show/hide the live window to match.</summary>
     public void ApplyOverlayChoice(bool enabled)
     {
         Settings.Overlay.Enabled = enabled;
-        Store.Save(Settings);
-        if (enabled) Overlay.Show();
-        else Overlay.Hide();
+        Persist(ShowOrHideOverlay);
     }
 
     /// <summary>
@@ -472,9 +591,10 @@ public sealed class Bootstrap
         discord.ShowSystem = showSystem;
         discord.ShowCommander = showCommander;
         if (showSessionEarnings is bool earnings) discord.ShowSessionEarnings = earnings;
-        Store.Save(Settings);
-        DiscordSettingsChanged?.Invoke(discord);
+        Persist(RaiseDiscordSettingsChanged);
     }
+
+    private void RaiseDiscordSettingsChanged() => DiscordSettingsChanged?.Invoke(Settings.Discord);
 
     /// <summary>
     /// Persist the voice-callout choices and apply the engine, voice and volume live, so a change here doesn't
@@ -485,9 +605,9 @@ public sealed class Bootstrap
         Settings.Voice.Enabled = enabled;
         Settings.Voice.CopyVoiceFrom(choice);
         Settings.Voice.DisabledCallouts = disabledCallouts.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        Store.Save(Settings);
-
-        Voice.Configure(Settings.Voice);
+        // Off stops what is being said or waiting to be, so that does not wait for the disk.
+        if (!enabled) ConfigureVoice();
+        Persist(ConfigureVoice);
     }
 
     /// <summary>
@@ -500,6 +620,9 @@ public sealed class Bootstrap
     /// The EBS to publish to and log in against. Blank restores the shipped default rather than
     /// leaving the app with no endpoint at all.
     /// </param>
+    /// <param name="cardWasOn">
+    /// Whether the card was on before this Save, for a caller that has already switched it off in the settings.
+    /// </param>
     /// <returns>
     /// The clear for a card that was on the air and no longer should be (switched off, or moved to a
     /// different EBS), otherwise null. It is already queued for retry; the caller should also send it
@@ -507,20 +630,20 @@ public sealed class Bootstrap
     /// <see cref="EDNexus.Core.Twitch.TwitchStreamCardService.TakeOffAirAsync"/>, which orders it after
     /// any publish in flight, and report the result to <see cref="EbsCleanupQueue.Complete"/>.
     /// </returns>
-    public PendingEbsCleanup? ApplyTwitchChoice(bool enabled, TwitchCardSections sections, string? ebsBaseUrl)
+    public PendingEbsCleanup? ApplyTwitchChoice(bool enabled, TwitchCardSections sections, string? ebsBaseUrl, bool? cardWasOn = null)
     {
         var trimmed = (ebsBaseUrl ?? string.Empty).Trim().TrimEnd('/');
         var previousBaseUrl = Settings.Twitch.EbsBaseUrl;
         // The dialog refuses an insecure address before it gets here; this is the backstop for any
         // other caller. Keeping the current EBS is safer than storing one the token cannot be sent to.
         if (TwitchOAuthOptions.ValidateEbsBaseUrl(trimmed) is not null) trimmed = previousBaseUrl;
-        var wasOnAir = Settings.Twitch.StreamCardEnabled && !string.IsNullOrWhiteSpace(Settings.Twitch.Token);
+        var wasOnAir = (cardWasOn ?? Settings.Twitch.StreamCardEnabled) && !string.IsNullOrWhiteSpace(Settings.Twitch.Token);
         var previousToken = Settings.Twitch.Token;
 
         Settings.Twitch.StreamCardEnabled = enabled;
         Settings.Twitch.Card = sections;
         Settings.Twitch.EbsBaseUrl = trimmed.Length > 0 ? trimmed : new TwitchSettings().EbsBaseUrl;
-        Store.Save(Settings);
+        Persist();
 
         var ebsChanged = !string.Equals(previousBaseUrl, Settings.Twitch.EbsBaseUrl, StringComparison.OrdinalIgnoreCase);
         // Queued, and so persisted, before anything is sent: if the clear fails or the app closes
@@ -540,7 +663,7 @@ public sealed class Bootstrap
             Settings.Twitch.Token = null;
             Settings.Twitch.ChannelId = null;
             Settings.Twitch.Username = null;
-            Store.Save(Settings);
+            Persist();
 
             // The auth service derives its endpoints from the base URL at construction, so a changed
             // EBS needs a new one — otherwise the next sign-in would still go to the old instance.
@@ -560,7 +683,7 @@ public sealed class Bootstrap
     {
         if (!Settings.Twitch.StreamCardEnabled) return;
         Settings.Twitch.StreamCardEnabled = false;
-        Store.Save(Settings);
+        Persist();
         Usage.Count(UsageMetrics.FeatureToggled, ("feature", "twitch_stream_card"), ("enabled", false));
     }
 
