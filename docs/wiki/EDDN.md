@@ -68,6 +68,18 @@ A run of signals is held back until the next other event arrives, because the ga
 
 `Completed` reports every attempt and every dropped message. `EnqueueBacklog` queues older data, which is sent slowly and only while nothing live is waiting. It has no age limit.
 
+### When the player switches it off
+
+Set `MaySend` to a function that returns whether uploading is allowed; the uploader asks it right before every request. Then call `CancelPending` when the answer changes. It drops everything still waiting, cancels a request under way, and reports each message through `Completed` with `Cancelled` set. `OutcomeUnknown` is also set if the request had already started.
+
+```csharp
+uploader.MaySend = _ => settings.ShareWithEddn;
+// ... and when the player switches it off:
+uploader.CancelPending();
+```
+
+If you collect signals into runs, send the run you hold before you pass `EddnState.Observe` an event for which `EddnState.IsLogin` is true. The next events may belong to another commander.
+
 ## Before you release
 
 - Ask the player first. EDDN data is public.

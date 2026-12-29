@@ -18,7 +18,17 @@ namespace SignalThread.Elite.Eddn;
 /// <param name="Message">The message this result belongs to.</param>
 /// <param name="RetryAfter">The relay's <c>Retry-After</c> hint, when it sent one.</param>
 public sealed record EddnUploadResult(bool Success, HttpStatusCode? Status, string SchemaRef, string? Error,
-    EddnMessage? Message = null, TimeSpan? RetryAfter = null);
+    EddnMessage? Message = null, TimeSpan? RetryAfter = null)
+{
+    /// <summary>
+    /// The application called it off, through <see cref="EddnUploader.CancelPending"/> or
+    /// <see cref="EddnUploader.MaySend"/>. It says nothing about the relay, and is never retried.
+    /// </summary>
+    public bool Cancelled { get; init; }
+
+    /// <summary>The request was already under way when it was called off, so the relay may have the message.</summary>
+    public bool OutcomeUnknown { get; init; }
+}
 
 /// <summary>
 /// Uploads <see cref="EddnMessage"/> envelopes to the EDDN relay off the caller's thread. Messages
@@ -31,6 +41,8 @@ public sealed record EddnUploadResult(bool Success, HttpStatusCode? Status, stri
 /// in-flight send or retry wait, so it never races the shared <see cref="HttpClient"/>.
 /// Backlog messages (<see cref="EnqueueBacklog"/>) are sent only when nothing live is waiting, one per
 /// <see cref="EddnClientOptions.BacklogInterval"/>, and are exempt from the live queue's cap and age limit.
+/// When the user withdraws permission to upload, set <see cref="MaySend"/> to refuse and call
+/// <see cref="CancelPending"/>: no request starts after that.
 /// </summary>
 public sealed class EddnUploader : IAsyncDisposable
 {
@@ -54,6 +66,20 @@ public sealed class EddnUploader : IAsyncDisposable
     private bool _running;
     private bool _disposed;
 
+    // Replaced by each CancelPending. A message taken from a queue keeps the one of that moment, so it is
+    // known to have been called off even if sending is allowed again by the time that is looked at.
+    private CancellationTokenSource _called = new();
+
+    /// <summary>
+    /// Asked right before every request, retries and backlog included, on the sending thread. When it
+    /// returns false (or throws) the message is dropped and reported as <see cref="EddnUploadResult.Cancelled"/>.
+    /// Null allows everything. It must be quick, and must not wait for the thread that uses this uploader.
+    /// </summary>
+    public Func<EddnMessage, bool>? MaySend { get; set; }
+
+    /// <summary>The clock for retries, pacing and age limits (tests).</summary>
+    internal TimeProvider Time { get; init; } = TimeProvider.System;
+
     /// <summary>Raised after every attempt (success or failure) and for dropped messages. Never throws back into the pump.</summary>
     public event Action<EddnUploadResult>? Completed;
 
@@ -70,7 +96,7 @@ public sealed class EddnUploader : IAsyncDisposable
     /// <summary>Queues a message for upload. Returns immediately; the send happens in the background.</summary>
     public void Enqueue(EddnMessage message)
     {
-        var item = new Item(message, message.ToUtf8Bytes(), DateTimeOffset.UtcNow);
+        var item = new Item(message, message.ToUtf8Bytes(), Time.GetUtcNow());
         Item? dropped = null;
         lock (_gate)
         {
@@ -93,7 +119,7 @@ public sealed class EddnUploader : IAsyncDisposable
     /// </summary>
     public bool EnqueueBacklog(EddnMessage message)
     {
-        var item = new Item(message, message.ToUtf8Bytes(), DateTimeOffset.UtcNow, Backlog: true);
+        var item = new Item(message, message.ToUtf8Bytes(), Time.GetUtcNow(), Backlog: true);
         lock (_gate)
         {
             if (_disposed) return false;
@@ -102,6 +128,36 @@ public sealed class EddnUploader : IAsyncDisposable
             return true;
         }
     }
+
+    /// <summary>
+    /// Drops everything not sent yet (queued, waiting for a retry, backlog) and cancels a request under
+    /// way. Each message is still reported through <see cref="Completed"/>, as
+    /// <see cref="EddnUploadResult.Cancelled"/>. Messages queued after this call are sent as usual.
+    /// </summary>
+    public void CancelPending()
+    {
+        List<Item> dropped;
+        CancellationTokenSource called;
+        lock (_gate)
+        {
+            dropped = [.. _retries.Select(r => r.Item), .. _queue, .. _backlog];
+            ClearHeld();
+            called = _called;
+            _called = new CancellationTokenSource();
+            _wake?.TrySetResult();   // it may be waiting for a retry that is gone
+        }
+
+        // Marked cancelled before this returns; what follows from it runs on the thread pool, not here.
+        _ = called.CancelAsync();
+        foreach (var item in dropped) Raise(CalledOff(item));
+    }
+
+    private static EddnUploadResult CalledOff(Item item, bool underWay = false)
+        => new(false, null, item.Message.SchemaRef, underWay ? "cancelled while being sent" : "dropped: sending was called off", item.Message)
+        {
+            Cancelled = true,
+            OutcomeUnknown = underWay,
+        };
 
     /// <summary>Caller holds <see cref="_gate"/>.</summary>
     private void StartOrWake()
@@ -160,10 +216,12 @@ public sealed class EddnUploader : IAsyncDisposable
             {
                 Item item;
                 bool isRetry;
+                CancellationTokenSource called;
                 Task? wait = null;
                 lock (_gate)
                 {
-                    var now = DateTimeOffset.UtcNow;
+                    called = _called;
+                    var now = Time.GetUtcNow();
                     if (ct.IsCancellationRequested || (_queue.Count == 0 && _retries.Count == 0 && _backlog.Count == 0))
                     {
                         // "Nothing left" and "I am idle" have to be ONE decision under this lock. When
@@ -204,7 +262,7 @@ public sealed class EddnUploader : IAsyncDisposable
                         if (due >= 0) wakeAt = _retries[due].Due;
                         if (_backlog.Count > 0 && _nextBacklogAt < wakeAt) wakeAt = _nextBacklogAt;
                         _wake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                        wait = Task.WhenAny(_wake.Task, Task.Delay(wakeAt - now, ct));
+                        wait = Task.WhenAny(_wake.Task, Task.Delay(wakeAt - now, Time, ct));
                         item = default;
                         isRetry = false;
                     }
@@ -218,17 +276,24 @@ public sealed class EddnUploader : IAsyncDisposable
                     continue;
                 }
 
-                if (!item.Backlog && DateTimeOffset.UtcNow - item.Queued > _options.MaxMessageAge)
+                if (!item.Backlog && Time.GetUtcNow() - item.Queued > _options.MaxMessageAge)
                 {
                     Raise(new EddnUploadResult(false, null, item.Message.SchemaRef, "dropped: message too old to upload", item.Message));
                     continue;
                 }
 
-                var result = await TrySendAsync(item, ct).ConfigureAwait(false);
+                var result = await TrySendAsync(item, called.Token, ct).ConfigureAwait(false);
                 if (!isRetry && IsRetryable(result))
                 {
-                    lock (_gate) _retries.Add((item, DateTimeOffset.UtcNow + RetryDelayFor(result)));
-                    continue;   // reported once, after its retry
+                    lock (_gate)
+                    {
+                        if (called == _called)
+                        {
+                            _retries.Add((item, Time.GetUtcNow() + RetryDelayFor(result)));
+                            continue;   // reported once, after its retry
+                        }
+                    }
+                    result = CalledOff(item, underWay: result.Status is null);   // while it was being sent: no retry
                 }
                 Raise(result);
             }
@@ -276,7 +341,7 @@ public sealed class EddnUploader : IAsyncDisposable
 
     /// <summary>Success, or a 400/426 permanent reject that EDDN forbids retrying, is final; anything else gets one retry.</summary>
     private static bool IsRetryable(EddnUploadResult result)
-        => !result.Success && result.Status is not (HttpStatusCode.BadRequest or HttpStatusCode.UpgradeRequired);
+        => !result.Success && !result.Cancelled && result.Status is not (HttpStatusCode.BadRequest or HttpStatusCode.UpgradeRequired);
 
     /// <summary>The configured retry delay (EDDN asks for at least a minute), or the relay's longer, bounded <c>Retry-After</c>.</summary>
     private TimeSpan RetryDelayFor(EddnUploadResult first)
@@ -287,25 +352,42 @@ public sealed class EddnUploader : IAsyncDisposable
         return delay;
     }
 
-    private async Task<EddnUploadResult> TrySendAsync(Item item, CancellationToken ct)
+    /// <summary>Whether the application still lets this message go out.</summary>
+    private bool IsAllowed(EddnMessage message)
+    {
+        try { return MaySend?.Invoke(message) ?? true; }
+        catch (Exception ex)
+        {
+            LibraryFaults.Report("EDDN: may it be sent", ex);
+            return false;
+        }
+    }
+
+    private async Task<EddnUploadResult> TrySendAsync(Item item, CancellationToken called, CancellationToken ct)
     {
         var schemaRef = item.Message.SchemaRef;
+        var underWay = false;
         try
         {
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(called, ct);
             using var content = BuildContent(item.Body);
             using var request = new HttpRequestMessage(HttpMethod.Post, _options.UploadEndpoint)
             {
                 Version = HttpVersion.Version11,
                 Content = content,
             };
-            using var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
+            // Nothing waits between these checks and the request; a CancelPending from here on cancels it.
+            ct.ThrowIfCancellationRequested();
+            if (!IsAllowed(item.Message) || called.IsCancellationRequested) return CalledOff(item);
+            underWay = true;
+            using var response = await _http.SendAsync(request, stop.Token).ConfigureAwait(false);
             if (response.IsSuccessStatusCode)
                 return new EddnUploadResult(true, response.StatusCode, schemaRef, null, item.Message);
 
             TimeSpan? retryAfter = null;
             if (response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
                 retryAfter = ReadRetryAfter(response.Headers.RetryAfter);
-            var answer = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            var answer = await response.Content.ReadAsStringAsync(stop.Token).ConfigureAwait(false);
             // Without the answer: a schema error quotes the journal value it refused, and a fault may leave the PC.
             // Whoever listens to Completed gets it.
             LibraryFaults.ReportStatus($"EDDN: upload ({schemaRef})", response.StatusCode);
@@ -314,6 +396,10 @@ public sealed class EddnUploader : IAsyncDisposable
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw; // disposal, not a timeout
+        }
+        catch (OperationCanceledException) when (called.IsCancellationRequested)
+        {
+            return CalledOff(item, underWay);
         }
         catch (Exception ex)
         {

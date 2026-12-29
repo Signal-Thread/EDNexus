@@ -47,17 +47,19 @@ internal static class EddnBackfill
                 if (!JournalEntry.TryParse(line, historical: true, out var e)) continue;
                 if (e.Timestamp > upTo) { done = true; break; }   // live from here on
 
-                state.Observe(e.Raw);
+                // Any other event ends a run of signals, as live: before Observe for a login, which may be
+                // another commander's; else after it, since a jump written after the signals supplies
+                // their location.
                 var isSignal = e.Event == "FSSSignalDiscovered";
-
-                // Any other event ends a run of signals (after Observe, as live: a jump written after the
-                // signals supplies their location).
+                var isLogin = EddnState.IsLogin(e.Event);
+                if (!isLogin) state.Observe(e.Raw);
                 if (!isSignal && signals.Count > 0)
                 {
                     if (transformer.TransformFssSignals(signals.ToArray(), state) is { } run)
                         yield return new Item(run, signalsAt);
                     signals.Clear();
                 }
+                if (isLogin) state.Observe(e.Raw);
 
                 if (e.Timestamp <= after || SidecarEvents.Contains(e.Event)) continue;
 
