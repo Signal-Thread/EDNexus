@@ -38,7 +38,7 @@ await watcher.RunAsync(stop.Token);
 ```
 
 - `Replay()` publishes the latest journal file and the current status files. Call it once, before `RunAsync`. Its events have `IsHistorical` set, so use them to rebuild state and stay quiet: no alerts, no uploads.
-- `RunAsync` continues where the replay ended. It polls every 250 ms unless you pass another `pollInterval`, and moves on to a new journal file by itself.
+- `RunAsync` continues where the replay ended. It polls every 250 ms unless you pass another `pollInterval`, and moves on to new journal files by itself, in order, finishing each before the next. If a file is deleted, stays unreadable for 120 polls while a newer one waits, or ends in a line the game never finished, the rest of it is skipped and `watcher.Error` tells you. Without a `Replay()` first, it starts at the end of the newest file.
 - Status files such as `Status.json`, `Cargo.json` and `Market.json` are published as events too, under the name in their `event` field (`Status`, `Cargo`, `Market`).
 
 ## Threads

@@ -10,7 +10,8 @@ namespace SignalThread.Elite.Journal;
 /// Tails the Elite Dangerous journal folder and republishes everything onto a
 /// <see cref="JournalEventBus"/>:
 /// <list type="bullet">
-/// <item>the newest <c>Journal.*.log</c>, following appends and rolling over to new files;</item>
+/// <item>the newest <c>Journal.*.log</c>, following appends, then every file the game starts after it, in
+/// chronological order and each to its end;</item>
 /// <item>the sidecar status files (<c>Status.json</c>, <c>Cargo.json</c>, <c>Market.json</c>, …)
 /// whenever they change on disk.</item>
 /// </list>
@@ -37,19 +38,78 @@ public sealed partial class JournalWatcher
     private readonly JournalEventBus _bus;
     private readonly TimeSpan _pollInterval;
 
-    private string? _currentFile;
+    /// <summary>
+    /// How many ticks in a row a journal file may fail to read while a newer one waits, before the rest of
+    /// it is given up (30 seconds at the default interval). Order matters more than speed, so the newer file
+    /// waits; but a file that never becomes readable must not end live tracking.
+    /// </summary>
+    private const int MaxFailedReads = 120;
 
-    // Byte offset of the first byte NOT yet turned into an event: the start of the next (possibly
-    // still half-written) line. Tracking bytes rather than decoded text means a partial line is simply
-    // re-read next tick, and a multi-byte character split across two reads can't be corrupted.
+    /// <summary>
+    /// How many ticks an unfinished last line may stay unchanged once a newer file exists. Short, because the
+    /// game closes a journal before it starts the next: the line is nearly always one a crash cut off.
+    /// </summary>
+    private const int MaxTailWaits = 4;
+
+    /// <summary>What to do with the lines being read.</summary>
+    private enum ReadMode
+    {
+        /// <summary>Publish them as live play.</summary>
+        Live,
+
+        /// <summary>
+        /// Publish them marked historical, so they can't fire voice/Discord/chimes or be re-uploaded to
+        /// EDDN/Inara: during Replay, and when a shrunken file is re-read from the start.
+        /// </summary>
+        History,
+
+        /// <summary>Pass over them: they were there before watching began, and no replay was asked for.</summary>
+        Skip,
+    }
+
+    /// <summary>A journal file and its place in time, fixed when it was listed.</summary>
+    private sealed record JournalFile(string Path, string Name, DateTime WhenUtc, int Part) : IComparable<JournalFile>
+    {
+        public int CompareTo(JournalFile? other)
+        {
+            if (other is null) return 1;
+            var order = WhenUtc.CompareTo(other.WhenUtc);
+            if (order == 0) order = Part.CompareTo(other.Part);
+            return order != 0 ? order : string.CompareOrdinal(Name, other.Name);
+        }
+
+        public bool SameFile(JournalFile other) => string.Equals(Name, other.Name, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The file being read. Only one is open-ended at a time: the watcher moves on when this one is finished
+    // and a newer one exists, so files that are still waiting have an offset of 0 by definition.
+    private JournalFile? _current;
+
+    // Byte offset in _current of the first byte NOT yet turned into an event: the start of the next (possibly
+    // still half-written) line. It moves with each line, so a read that fails half-way resumes at the line it
+    // failed in. Tracking bytes rather than decoded text means a partial line is simply re-read next tick,
+    // and a multi-byte character split across two reads can't be corrupted.
     private long _position;
 
-    // True while the bytes being read are history rather than live play: during Replay, and when a
-    // shrunken file is re-read from the start. Everything published in that window is marked historical
-    // so it can't fire voice/Discord/chimes or be re-uploaded to EDDN/Inara.
-    private bool _replayingHistory;
+    // How to treat what lies between _position and the end of _current. Live once the end has been reached.
+    private ReadMode _mode;
+
+    // Files that are not waiting to be read: those on disk at the start, and those read since. The order of
+    // names alone doesn't tell, because a file with an unusual name is placed by its modified time.
+    private readonly HashSet<string> _handled = new(StringComparer.OrdinalIgnoreCase);
+
+    private bool _started;           // the starting point has been chosen
+    private bool _replayRequested;
+
+    private int _failedReads;        // in a row without progress, while a newer file waited
+    private int _tailWaits;          // ticks the unfinished last line has stayed the same, while a newer file waited
+    private long _tailEnd;           // where that line ended
 
     private readonly Dictionary<string, StatusFileState> _statusStates = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Opens a journal file for reading. Tests replace it to fail at a chosen byte.</summary>
+    internal Func<string, Stream> OpenJournal { get; set; } =
+        path => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
     /// <summary>Per-sidecar-file bookkeeping: what was last handled and how many reads of it have failed.</summary>
     private sealed class StatusFileState
@@ -82,65 +142,63 @@ public sealed partial class JournalWatcher
     public event Action? PollCompleted;
 
     /// <summary>
-    /// Raised when a poll tick fails for a reason other than a transient file-sharing error, so the
-    /// host can log it. The loop keeps running afterwards: a bad file must not silently end watching.
+    /// Raised when a poll tick fails for a reason other than a transient file-sharing error, and when the
+    /// rest of a journal file is given up (deleted, unreadable for too long, or cut off in the middle of a
+    /// line) to go on with the next, so the host can log it. The loop keeps running afterwards: a bad file
+    /// must not silently end watching.
     /// </summary>
     public event Action<Exception>? Error;
 
     /// <summary>
     /// Replays the latest journal file plus current sidecar files (all marked historical) to
     /// rebuild state, then leaves the read position at the end of the last complete line so
-    /// <see cref="RunAsync"/> continues seamlessly. Call once before <see cref="RunAsync"/> for a warm start.
+    /// <see cref="RunAsync"/> continues seamlessly. Older files are not replayed, and files that appear
+    /// from here on are live. Call once before <see cref="RunAsync"/> for a warm start.
     /// </summary>
     public void Replay()
     {
-        var latest = LatestJournal();
-        if (latest is null) return;
+        _replayRequested = true;
+        _started = false;
+        // When the folder can't be listed, or the file can't be read (to its end), RunAsync's first ticks do
+        // the rest, still marked historical rather than as if it were happening now.
+        if (ListJournals() is not { } files) return;
+        Begin(files);
+        if (_current is null) return;
 
-        _currentFile = latest;
-        _position = 0;
-        _replayingHistory = true;
-        try { ReadNewLines(latest); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Left in "replaying history" mode at offset 0, so RunAsync's first tick retries the
-            // read and still marks it historical rather than replaying old events as live ones.
-            LibraryFaults.Report("Journal: read", ex);
-        }
+        try { ReadNewLines(_current.Path, CancellationToken.None); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Journal: read", ex); }
 
         foreach (var sf in StatusFiles)
             EmitStatusFileSafe(sf, historical: true);
     }
 
-    /// <summary>Publishes new events as the game writes them, until cancelled. Handlers run on the polling thread.</summary>
+    /// <summary>
+    /// Publishes new events as the game writes them, until cancelled. Handlers run on the polling thread.
+    /// Without a <see cref="Replay"/> first, it begins at the end of the newest file.
+    /// </summary>
     public async Task RunAsync(CancellationToken ct)
     {
-        // If Replay() wasn't called, begin live at the end of the newest file so we don't
-        // re-emit history as if it were happening now.
-        if (_currentFile is null)
-        {
-            _currentFile = LatestJournal();
-            _position = _currentFile is not null ? SafeLength(_currentFile) : 0;
-        }
-
         while (!ct.IsCancellationRequested)
         {
-            PollOnce();
+            Poll(ct);
 
             try { await Task.Delay(_pollInterval, ct); }
             catch (OperationCanceledException) { break; }
         }
     }
 
+    /// <summary>One tick, for tests that drive the watcher themselves.</summary>
+    internal void PollOnce() => Poll(CancellationToken.None);
+
     /// <summary>
     /// One watcher tick: pump the journal, then each sidecar file. Every step is isolated so one
     /// failing file can't stop the others or end the loop.
     /// </summary>
-    internal void PollOnce()
+    private void Poll(CancellationToken ct)
     {
-        try { PumpJournal(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Journal: read", ex); /* transient sharing violation — retry next tick */ }
+        try { PumpJournal(ct); }
         catch (Exception ex) { ReportError(ex); }
+        if (ct.IsCancellationRequested) return;   // possibly with lines left, so the poll is not complete
 
         foreach (var sf in StatusFiles)
             EmitStatusFileSafe(sf, historical: false);
@@ -171,84 +229,157 @@ public sealed partial class JournalWatcher
         catch { /* a faulty logger must not kill the watcher */ }
     }
 
-    private void PumpJournal()
+    /// <summary>
+    /// Reads the current file to its end, then each newer one in turn. A newer file is opened only when the one
+    /// before it is finished or given up, so nothing is skipped and events keep their order.
+    /// </summary>
+    private void PumpJournal(CancellationToken ct)
     {
-        var latest = LatestJournal();
-        if (latest is null) return;
+        // Listed before anything is read: the game finishes a journal before it creates the next, so once a
+        // newer file is on the list, reading the current one to its end gets everything.
+        if (ListJournals() is not { } files) return;
+        if (!_started) Begin(files);
 
-        if (!string.Equals(latest, _currentFile, StringComparison.OrdinalIgnoreCase))
+        while (!ct.IsCancellationRequested)
         {
-            // Drain the last lines of the previous file before switching.
-            if (_currentFile is not null)
+            var next = files.Find(f => !_handled.Contains(f.Name) && f.CompareTo(_current) > 0);
+            if (_current is not null && !ReadCurrent(files, newerWaits: next is not null, ct)) return;
+            if (next is null) return;
+            MoveTo(next, ReadMode.Live);   // it appeared while watching
+        }
+    }
+
+    /// <summary>Chooses the starting point: the newest file, with everything on disk now counted as history.</summary>
+    private void Begin(List<JournalFile> files)
+    {
+        _started = true;
+        _current = null;
+        _handled.Clear();
+        foreach (var file in files) _handled.Add(file.Name);
+        if (files.Count > 0) MoveTo(files[^1], _replayRequested ? ReadMode.History : ReadMode.Skip);
+    }
+
+    private void MoveTo(JournalFile file, ReadMode mode)
+    {
+        _handled.Add(file.Name);
+        _current = file;
+        _position = 0;
+        _mode = mode;
+        _failedReads = 0;
+        _tailWaits = 0;
+        _tailEnd = 0;
+    }
+
+    /// <summary>Reads on in the current file. Returns true when the watcher may move on from it.</summary>
+    private bool ReadCurrent(List<JournalFile> files, bool newerWaits, CancellationToken ct)
+    {
+        var file = _current!;
+        var before = _position;
+        long tail;
+        try { tail = ReadNewLines(file.Path, ct); }
+        catch (Exception ex)
+        {
+            var missing = ex is FileNotFoundException or DirectoryNotFoundException;
+            if (missing && !newerWaits) return false;   // it may come back; nothing depends on it yet
+
+            if (ex is IOException or UnauthorizedAccessException) LibraryFaults.Report("Journal: read", ex);
+            else ReportError(ex);
+            if (!newerWaits) return false;
+
+            if (missing && !files.Exists(file.SameFile))
             {
-                try { ReadNewLines(_currentFile); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LibraryFaults.Report("Journal: read", ex); }
+                GiveUp(new FileNotFoundException($"{file.Name} is gone; anything not read from it yet is lost.", ex));
+                return true;
             }
-            _currentFile = latest;
-            _position = 0;
-            _replayingHistory = false; // a freshly created journal is live play
+            if (_position != before) _failedReads = 0;
+            if (++_failedReads < MaxFailedReads) return false;
+            GiveUp(new IOException($"{file.Name} could not be read; everything after byte {_position} is skipped.", ex));
+            return true;
         }
 
-        // _currentFile == latest at this point in both branches.
-        ReadNewLines(latest);
+        if (ct.IsCancellationRequested) return false;
+        _failedReads = 0;
+        if (tail == 0 || !newerWaits) return true;
+
+        // Something is still writing the last line, or never will again.
+        if (_position + tail != _tailEnd) _tailWaits = 0;
+        _tailEnd = _position + tail;
+        if (++_tailWaits < MaxTailWaits) return false;
+        GiveUp(new EndOfStreamException($"{file.Name} ends in the middle of a line; its last {tail} bytes are skipped."));
+        return true;
+    }
+
+    /// <summary>
+    /// Announces that journal data is lost. Not through <see cref="ReportError"/>, which would drop a second
+    /// file given up for the same reason within a minute.
+    /// </summary>
+    private void GiveUp(Exception ex)
+    {
+        LibraryFaults.Report("Journal: give up on a file", ex);
+        try { Error?.Invoke(ex); }
+        catch { /* a faulty logger must not kill the watcher */ }
     }
 
     /// <summary>
     /// Publishes every complete line from <see cref="_position"/> to the end of the file and advances
-    /// <see cref="_position"/> past them. The position comes from the same stream the lines were read
+    /// <see cref="_position"/> past each. The position comes from the same stream the lines were read
     /// from (never a separate length query), so lines appended while reading are picked up next tick
     /// rather than skipped, and a half-written last line is left unconsumed until it is finished.
     /// </summary>
-    private void ReadNewLines(string path)
+    /// <returns>The length of that half-written line in bytes, or 0 when everything has been consumed.</returns>
+    private long ReadNewLines(string path, CancellationToken ct)
     {
-        FileStream fs;
-        try { fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
-        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return; }
+        using var fs = OpenJournal(path);
 
-        using (fs)
+        // Defensive: if the file shrank (shouldn't happen for a journal), restart from 0 — but
+        // what's re-read is history we have already seen, so it must not replay as live events.
+        if (fs.Length < _position) { _position = 0; _mode = ReadMode.History; }
+        if (fs.Length == _position) { _mode = ReadMode.Live; return 0; }
+
+        var chunkStart = _position;
+        fs.Seek(chunkStart, SeekOrigin.Begin);
+
+        var chunk = new byte[64 * 1024];
+        using var line = new MemoryStream();
+        int read;
+        while ((read = fs.Read(chunk, 0, chunk.Length)) > 0)
         {
-            // Defensive: if the file shrank (shouldn't happen for a journal), restart from 0 — but
-            // what's re-read is history we have already seen, so it must not replay as live events.
-            if (fs.Length < _position) { _position = 0; _replayingHistory = true; }
-            if (fs.Length == _position) { _replayingHistory = false; return; }
-
-            var historical = _replayingHistory;
-            var consumed = _position;
-            fs.Seek(consumed, SeekOrigin.Begin);
-
-            var chunk = new byte[64 * 1024];
-            using var line = new MemoryStream();
-            int read;
-            while ((read = fs.Read(chunk, 0, chunk.Length)) > 0)
+            var from = 0;
+            for (var i = 0; i < read; i++)
             {
-                var chunkStart = fs.Position - read;
-                var from = 0;
-                for (var i = 0; i < read; i++)
-                {
-                    if (chunk[i] != (byte)'\n') continue;
-                    line.Write(chunk, from, i - from);
-                    if (!EmitLine(line, historical) && line.Length > 2)
-                        LibraryFaults.ReportBadData("Journal: read", $"a {line.Length}-byte line is not a journal event");
-                    line.SetLength(0);
-                    from = i + 1;
-                    consumed = chunkStart + from;
-                }
-                line.Write(chunk, from, read - from);
+                if (chunk[i] != (byte)'\n') continue;
+                if (ct.IsCancellationRequested) return 0;
+                line.Write(chunk, from, i - from);
+                from = i + 1;
+                // Before publishing: whatever happens next, this line must not be published again.
+                _position = chunkStart + from;
+                if (_mode != ReadMode.Skip && !EmitLine(line) && line.Length > 2)
+                    LibraryFaults.ReportBadData("Journal: read", $"a {line.Length}-byte line is not a journal event");
+                line.SetLength(0);
             }
-
-            // Whatever follows the last newline is either a line still being written (leave it for
-            // the next tick) or a complete final line the game didn't terminate. A truncated JSON
-            // object never parses, so "parses" is a safe test for "complete".
-            if (line.Length > 0)
-            {
-                if (EndsWithBrace(line) && EmitLine(line, historical)) consumed = fs.Position;
-                else if (line.Length > MaxUnterminatedTailBytes) consumed = fs.Position;
-            }
-
-            _position = consumed;
-            _replayingHistory = false;
+            line.Write(chunk, from, read - from);
+            chunkStart += read;
         }
+
+        // Whatever follows the last newline is either a line still being written (leave it for
+        // the next tick) or a complete final line the game didn't terminate. A truncated JSON
+        // object never parses, so "parses" is a safe test for "complete".
+        if (line.Length > 0)
+        {
+            if (IsBlank(line) || (EndsWithBrace(line) && EmitLine(line))) _position = chunkStart;
+            else if (line.Length > MaxUnterminatedTailBytes)
+            {
+                _position = chunkStart;
+                LibraryFaults.ReportBadData("Journal: read", $"skipped {line.Length} bytes without a line end");
+            }
+        }
+
+        _mode = ReadMode.Live;
+        return chunkStart - _position;
     }
+
+    private static bool IsBlank(MemoryStream line)
+        => line.GetBuffer().AsSpan(0, (int)line.Length).IndexOfAnyExcept((byte)'\r', (byte)' ', (byte)'\t') < 0;
 
     /// <summary>Cheap pre-check that an unterminated tail could be a finished JSON object, to avoid parsing every tick.</summary>
     private static bool EndsWithBrace(MemoryStream line)
@@ -263,15 +394,15 @@ public sealed partial class JournalWatcher
         return false;
     }
 
-    /// <summary>Decodes and publishes one line. Returns true when it was a well-formed journal entry.</summary>
-    private bool EmitLine(MemoryStream line, bool historical)
+    /// <summary>Decodes and, unless skipping, publishes one line. Returns true when it was a well-formed journal entry.</summary>
+    private bool EmitLine(MemoryStream line)
     {
         JournalEntry e;
         try
         {
             var text = Encoding.UTF8.GetString(line.GetBuffer(), 0, (int)line.Length)
                 .TrimEnd('\r', '\n').TrimStart('﻿');
-            if (!JournalEntry.TryParse(text, historical, out e)) return false;
+            if (!JournalEntry.TryParse(text, _mode == ReadMode.History, out e)) return false;
         }
         catch (Exception ex)
         {
@@ -279,6 +410,8 @@ public sealed partial class JournalWatcher
             ReportError(ex);
             return false;
         }
+
+        if (_mode == ReadMode.Skip) return true;
 
         // The line parsed, so it counts as consumed even if an observer of the bus throws: an
         // unterminated tail that stayed "unconsumed" would be re-read and re-published every tick.
@@ -337,20 +470,21 @@ public sealed partial class JournalWatcher
         _bus.Publish(e);
     }
 
-    private string? LatestJournal()
+    /// <summary>The journal files in the folder, oldest first, or null when it can't be listed.</summary>
+    private List<JournalFile>? ListJournals()
     {
         try
         {
-            var files = new DirectoryInfo(_dir).GetFiles("Journal.*.log");
-            if (files.Length == 0) return null;
-            return files
-                .Select(f => (File: f, Key: SortKey(f)))
-                .OrderBy(x => x.Key.WhenUtc)
-                .ThenBy(x => x.Key.Part)
-                .ThenBy(x => x.File.Name, StringComparer.Ordinal)
-                .Last().File.FullName;
+            var files = new List<JournalFile>();
+            foreach (var file in new DirectoryInfo(_dir).GetFiles("Journal.*.log"))
+            {
+                var (when, part) = SortKey(file);
+                files.Add(new JournalFile(file.FullName, file.Name, when, part));
+            }
+            files.Sort();
+            return files;
         }
-        catch (Exception ex) { LibraryFaults.Report("Journal: find the newest file", ex); return null; }
+        catch (Exception ex) { LibraryFaults.Report("Journal: list the folder", ex); return null; }
     }
 
     // Journal.2026-10-06T123456.01.log (current) or Journal.261006123456.01.log (legacy):
@@ -392,11 +526,6 @@ public sealed partial class JournalWatcher
             catch (ArgumentOutOfRangeException) { /* an impossible date: fall through to the mtime */ }
         }
         return (lastWriteUtc, 0);
-    }
-
-    private static long SafeLength(string path)
-    {
-        try { return new FileInfo(path).Length; } catch (Exception ex) { LibraryFaults.Report("Journal: find the newest file", ex); return 0; }
     }
 
     private static string ReadAllTextShared(string path)
