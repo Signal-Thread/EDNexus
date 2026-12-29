@@ -16,6 +16,8 @@ namespace EDNexus.Core.Reporting;
 /// event whose upload has finished, so closing EDNexus part-way resumes next time instead of skipping
 /// the rest. The cost is that live events sent during that run are sent again then; EDDN's duplicate
 /// detection absorbs that.</para>
+/// <para>Switching EDDN off during a backfill ends it with the mark past everything it had left: that was
+/// not to be shared, then or later.</para>
 /// <para>A crash can lose the last few seconds of the mark, likewise re-sending a handful of events.</para>
 /// </remarks>
 public sealed class EddnCatchUp

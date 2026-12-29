@@ -49,7 +49,11 @@ public sealed class ReporterHost : IAsyncDisposable
     /// Stops what is queued or under way for a reporter that may no longer send. Changes to the settings are
     /// noticed without it; call it when the suppression predicate turns true.
     /// </summary>
-    public void OnConsentChanged() => _inara.OnConsentChanged();
+    public void OnConsentChanged()
+    {
+        _eddn.OnConsentChanged();
+        _inara.OnConsentChanged();
+    }
 
     /// <summary>The Inara bridge, for surfacing its rate-limit warning in the UI.</summary>
     public InaraBridge Inara => _inara;

@@ -13,6 +13,9 @@ public sealed class EddnState
     /// <summary>Raw commander name, used as the header <c>uploaderID</c> (the relay obfuscates it).</summary>
     public string? CommanderName { get; set; }
 
+    /// <summary>The commander's Frontier id, only used to tell commanders apart. It is never sent.</summary>
+    public string? FrontierId { get; set; }
+
     /// <summary>Game version string, from <c>Fileheader</c> / <c>LoadGame</c>.</summary>
     public string? GameVersion { get; set; }
 
@@ -44,7 +47,10 @@ public sealed class EddnState
 
     /// <summary>
     /// Updates the rolling context from a journal event. Safe to call for every event — it only
-    /// reacts to the ones that carry identity, game version, or location.
+    /// reacts to the ones that carry identity, game version, or location. When a different commander
+    /// logs in, the previous one's name and location are forgotten, so neither can end up on the new
+    /// one's data. Transform what is still held for the previous commander before observing that event
+    /// (see <see cref="IsLogin"/>).
     /// </summary>
     public void Observe(JsonElement e)
     {
@@ -59,7 +65,7 @@ public sealed class EddnState
                 break;
 
             case "LoadGame":
-                CommanderName = Str(e, "Commander") ?? CommanderName;
+                Identify(Str(e, "FID"), Str(e, "Commander"));
                 GameVersion = Str(e, "gameversion") ?? GameVersion;
                 GameBuild = Str(e, "build") ?? GameBuild;
                 if (Bool(e, "Horizons") is bool h) Horizons = h;
@@ -67,7 +73,7 @@ public sealed class EddnState
                 break;
 
             case "Commander":
-                CommanderName = Str(e, "Name") ?? CommanderName;
+                Identify(Str(e, "FID"), Str(e, "Name"));
                 break;
         }
 
@@ -81,6 +87,37 @@ public sealed class EddnState
             if (Str(e, "StarSystem") is string sys) StarSystem = sys;
             if (Int64(e, "SystemAddress") is long addr) SystemAddress = addr;
         }
+    }
+
+    /// <summary>
+    /// Whether an event starts a login (<c>Fileheader</c>, <c>Commander</c>, <c>LoadGame</c>), and so may
+    /// change whose data follows or the game version it came from. Signals collected before it belong to
+    /// what this state held until then.
+    /// </summary>
+    public static bool IsLogin(string? eventName) => eventName is "Fileheader" or "Commander" or "LoadGame";
+
+    /// <summary>Same id, same commander (even renamed); without two ids to compare, the names decide.</summary>
+    private void Identify(string? frontierId, string? name)
+    {
+        if (string.IsNullOrEmpty(frontierId)) frontierId = null;
+        if (string.IsNullOrEmpty(name)) name = null;
+
+        var switched =
+            frontierId is not null && FrontierId is not null ? !string.Equals(frontierId, FrontierId, StringComparison.OrdinalIgnoreCase)
+            : name is not null && CommanderName is not null && !string.Equals(name, CommanderName, StringComparison.OrdinalIgnoreCase);
+        if (switched)
+        {
+            FrontierId = null;
+            CommanderName = null;
+            Horizons = null;
+            Odyssey = null;
+            StarSystem = null;
+            SystemAddress = null;
+            StarPos = null;
+        }
+
+        FrontierId = frontierId ?? FrontierId;
+        CommanderName = name ?? CommanderName;
     }
 
     internal static string? Str(JsonElement e, string prop)
