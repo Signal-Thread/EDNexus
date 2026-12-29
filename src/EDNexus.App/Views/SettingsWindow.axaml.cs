@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using EDNexus.App.Services;
 using EDNexus.App.ViewModels;
 using EDNexus.Core.Settings;
 using EDNexus.Core.Twitch;
@@ -27,11 +28,11 @@ public partial class SettingsWindow : Window
     // the window is opened without one (the designer, and the pre-layout call sites).
     private readonly ViewModels.MainWindowViewModel? _dashboard;
 
-    // What the radio toggle showed when the dialog opened, so Save only touches the player when the
+    // What the radio toggle showed when the dialog opened (or a Save last applied), so Save only touches the player when the
     // commander actually changed it.
     private bool _radioEnabledAtOpen;
 
-    // The crash-reporting answer the dialog opened with. Null means the commander has not been asked
+    // The crash-reporting answer the dialog opened with (or a Save last applied). Null means the commander has not been asked
     // yet (or dismissed the prompt), which a Save must not turn into a "no".
     private bool? _crashConsentAtOpen;
     private bool? _usageConsentAtOpen;
@@ -91,10 +92,8 @@ public partial class SettingsWindow : Window
     private string? KeybindBackupFolder()
         => Nexus.Core.Backup.OneDrivePaths.BackupFolder(KeybindBackupFolderBox.Text, EDNexus.Core.EDNexusApp.Identity);
 
-    private void ShowKeybindBackupStatus()
+    private void ShowKeybindBackupStatus(KeybindBackupMonitor monitor)
     {
-        if (_boot is null) return;
-        var monitor = _boot.KeybindBackup;
         if (monitor.LastRun is not { } when)
         {
             KeybindBackupStatus.Text = KeybindBackupFolder() is null
@@ -120,25 +119,17 @@ public partial class SettingsWindow : Window
     private async void OnBackUpKeybindsNow(object? sender, RoutedEventArgs e)
     {
         if (_boot is null) return;
-        // Back up to what is typed now, so the button works before Save; Save then keeps it.
-        var saved = _boot.Settings.KeybindBackup.Folder;
-        _boot.Settings.KeybindBackup.Folder = string.IsNullOrWhiteSpace(KeybindBackupFolderBox.Text) ? null : KeybindBackupFolderBox.Text.Trim();
         KeybindBackupStatus.Text = "Backing up…";
         try
         {
-            await _boot.KeybindBackup.RunAsync();
+            // To what is typed now, so the button works before Save; Save then keeps it.
+            ShowKeybindBackupStatus(await _boot.BackUpKeybindsToAsync(KeybindBackupFolderBox.Text));
         }
         catch (Exception ex)
         {
             Failures.Report("Keybind backup", ex);
             KeybindBackupStatus.Text = $"Backup failed: {ex.Message}";
-            return;
         }
-        finally
-        {
-            _boot.Settings.KeybindBackup.Folder = saved;
-        }
-        ShowKeybindBackupStatus();
     }
 
     private async void OnBrowseKeybindBackupFolder(object? sender, RoutedEventArgs e)
@@ -196,7 +187,7 @@ public partial class SettingsWindow : Window
         KeybindBackupFolderBox.Text = boot.Settings.KeybindBackup.Folder;
         KeybindBackupFolderBox.PlaceholderText = Nexus.Core.Backup.OneDrivePaths.BackupFolder(null, EDNexus.Core.EDNexusApp.Identity)
             ?? "OneDrive not found: choose a folder";
-        ShowKeybindBackupStatus();
+        ShowKeybindBackupStatus(boot.KeybindBackup);
         MiningThresholdBox.Text = boot.Settings.Mining.MinValueThreshold > 0
             ? boot.Settings.Mining.MinValueThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : "";
@@ -352,43 +343,32 @@ public partial class SettingsWindow : Window
 
         if (_saving) return;
 
-        // Everything that can be wrong is checked before anything is applied, so a bad value cannot
-        // leave the dialog half-saved.
-        if (!CreditsInput.TryParse(MiningThresholdBox.Text, out var threshold))
-        {
-            ShowSaveError("Minimum mining value must be a whole number of credits (for example 50000), or blank to turn the highlight off.", MiningThresholdBox);
-            return;
-        }
-
-        // Sharing carrier cargo cannot be on without a key to send it with, and a key that could not go in
-        // a header is certainly not one: say so here rather than save an opt-in that can never send.
-        if (ShareCarrierToggle.IsChecked == true && !ColonisationSettings.IsPlausibleRavenApiKey(RavenApiKeyBox.Text))
-        {
-            ShowSaveError(string.IsNullOrWhiteSpace(RavenApiKeyBox.Text)
-                ? "Enter your Raven Colonial API key to share your fleet carrier's cargo, or untick the option."
-                : "That does not look like a Raven Colonial API key (it has spaces or unusual characters). Paste it again.",
-                RavenApiKeyBox);
-            return;
-        }
-
-        if (TwitchOAuthOptions.ValidateEbsBaseUrl(TwitchEbsBox.Text) is { } ebsError)
-        {
-            ShowSaveError(ebsError, TwitchEbsBox);
-            return;
-        }
-
         _saving = true;
         SaveButton.IsEnabled = false;
         HideSaveError();
         try
         {
-            await ApplyAsync(threshold);
-            Close();
+            var saver = new SettingsSaver(_boot, new DashboardSettingsEffects(_boot, _dashboard));
+            var outcome = await saver.SaveAsync(ReadDraft());
+            if (outcome.Error is null)
+            {
+                Close();
+                return;
+            }
+
+            ShowSaveError(outcome.Error, outcome.Invalid switch
+            {
+                SettingsField.MiningThreshold => MiningThresholdBox,
+                SettingsField.RavenApiKey => RavenApiKeyBox,
+                SettingsField.TwitchEbsBaseUrl => TwitchEbsBox,
+                _ => null,
+            });
+            if (outcome.Invalid is null) RefreshAfterApply(_boot);
         }
         catch (Exception ex)
         {
             // An async void handler that throws takes the UI thread down with it.
-            Failures.Report("Settings: apply", ex);
+            Failures.Report("Settings: save", ex);
             ShowSaveError($"Could not save every setting: {ex.Message}", null);
         }
         finally
@@ -396,6 +376,20 @@ public partial class SettingsWindow : Window
             _saving = false;
             SaveButton.IsEnabled = true;
         }
+    }
+
+    /// <summary>
+    /// The dialog stays open although the choices were applied: compare the next Save with what holds now,
+    /// not with what held when it opened, or a choice changed back would be taken for one never made.
+    /// </summary>
+    private void RefreshAfterApply(Bootstrap boot)
+    {
+        _crashConsentAtOpen = boot.Settings.CrashReportingEnabled;
+        _usageConsentAtOpen = boot.Settings.UsageStatsEnabled;
+        _radioEnabledAtOpen = boot.Settings.Radio.RadioEnabled;
+        UpdateStatus();
+        UpdateTwitchAccountLine(); // a new EBS address signs out
+        UpdateTwitchLoginEnabled();
     }
 
     private void ShowSaveError(string message, Control? offender)
@@ -416,85 +410,52 @@ public partial class SettingsWindow : Window
 
     private void HideSaveError() => SaveErrorLine.IsVisible = false;
 
-    private async Task ApplyAsync(int miningThreshold)
+    /// <summary>Everything the controls say now. Applies nothing.</summary>
+    private SettingsDraft ReadDraft()
     {
-        if (_boot is not null)
+        var radio = RadioToggle.IsChecked == true;
+        return new SettingsDraft
         {
             // Left as it was while the commander has never answered and has not opted in now: an
             // unanswered prompt is not a refusal.
-            if (_crashConsentAtOpen is not null || CrashToggle.IsChecked == true)
-                _boot.ApplyCrashReportingChoice(CrashToggle.IsChecked == true);
-            if (_usageConsentAtOpen is not null || UsageToggle.IsChecked == true)
-                _boot.ApplyUsageStatsChoice(UsageToggle.IsChecked == true);
-            // Captured after the consent choices, so opting out in this save sends nothing from it.
-            var featuresBefore = EDNexus.App.Telemetry.FeatureStates.Capture(_boot.Settings);
-            _boot.ApplyReportingChoice(
-                EddnToggle.IsChecked == true,
-                InaraToggle.IsChecked == true,
-                InaraApiKey.Text ?? string.Empty);
-            _boot.ApplyAutoDownloadChoice(AutoDownloadToggle.IsChecked == true);
-            _boot.ApplyCloseWhenGameExits(CloseWithGameToggle.IsChecked == true);
-            _boot.ApplyKeybindBackup(KeybindBackupToggle.IsChecked == true, KeybindBackupFolderBox.Text);
-            _boot.ApplySystemBodyLookup(SystemBodyLookupToggle.IsChecked == true);
-            _boot.ApplyEliteBgsLookup(EliteBgsToggle.IsChecked == true);
-            _boot.ApplySharedProjectLookup(RavenLookupToggle.IsChecked == true);
-            // An opt-in to send data is never kept alive behind a disabled checkbox.
-            _boot.ApplyShareDeliveries(RavenLookupToggle.IsChecked == true && ShareDeliveriesToggle.IsChecked == true);
-            var shareCarrier = ShareCarrierToggle.IsChecked == true;
-            _boot.ApplyShareCarrierCargo(shareCarrier, RavenApiKeyBox.Text ?? string.Empty);
-            // Switching it back on is the commander acting on the error, so the red bar has done its job.
-            if (shareCarrier) _dashboard?.ClearCarrierShareError();
-            _boot.ApplyMiningThreshold(miningThreshold);
-            _boot.ApplyMiningSpotAnnouncements(MiningSpotAnnounceToggle.IsChecked == true);
-            _boot.ApplyOverlayDisplay(OverlayGameOnlyToggle.IsChecked == true, OverlayAlwaysToggle.IsChecked == true,
-                (int)Math.Round(OverlaySecondsSlider.Value), OverlayOpacitySlider.Value / 100);
-            _boot.ApplyOverlayCreditsPerHour(OverlayCreditsPerHourToggle.IsChecked == true);
-            _boot.ApplyOverlayChoice(OverlayToggle.IsChecked == true);
-            foreach (var row in _widgetRows)
-                _boot.ApplyOverlayWidget(row.Id, row.Enabled.IsChecked == true, row.Scale.Value);
-            _boot.ApplyVoiceChoice(
-                VoiceToggle.IsChecked == true,
-                VoiceChoice.Choice,
-                DisabledCalloutNames());
-            // Blank keeps the saved radius.
-            if (GroundTargetRadiusBox.Value is { } radius) _boot.ApplyGroundTargetRadius((int)radius);
-            // The radio player owns its own persistence; the dashboard routes this to the real player.
-            var radioEnabled = RadioToggle.IsChecked == true;
-            if (radioEnabled != _radioEnabledAtOpen) _dashboard?.ApplyRadioEnabled(radioEnabled);
-            var takeOffAir = _boot.ApplyTwitchChoice(
-                TwitchCardToggle.IsChecked == true,
-                TwitchSectionsFromToggles(),
-                TwitchEbsBox.Text);
-            // Stopping publishes is not enough: the EBS would keep serving the last card to every
-            // viewer who opens the stream. The clear is already queued for retry; sending it here
-            // as well orders it after any publish in flight, and a success saves the retry.
-            // Awaited because leaving developer mode below rebuilds the host, disposing this
-            // service and its HTTP client mid-request.
-            if (takeOffAir is { } off && _dashboard?.TwitchCard is { } card)
-            {
-                // Best-effort: the clear is already queued for retry, so a failure here must not skip
-                // the remaining settings or keep the dialog open.
-                try { _boot.TwitchCleanup.Complete(off, await card.TakeOffAirAsync(off.Endpoint, off.Token)); }
-                catch (Exception ex) { Failures.Report("Twitch card: take off air", ex); }
-            }
-            // Switching the card on (or changing which sections show) changes what viewers should
-            // see without touching the commander picture, so the publisher has nothing to react to —
-            // and with the game closed no journal event is coming to nudge it. Ask directly.
-            _dashboard?.TwitchCard?.RequestPublish();
-            _boot.ApplyDiscordChoice(
-                DiscordToggle.IsChecked == true,
-                DiscordShowSystemToggle.IsChecked == true,
-                DiscordShowCommanderToggle.IsChecked == true,
-                DiscordShowEarningsToggle.IsChecked == true);
-            // Runtime-only; not persisted. The dashboard owns the switch so leaving dev mode can tear
-            // down the fabricated engine before reporting is un-suppressed.
-            if (_dashboard is not null) _dashboard.SetDeveloperMode(DevModeToggle.IsChecked == true);
-            else _boot.Dev.Enabled = DevModeToggle.IsChecked == true;
-            _boot.Usage.ReportChanges(featuresBefore, EDNexus.App.Telemetry.FeatureStates.Capture(_boot.Settings));
-            UpdateStatus();
-            UpdateVersionAndUpdateLine();
-            System.Diagnostics.Trace.TraceInformation("Settings: saved by user");
-        }
+            CrashReporting = _crashConsentAtOpen is null && CrashToggle.IsChecked != true ? null : CrashToggle.IsChecked == true,
+            UsageStats = _usageConsentAtOpen is null && UsageToggle.IsChecked != true ? null : UsageToggle.IsChecked == true,
+            Eddn = EddnToggle.IsChecked == true,
+            Inara = InaraToggle.IsChecked == true,
+            InaraApiKey = InaraApiKey.Text ?? string.Empty,
+            SystemBodyLookup = SystemBodyLookupToggle.IsChecked == true,
+            EliteBgs = EliteBgsToggle.IsChecked == true,
+            SharedProjectLookup = RavenLookupToggle.IsChecked == true,
+            ShareDeliveries = ShareDeliveriesToggle.IsChecked == true,
+            ShareCarrierCargo = ShareCarrierToggle.IsChecked == true,
+            RavenApiKey = RavenApiKeyBox.Text ?? string.Empty,
+            TwitchCard = TwitchCardToggle.IsChecked == true,
+            TwitchSections = TwitchSectionsFromToggles(),
+            TwitchEbsBaseUrl = TwitchEbsBox.Text ?? string.Empty,
+            Discord = DiscordToggle.IsChecked == true,
+            DiscordShowSystem = DiscordShowSystemToggle.IsChecked == true,
+            DiscordShowCommander = DiscordShowCommanderToggle.IsChecked == true,
+            DiscordShowEarnings = DiscordShowEarningsToggle.IsChecked == true,
+            AutoDownloadUpdates = AutoDownloadToggle.IsChecked == true,
+            CloseWhenGameExits = CloseWithGameToggle.IsChecked == true,
+            KeybindBackup = KeybindBackupToggle.IsChecked == true,
+            KeybindBackupFolder = KeybindBackupFolderBox.Text,
+            MiningThreshold = MiningThresholdBox.Text,
+            AnnounceMiningSpots = MiningSpotAnnounceToggle.IsChecked == true,
+            GroundTargetRadius = (int?)GroundTargetRadiusBox.Value,
+            Overlay = OverlayToggle.IsChecked == true,
+            OverlayOnlyWhenGameFocused = OverlayGameOnlyToggle.IsChecked == true,
+            OverlayAlwaysVisible = OverlayAlwaysToggle.IsChecked == true,
+            OverlayShowSeconds = (int)Math.Round(OverlaySecondsSlider.Value),
+            OverlayBackgroundOpacity = OverlayOpacitySlider.Value / 100,
+            OverlayCreditsPerHour = OverlayCreditsPerHourToggle.IsChecked == true,
+            OverlayWidgets = [.. _widgetRows.Select(r => new OverlayWidgetChoice(r.Id, r.Enabled.IsChecked == true, r.Scale.Value))],
+            Voice = VoiceToggle.IsChecked == true,
+            VoiceChoice = VoiceChoice.Choice,
+            DisabledCallouts = [.. DisabledCalloutNames()],
+            Radio = radio == _radioEnabledAtOpen ? null : radio,
+            DeveloperMode = DevModeToggle.IsChecked == true,
+        };
     }
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
