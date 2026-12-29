@@ -31,14 +31,19 @@ public sealed class ColonisationSettings
     /// twice; EDNexus watches for that, switches this off and says so. Independent of
     /// <see cref="SharedProjectLookup"/>: it neither looks up nor sends anything about construction sites.
     /// </summary>
-    public bool ShareCarrierCargo { get; set; }
+    public bool ShareCarrierCargo { get => _shareCarrierCargo; set => CarrierChoice.Set(ref _shareCarrierCargo, value); }
+    private bool _shareCarrierCargo;
 
     /// <summary>
     /// The commander's Raven Colonial API key, sent in the <c>rcc-key</c> header when sharing carrier
     /// cargo. Kept in the settings file like the Inara key (and, like it, redacted from crash reports).
     /// Empty until the commander enters one.
     /// </summary>
-    public string RavenApiKey { get; set; } = "";
+    public string RavenApiKey { get => _ravenApiKey; set => CarrierChoice.Set(ref _ravenApiKey, value); }
+    private string _ravenApiKey = "";
+
+    /// <summary>Tells the carrier sync when sharing or its key changes. Not saved.</summary>
+    internal ReportingChoice CarrierChoice { get; } = new();
 
     /// <summary>
     /// True when <paramref name="key"/> could be an API key: printable ASCII with no spaces, which is
