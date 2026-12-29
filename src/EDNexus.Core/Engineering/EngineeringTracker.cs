@@ -32,6 +32,13 @@ public sealed class EngineeringTracker
     {
         _catalog = catalog ?? EngineeringCatalog.Default;
         _odyssey = odyssey ?? OdysseyCatalog.Default;
+        // The game lists every engineer at login. Crafts are kept: they feed the goals list, which is the app's.
+        _ = new CommanderSwitch(bus, () =>
+        {
+            _unlockedRanks.Clear();
+            _progress.Clear();
+            Changed?.Invoke();
+        });
         bus.Subscribe("EngineerProgress", OnEngineerProgress);
         bus.Subscribe("EngineerCraft", OnEngineerCraft);
     }

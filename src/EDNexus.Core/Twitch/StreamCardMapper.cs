@@ -43,7 +43,7 @@ public static class StreamCardMapper
         sources ??= StreamCardSources.Empty;
         visibility ??= StreamCardVisibility.Default;
 
-        return new StreamCardSnapshot(
+        return state.ReadOneCommander(() => new StreamCardSnapshot(
             Version: StreamCardSchema.Version,
             At: now ?? DateTimeOffset.UtcNow,
             Headline: BuildHeadline(state, visibility),
@@ -57,7 +57,7 @@ public static class StreamCardMapper
             Missions: visibility.Missions ? MapMissions(sources, visibility.Location) : null,
             Cargo: visibility.Cargo ? MapCargo(state) : null,
             CargoMore: visibility.Cargo ? CargoOverflow(state) : 0,
-            Session: visibility.SessionEarnings ? MapSession(sources) : null);
+            Session: visibility.SessionEarnings ? MapSession(sources) : null));
     }
 
     /// <summary>

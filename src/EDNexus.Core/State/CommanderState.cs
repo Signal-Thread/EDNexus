@@ -9,8 +9,64 @@ namespace EDNexus.Core.State;
 /// </summary>
 public sealed class CommanderState : ObservableObject
 {
+    private CommanderEpoch _epoch = CommanderEpoch.Unidentified;
+    /// <summary>
+    /// Which commander this state is about. Compare <see cref="CommanderEpoch.Number"/> to tell whether
+    /// something captured earlier still belongs to the current commander.
+    /// </summary>
+    /// <remarks>
+    /// On a switch <see cref="StateTracker"/> clears every commander's field (<see cref="Name"/> included)
+    /// first, then sets this, then the new name. So a reader on another thread that finds the same epoch
+    /// before and after reading several fields has not mixed one commander's name with another's data.
+    /// The switch is made in the bus's any-event phase: every handler subscribed by event name already sees
+    /// the new epoch while handling the new commander's first event.
+    /// </remarks>
+    public CommanderEpoch Epoch
+    {
+        get => Volatile.Read(ref _epoch);
+        internal set
+        {
+            if (_epoch == value) return;
+            Volatile.Write(ref _epoch, value);
+            Interlocked.MemoryBarrier();   // the new name, written next, must not become visible before this
+            Raise();
+        }
+    }
+
+    /// <summary>
+    /// Builds something from several fields that all belong to one commander: built again if the commander
+    /// switched meanwhile. For readers on other threads than the journal's.
+    /// </summary>
+    internal T ReadOneCommander<T>(Func<T> build)
+    {
+        while (true)
+        {
+            var before = Epoch.Number;
+            var built = build();
+            Interlocked.MemoryBarrier();   // the fields were read before the epoch is looked at again
+            if (Epoch.Number == before) return built;
+        }
+    }
+
+    private volatile bool _isWarm = true;
+    /// <summary>
+    /// False from a switch to a different commander until the journal has said where they are (or that it
+    /// will not: the game closed, or CQC). What is published to other people waits for it, so nobody sees a
+    /// half-filled picture. True before the first commander and across a relog of the same one.
+    /// </summary>
+    public bool IsWarm
+    {
+        get => _isWarm;
+        internal set
+        {
+            if (_isWarm == value) return;
+            _isWarm = value;
+            Raise();
+        }
+    }
+
     private string? _name;
-    public string? Name { get => _name; set => Set(ref _name, value); }
+    public string? Name { get => Volatile.Read(ref _name); set => Set(ref _name, value); }
 
     private long _balance;
     public long Balance { get => _balance; set => Set(ref _balance, value); }

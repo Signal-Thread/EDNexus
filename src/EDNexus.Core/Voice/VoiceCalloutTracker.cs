@@ -72,6 +72,7 @@ public sealed class VoiceCalloutTracker
         _exobiology = exobiology;
         _colonisation = colonisation;
 
+        _ = new CommanderSwitch(bus, ForgetCommander);
         bus.Subscribe("Status", OnStatus);
         bus.Subscribe("ScanOrganic", OnScanOrganic);
         bus.Subscribe("Cargo", OnCargo);
@@ -80,6 +81,24 @@ public sealed class VoiceCalloutTracker
         bus.Subscribe("FSDJump", OnArrival);
         bus.Subscribe("CarrierJump", OnArrival);
         bus.Subscribe("Location", OnArrival);
+    }
+
+    /// <summary>
+    /// A different commander: nothing has been said to them yet, and the stolen goods aboard were not theirs.
+    /// The carrier times are kept, being tied to one departure each.
+    /// </summary>
+    private void ForgetCommander()
+    {
+        lock (_gate)
+        {
+            _fuelLow = false;
+            _announcedScans.Clear();
+            _shoppingCovered.Clear();
+            _lastArrivalSystem = null;
+            _stolenAboard = 0;
+            _pendingScans = 0;
+            _carrierBalanceLow = false;
+        }
     }
 
     /// <summary>

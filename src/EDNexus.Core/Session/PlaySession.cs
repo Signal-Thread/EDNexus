@@ -1,3 +1,4 @@
+using EDNexus.Core.State;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Session;
@@ -101,7 +102,8 @@ public sealed class PlaySession
     private PlaySessionOptions _options;
 
     private PlaySessionInfo? _current;
-    private string? _commanderKey;
+    private readonly CommanderEpochTracker _commander = new();
+    private long _sessionEpoch;   // the commander epoch the current session belongs to
     private int _count;
 
     /// <summary>Raised (on the journal thread) when a session opens.</summary>
@@ -151,6 +153,7 @@ public sealed class PlaySession
 
     private void OnEvent(JournalEntry e)
     {
+        lock (_gate) _commander.Observe(e);
         if (e.Timestamp == default) return;
 
         PlaySessionBoundary? ended = null, started = null;
@@ -159,13 +162,12 @@ public sealed class PlaySession
             var current = _current;
             if (string.Equals(e.Event, "LoadGame", StringComparison.OrdinalIgnoreCase))
             {
-                var key = CommanderKey(e);
+                var epoch = _commander.Current.Number;
                 var reason = current switch
                 {
                     null => (SessionEndReason?)null,
                     { HasEnded: true } => null,
-                    _ when key is not null && _commanderKey is not null && !string.Equals(key, _commanderKey, StringComparison.Ordinal)
-                        => SessionEndReason.CommanderChanged,
+                    _ when epoch != _sessionEpoch => SessionEndReason.CommanderChanged,
                     _ when e.Timestamp - current.LastActivityAt > _options.Gap => SessionEndReason.Gap,
                     _ => null,
                 };
@@ -182,7 +184,7 @@ public sealed class PlaySession
 
                 if (current is null || current.HasEnded)
                 {
-                    _commanderKey = key;
+                    _sessionEpoch = epoch;
                     _current = new PlaySessionInfo(
                         ++_count, e.Timestamp, e.Timestamp, TimeSpan.Zero,
                         Commander: e.GetString("Commander"),
@@ -191,7 +193,6 @@ public sealed class PlaySession
                 }
                 else
                 {
-                    _commanderKey ??= key;
                     _current = Advance(current, e.Timestamp);
                 }
             }
@@ -220,10 +221,4 @@ public sealed class PlaySession
     }
 
     private static DateTimeOffset Max(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;
-
-    /// <summary>The frontier id when present (stable across renames), else the commander name.</summary>
-    private static string? CommanderKey(JournalEntry e)
-        => e.GetString("FID") is { Length: > 0 } fid ? "fid:" + fid
-         : e.GetString("Commander") is { Length: > 0 } name ? "name:" + name
-         : null;
 }

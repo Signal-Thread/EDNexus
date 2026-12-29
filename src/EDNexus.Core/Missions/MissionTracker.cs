@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using EDNexus.Core.State;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Missions;
@@ -22,17 +23,27 @@ public sealed class MissionTracker
     public const int MissionCap = 20;
 
     private readonly object _gate = new();
-    private readonly Dictionary<long, Mission> _active = new();
 
-    // Bounties collected per victim faction, which is what progresses every massacre mission against
-    // that faction at once. Not the game's own mission counter — see KillsLoggedFor.
-    private readonly Dictionary<string, int> _bounties = new(StringComparer.OrdinalIgnoreCase);
+    // Kept apart per commander, not dropped on a switch: the game's own snapshot could not bring them back.
+    private readonly PerCommander<Board> _boards = new(() => new Board());
+    private Dictionary<long, Mission> ActiveById => _boards.Current.Active;
+    private Dictionary<string, int> BountiesByFaction => _boards.Current.Bounties;
+
+    private sealed class Board
+    {
+        public Dictionary<long, Mission> Active { get; } = new();
+
+        // Bounties collected per victim faction, which is what progresses every massacre mission against
+        // that faction at once. Not the game's own mission counter — see KillsLoggedFor.
+        public Dictionary<string, int> Bounties { get; } = new(StringComparer.OrdinalIgnoreCase);
+    }
 
     /// <summary>Raised after any mission event changes the tracked picture.</summary>
     public event Action? Changed;
 
     public MissionTracker(JournalEventBus bus)
     {
+        bus.SubscribeAny(OnAny);
         bus.Subscribe("MissionAccepted", OnAccepted);
         bus.Subscribe("MissionCompleted", OnEnded);
         bus.Subscribe("MissionAbandoned", OnEnded);
@@ -46,13 +57,13 @@ public sealed class MissionTracker
     /// <summary>Everything currently held, newest first.</summary>
     public IReadOnlyList<Mission> Active
     {
-        get { lock (_gate) return _active.Values.OrderByDescending(m => m.Accepted).ToList(); }
+        get { lock (_gate) return ActiveById.Values.OrderByDescending(m => m.Accepted).ToList(); }
     }
 
     /// <summary>How many missions are held against the game's cap.</summary>
     public int ActiveCount
     {
-        get { lock (_gate) return _active.Count; }
+        get { lock (_gate) return ActiveById.Count; }
     }
 
     /// <summary>
@@ -66,7 +77,7 @@ public sealed class MissionTracker
         {
             lock (_gate)
             {
-                return _active.Values
+                return ActiveById.Values
                     .Where(m => m.IsKillMission && !string.IsNullOrWhiteSpace(m.TargetFaction))
                     .GroupBy(m => m.TargetFaction!, StringComparer.OrdinalIgnoreCase)
                     .Select(g => new MissionStack(
@@ -90,7 +101,7 @@ public sealed class MissionTracker
         {
             lock (_gate)
             {
-                return _active.Values
+                return ActiveById.Values
                     .Where(m => !string.IsNullOrWhiteSpace(m.DestinationStation) || !string.IsNullOrWhiteSpace(m.DestinationSystem))
                     .GroupBy(m => (m.DestinationSystem, m.DestinationStation))
                     .Select(g => new TurnInGroup(g.Key.DestinationSystem, g.Key.DestinationStation, g.ToList()))
@@ -111,7 +122,7 @@ public sealed class MissionTracker
         {
             lock (_gate)
             {
-                return _active.Values
+                return ActiveById.Values
                     .Where(m => !string.IsNullOrWhiteSpace(m.GiverFaction))
                     .GroupBy(m => m.GiverFaction, StringComparer.OrdinalIgnoreCase)
                     .Select(g => (g.Key, (IReadOnlyList<Mission>)g.ToList()))
@@ -130,19 +141,21 @@ public sealed class MissionTracker
     public int KillsLoggedFor(string? faction)
     {
         if (string.IsNullOrWhiteSpace(faction)) return 0;
-        lock (_gate) return _bounties.TryGetValue(faction, out var n) ? n : 0;
+        lock (_gate) return BountiesByFaction.TryGetValue(faction, out var n) ? n : 0;
     }
 
     /// <summary>Forget everything — used by "reset to live data".</summary>
     public void Clear()
     {
-        lock (_gate)
-        {
-            _active.Clear();
-            _bounties.Clear();
-        }
-
+        lock (_gate) _boards.Clear();
         Changed?.Invoke();
+    }
+
+    private void OnAny(JournalEntry e)
+    {
+        bool switched;
+        lock (_gate) switched = _boards.Observe(e);
+        if (switched) Changed?.Invoke();
     }
 
     private void OnAccepted(JournalEntry e)
@@ -165,7 +178,7 @@ public sealed class MissionTracker
             IsWing: e.GetBool("Wing") ?? false,
             Accepted: e.Timestamp);
 
-        lock (_gate) _active[id] = mission;
+        lock (_gate) ActiveById[id] = mission;
         Changed?.Invoke();
     }
 
@@ -175,7 +188,7 @@ public sealed class MissionTracker
         if (e.GetInt64("MissionID") is not long id) return;
 
         bool removed;
-        lock (_gate) removed = _active.Remove(id);
+        lock (_gate) removed = ActiveById.Remove(id);
         if (removed) Changed?.Invoke();
     }
 
@@ -189,8 +202,8 @@ public sealed class MissionTracker
 
         lock (_gate)
         {
-            if (!_active.TryGetValue(id, out var mission)) return;
-            _active[id] = mission with
+            if (!ActiveById.TryGetValue(id, out var mission)) return;
+            ActiveById[id] = mission with
             {
                 DestinationSystem = e.GetString("NewDestinationSystem") ?? mission.DestinationSystem,
                 DestinationStation = e.GetString("NewDestinationStation") ?? mission.DestinationStation,
@@ -222,8 +235,8 @@ public sealed class MissionTracker
         bool changed;
         lock (_gate)
         {
-            var stale = _active.Keys.Where(id => !live.Contains(id)).ToList();
-            foreach (var id in stale) _active.Remove(id);
+            var stale = ActiveById.Keys.Where(id => !live.Contains(id)).ToList();
+            foreach (var id in stale) ActiveById.Remove(id);
             changed = stale.Count > 0;
         }
 
@@ -234,7 +247,7 @@ public sealed class MissionTracker
     {
         if (e.GetString("VictimFaction") is not { Length: > 0 } faction) return;
 
-        lock (_gate) _bounties[faction] = _bounties.TryGetValue(faction, out var n) ? n + 1 : 1;
+        lock (_gate) BountiesByFaction[faction] = BountiesByFaction.TryGetValue(faction, out var n) ? n + 1 : 1;
         Changed?.Invoke();
     }
 
@@ -247,7 +260,7 @@ public sealed class MissionTracker
     {
         if (e.GetString("VictimFaction") is not { Length: > 0 } faction) return;
 
-        lock (_gate) _bounties[faction] = _bounties.TryGetValue(faction, out var n) ? n + 1 : 1;
+        lock (_gate) BountiesByFaction[faction] = BountiesByFaction.TryGetValue(faction, out var n) ? n + 1 : 1;
         Changed?.Invoke();
     }
 

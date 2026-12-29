@@ -5,6 +5,21 @@ namespace EDNexus.Core.Dev;
 /// <summary>Shared, realistic name pools so the samplers emit plausible Elite Dangerous data.</summary>
 internal static class SamplePools
 {
+    /// <summary>
+    /// Every sample commander has this Frontier id, so a new random name is a rename and not a switch,
+    /// which would clear the other cards' samples.
+    /// </summary>
+    public const string CommanderFid = "F0000000";
+
+    /// <summary>A <c>Commander</c> event for a random sample commander.</summary>
+    public static string CommanderLine(Random rng) => new JsonObject
+    {
+        ["timestamp"] = DateTimeOffset.UtcNow.ToString("o"),
+        ["event"] = "Commander",
+        ["FID"] = CommanderFid,
+        ["Name"] = Commanders[rng.Next(Commanders.Length)],
+    }.ToJsonString();
+
     public static readonly string[] Systems =
     {
         "Sol", "Shinrarta Dezhra", "Deciat", "Colonia", "Maia", "Diaguandri", "Ratraii",
@@ -300,6 +315,7 @@ public sealed class ShipSampleSource : JournalSampleSource
         {
             Event("LoadGame", o =>
             {
+                o["FID"] = SamplePools.CommanderFid;
                 o["Commander"] = commander;
                 o["Ship"] = sym;
                 o["Ship_Localised"] = loc;

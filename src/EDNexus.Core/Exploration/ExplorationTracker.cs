@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EDNexus.Core.State;
 using SignalThread.Elite.Journal;
 using EDNexus.Core.Session;
 
@@ -64,6 +65,7 @@ public sealed class ExplorationTracker
     {
         _session = session;
         session.Started += _ => OnSessionStarted();
+        _ = new CommanderSwitch(bus, ForgetCommander);
 
         bus.Subscribe("FSDJump", OnFsdJump);
         bus.Subscribe("CarrierJump", OnCarrierJump);
@@ -114,6 +116,32 @@ public sealed class ExplorationTracker
             _longest = 0;
         }
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// A different commander: their system, and which bodies they have scanned or mapped, start empty (a
+    /// body the last one scanned would otherwise never count for this one). The session starts with their
+    /// <c>LoadGame</c>.
+    /// </summary>
+    private void ForgetCommander()
+    {
+        lock (_gate)
+        {
+            _scans.Clear();
+            _maps.Clear();
+            _address = null;
+            ClearSystemLocked();
+        }
+        OnSessionStarted();
+    }
+
+    private void ClearSystemLocked()
+    {
+        _name = "";
+        _bodyCount = null;
+        _allFound = false;
+        _bodies.Clear();
+        _focus = null;
     }
 
     // --- Travel. ---
@@ -173,11 +201,7 @@ public sealed class ExplorationTracker
         if (_address != address)
         {
             _address = address;
-            _name = "";
-            _bodyCount = null;
-            _allFound = false;
-            _bodies.Clear();
-            _focus = null;
+            ClearSystemLocked();
         }
         if (name is { Length: > 0 }) _name = name;
         return true;

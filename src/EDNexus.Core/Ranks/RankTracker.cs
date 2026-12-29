@@ -1,3 +1,4 @@
+using EDNexus.Core.State;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Ranks;
@@ -32,6 +33,7 @@ public sealed class RankTracker
 
     public RankTracker(JournalEventBus bus)
     {
+        _ = new CommanderSwitch(bus, Reset);
         bus.Subscribe("Rank", OnRank);
         bus.Subscribe("Progress", OnProgress);
         bus.Subscribe("Promotion", OnPromotion);
@@ -56,6 +58,17 @@ public sealed class RankTracker
     public RankProgress this[RankKind kind]
     {
         get { lock (_gate) return SnapshotLocked(RankLadders.For(kind)); }
+    }
+
+    /// <summary>A different commander: the game writes their full ranks at login, so nothing needs keeping.</summary>
+    private void Reset()
+    {
+        lock (_gate)
+        {
+            _index.Clear();
+            _percent.Clear();
+        }
+        Changed?.Invoke();
     }
 
     // --- event handlers -------------------------------------------------------------------

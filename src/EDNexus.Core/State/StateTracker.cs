@@ -28,7 +28,10 @@ public sealed class StateTracker
     {
         _state = state;
 
-        bus.Subscribe("Commander", OnCommander);
+        // First, and in the any-event phase, so no by-name handler of any service runs a new commander's
+        // event against the previous one's state. EngineHost builds this tracker before every other
+        // subscriber, which puts it ahead of the other any-event handlers too.
+        bus.SubscribeAny(OnAny);
         bus.Subscribe("LoadGame", OnLoadGame);
         bus.Subscribe("Loadout", OnLoadout);
         bus.Subscribe("Location", OnLocation);
@@ -70,32 +73,96 @@ public sealed class StateTracker
         bus.Subscribe("PowerplayDefect", OnPowerplayDefect);
         bus.Subscribe("PowerplayRank", OnPowerplayRank);
         bus.Subscribe("PowerplayMerits", OnPowerplayMerits);
-
-        bus.SubscribeAny(e =>
-        {
-            if (e.Timestamp != default) _state.LastUpdated = e.Timestamp;
-        });
+        // Last, so the arrival or load it reports has been applied when the state is declared warm.
+        foreach (var name in new[] { "Location", "FSDJump", "CarrierJump", "Shutdown", "LoadGame" }) bus.Subscribe(name, WarmUp);
     }
 
-    private void OnCommander(JournalEntry e) => SetCommanderName(e.GetString("Name"));
+    private readonly CommanderEpochTracker _epochs = new();
+    private readonly object _epochGate = new();
+
+    private void OnAny(JournalEntry e)
+    {
+        if (e.Timestamp != default) _state.LastUpdated = e.Timestamp;
+        if (CommanderEpochTracker.Identifies(e)) FollowCommander(e);
+    }
 
     /// <summary>
-    /// Adopts the commander name from <c>Commander</c>/<c>LoadGame</c>. A different commander than the one
-    /// already loaded (the same session, or a replayed journal, can switch accounts) must not inherit the
-    /// previous one's carrier or suit, so those are cleared first. Logging back in as the same commander
-    /// keeps them — a scheduled carrier jump, say, outlives a relog.
+    /// Adopts the commander from <c>Commander</c>/<c>LoadGame</c>. A different one than already loaded (the
+    /// same session, or a replayed journal, can switch accounts) must not inherit anything of the previous
+    /// one's, so that is cleared first. Logging back in as the same commander keeps it: a scheduled
+    /// carrier jump, say, outlives a relog.
     /// </summary>
-    private void SetCommanderName(string? name)
+    private void FollowCommander(JournalEntry e)
     {
-        if (string.IsNullOrEmpty(name)) return;
-        if (_state.Name is { Length: > 0 } previous
-            && !string.Equals(previous, name, StringComparison.OrdinalIgnoreCase))
+        bool switched;
+        CommanderEpoch epoch;
+        lock (_epochGate)
+        {
+            switched = _epochs.Observe(e);
+            epoch = _epochs.Current;
+        }
+
+        // The order is what CommanderState.Epoch promises its readers: old data out, epoch, new name.
+        if (switched)
+        {
+            _state.IsWarm = false;
+            _state.Name = null;
             ResetPerCommanderState();
-        _state.Name = name;
+        }
+        _state.Epoch = epoch;
+        if (epoch.Name is not null) _state.Name = epoch.Name;
     }
 
+    /// <summary>
+    /// The new commander's location is known, or never will be: the game closed, or loaded into CQC, whose
+    /// <c>LoadGame</c> names no ship and is followed by no <c>Location</c>.
+    /// </summary>
+    private void WarmUp(JournalEntry e)
+    {
+        if (_state.IsWarm) return;
+        if (e.Event.Equals("LoadGame", StringComparison.OrdinalIgnoreCase) && e.GetString("Ship") is not null) return;
+        _state.IsWarm = true;
+    }
+
+    /// <summary>
+    /// Clears everything that describes one commander. Every member of <see cref="CommanderState"/> is either
+    /// here or listed as shared in <c>CommanderStateScopeTests</c>, which fails for a new one that is neither.
+    /// </summary>
     private void ResetPerCommanderState()
     {
+        _state.Balance = 0;
+        _state.Ship = null;
+        _state.ShipName = null;
+        _state.ShipIdent = null;
+        _state.LastLoadoutJson = null;
+        _state.Fsd = null;
+        _state.FsdInjectionMultiplier = 1;
+        _state.Power = null;
+        _state.HardpointsDeployed = false;
+        _state.IsOverheating = false;
+        _state.IsBeingInterdicted = false;
+        _state.StarSystem = null;
+        _state.SystemPowerplay = null;
+        _state.Body = null;
+        _state.BodyId = null;
+        ClearSurface();
+        _state.Docked = false;
+        _state.StationName = null;
+        _state.StationType = null;
+        _state.MarketId = null;
+        _state.FuelMain = 0;
+        _state.FuelCapacity = 0;
+        _state.CargoTons = 0;
+        _state.Cargo.Clear();
+        _state.CargoStolen.Clear();
+        _state.Materials.Raw.Clear();
+        _state.Materials.Manufactured.Clear();
+        _state.Materials.Encoded.Clear();
+        // Not OnFoot.Names: what the game calls an item is the same for everyone.
+        _state.OnFoot.Components.Clear();
+        _state.OnFoot.Data.Clear();
+        _state.OnFoot.Items.Clear();
+        _state.OnFoot.Consumables.Clear();
         _state.CarrierName = null;
         _state.CarrierCallsign = null;
         _state.CarrierId = null;
@@ -114,6 +181,9 @@ public sealed class StateTracker
         _state.JumpDestination = null;
         _state.HasFuelReading = false;
         ClearPledge();
+        _state.RaiseCargoChanged();
+        _state.RaiseMaterialsChanged();
+        _state.RaiseOnFootChanged();
     }
 
     // --- Powerplay ----------------------------------------------------------------------------
@@ -194,7 +264,6 @@ public sealed class StateTracker
 
     private void OnLoadGame(JournalEntry e)
     {
-        SetCommanderName(e.GetString("Commander"));
         _state.Ship = e.GetLocalised("Ship") ?? _state.Ship;
         _state.ShipName = e.GetString("ShipName") ?? _state.ShipName;
         _state.ShipIdent = e.GetString("ShipIdent") ?? _state.ShipIdent;

@@ -43,7 +43,7 @@ public sealed class SessionSampleSource : JournalSampleSource
         {
             ["timestamp"] = start.ToString("o"),
             ["event"] = "LoadGame",
-            ["FID"] = "F0000000",
+            ["FID"] = SamplePools.CommanderFid,
             ["Commander"] = Pick(rng, SamplePools.Commanders),
             ["Ship"] = "python",
             ["Ship_Localised"] = "Python",

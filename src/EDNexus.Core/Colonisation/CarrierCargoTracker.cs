@@ -9,13 +9,13 @@ namespace EDNexus.Core.Colonisation;
 /// <c>CargoTransfer</c> (<c>tocarrier</c> adds, <c>toship</c> removes) and trades at the carrier's own
 /// market (<c>MarketSell</c> adds, <c>MarketBuy</c> removes). The journal has no snapshot of carrier
 /// cargo, so this is a delta tally: it is exact over the journal history it has seen and clamped at
-/// zero where that history is incomplete. It owns its own derived state and never touches
+/// zero where that history is incomplete. Each commander seen has their own. It owns its own derived state and never touches
 /// <c>CommanderState</c>.
 /// </summary>
 public sealed class CarrierCargoTracker
 {
     private readonly object _gate = new();
-    private readonly Dictionary<string, int> _stock = new();
+    private readonly PerCommander<Dictionary<string, int>> _stocks = new(() => new());
     private readonly CommanderState? _state;
 
     /// <summary>Raised after a movement changes the tallied carrier stock.</summary>
@@ -30,6 +30,7 @@ public sealed class CarrierCargoTracker
     public CarrierCargoTracker(JournalEventBus bus, CommanderState? state = null)
     {
         _state = state;
+        bus.SubscribeAny(OnAny);
         bus.Subscribe("CargoTransfer", OnMovement);
         bus.Subscribe("MarketSell", OnMovement);
         bus.Subscribe("MarketBuy", OnMovement);
@@ -38,7 +39,14 @@ public sealed class CarrierCargoTracker
     /// <summary>Carrier stock as canonical commodity key (see <see cref="CommodityName"/>) → tons.</summary>
     public IReadOnlyDictionary<string, int> Stock
     {
-        get { lock (_gate) return new Dictionary<string, int>(_stock); }
+        get { lock (_gate) return new Dictionary<string, int>(_stocks.Current); }
+    }
+
+    private void OnAny(JournalEntry e)
+    {
+        bool switched;
+        lock (_gate) switched = _stocks.Observe(e);
+        if (switched) Changed?.Invoke();
     }
 
     private void OnMovement(JournalEntry e)
@@ -54,7 +62,7 @@ public sealed class CarrierCargoTracker
                 var symbol = CommodityName.Canonicalize(delta.Commodity);
                 if (symbol.Length == 0) continue;
 
-                _stock[symbol] = Math.Max(0, (_stock.TryGetValue(symbol, out var v) ? v : 0) + delta.Units);
+                _stocks.Current[symbol] = Math.Max(0, (_stocks.Current.TryGetValue(symbol, out var v) ? v : 0) + delta.Units);
                 changed = true;
             }
         }
