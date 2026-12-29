@@ -261,7 +261,10 @@ able to take their card down. It deletes the stored snapshot, so `GET /api/initi
 broadcasts `{ "v": 1, "offline": true }` so viewers who are already watching hide the card. Returns
 `204`, or `502` with an `X-EDNexus-Snapshot-Removed: true` header if PubSub did not deliver that
 broadcast (the snapshot is removed either way, so the client can safely retry; the header tells it
-so, since a proxy's `502` would not carry it). `POST /oauth/revoke` revokes the token even when that broadcast fails. It has its own per-channel limit (10 per minute), so a clear sent straight after a publish is
+so, since a proxy's `502` would not carry it). `POST /oauth/revoke` revokes the token even when that broadcast fails.
+Any message to viewers that failed or was never answered (a card, or `offline` after a clear, a sign-out, a sign-in that
+replaced the card or an expired snapshot) is also sent again by the EBS itself, with no token needed: every minute it
+sends what is stored now, backing off to an hourly try, and after 24 hours it gives up and logs an error. It has its own per-channel limit (10 per minute), so a clear sent straight after a publish is
 never rejected by that publish's window. `POST /oauth/revoke` does the same clear on sign-out.
 A clear is **idempotent**: repeating it for a card that is already gone (the desktop sends one on game
 shutdown, on app exit and at launch) is a quiet `204`. A publish, a clear, a sign-in and a
@@ -297,6 +300,7 @@ State that has to survive a crash, restart, redeploy or host reboot is kept in a
 |---|---|---|
 | Broadcaster tokens + the Twitch grants they wrap | `broadcaster_tokens` | The EBS bearer token is stored only as a SHA-256 hash; Twitch access/refresh tokens are ASP.NET Core Data Protection ciphertext. |
 | Each channel's last published state | `channel_state` | So `GET /api/initial-state/{channelId}` still answers after a restart. |
+| Changes viewers have not been confirmed to have seen | `viewer_sync` | So the EBS still tells them after a restart. Empty when all is well. |
 | Pending `/oauth/authorize` sessions and one-time auth codes | memory only | Minutes/seconds-lived. A restart mid-login just means clicking "Log in" again. |
 
 The Data Protection key ring (`Ebs:DataProtectionKeysDirectory`, default `{DataDirectory}/keys`)
@@ -321,9 +325,9 @@ supplied to the container and every restore. Treat the separate-volume layout as
 
 The schema version is stamped in `PRAGMA user_version`; the EBS migrates older files on startup and
 refuses to start against a file from a newer build. Version 2 adds an index on
-`channel_state.updated_at` (for the periodic prune). **Rolling back** to a build older than that one
-after the new build has opened the volume is refused by the old build ("schema version 2, newer than this
-build supports"): roll forward instead, or restore `ebs-data` from a backup.
+`channel_state.updated_at` (for the periodic prune); version 3 adds the `viewer_sync` table. **Rolling back** to a
+build older than the file's version is refused by the old build ("schema version 3, newer than this build supports"):
+roll forward instead, or restore `ebs-data` from a backup.
 
 ## Privacy: the 24-hour snapshot window
 

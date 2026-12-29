@@ -80,6 +80,21 @@ public sealed class SqliteChannelStateStore : IChannelStateStore
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<string> GetExpired()
+    {
+        if (_maxAge is not { } maxAge) return [];
+
+        using var connection = _database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT channel_id FROM channel_state WHERE updated_at < $cutoff;";
+        command.Parameters.AddWithValue("$cutoff", Timestamp(_timeProvider.GetUtcNow() - maxAge));
+        using var reader = command.ExecuteReader();
+        var channels = new List<string>();
+        while (reader.Read()) channels.Add(reader.GetString(0));
+        return channels;
+    }
+
+    /// <inheritdoc />
     public int PruneExpired()
     {
         if (_maxAge is not { } maxAge) return 0;

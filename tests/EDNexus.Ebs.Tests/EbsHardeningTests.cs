@@ -465,6 +465,7 @@ public class EbsHardeningTests
 
         public bool TryGet(string channelId, out JsonElement state) => _inner.TryGet(channelId, out state);
         public void Remove(string channelId) => _inner.Remove(channelId);
+        public IReadOnlyList<string> GetExpired() => [];
         public int PruneExpired() => 0;
     }
 

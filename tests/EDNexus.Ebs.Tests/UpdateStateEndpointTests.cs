@@ -328,6 +328,7 @@ public sealed class FailingRemoveChannelStateStore : IChannelStateStore
 
     public void Remove(string channelId) => throw new InvalidOperationException("simulated storage failure");
 
+    public IReadOnlyList<string> GetExpired() => [];
     public int PruneExpired() => 0;
 }
 

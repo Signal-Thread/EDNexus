@@ -162,7 +162,7 @@ public static class OAuthEndpoints
         OAuthTokenExchangeRequest body,
         IBroadcasterTokenStore store,
         IChannelStateStore stateStore,
-        ITwitchPubSubClient pubSubClient,
+        ChannelViewers viewers,
         ChannelLocks channelLocks,
         CancellationToken ct)
     {
@@ -191,7 +191,7 @@ public static class OAuthEndpoints
             // The old sign-in's card goes with its token: a clear still on its way with that token would be
             // refused, leaving the card up.
             if (stateStore.TryGet(pending.ChannelId, out _))
-                _ = await ChannelStateClearing.ClearAsync(pending.ChannelId, stateStore, pubSubClient, ct).ConfigureAwait(false);
+                _ = await viewers.ClearAsync(pending.ChannelId).ConfigureAwait(false);
             record = store.IssueToken(pending.ChannelId, pending.Username, pending.TwitchAccessToken, pending.TwitchRefreshToken, pending.TwitchExpiresAtUtc);
         }
 
@@ -206,8 +206,7 @@ public static class OAuthEndpoints
         HttpRequest request,
         IBroadcasterTokenStore store,
         ITwitchOAuthClient twitchClient,
-        IChannelStateStore stateStore,
-        ITwitchPubSubClient pubSubClient,
+        ChannelViewers viewers,
         ChannelLocks channelLocks,
         ILogger<Program> logger,
         CancellationToken ct)
@@ -231,8 +230,9 @@ public static class OAuthEndpoints
                     // Clear before revoking: if the clear throws, the token still works and the client can
                     // retry. Revoking first would leave no credential able to clear that channel. A failed
                     // offline broadcast does not hold the revoke back: the snapshot is already gone, and
-                    // leaving a signed-out credential valid through a PubSub outage is the worse outcome.
-                    _ = await ChannelStateClearing.ClearAsync(record.ChannelId, stateStore, pubSubClient, ct).ConfigureAwait(false);
+                    // leaving a signed-out credential valid through a PubSub outage is the worse outcome, and
+                    // ViewerSyncBackgroundService sends it later.
+                    _ = await viewers.ClearAsync(record.ChannelId).ConfigureAwait(false);
                     store.Revoke(token);
                 }
             }
