@@ -191,7 +191,7 @@ export function registerOAuthRoutes(app: Hono<AppEnv>): void {
       pending.twitchRefreshToken,
       new Date(pending.twitchExpiresAt),
     );
-    if (issued.replacedCard) await tellViewers(deps, issued.channelId);
+    if (issued.replacedCard) await tellViewers(deps, issued.replacedCard);
     return json({ token: issued.token, channelId: issued.channelId, username: issued.username });
   });
 
@@ -206,9 +206,10 @@ export function registerOAuthRoutes(app: Hono<AppEnv>): void {
 
     // The card and the token go together: if this throws, both are still there and the client can retry;
     // once it has run, a publish still in flight with this token can no longer store anything. A failed
-    // offline broadcast does not matter to it: the snapshot is already gone, and leaving a signed-out
-    // credential valid through a PubSub outage would be the worse outcome.
-    if (await revoke(deps, record.channelId, token)) await tellViewers(deps, record.channelId);
+    // offline broadcast does not hold it back: the snapshot is already gone, leaving a signed-out
+    // credential valid through a PubSub outage would be the worse outcome, and the cron sends it later.
+    const telling = await revoke(deps, record.channelId, token);
+    if (telling) await tellViewers(deps, telling);
 
     // Best-effort: the EBS credential is already dead, and this is a network call to Twitch. Twitch
     // documents the endpoint as taking the access token; the refresh token is deleted with the record

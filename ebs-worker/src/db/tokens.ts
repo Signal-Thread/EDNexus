@@ -1,6 +1,7 @@
 import { DecryptionError, decryptText, encryptText, randomToken, sha256Hex, TOKEN_BYTES } from '../crypto';
 import { iso, type Deps } from '../context';
 import { report } from '../report';
+import { beginTelling, type Telling } from './viewers';
 
 export interface BroadcasterToken {
   channelId: string;
@@ -34,7 +35,7 @@ const COLUMNS =
  * Issues a new long-lived bearer token for a broadcaster and stores it, hashed, with their Twitch grant
  * encrypted. channel_id is the primary key, so REPLACE drops any prior row (and with it the prior token's
  * hash) in one statement: signing in again invalidates the old token atomically. The old sign-in's card goes
- * with it (`replacedCard`): a clear still on its way with the old token would be refused, leaving the card up.
+ * with it: a clear still on its way with the old token would be refused, leaving the card up. `replacedCard` is for tellViewers, null when no card was up.
  */
 export async function issueToken(
   deps: Deps,
@@ -43,7 +44,7 @@ export async function issueToken(
   twitchAccessToken: string,
   twitchRefreshToken: string,
   twitchExpiresAt: Date,
-): Promise<{ token: string; channelId: string; username: string; replacedCard: boolean }> {
+): Promise<{ token: string; channelId: string; username: string; replacedCard: Telling | null }> {
   const token = randomToken(TOKEN_BYTES);
   const key = deps.config.tokenEncryptionKey;
   const issue = deps.db
@@ -61,8 +62,9 @@ export async function issueToken(
       iso(twitchExpiresAt),
       iso(deps.now()),
     );
-  const [cleared] = await deps.db.batch([deps.db.prepare('DELETE FROM channel_state WHERE channel_id = ?').bind(channelId), issue]);
-  return { token, channelId, username, replacedCard: (cleared?.meta.changes ?? 0) > 0 };
+  const { telling, statements } = beginTelling(deps, channelId, 'EXISTS (SELECT 1 FROM channel_state WHERE channel_id = ?)', [channelId]);
+  const [begun] = await deps.db.batch([...statements, deps.db.prepare('DELETE FROM channel_state WHERE channel_id = ?').bind(channelId), issue]);
+  return { token, channelId, username, replacedCard: (begun?.meta.changes ?? 0) > 0 ? telling : null };
 }
 
 export async function getByToken(deps: Deps, token: string): Promise<BroadcasterToken | null> {
@@ -129,17 +131,19 @@ export async function markTwitchGrantInvalid(deps: Deps, channelId: string, gran
 
 /**
  * Signs a broadcaster out: deletes the token and the card published with it, in one transaction, so neither outlives
- * the other. False, changing nothing, when the token was already gone (a newer sign-in's card is not this one's to clear).
+ * the other. The result is for tellViewers. Null, changing nothing, when the token was already gone (a newer sign-in's
+ * card is not this one's to clear).
  */
-export async function revoke(deps: Deps, channelId: string, token: string): Promise<boolean> {
+export async function revoke(deps: Deps, channelId: string, token: string): Promise<Telling | null> {
   const hash = await sha256Hex(token);
-  const [, revoked] = await deps.db.batch([
-    deps.db
-      .prepare('DELETE FROM channel_state WHERE channel_id = ? AND EXISTS (SELECT 1 FROM broadcaster_tokens WHERE channel_id = ? AND token_hash = ?)')
-      .bind(channelId, channelId, hash),
+  const live = 'EXISTS (SELECT 1 FROM broadcaster_tokens WHERE channel_id = ? AND token_hash = ?)';
+  const { telling, statements } = beginTelling(deps, channelId, live, [channelId, hash]);
+  const [begun] = await deps.db.batch([
+    ...statements,
+    deps.db.prepare(`DELETE FROM channel_state WHERE channel_id = ? AND ${live}`).bind(channelId, channelId, hash),
     deps.db.prepare('DELETE FROM broadcaster_tokens WHERE token_hash = ?').bind(hash),
   ]);
-  return (revoked?.meta.changes ?? 0) > 0;
+  return (begun?.meta.changes ?? 0) > 0 ? telling : null;
 }
 
 async function readRow(deps: Deps, row: Row): Promise<BroadcasterToken> {

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
@@ -62,7 +62,10 @@ class FakeD1 {
   }
 }
 
-const migration = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../migrations/0001_init.sql'), 'utf8');
+const migrations = join(dirname(fileURLToPath(import.meta.url)), '../migrations');
+const schema = readdirSync(migrations)
+  .sort()
+  .map((file) => readFileSync(join(migrations, file), 'utf8'));
 
 export const b64 = (bytes: number, fill: number) => Buffer.alloc(bytes, fill).toString('base64');
 
@@ -93,7 +96,7 @@ export const ENCRYPTION_KEY = b64(32, 9);
 
 export function makeEnv(overrides: Partial<Env> = {}): { env: Env; sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec(migration);
+  for (const migration of schema) sqlite.exec(migration);
   const env = {
     DB: new FakeD1(sqlite) as unknown as D1Database,
     TWITCH_CLIENT_ID: 'client-id',

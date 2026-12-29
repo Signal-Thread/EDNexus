@@ -1,4 +1,5 @@
 import { configFor } from './app';
+import { reconcileViewers } from './clearing';
 import type { Deps } from './context';
 import { pruneExpiredPending } from './db/pending';
 import { pruneRateLimits } from './db/ratelimit';
@@ -10,6 +11,7 @@ import { refreshToken, TwitchOAuthError } from './twitch/oauth';
 import { checkCredentials } from './twitch/probe';
 
 /** Cron expressions registered in wrangler.example.jsonc. Keep the two in step. */
+export const CRON_VIEWERS = '* * * * *';
 export const CRON_PRUNE = '*/15 * * * *';
 export const CRON_REFRESH = '*/30 * * * *';
 export const CRON_CREDENTIAL_CHECK = '0 */6 * * *';
@@ -23,7 +25,7 @@ const MAX_REFRESHES_PER_RUN = 40;
 
 const SUPERSEDED = 'Dropped the result of a Twitch token refresh: the grant was replaced or removed meanwhile.';
 
-/** Replaces the three background services of the ASP.NET build. */
+/** Does the work of the ASP.NET build's background services. */
 export async function runScheduled(env: Env, cron: string, now: () => Date = () => new Date(), waitUntil?: Deps['waitUntil']): Promise<void> {
   const result = configFor(env, waitUntil);
   if (!result.ok) return; // already reported by configFor
@@ -39,6 +41,9 @@ export async function runScheduled(env: Env, cron: string, now: () => Date = () 
 
 async function runJob(deps: Deps, cron: string): Promise<void> {
   switch (cron) {
+    case CRON_VIEWERS:
+      await reconcileViewers(deps);
+      return;
     case CRON_PRUNE: {
       // A snapshot whose clear never arrived does not stay public forever, and expired logins and counters do not pile up.
       const [state, pending, limits] = [await pruneExpiredState(deps), await pruneExpiredPending(deps), await pruneRateLimits(deps)];

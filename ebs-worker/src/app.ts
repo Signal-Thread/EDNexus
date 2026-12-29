@@ -214,18 +214,20 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
 
     // Stored only while the token is still the live credential: a sign-out or a newer sign-in that finished
     // while this request was being read has retired it, and the card is no longer this request's to set.
-    if (!(await setState(deps, channelId, auth.token, message))) {
+    const telling = await setState(deps, channelId, auth.token, message);
+    if (!telling) {
       const refused = await authenticateBroadcaster(deps, c.req.header('authorization') ?? null, true);
       return refused.ok ? unauthorized() : refused.response;
     }
-    const { result } = await tellViewers(deps, channelId);
+    const { result } = await tellViewers(deps, telling);
 
     // The sign-in ended while Twitch was being told. Whatever ended it has dealt with the card and
     // tellViewers with the viewers, so all that is left is to say so. A card with no sign-in behind it at
     // all (the token was deleted some other way) is taken down here, as nobody could clear it later.
     const afterwards = await authenticateBroadcaster(deps, c.req.header('authorization') ?? null, false);
     if (!afterwards.ok) {
-      if (await removeOrphanedState(deps, channelId)) await tellViewers(deps, channelId);
+      const orphan = await removeOrphanedState(deps, channelId);
+      if (orphan) await tellViewers(deps, orphan);
       return afterwards.response;
     }
 
@@ -253,11 +255,15 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
     const auth = c.var.auth;
     if (!auth.ok) return auth.response;
 
-    const { viewersTold } = await clearChannel(c.var.deps, auth.channelId, auth.token);
+    const cleared = await clearChannel(c.var.deps, auth.channelId, auth.token);
+    if (!cleared) {
+      const refused = await authenticateBroadcaster(c.var.deps, c.req.header('authorization') ?? null, false);
+      return refused.ok ? unauthorized() : refused.response;
+    }
 
     // A 502, like the POST's, when viewers already watching were not told: the snapshot is gone either
     // way, and a retry is harmless, so the client tries again rather than leave them the card.
-    if (!viewersTold)
+    if (!cleared.viewersTold)
       return problem(502, 'The card was removed, but Twitch PubSub did not deliver the offline message to viewers already watching.', {
         [SNAPSHOT_REMOVED_HEADER]: 'true',
       });
