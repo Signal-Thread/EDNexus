@@ -106,6 +106,11 @@ try
             ? new SqliteChannelStateStore(sp.GetRequiredService<EbsDatabase>(), time, ebs.ChannelStateMaxAge)
             : new InMemoryChannelStateStore(time, ebs.ChannelStateMaxAge);
     });
+    builder.Services.AddSingleton<IViewerSyncStore>(sp =>
+        sp.GetRequiredService<IOptions<EbsOptions>>().Value.StorageProvider == EbsStorageProvider.Sqlite
+            ? new SqliteViewerSyncStore(sp.GetRequiredService<EbsDatabase>(), sp.GetRequiredService<TimeProvider>())
+            : new InMemoryViewerSyncStore(sp.GetRequiredService<TimeProvider>()));
+    builder.Services.AddTransient<ChannelViewers>(); // like the typed PubSub HttpClient it uses
     builder.Services.AddSingleton<IBroadcasterTokenStore>(sp =>
         sp.GetRequiredService<IOptions<EbsOptions>>().Value.StorageProvider == EbsStorageProvider.Sqlite
             ? new SqliteBroadcasterTokenStore(
@@ -137,6 +142,7 @@ try
     });
     builder.Services.AddHostedService<TwitchTokenRefreshBackgroundService>();
     builder.Services.AddHostedService<ChannelStatePruneBackgroundService>();
+    builder.Services.AddHostedService<ViewerSyncBackgroundService>();
 
     // CORS: only the extension's own Twitch-hosted iframe (https://*.ext-twitch.tv) — plus, for local
     // development, the Twitch Developer Rig or any origin explicitly listed in Ebs:AdditionalAllowedFrontendOrigins
@@ -334,8 +340,7 @@ try
     app.MapPost("/api/update-state", async (
             HttpRequest httpRequest,
             UpdateStateRequest body,
-            IChannelStateStore stateStore,
-            ITwitchPubSubClient pubSubClient,
+            ChannelViewers viewers,
             IBroadcasterTokenStore tokenStore,
             ChannelLocks channelLocks,
             IOptions<EbsOptions> ebsOptions,
@@ -382,8 +387,7 @@ try
                     return failure ?? Results.Unauthorized();
                 }
 
-                stateStore.Set(channelId, compactState.RootElement);
-                broadcast = await pubSubClient.BroadcastAsync(channelId, compactState.RootElement, cancellationToken).ConfigureAwait(false);
+                broadcast = await viewers.PublishAsync(channelId, compactState.RootElement).ConfigureAwait(false);
             }
 
             if (broadcast != PubSubBroadcastResult.Published)
@@ -420,8 +424,7 @@ try
     // /api/initial-state stops serving it to anyone who asks, and tell viewers already watching to hide it.
     app.MapDelete("/api/update-state", async (
             HttpRequest httpRequest,
-            IChannelStateStore stateStore,
-            ITwitchPubSubClient pubSubClient,
+            ChannelViewers viewers,
             IBroadcasterTokenStore tokenStore,
             ChannelLocks channelLocks,
             CancellationToken cancellationToken) =>
@@ -442,7 +445,7 @@ try
                     return failure ?? Results.Unauthorized();
                 }
 
-                viewersTold = await ChannelStateClearing.ClearAsync(channelId, stateStore, pubSubClient, cancellationToken).ConfigureAwait(false);
+                viewersTold = await viewers.ClearAsync(channelId).ConfigureAwait(false);
             }
 
             // A 502, like the POST's, when viewers already watching were not told: the snapshot is gone

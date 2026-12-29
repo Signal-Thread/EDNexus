@@ -4,7 +4,8 @@ import { isCredentialRefusal, markCredentialsAccepted, markCredentialsRejected }
 import { classifyStatus, report } from '../report';
 import { createExternalServiceToken } from './jwt';
 
-export type PubSubResult = 'published' | 'credentials_rejected' | 'failed';
+/** `unanswered`: a timeout or a lost connection, after which Twitch may or may not deliver the message, possibly later. */
+export type PubSubResult = 'published' | 'credentials_rejected' | 'failed' | 'unanswered';
 
 /** Bounds how long one slow Helix call can hold a request. */
 const TIMEOUT_MS = 10_000;
@@ -17,7 +18,7 @@ export function pubSubClientId(deps: Deps): string {
 /**
  * Relays a message to every viewer of the broadcaster's channel via "Send Extension PubSub Message".
  * `message` is the already-serialised JSON string Twitch requires. A network failure or timeout is a
- * `failed` result, not an exception: the caller decides what to tell the client.
+ * `unanswered` result, not an exception: the caller decides what to tell the client.
  */
 export async function broadcast(deps: Deps, broadcasterId: string, message: string): Promise<PubSubResult> {
   let response: Response;
@@ -34,7 +35,7 @@ export async function broadcast(deps: Deps, broadcasterId: string, message: stri
     });
   } catch (error) {
     report(deps, 'PubSub: broadcast', error, undefined, `channel ${broadcasterId}`);
-    return 'failed';
+    return 'unanswered';
   }
 
   if (!response.ok) {

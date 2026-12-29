@@ -1,18 +1,17 @@
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { routePath } from 'hono/route';
-import { clearChannel, OFFLINE_MESSAGE, SNAPSHOT_REMOVED_HEADER } from './clearing';
+import { clearChannel, SNAPSHOT_REMOVED_HEADER, tellViewers } from './clearing';
 import { loadConfig, PROJECT_SITE_URL, type ConfigResult } from './config';
 import type { Deps } from './context';
 import { checkFixedWindow } from './db/ratelimit';
-import { getState, removeState, setState } from './db/state';
+import { getState, removeOrphanedState, setState } from './db/state';
 import { getCredentialStatus, REJECTED_HEADER } from './db/status';
 import { getByToken } from './db/tokens';
 import type { Env, RateLimit } from './env';
 import { byteLength, isPlainObject, json, problem, readJsonBody, unauthorized } from './http';
 import { registerOAuthRoutes } from './routes/oauth';
 import { report } from './report';
-import { broadcast } from './twitch/pubsub';
 
 export type AuthResult = { ok: true; channelId: string; token: string } | { ok: false; response: Response };
 
@@ -213,23 +212,23 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
 
     const channelId = auth.channelId;
 
-    // Still the live credential? A sign-out that finished while this request was being read has revoked
-    // the token, and storing a snapshot after that clear would leave a public card with no credential
-    // able to take it down.
-    const stillAuthorized = await authenticateBroadcaster(deps, c.req.header('authorization') ?? null, true);
-    if (!stillAuthorized.ok || stillAuthorized.channelId !== channelId) return stillAuthorized.ok ? unauthorized() : stillAuthorized.response;
+    // Stored only while the token is still the live credential: a sign-out or a newer sign-in that finished
+    // while this request was being read has retired it, and the card is no longer this request's to set.
+    const telling = await setState(deps, channelId, auth.token, message);
+    if (!telling) {
+      const refused = await authenticateBroadcaster(deps, c.req.header('authorization') ?? null, true);
+      return refused.ok ? unauthorized() : refused.response;
+    }
+    const { result } = await tellViewers(deps, telling);
 
-    await setState(deps, channelId, message);
-    const result = await broadcast(deps, channelId, message);
-
-    // Without a per-channel lock (a Worker has none), close the remaining race after the fact: a sign-out
-    // that landed between the check above and the store has revoked the token, and its own clear may have
-    // run before this snapshot was written. If the credential is gone now, take the card back down.
+    // The sign-in ended while Twitch was being told. Whatever ended it has dealt with the card and
+    // tellViewers with the viewers, so all that is left is to say so. A card with no sign-in behind it at
+    // all (the token was deleted some other way) is taken down here, as nobody could clear it later.
     const afterwards = await authenticateBroadcaster(deps, c.req.header('authorization') ?? null, false);
-    if (!afterwards.ok || afterwards.channelId !== channelId) {
-      await removeState(deps, channelId);
-      if (result === 'published') await broadcast(deps, channelId, OFFLINE_MESSAGE);
-      return afterwards.ok ? unauthorized() : afterwards.response;
+    if (!afterwards.ok) {
+      const orphan = await removeOrphanedState(deps, channelId);
+      if (orphan) await tellViewers(deps, orphan);
+      return afterwards.response;
     }
 
     if (result !== 'published') {
@@ -256,11 +255,15 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
     const auth = c.var.auth;
     if (!auth.ok) return auth.response;
 
-    const { viewersTold } = await clearChannel(c.var.deps, auth.channelId);
+    const cleared = await clearChannel(c.var.deps, auth.channelId, auth.token);
+    if (!cleared) {
+      const refused = await authenticateBroadcaster(c.var.deps, c.req.header('authorization') ?? null, false);
+      return refused.ok ? unauthorized() : refused.response;
+    }
 
     // A 502, like the POST's, when viewers already watching were not told: the snapshot is gone either
     // way, and a retry is harmless, so the client tries again rather than leave them the card.
-    if (!viewersTold)
+    if (!cleared.viewersTold)
       return problem(502, 'The card was removed, but Twitch PubSub did not deliver the offline message to viewers already watching.', {
         [SNAPSHOT_REMOVED_HEADER]: 'true',
       });

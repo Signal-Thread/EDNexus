@@ -132,7 +132,7 @@ public class TwitchTokenRefreshBackgroundServiceTests
         var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
         var store = new InMemoryBroadcasterTokenStore(time);
         store.IssueToken("channel-1", "CMDR", "access", "refresh", time.Now.AddMinutes(1));
-        store.MarkTwitchGrantInvalid("channel-1");
+        store.InvalidateGrant("channel-1");
 
         var twitch = new FakeTwitchOAuthClient();
         var options = new EbsOptions { TwitchTokenRefreshBufferMinutes = 60 };

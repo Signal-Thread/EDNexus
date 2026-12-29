@@ -15,10 +15,10 @@ CORS policy. The API is documented in the [.NET README](../src/EDNexus.Ebs/READM
 
 | ASP.NET service | Worker |
 |---|---|
-| SQLite file `ebs.db` on a volume | D1 database `ednexus-ebs` (`migrations/0001_init.sql`) |
+| SQLite file `ebs.db` on a volume | D1 database `ednexus-ebs` (`migrations/`) |
 | Data Protection key ring on a separate volume | AES-GCM with the `TOKEN_ENCRYPTION_KEY` secret (also kept apart from the database) |
 | Pending OAuth sessions and one-time codes in process memory | The `oauth_pending` table (short-lived; code payloads are encrypted, since they carry Twitch tokens) |
-| Three `BackgroundService`s | Cron Triggers: prune (15 min), token refresh (30 min), credential check (6 h) |
+| `BackgroundService`s | Cron Triggers: telling viewers again (1 min), prune (15 min), token refresh (30 min), credential check (6 h) |
 | Per-channel `ChannelLocks` | None (see [Concurrency](#concurrency)) |
 | ASP.NET rate limiter, `X-Forwarded-For` from a trusted proxy | Rate Limiting bindings for per-IP limits, a D1 counter for per-channel limits; client address is `CF-Connecting-IP` |
 | Refuses to start on bad configuration | Answers `503 {"status":"misconfigured"}` and logs every problem (`wrangler tail`) |
@@ -99,6 +99,11 @@ deploys, **only when** the repository has the secrets `CLOUDFLARE_API_TOKEN` (Ac
 D1: Edit), `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_D1_DATABASE_ID`. Without them it tests and skips the deploy. Or by
 hand: `npm run db:migrate:remote && npm run deploy`.
 
+Migrations only add, so the Worker that is still running works on the new schema, and so does an older one after a
+rollback. Roll back by reverting the commit: `wrangler rollback` restores the code but not the Cron Triggers, and an
+older Worker logs a fault every time it is woken by a cron it does not know. The Worker uses 4 Cron Triggers, and the
+free plan allows 5 per account over all Workers; past that, the last step of the deploy fails.
+
 ### Cutover from the container
 
 1. Create the D1 database, apply the migration, set the five secrets, deploy.
@@ -115,12 +120,26 @@ hand: `npm run db:migrate:remote && npm run deploy`.
 
 ### Concurrency
 
-A Worker has no process to hold a per-channel lock, so a publish and a sign-out can interleave. The invariant
-(*no snapshot outlives its credential*) is kept by ordering instead: a publish re-checks its token before storing and
-again afterwards, and takes the card back down if the token has gone; a sign-out clears, deletes the token, then
-removes the snapshot once more. Every interleaving of the two ends with no snapshot and no live credential. The
-residual cost is that viewers watching during that sub-second window can see the card flash on and then be sent
-`offline` again. If that ever matters, a per-channel Durable Object is the way to get real serialisation.
+A Worker has no process to hold a per-channel lock, so requests for one channel can interleave. Four rules make the
+outcome the same as the .NET service's locks give (`test/ordering.test.ts` and `test/viewers.test.ts` hold requests open
+to check it):
+
+- **A stored card always belongs to the channel's current sign-in.** Storing and clearing are conditional, in the same
+  SQL statement, on the caller's token being the live one; signing out, and signing in again, delete the card in the
+  same transaction that removes the old token. A request left over from an earlier sign-in changes nothing.
+- **Viewers end up with what is stored.** PubSub messages sent at the same time can arrive in either order, so each
+  request sends what is stored now, looks again once Twitch has answered, and sends again if it has changed. Viewers can
+  see a superseded card, or `offline`, for the moment in between.
+- **What viewers are still owed is written down.** Each operation adds a row to `viewer_sync` in the same transaction as
+  its change, before it tells Twitch, and removes that row (never another operation's) once Twitch has taken a message
+  that says what is still stored. If the message fails, is never answered, or the Worker is stopped, the row stays and
+  the every-minute cron sends again. This needs no token, so it also works after a sign-out. A failed `DELETE` still
+  answers `502`, so the desktop app retries as well.
+- **A token refresh only updates the grant it started from**: it compares the stored refresh-token ciphertext, which is
+  different after every sign-in and every refresh.
+
+None of this can order a clear and a publish made with the *same* token: the last to arrive wins, so the desktop app
+sends them one at a time. If that ever matters, a per-channel Durable Object is the way to get real serialisation.
 
 ### Errors
 
@@ -139,6 +158,10 @@ logged but not sent again (per isolate).
 
 - **Token refresh** handles at most 40 grants per 30-minute run (one Twitch subrequest each; the free plan caps a
   run at 50). The soonest-expiring go first and the buffer is an hour, so a backlog drains before anything expires.
+- **Telling viewers again** handles at most 10 channels a minute, longest waiting first, and retries each after 1, 2, 4…
+  minutes, up to an hourly try. After a day it gives up and reports a fault (`PubSub: reconcile viewers`). An idle run is
+  one query on an empty table; 1,440 runs a day count towards the free plan's 100,000 requests. Every publish or clear
+  writes two more D1 rows than it otherwise would (free plan: 100,000 a day).
 - **`pubsubCheckedAt`** in `/healthz` is when the PubSub verdict last *changed*, not when it was last checked (an
   unchanged verdict is not rewritten, to save a D1 write on every publish).
 - **The credential check** runs every 6 hours; there is no 10-second-after-boot check because a Worker has no boot.

@@ -18,6 +18,9 @@ public interface IChannelStateStore
     /// <summary>Forgets a channel's stored state, so <c>GET /api/initial-state</c> answers 404 again. No-op if none.</summary>
     void Remove(string channelId);
 
+    /// <summary>Channels whose snapshot is past the configured maximum age and has not been deleted yet.</summary>
+    IReadOnlyList<string> GetExpired();
+
     /// <summary>
     /// Deletes every snapshot past the configured maximum age and returns how many went. Reads already
     /// treat such a snapshot as absent, so this only reclaims space — it is run on a timer

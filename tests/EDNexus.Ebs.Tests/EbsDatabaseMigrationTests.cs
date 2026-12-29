@@ -63,6 +63,11 @@ public sealed class EbsDatabaseMigrationTests
         Assert.True(HasUpdatedAtIndex(db));
         Assert.True(dir.CreateChannelStateStore().TryGet("channel-1", out var state));
         Assert.Equal("Sol", state.GetProperty("system").GetString());
+        // Version 3's table is there and usable.
+        var viewers = new SqliteViewerSyncStore(db, TimeProvider.System);
+        var telling = viewers.Begin("channel-1");
+        viewers.Leave(telling, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(-1));
+        Assert.Equal("channel-1", Assert.Single(viewers.GetDue(1)));
     }
 
     [Fact]

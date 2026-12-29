@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EDNexus.Ebs.Security;
 using EDNexus.Ebs.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -106,6 +107,8 @@ public sealed class RestartSurvivalTests : IDisposable
             {
                 services.RemoveAll<ITwitchPubSubClient>();
                 services.AddSingleton<ITwitchPubSubClient>(PubSubClient);
+                services.RemoveAll<ITwitchOAuthClient>(); // a sign-out calls Twitch
+                services.AddSingleton<ITwitchOAuthClient, OAuthEndpointsTests.FakeTwitchOAuthClient>();
             });
         }
     }

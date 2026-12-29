@@ -4,7 +4,7 @@ namespace EDNexus.Ebs.Services;
 
 /// <summary>
 /// The EBS's single SQLite file: owns the connection string and the schema, shared by
-/// <see cref="SqliteBroadcasterTokenStore"/> and <see cref="SqliteChannelStateStore"/>. Runs in WAL
+/// <see cref="SqliteBroadcasterTokenStore"/>, <see cref="SqliteChannelStateStore"/> and <see cref="SqliteViewerSyncStore"/>. Runs in WAL
 /// mode with the default <c>synchronous=FULL</c>, so a committed write survives a process crash and
 /// a host power loss alike.
 /// </summary>
@@ -14,7 +14,7 @@ public sealed class EbsDatabase
     public const string FileName = "ebs.db";
 
     /// <summary>Schema version stamped into <c>PRAGMA user_version</c>. Bump it and add a migration step when the schema changes.</summary>
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
 
     private readonly string _connectionString;
 
@@ -111,6 +111,24 @@ public sealed class EbsDatabase
             // The periodic prune (SqliteChannelStateStore.PruneExpired) deletes by age; without an
             // index that is a full-table scan under the writer lock.
             command.CommandText = "CREATE INDEX IF NOT EXISTS ix_channel_state_updated_at ON channel_state (updated_at);";
+            command.ExecuteNonQuery();
+        }
+
+        if (version < 3)
+        {
+            // Operations whose viewers are still to be told (IViewerSyncStore).
+            command.CommandText =
+                """
+                CREATE TABLE viewer_sync (
+                    channel_id      TEXT NOT NULL,
+                    op_id           TEXT NOT NULL,
+                    since           TEXT NOT NULL,
+                    attempts        INTEGER NOT NULL,
+                    in_flight_until TEXT NOT NULL,
+                    due_at          TEXT NOT NULL,
+                    PRIMARY KEY (channel_id, op_id)
+                ) WITHOUT ROWID;
+                """;
             command.ExecuteNonQuery();
         }
 

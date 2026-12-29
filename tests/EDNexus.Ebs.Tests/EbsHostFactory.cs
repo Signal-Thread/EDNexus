@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using EDNexus.Ebs.Security;
 using EDNexus.Ebs.Services;
 
 namespace EDNexus.Ebs.Tests;
@@ -52,6 +53,8 @@ internal sealed class EbsHostFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<ITwitchPubSubClient>();
             services.AddSingleton<ITwitchPubSubClient>(PubSub);
+            services.RemoveAll<ITwitchOAuthClient>(); // a sign-out calls Twitch
+            services.AddSingleton<ITwitchOAuthClient, OAuthEndpointsTests.FakeTwitchOAuthClient>();
             if (_peer is not null)
                 services.AddSingleton<IStartupFilter>(new PeerAddressFilter(_peer));
             _services?.Invoke(services);

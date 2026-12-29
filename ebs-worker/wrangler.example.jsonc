@@ -23,11 +23,12 @@
     { "name": "RL_INITIAL_STATE", "namespace_id": "1001", "simple": { "limit": 60, "period": 10 } },
     { "name": "RL_OAUTH", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
   ],
-  // Replaces the three background services of the ASP.NET build.
+  // Does the work of the ASP.NET build's background services. (The free plan allows 5 per account, over all its Workers.)
+  //   * * * * *     tell viewers again where an earlier message may not have reached them
   //   */15 * * * *  prune expired snapshots, pending logins and rate-limit rows
   //   */30 * * * *  refresh Twitch grants that are close to expiring
   //   0 */6 * * *   check that Twitch accepts the PubSub credentials
-  "triggers": { "crons": ["*/15 * * * *", "*/30 * * * *", "0 */6 * * *"] },
+  "triggers": { "crons": ["* * * * *", "*/15 * * * *", "*/30 * * * *", "0 */6 * * *"] },
   "vars": {
     // The EBS's own redirect URI, exactly as registered on the Twitch application.
     "TWITCH_OAUTH_REDIRECT_URI": "https://ednexus.signal-and-thread.com/oauth/callback"

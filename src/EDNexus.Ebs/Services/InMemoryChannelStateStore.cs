@@ -28,15 +28,11 @@ public sealed class InMemoryChannelStateStore : IChannelStateStore
     /// <inheritdoc />
     public bool TryGet(string channelId, out JsonElement state)
     {
-        if (_state.TryGetValue(channelId, out var entry))
+        if (_state.TryGetValue(channelId, out var entry)
+            && (_maxAge is not { } maxAge || _timeProvider.GetUtcNow() - entry.UpdatedAt <= maxAge))
         {
-            if (_maxAge is not { } maxAge || _timeProvider.GetUtcNow() - entry.UpdatedAt <= maxAge)
-            {
-                state = entry.State;
-                return true;
-            }
-
-            _state.TryRemove(new KeyValuePair<string, (JsonElement, DateTimeOffset)>(channelId, entry));
+            state = entry.State;
+            return true;
         }
 
         state = default;
@@ -45,6 +41,12 @@ public sealed class InMemoryChannelStateStore : IChannelStateStore
 
     /// <inheritdoc />
     public void Remove(string channelId) => _state.TryRemove(channelId, out _);
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> GetExpired() =>
+        _maxAge is { } maxAge
+            ? _state.Where(pair => _timeProvider.GetUtcNow() - pair.Value.UpdatedAt > maxAge).Select(pair => pair.Key).ToArray()
+            : [];
 
     /// <inheritdoc />
     public int PruneExpired()
