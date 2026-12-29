@@ -62,6 +62,7 @@ public sealed class SqliteBroadcasterTokenStore : IBroadcasterTokenStore
     /// <inheritdoc />
     public BroadcasterToken IssueToken(string channelId, string username, string twitchAccessToken, string twitchRefreshToken, DateTimeOffset twitchExpiresAtUtc)
     {
+        var storedRefreshToken = _protector.Protect(twitchRefreshToken);
         var record = new BroadcasterToken
         {
             Token = OpaqueToken.Generate(),
@@ -71,6 +72,7 @@ public sealed class SqliteBroadcasterTokenStore : IBroadcasterTokenStore
             TwitchRefreshToken = twitchRefreshToken,
             TwitchExpiresAtUtc = twitchExpiresAtUtc,
             CreatedAtUtc = _timeProvider.GetUtcNow(),
+            GrantVersion = storedRefreshToken,
         };
 
         using var connection = _database.Open();
@@ -87,7 +89,7 @@ public sealed class SqliteBroadcasterTokenStore : IBroadcasterTokenStore
         command.Parameters.AddWithValue("$hash", HashToken(record.Token));
         command.Parameters.AddWithValue("$username", username);
         command.Parameters.AddWithValue("$access", _protector.Protect(twitchAccessToken));
-        command.Parameters.AddWithValue("$refresh", _protector.Protect(twitchRefreshToken));
+        command.Parameters.AddWithValue("$refresh", storedRefreshToken);
         command.Parameters.AddWithValue("$expires", FormatTimestamp(twitchExpiresAtUtc));
         command.Parameters.AddWithValue("$created", FormatTimestamp(record.CreatedAtUtc));
         command.ExecuteNonQuery();
@@ -114,8 +116,12 @@ public sealed class SqliteBroadcasterTokenStore : IBroadcasterTokenStore
         return true;
     }
 
+    // Both updates below follow a call to Twitch during which the broadcaster may have signed in again, or another pass
+    // refreshed the same grant, so they compare-and-swap on the grant that was read. Its identity is the stored
+    // refresh-token ciphertext: Data Protection randomises every Protect call, so no two sign-ins or refreshes share one.
+
     /// <inheritdoc />
-    public void UpdateTwitchTokens(string channelId, string twitchAccessToken, string twitchRefreshToken, DateTimeOffset twitchExpiresAtUtc)
+    public bool UpdateTwitchTokens(string channelId, string grantVersion, string twitchAccessToken, string twitchRefreshToken, DateTimeOffset twitchExpiresAtUtc)
     {
         using var connection = _database.Open();
         using var command = connection.CreateCommand();
@@ -124,24 +130,26 @@ public sealed class SqliteBroadcasterTokenStore : IBroadcasterTokenStore
             UPDATE broadcaster_tokens
             SET twitch_access_token = $access, twitch_refresh_token = $refresh, twitch_expires_at = $expires,
                 is_twitch_grant_valid = 1, last_refreshed_at = $refreshed
-            WHERE channel_id = $channel;
+            WHERE channel_id = $channel AND twitch_refresh_token = $version;
             """;
         command.Parameters.AddWithValue("$channel", channelId);
         command.Parameters.AddWithValue("$access", _protector.Protect(twitchAccessToken));
         command.Parameters.AddWithValue("$refresh", _protector.Protect(twitchRefreshToken));
         command.Parameters.AddWithValue("$expires", FormatTimestamp(twitchExpiresAtUtc));
         command.Parameters.AddWithValue("$refreshed", FormatTimestamp(_timeProvider.GetUtcNow()));
-        command.ExecuteNonQuery();
+        command.Parameters.AddWithValue("$version", grantVersion);
+        return command.ExecuteNonQuery() > 0;
     }
 
     /// <inheritdoc />
-    public void MarkTwitchGrantInvalid(string channelId)
+    public bool MarkTwitchGrantInvalid(string channelId, string grantVersion)
     {
         using var connection = _database.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE broadcaster_tokens SET is_twitch_grant_valid = 0 WHERE channel_id = $channel;";
+        command.CommandText = "UPDATE broadcaster_tokens SET is_twitch_grant_valid = 0 WHERE channel_id = $channel AND twitch_refresh_token = $version;";
         command.Parameters.AddWithValue("$channel", channelId);
-        command.ExecuteNonQuery();
+        command.Parameters.AddWithValue("$version", grantVersion);
+        return command.ExecuteNonQuery() > 0;
     }
 
     /// <inheritdoc />
@@ -210,6 +218,7 @@ public sealed class SqliteBroadcasterTokenStore : IBroadcasterTokenStore
             IsTwitchGrantValid = isGrantValid,
             CreatedAtUtc = ParseTimestamp(reader.GetString(6)),
             LastRefreshedAtUtc = reader.IsDBNull(7) ? null : ParseTimestamp(reader.GetString(7)),
+            GrantVersion = reader.GetString(3),
         };
     }
 

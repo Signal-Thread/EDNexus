@@ -67,4 +67,10 @@ public sealed class BroadcasterToken
 
     public DateTimeOffset CreatedAtUtc { get; init; }
     public DateTimeOffset? LastRefreshedAtUtc { get; set; }
+
+    /// <summary>
+    /// Which stored grant this record was read from: it changes with every sign-in and every refresh. Pass it back to
+    /// <see cref="IBroadcasterTokenStore.UpdateTwitchTokens"/> or <see cref="IBroadcasterTokenStore.MarkTwitchGrantInvalid"/>.
+    /// </summary>
+    public required string GrantVersion { get; init; }
 }

@@ -25,11 +25,15 @@ public interface IBroadcasterTokenStore
     /// <summary>Looks up a broadcaster by their long-lived EBS token, as presented to <c>/api/update-state</c>.</summary>
     bool TryGetByToken(string token, out BroadcasterToken record);
 
-    /// <summary>Updates the stored Twitch grant for a channel after a successful background refresh.</summary>
-    void UpdateTwitchTokens(string channelId, string twitchAccessToken, string twitchRefreshToken, DateTimeOffset twitchExpiresAtUtc);
+    /// <summary>
+    /// Updates the stored Twitch grant for a channel after a successful background refresh. False, changing nothing, when
+    /// <paramref name="grantVersion"/> (<see cref="BroadcasterToken.GrantVersion"/> of the record that was refreshed) is no
+    /// longer the stored one: the broadcaster signed in again, or signed out, while Twitch was answering.
+    /// </summary>
+    bool UpdateTwitchTokens(string channelId, string grantVersion, string twitchAccessToken, string twitchRefreshToken, DateTimeOffset twitchExpiresAtUtc);
 
-    /// <summary>Marks a channel's underlying Twitch grant as no longer valid (e.g. a failed refresh), so <c>/api/update-state</c> starts rejecting it.</summary>
-    void MarkTwitchGrantInvalid(string channelId);
+    /// <summary>Marks a channel's underlying Twitch grant as no longer valid (e.g. a failed refresh), so <c>/api/update-state</c> starts rejecting it. False, changing nothing, when <paramref name="grantVersion"/> is no longer the stored one.</summary>
+    bool MarkTwitchGrantInvalid(string channelId, string grantVersion);
 
     /// <summary>
     /// All currently-issued broadcaster tokens, for the background refresh loop to walk. A durable store

@@ -12,6 +12,8 @@ export interface BroadcasterToken {
   isTwitchGrantValid: boolean;
   createdAt: Date;
   lastRefreshedAt: Date | null;
+  /** Which stored grant this was read from. Pass it back to updateTwitchTokens / markTwitchGrantInvalid. */
+  grantVersion: string;
 }
 
 interface Row {
@@ -83,19 +85,25 @@ export async function dueForRefresh(deps: Deps, cutoff: Date, limit: number): Pr
   return Promise.all(results.map((row) => readRow(deps, row)));
 }
 
+// Both updates below follow a call to Twitch (or a pass over many grants) during which the broadcaster may have signed
+// in again, or another run refreshed the same grant, so they compare-and-swap on the grant that was read. Its identity
+// is the stored refresh-token ciphertext: every sign-in and refresh seals with a fresh random IV, so no two are equal.
+
+/** Stores a refreshed grant. False, changing nothing, when `grantVersion` is no longer the stored one. */
 export async function updateTwitchTokens(
   deps: Deps,
   channelId: string,
+  grantVersion: string,
   twitchAccessToken: string,
   twitchRefreshToken: string,
   twitchExpiresAt: Date,
-): Promise<void> {
+): Promise<boolean> {
   const key = deps.config.tokenEncryptionKey;
-  await deps.db
+  const result = await deps.db
     .prepare(
       `UPDATE broadcaster_tokens
        SET twitch_access_token = ?, twitch_refresh_token = ?, twitch_expires_at = ?, is_twitch_grant_valid = 1, last_refreshed_at = ?
-       WHERE channel_id = ?`,
+       WHERE channel_id = ? AND twitch_refresh_token = ?`,
     )
     .bind(
       await encryptText(key, twitchAccessToken, channelId),
@@ -103,12 +111,19 @@ export async function updateTwitchTokens(
       iso(twitchExpiresAt),
       iso(deps.now()),
       channelId,
+      grantVersion,
     )
     .run();
+  return (result.meta.changes ?? 0) > 0;
 }
 
-export async function markTwitchGrantInvalid(deps: Deps, channelId: string): Promise<void> {
-  await deps.db.prepare('UPDATE broadcaster_tokens SET is_twitch_grant_valid = 0 WHERE channel_id = ?').bind(channelId).run();
+/** Marks a grant dead. False, changing nothing, when `grantVersion` is no longer the stored one. */
+export async function markTwitchGrantInvalid(deps: Deps, channelId: string, grantVersion: string): Promise<boolean> {
+  const result = await deps.db
+    .prepare('UPDATE broadcaster_tokens SET is_twitch_grant_valid = 0 WHERE channel_id = ? AND twitch_refresh_token = ?')
+    .bind(channelId, grantVersion)
+    .run();
+  return (result.meta.changes ?? 0) > 0;
 }
 
 /** Deletes the token with this value. True when one existed. */
@@ -140,5 +155,6 @@ async function readRow(deps: Deps, row: Row): Promise<BroadcasterToken> {
     isTwitchGrantValid: isGrantValid,
     createdAt: new Date(row.created_at),
     lastRefreshedAt: row.last_refreshed_at ? new Date(row.last_refreshed_at) : null,
+    grantVersion: row.twitch_refresh_token,
   };
 }

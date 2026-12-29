@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EDNexus.Ebs.Security;
 using EDNexus.Ebs.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -48,7 +49,7 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
     public async Task UpdateState_rejects_a_token_whose_underlying_Twitch_grant_was_invalidated()
     {
         var record = _factory.TokenStore.IssueToken("chan-invalid-grant", "CMDR", "access", "refresh", DateTimeOffset.UtcNow.AddHours(4));
-        _factory.TokenStore.MarkTwitchGrantInvalid("chan-invalid-grant");
+        _factory.TokenStore.InvalidateGrant("chan-invalid-grant");
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", record.Token);
 
@@ -152,7 +153,7 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
         (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Docked at Home" } }, cancellationToken: TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
 
         // A failed background refresh. Publishing now needs a new sign-in; clearing must not.
-        _factory.TokenStore.MarkTwitchGrantInvalid("chan-lapsed-clear");
+        _factory.TokenStore.InvalidateGrant("chan-lapsed-clear");
 
         Assert.Equal(HttpStatusCode.Unauthorized,
             (await client.PostAsJsonAsync("/api/update-state", new { state = new { headline = "Still here" } }, cancellationToken: TestContext.Current.CancellationToken)).StatusCode);
@@ -309,6 +310,8 @@ public class UpdateStateEndpointTests : IClassFixture<UpdateStateEndpointTests.F
             {
                 services.RemoveAll<ITwitchPubSubClient>();
                 services.AddSingleton<ITwitchPubSubClient>(PubSubClient);
+                services.RemoveAll<ITwitchOAuthClient>(); // a sign-out calls Twitch
+                services.AddSingleton<ITwitchOAuthClient, OAuthEndpointsTests.FakeTwitchOAuthClient>();
             });
         }
     }

@@ -32,6 +32,10 @@ class FakeStatement {
   }
 
   async run(): Promise<{ success: true; results: []; meta: { changes: number } }> {
+    return this.runNow();
+  }
+
+  runNow(): { success: true; results: []; meta: { changes: number } } {
     const result = this.sqlite.prepare(this.sql).run(...this.params);
     return { success: true, results: [], meta: { changes: Number(result.changes) } };
   }
@@ -47,8 +51,8 @@ class FakeD1 {
   async batch(statements: FakeStatement[]) {
     this.sqlite.exec('BEGIN');
     try {
-      const results = [];
-      for (const statement of statements) results.push(await statement.run());
+      // Without yielding, as D1 runs a batch: no other request's statement can land inside the transaction.
+      const results = statements.map((statement) => statement.runNow());
       this.sqlite.exec('COMMIT');
       return results;
     } catch (error) {
@@ -68,6 +72,8 @@ export interface TestWorld {
   clock: { now: () => Date; advance: (ms: number) => void; set: (iso: string) => void };
   app: ReturnType<typeof createApp>;
   fetchCalls: FetchCall[];
+  /** The same calls in the order Twitch answered them, which is the order viewers saw PubSub messages in. */
+  answeredCalls: FetchCall[];
   /** Replaces the handler for outbound fetches (Twitch). Default answers every Twitch endpoint happily. */
   onFetch: (handler: (call: FetchCall) => Response | Promise<Response>) => void;
   request: (path: string, init?: RequestInit) => Promise<Response>;
@@ -124,6 +130,7 @@ export function makeWorld(overrides: Partial<Env> = {}): TestWorld {
   };
 
   const fetchCalls: FetchCall[] = [];
+  const answeredCalls: FetchCall[] = [];
   let handler: (call: FetchCall) => Response | Promise<Response> = defaultTwitch;
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const call: FetchCall = {
@@ -133,7 +140,9 @@ export function makeWorld(overrides: Partial<Env> = {}): TestWorld {
       body: init?.body instanceof URLSearchParams ? init.body.toString() : String(init?.body ?? ''),
     };
     fetchCalls.push(call);
-    return handler(call);
+    const response = await handler(call);
+    answeredCalls.push(call);
+    return response;
   });
 
   const app = createApp({ now: clock.now });
@@ -171,10 +180,18 @@ export function makeWorld(overrides: Partial<Env> = {}): TestWorld {
     clock,
     app,
     fetchCalls,
+    answeredCalls,
     onFetch: (h) => void (handler = h),
     request,
     login,
   };
+}
+
+/** A promise the test settles by hand, for holding a fake Twitch call open while other requests run. */
+export function gate<T = void>(): { promise: Promise<T>; open: (value: T) => void } {
+  let open!: (value: T) => void;
+  const promise = new Promise<T>((resolve) => (open = resolve));
+  return { promise, open };
 }
 
 export const DESKTOP_REDIRECT_URI = DESKTOP_REDIRECT;
