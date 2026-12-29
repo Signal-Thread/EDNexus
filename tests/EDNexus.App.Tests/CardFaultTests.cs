@@ -7,7 +7,7 @@ public sealed class CardFaultTests
 {
     // The context is never touched by these stub cards, so none of its delegates are supplied.
     private static DashboardContext NoContext() => new(
-        null!, () => false, new Random(1), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
+        null!, () => false, new Random(1), null!, null!, null!, null!, null!, null!, null!, null!);
 
     private sealed class StubCard : CardViewModel
     {

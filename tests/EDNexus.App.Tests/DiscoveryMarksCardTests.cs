@@ -9,10 +9,10 @@ namespace EDNexus.App.Tests;
 public sealed class DiscoveryMarksCardTests
 {
     private static ExplorationCardViewModel ExplorationCard() => new(new DashboardContext(
-        null!, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!));
+        null!, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!));
 
     private static RouteCardViewModel RouteCard(RouteSettings saved) => new(new DashboardContext(
-        null!, () => false, new Random(3), null!, null!, null!, null!, () => saved, _ => { }, null!, null!, null!, null!, null!, null!));
+        null!, () => false, new Random(3), null!, null!, null!, null!, () => saved, _ => { }, null!, null!));
 
     private static SurveyBody SpanshLandable() => new(
         12, "Nervi 2 a", BodySource.Spansh, IsStar: false, "High metal content world", 400, false, Landable: true,

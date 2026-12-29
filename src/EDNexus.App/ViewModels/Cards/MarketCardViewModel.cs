@@ -55,7 +55,7 @@ public sealed partial class MarketCardViewModel : CardViewModel
         // MeanPrice as 0 for carrier orders), so fall back to whatever a real station has taught us
         // for that commodity, then to a Spansh-derived estimate, rather than showing the raw price as
         // if it were the delta.
-        var known = Context.GetMiningSettings().KnownPrices;
+        var known = Context.Mining.KnownPrices;
         var estimator = Context.DevEnabled ? null : Context.Host.CommodityMeanPrices;
 
         var rows = valuation.Count > 0

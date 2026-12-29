@@ -34,7 +34,7 @@ public sealed class RouteCardExplorationTests : IDisposable
     /// </summary>
     private static RouteCardViewModel Card(bool dev = true, RouteSettings? saved = null, Action<RouteSettings>? save = null) => new(new DashboardContext(
         null!, () => dev, new Random(3), null!, null!, null!, null!, () => saved ?? new RouteSettings(), save ?? (_ => { }),
-        null!, null!, null!, null!, null!, null!));
+        null!, null!));
 
     private static CommanderState At(string system, ShipFsdProfile? fsd = null, double cargo = 0)
     {

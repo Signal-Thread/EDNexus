@@ -39,13 +39,14 @@ public class MiningSpotTests
     public void A_unit_refined_in_an_srv_is_pinned_to_the_latest_status_position()
     {
         var bus = new JournalEventBus();
-        var tracker = new MiningTracker(bus);
+        var refined = new List<RefinedUnit>();
+        new MiningTracker(bus).UnitRefined += refined.Add;
 
         Publish(bus, Arrive);
         Publish(bus, SrvStatus(-10.887676, 43.056656));
         Publish(bus, Monazite);
 
-        var at = Assert.Single(tracker.Refined).Position!;
+        var at = Assert.Single(refined).Position!;
         Assert.Equal(SwoiphsAddress, at.SystemAddress);
         Assert.Equal(Swoiphs, at.StarSystem);
         Assert.Equal("Swoiphs AW-C d109 5 a", at.Body);
@@ -58,7 +59,8 @@ public class MiningSpotTests
     public void Ship_refining_is_not_pinned_to_a_position()
     {
         var bus = new JournalEventBus();
-        var tracker = new MiningTracker(bus);
+        var refined = new List<RefinedUnit>();
+        new MiningTracker(bus).UnitRefined += refined.Add;
 
         Publish(bus, Arrive);
         Publish(bus, SrvStatus(-10.88, 43.05));
@@ -66,7 +68,7 @@ public class MiningSpotTests
         Publish(bus, """{ "timestamp":"2026-09-13T21:00:00Z", "event":"Status", "Flags":16777240 }""");
         Publish(bus, Monazite);
 
-        Assert.Null(Assert.Single(tracker.Refined).Position);
+        Assert.Null(Assert.Single(refined).Position);
     }
 
     // --- MiningSpotBook ---

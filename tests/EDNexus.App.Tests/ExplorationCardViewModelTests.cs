@@ -9,7 +9,7 @@ public sealed class ExplorationCardViewModelTests
 {
     // Only the system section is exercised; the host and every other service are absent.
     private static ExplorationCardViewModel Card() => new(new DashboardContext(
-        null!, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!));
+        null!, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!));
 
     private static SurveyBody Planet(
         string name = "Nervi 2 a", BodySource source = BodySource.Journal, bool tf = true, long map = 2_700_541,

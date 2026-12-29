@@ -30,7 +30,7 @@ public sealed class RegionSurveyCardViewModelTests : IDisposable
     }
 
     private RegionSurveyCardViewModel Card() => new(new DashboardContext(
-        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!));
+        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!));
 
     private static RegionSurveyData Data(int systems) => new()
     {

@@ -25,7 +25,7 @@ public sealed class CargoCardBlackMarketTests : IDisposable
     }
 
     private CargoCardViewModel Card() => new(new DashboardContext(
-        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!), _finder);
+        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!), _finder);
 
     private static CommanderState Hold(string system, string? ship, params (string Name, int Count, int Stolen)[] items)
     {

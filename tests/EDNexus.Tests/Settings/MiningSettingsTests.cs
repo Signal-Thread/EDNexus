@@ -36,6 +36,8 @@ public class MiningSettingsTests : IDisposable
         settings.Mining.LastSessionDate = "2026-09-08";
         settings.Mining.LastSessionValue = 96_000;
         settings.Mining.LastSessionUnits = 11;
+        settings.Mining.TotalsFrontierId = "F1";
+        settings.Mining.OtherCommanders.Add(new MiningTotals { TotalsFrontierId = "F2", SessionDate = "2026-09-07", SessionUnits = 3 });
         store.Save(settings);
 
         var reloaded = new SettingsStore(Path).Load();
@@ -46,6 +48,9 @@ public class MiningSettingsTests : IDisposable
         Assert.Equal("2026-09-08", reloaded.Mining.LastSessionDate);
         Assert.Equal(96_000, reloaded.Mining.LastSessionValue);
         Assert.Equal(11, reloaded.Mining.LastSessionUnits);
+        Assert.Equal("F1", reloaded.Mining.TotalsFrontierId);
+        var other = Assert.Single(reloaded.Mining.OtherCommanders);
+        Assert.Equal(("F2", "2026-09-07", 3), (other.TotalsFrontierId, other.SessionDate, other.SessionUnits));
     }
 
     [Fact]

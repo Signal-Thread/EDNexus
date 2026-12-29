@@ -22,7 +22,7 @@ public sealed class SiteSurveysCardViewModelTests : IDisposable
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
         _card = new SiteSurveysCardViewModel(new DashboardContext(
-            () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!));
+            () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!));
         _card.Update(_host.State);
     }
 

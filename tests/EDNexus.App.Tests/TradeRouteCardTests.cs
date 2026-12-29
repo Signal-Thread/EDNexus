@@ -26,7 +26,7 @@ public sealed class TradeRouteCardTests : IDisposable
 
     // Developer mode on, so plotting goes to the offline sample router and never touches the network or the host.
     private static TradeCardViewModel Card() => new(new DashboardContext(
-        null!, () => true, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!));
+        null!, () => true, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!));
 
     private static CommanderState Docked(string system = "Sol", string station = "Abraham Lincoln", long market = 128016896, long balance = 5_000_000) => new()
     {

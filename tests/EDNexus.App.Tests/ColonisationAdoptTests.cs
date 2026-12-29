@@ -38,7 +38,7 @@ public sealed class ColonisationAdoptTests : IDisposable
     }
 
     private ColonisationCardViewModel Card() => new(new DashboardContext(
-        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
+        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!,
         sharedProjectLookupEnabled: () => _lookupEnabled));
 
     private void Publish(string json)

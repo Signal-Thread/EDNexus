@@ -87,6 +87,8 @@ public class SettingsFormatCompatibilityTests : IDisposable
 
         // Sections added since the fixture was written are new in the output, with their defaults.
         Assert.True(after.AsObject().Remove("GroundTargets"));
+        foreach (var key in new[] { "TotalsFrontierId", "TotalsCommander", "OtherCommanders" })
+            Assert.True(after["Mining"]!.AsObject().Remove(key), key);
         foreach (var key in new[] { "AlwaysVisible", "ShowSeconds", "BackgroundOpacity", "X", "Y" })
             Assert.True(after["Overlay"]!.AsObject().Remove(key), key);
         // An old file stays on the system's voice.

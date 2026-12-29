@@ -10,7 +10,7 @@ namespace EDNexus.App.Tests;
 public sealed class ExplorationCardBodyTests
 {
     private static ExplorationCardViewModel Card() => new(new DashboardContext(
-        null!, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!));
+        null!, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!));
 
     private static void Publish(JournalEventBus bus, string json)
     {

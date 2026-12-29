@@ -83,11 +83,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             (kind, id, grade) => _boot.ApplyOnFootPin(kind, id, grade),
             () => _boot.Settings.Route,
             route => _boot.ApplySavedRoute(route),
-            () => _boot.Settings.Mining,
-            prices => _boot.LearnCommodityPrices(prices),
-            now => _boot.EnsureMiningSessionDate(now),
-            (when, credits) => _boot.RecordMiningRefined(when, credits),
-            (unit, price) => _boot.RecordMiningSpot(unit, price),
+            _boot.Mining,
             _radio,
             () => _boot.Settings.Colonisation.SharedProjectLookup,
             () => _boot.Settings.Shopping,
@@ -506,6 +502,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             settings: _boot.Settings,
             reportingSuppressed: () => _boot.Dev.Enabled,
             twitchCleanup: _boot.TwitchCleanup);
+        _boot.Mining.Attach(host.Mining, host.Market, host.State);
         _boot.Crash.Attach(host.Bus, host.State); // report journal handler errors; redact the CMDR name
         // Activity modes: the detector raises off the UI thread; only the current host's changes count.
         host.Modes.ActiveModesChanged += () => Dispatcher.UIThread.Post(() =>
@@ -600,6 +597,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             {
                 // A rebuild that failed part-way already tore this engine down.
             }
+            // After the engine, so whatever it published last is counted.
+            _boot.Mining.Flush();
         }
     }
 

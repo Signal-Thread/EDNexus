@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Runtime.ExceptionServices;
 using EDNexus.App.Services;
 using EDNexus.App.Services.Plugins;
@@ -58,6 +57,12 @@ public sealed class Bootstrap
     /// <summary>Backs the games' keybinds up to OneDrive (or the folder set in Settings) while that is on.</summary>
     public Nexus.UI.Services.KeybindBackupMonitor KeybindBackup { get; }
 
+    /// <summary>
+    /// The mining totals, spots and learned prices kept in the settings. Owned here so that no engine
+    /// rebuild or closed card loses any; the engine host's owner attaches each engine to it.
+    /// </summary>
+    public MiningAccounting Mining { get; }
+
     // Set when the UI dispatcher starts shutting down (it then may not run posted work).
     private volatile bool _uiShuttingDown;
 
@@ -83,6 +88,7 @@ public sealed class Bootstrap
             isSimulated: () => Dev.Enabled,
             onError: ex => Failures.Report("Plugins: host", ex),
             canPostToUi: () => !_uiShuttingDown);
+        Mining = new MiningAccounting(settings.Mining, () => Persist(), post => dispatcher.Post(post), () => Dev.Enabled);
         TwitchCleanup = new EbsCleanupQueue(settings, store);
         TwitchCleanup.Start();
         Twitch = BuildTwitchAuth();
@@ -389,76 +395,6 @@ public sealed class Bootstrap
     public void ApplyMiningThreshold(int credits)
     {
         Settings.Mining.MinValueThreshold = Math.Max(0, credits);
-        Persist();
-    }
-
-    /// <summary>
-    /// Fold newly observed galactic-average prices into the learned price book. A commodity's average
-    /// price is a fixed constant, so once learned it is written once and never touched again — this
-    /// only ever adds unseen commodities or corrects one this build's table had wrong.
-    /// </summary>
-    public void LearnCommodityPrices(IEnumerable<(string Symbol, int MeanPrice)> prices)
-    {
-        // Developer mode feeds fabricated markets (invented MeanPrice values) through the real bus, and
-        // is documented as never persisted — so nothing observed while it is on may reach the settings file.
-        if (Dev.Enabled) return;
-
-        var changed = false;
-        foreach (var (symbol, mean) in prices)
-        {
-            if (mean <= 0 || string.IsNullOrEmpty(symbol)) continue;
-            if (Settings.Mining.KnownPrices.TryGetValue(symbol, out var existing) && existing == mean) continue;
-            Settings.Mining.KnownPrices[symbol] = mean;
-            changed = true;
-        }
-        if (changed) Persist();
-    }
-
-    /// <summary>
-    /// Roll the mining day over to <paramref name="now"/>'s local date if it has changed, freezing
-    /// whatever totals stood as "last session" first. Idempotent — a no-op once already on today's
-    /// date — so it is safe to call on every dashboard tick as well as every refined unit.
-    /// </summary>
-    public void EnsureMiningSessionDate(DateTimeOffset now)
-    {
-        var today = now.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var mining = Settings.Mining;
-        if (mining.SessionDate == today) return;
-
-        if (mining.SessionDate is not null)
-        {
-            mining.LastSessionDate = mining.SessionDate;
-            mining.LastSessionValue = mining.SessionValue;
-            mining.LastSessionUnits = mining.SessionUnits;
-        }
-        mining.SessionDate = today;
-        mining.SessionValue = 0;
-        mining.SessionUnits = 0;
-        Persist();
-    }
-
-    /// <summary>
-    /// Record one refined unit against today's running mining total (rolling the day over first if
-    /// needed). <paramref name="credits"/> is 0 when the commodity's price isn't known yet — the unit
-    /// still counts toward tonnage refined, just not toward the credit total.
-    /// </summary>
-    public void RecordMiningRefined(DateTimeOffset when, long credits)
-    {
-        if (Dev.Enabled) return;   // fabricated refining must not count toward the real daily total
-        EnsureMiningSessionDate(when);
-        Settings.Mining.SessionValue += Math.Max(0, credits);
-        Settings.Mining.SessionUnits += 1;
-        Persist();
-    }
-
-    /// <summary>
-    /// Record a unit refined from an SRV into the known planetary mining spots. The list is swapped for
-    /// a new one rather than edited, since the engine reads it from the journal thread on arrival.
-    /// </summary>
-    public void RecordMiningSpot(RefinedUnit unit, int averagePrice)
-    {
-        if (Dev.Enabled) return;   // a fabricated spot would be announced as real once developer mode is off
-        Settings.Mining.KnownSpots = MiningSpotBook.Record(Settings.Mining.KnownSpots, unit, averagePrice);
         Persist();
     }
 
