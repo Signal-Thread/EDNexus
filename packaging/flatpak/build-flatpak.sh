@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 #
 # Builds EDNexus's Linux artifacts for release:
-#   1. A self-contained linux-x64 tarball — the payload the Flathub manifest consumes
-#      (Flathub builders have no network, so we publish here rather than `dotnet restore` there).
+#   1. A self-contained linux-x64 tarball — the same files the bundle holds, for use without Flatpak.
 #   2. A standalone, installable `.flatpak` bundle — a single-file download users sideload with
 #      `flatpak install ./<App>-<version>.flatpak`. Requires flatpak + flatpak-builder; skipped
 #      with a notice if they aren't installed (the tarball is still produced).
@@ -51,23 +50,15 @@ SHA="$(sha256sum "$TARBALL" | cut -d' ' -f1)"
 # --- Standalone .flatpak bundle -----------------------------------------------------------
 if [ "${SKIP_FLATPAK_BUNDLE:-0}" != 1 ] && command -v flatpak-builder >/dev/null 2>&1; then
   echo "==> Building standalone .flatpak bundle for $APP..."
-  DEV_MANIFEST="$HERE/.dev.$APP_ID.yml"
   REPO="$HERE/repo-$APP"
   BUILDDIR="$HERE/build-dir-$APP"
-  rm -rf "$REPO" "$BUILDDIR" "$DEV_MANIFEST"
+  rm -rf "$REPO" "$BUILDDIR"
 
-  # Build from the freshly published files rather than the release URL (which doesn't exist
-  # yet at build time): swap the checksummed `archive` source for a local `dir` source.
-  sed -e "s#^\( *\)- type: archive#\1- type: dir#" \
-      -e "s#^\( *\)url: .*#\1path: $PUBLISH#" \
-      -e "/^ *sha256: /d" \
-      "$MANIFEST" > "$DEV_MANIFEST"
-
-  flatpak-builder --force-clean --repo="$REPO" "$BUILDDIR" "$DEV_MANIFEST"
+  flatpak-builder --force-clean --repo="$REPO" "$BUILDDIR" "$MANIFEST"
   # --runtime-repo embeds Flathub so `flatpak install` can fetch the platform runtime if the
   # target machine doesn't already have it (Steam Deck ships Flathub preconfigured).
   flatpak build-bundle --runtime-repo="$FLATHUB_REPO" "$REPO" "$BUNDLE" "$APP_ID"
-  rm -rf "$REPO" "$BUILDDIR" "$DEV_MANIFEST"
+  rm -rf "$REPO" "$BUILDDIR"
   BUNDLE_BUILT=1
 else
   echo "==> flatpak-builder not found or SKIP_FLATPAK_BUNDLE=1 — skipping .flatpak bundle (tarball still produced)."
@@ -91,9 +82,3 @@ Install the standalone bundle (Steam Deck / any Flathub-configured system):
   flatpak run $APP_ID
 EOF
 fi
-cat <<EOF
-
-For a Flathub submission, upload the tarball as a GitHub Release asset and set in $APP_ID.yml:
-  url:    https://github.com/Signal-Thread/EDNexus/releases/download/v$VERSION/$(basename "$TARBALL")
-  sha256: $SHA
-EOF
