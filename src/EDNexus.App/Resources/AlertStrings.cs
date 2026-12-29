@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using EDNexus.Core.Ship;
 
 namespace EDNexus.App.Resources;
 
@@ -23,6 +24,20 @@ public static class AlertStrings
 
     /// <summary>"FUEL LOW": a quarter of the main tank or less.</summary>
     public static string FuelLow => Get(nameof(FuelLow));
+
+    /// <summary>"AMMO LOW": docked with ammunition low or empty.</summary>
+    public static string AmmoLow => Get(nameof(AmmoLow));
+
+    /// <summary>"CHECK AMMO": docked after using the weapons, with no count since.</summary>
+    public static string AmmoCheck => Get(nameof(AmmoCheck));
+
+    /// <summary>The Ship card's and the overlay's line: "Ammo low: missiles 3 of 60", or that it needs a check.</summary>
+    public static string AmmoLine(AmmoWarning ammo)
+    {
+        if (!ammo.IsLow) return Get("AmmoCheckLine");
+        var line = Get("AmmoLowLine").Replace("{detail}", ammo.Detail, StringComparison.Ordinal);
+        return ammo.CanRestock ? line : line + Get("AmmoNoRestock");
+    }
 
     private static string Get(string name) => Resources.GetString(name, CultureInfo.CurrentUICulture) ?? name;
 }

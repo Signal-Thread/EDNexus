@@ -168,6 +168,9 @@ public sealed class EngineHost : IDisposable
     /// </summary>
     public Ship.FleetLoadoutCache Fleet { get; }
 
+    /// <summary>The low-ammunition warning while docked.</summary>
+    public Ship.AmmoTracker Ammo { get; }
+
     /// <summary>Whether the app should now close because the commander quit the game.</summary>
     public GameExitMonitor GameExit { get; }
 
@@ -332,6 +335,8 @@ public sealed class EngineHost : IDisposable
         // remarks on ScanOrganic subscription order).
         VoiceCallouts = new VoiceCalloutTracker(Bus, State, Exobiology, Colonisation);
         VoiceCallouts.AttachGroundTargets(GroundTargets);
+        Ammo = new Ship.AmmoTracker(Bus);
+        VoiceCallouts.AttachAmmo(Ammo);
         // After StateTracker and Colonisation, so state and the shopping list are current when it reads them.
         Modes = new Modes.ModeDetector(Bus, State, IsColonisationNeed);
         if (settings is not null) Modes.ReturnDelay = TimeSpan.FromSeconds(Math.Max(5, settings.Modes.ReturnDelaySeconds));

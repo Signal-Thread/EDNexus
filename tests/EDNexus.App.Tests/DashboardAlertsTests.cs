@@ -1,4 +1,6 @@
+using EDNexus.App.Resources;
 using EDNexus.App.ViewModels;
+using EDNexus.Core.Ship;
 using EDNexus.Core.State;
 
 namespace EDNexus.App.Tests;
@@ -32,6 +34,24 @@ public class DashboardAlertsTests
     [Fact]
     public void A_tank_size_without_a_fuel_reading_raises_nothing()
         => Assert.Empty(DashboardAlerts.Read(new CommanderState { FuelCapacity = 32, Flight = FlightMode.Supercruise }));
+
+    [Theory]
+    [InlineData(true, "AMMO LOW")]
+    [InlineData(false, "CHECK AMMO")]
+    public void Ammunition_warns_on_the_ship_card_after_fuel(bool low, string text)
+    {
+        var alerts = DashboardAlerts.Read(State(8, FlightMode.Docked), new AmmoWarning(low, "missiles empty", true));
+        Assert.Equal(["FUEL LOW", text], alerts.Select(a => a.Text));
+        Assert.All(alerts, a => Assert.False(a.Critical));
+    }
+
+    [Fact]
+    public void The_ammo_line_names_what_is_low_and_where_it_cannot_be_restocked()
+    {
+        Assert.Equal("Ammo low: missiles empty", AlertStrings.AmmoLine(new AmmoWarning(true, "missiles empty", true)));
+        Assert.Equal("Ammo low: missiles empty (no restock here)", AlertStrings.AmmoLine(new AmmoWarning(true, "missiles empty", false)));
+        Assert.Equal("Check ammo: weapons used since the last restock", AlertStrings.AmmoLine(new AmmoWarning(false, "", true)));
+    }
 
     [Fact]
     public void Interdiction_comes_first_and_has_its_text()

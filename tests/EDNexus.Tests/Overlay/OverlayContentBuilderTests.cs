@@ -279,6 +279,16 @@ public class OverlayContentBuilderTests
     }
 
     [Fact]
+    public void A_low_ammo_warning_is_news_and_changes_the_snapshot()
+    {
+        var before = OverlayContentBuilder.Build(new CommanderState(), null, null, null);
+        var after = OverlayContentBuilder.Build(new CommanderState(), null, null, null, ammo: new EDNexus.Core.Ship.AmmoWarning(true, "missiles empty", true));
+
+        Assert.Contains("ammo:missiles empty", after.Cues());
+        Assert.False(after.SameAs(before));
+    }
+
+    [Fact]
     public void Cues_change_with_the_news_and_not_with_running_figures()
     {
         var content = OverlayContent.Empty with

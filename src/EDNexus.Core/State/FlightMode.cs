@@ -69,6 +69,10 @@ public static class ShipStatusFlags
     /// <summary>Whether the flags say hardpoints are deployed.</summary>
     public static bool HardpointsDeployed(long flags) => (flags & HardpointsOut) != 0;
 
+    /// <summary>Whether the ship's weapons are out where they can fire: hardpoints deployed, in the main ship, in normal space.</summary>
+    public static bool WeaponsOut(long flags)
+        => HardpointsDeployed(flags) && (flags & InMainShip) != 0 && (flags & (Supercruise | Docked)) == 0;
+
     /// <summary>Whether the flags say the ship is overheating (over 100%).</summary>
     public static bool IsOverheating(long flags) => (flags & OverHeating) != 0;
 

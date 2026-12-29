@@ -308,6 +308,15 @@ public sealed class VoiceCalloutTracker
     public void AttachGroundTargets(Surface.GroundTargetTracker targets)
         => targets.Arrived += t => Raise(VoiceCalloutKind.GroundTargetReached, $"Arrived at {t.Name}.");
 
+    /// <summary>Speak a callout when the ship docks with little ammunition; the tracker decides when, once per visit unless it gets worse.</summary>
+    public void AttachAmmo(Ship.AmmoTracker ammo)
+        => ammo.WarningRaised += w => Raise(VoiceCalloutKind.AmmoLow, w switch
+        {
+            { IsLow: false } => "Check your ammo: your weapons have been out since the last restock.",
+            { CanRestock: true } => $"Ammo low: {w.Detail}. Restock before you leave.",
+            _ => $"Ammo low: {w.Detail}. This station can't restock it.",
+        });
+
     /// <summary>
     /// Time-driven carrier callouts, which no journal event marks: the booked jump locking in
     /// (<see cref="CarrierUpkeepTable.JumpLockdownLead"/> before departure) and the cooldown after it ending

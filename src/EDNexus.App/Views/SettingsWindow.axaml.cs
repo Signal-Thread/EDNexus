@@ -225,6 +225,7 @@ public partial class SettingsWindow : Window
         VoiceToggle.IsChecked = boot.Settings.Voice.Enabled;
         VoiceChoice.Load(boot.Voice, boot.Settings.Voice, "EDNexus voice callouts are working.");
         FuelLowToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.FuelLow));
+        AmmoLowToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.AmmoLow));
         ScanCompleteToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.ScanComplete));
         ShoppingListToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.ShoppingListItemAcquired));
         CarrierJumpLockedToggle.IsChecked = !boot.Settings.Voice.DisabledCallouts.Contains(nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierJumpLocked));
@@ -502,6 +503,7 @@ public partial class SettingsWindow : Window
     private IEnumerable<string> DisabledCalloutNames()
     {
         if (FuelLowToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.FuelLow);
+        if (AmmoLowToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.AmmoLow);
         if (ScanCompleteToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.ScanComplete);
         if (ShoppingListToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.ShoppingListItemAcquired);
         if (CarrierJumpLockedToggle.IsChecked != true) yield return nameof(EDNexus.Core.Voice.VoiceCalloutKind.CarrierJumpLocked);

@@ -45,6 +45,7 @@ public sealed record OverlayCarrierStatus(OverlayCarrierPhase Phase, string? Des
 /// This session's net credits per hour, or null when the commander has not switched the line on, no
 /// session is in progress, or there is not enough active time for a rate yet.
 /// </param>
+/// <param name="Ammo">The low-ammunition warning while docked, or null when there is none.</param>
 public sealed record OverlayContent(
     string? StarSystem,
     string? NextJumpSystem,
@@ -55,7 +56,8 @@ public sealed record OverlayContent(
     IReadOnlyList<OverlayShortfallLine> ColonisationShortfalls,
     string? BioSignalDetail = null,
     OverlayCarrierStatus? Carrier = null,
-    double? CreditsPerHour = null)
+    double? CreditsPerHour = null,
+    Ship.AmmoWarning? Ammo = null)
 {
     /// <summary>An empty snapshot — nothing known yet, shown before the engine has any state.</summary>
     public static OverlayContent Empty { get; } =
@@ -84,6 +86,7 @@ public sealed record OverlayContent(
         if (StarSystem is { Length: > 0 }) cues.Add("system:" + StarSystem);
         if (NextJumpSystem is { Length: > 0 }) cues.Add("next:" + NextJumpSystem);
         if (FuelLow) cues.Add("fuel-low");
+        if (Ammo is { } ammo) cues.Add("ammo:" + ammo.Detail);
         if (Carrier is { } carrier) cues.Add($"carrier:{carrier.Phase}:{carrier.Destination}");
         if (HasBioSignals) cues.Add("bio:" + BioSignalBody);
         if (BioSignalDetail is { Length: > 0 }) cues.Add("bio-detail:" + BioSignalDetail);
@@ -111,6 +114,7 @@ public sealed record OverlayContent(
             && BioSignalDetail == other.BioSignalDetail
             && Carrier == other.Carrier
             && CreditsPerHour == other.CreditsPerHour
+            && Ammo == other.Ammo
             && ColonisationShortfalls.SequenceEqual(other.ColonisationShortfalls);
     }
 }

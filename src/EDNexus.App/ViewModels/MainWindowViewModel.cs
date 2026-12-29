@@ -1030,7 +1030,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // Every card, not just the ones on the active workspace: this is what keeps their state live
         // across a workspace switch (hidden cards were always updated too).
         foreach (var card in _allCards) card.TryUpdate(s, OnCardUpdateFailed);
-        ShowAlerts(DashboardAlerts.Read(s));
+        ShowAlerts(DashboardAlerts.Read(s, _host.Ammo.Warning));
 
         // Carrier jump lock-in and cooldown-over callouts are timed, not logged, so they run on this clock.
         _host.VoiceCallouts.Tick(DateTimeOffset.UtcNow);
@@ -1041,7 +1041,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 s, _host.Exobiology.CurrentBody, _host.Colonisation.ActiveSite, _boot.Settings.Route,
                 _host.Exobiology.ActiveScan, _host.CarrierCargo.Stock,
                 creditsPerHour: _boot.Settings.Overlay.ShowCreditsPerHour ? _host.Ledger.InProgressNetPerHour : null,
-                carrierRoute: _host.CarrierRoute);
+                carrierRoute: _host.CarrierRoute,
+                ammo: _host.Ammo.Warning);
             _boot.Overlay.Update(content);
             var sampling = _host.SampleSites.Guide(_host.Exobiology.ActiveScan, s.Position);
             var target = _host.GroundTargets.Active is { } active ? _host.GroundTargets.Fix(active) : null;
