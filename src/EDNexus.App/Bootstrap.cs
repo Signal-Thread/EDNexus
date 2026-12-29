@@ -89,7 +89,11 @@ public sealed class Bootstrap
             onError: ex => Failures.Report("Plugins: host", ex),
             canPostToUi: () => !_uiShuttingDown);
         Mining = new MiningAccounting(settings.Mining, () => Persist(), post => dispatcher.Post(post), () => Dev.Enabled);
-        TwitchCleanup = new EbsCleanupQueue(settings, store);
+        TwitchCleanup = new EbsCleanupQueue(settings, store, onSettingsThread: save =>
+        {
+            if (_uiShuttingDown || dispatcher.CheckAccess()) save();
+            else dispatcher.Post(save);
+        });
         TwitchCleanup.Start();
         Twitch = BuildTwitchAuth();
         KeybindBackup = new Nexus.UI.Services.KeybindBackupMonitor(settings, EDNexus.Core.EDNexusApp.Identity,

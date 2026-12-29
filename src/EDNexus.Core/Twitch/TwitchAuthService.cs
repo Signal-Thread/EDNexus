@@ -22,6 +22,8 @@ public sealed record TwitchSessionState(bool LoggedIn, string? Username, string?
 /// Twitch token refresh here — the EBS keeps the underlying Twitch grant alive on its own. If the EBS
 /// ever reports the token as no longer valid (e.g. the commander revoked access on Twitch), the
 /// caller should treat that the same as "logged out" and prompt <see cref="LoginAsync"/> again.
+/// Call it on the thread that edits the settings: it stays there across its waits, because it changes
+/// and saves the shared <see cref="AppSettings"/> after them.
 /// </remarks>
 public sealed class TwitchAuthService
 {
@@ -123,7 +125,7 @@ public sealed class TwitchAuthService
 
             try
             {
-                callback = await session.Callback.ConfigureAwait(false);
+                callback = await session.Callback;
             }
             catch (OperationCanceledException)
             {
@@ -153,7 +155,7 @@ public sealed class TwitchAuthService
 
         try
         {
-            var token = await _api.ExchangeCodeAsync(_options.TokenEndpoint, code, verifier, redirectUri, ct).ConfigureAwait(false);
+            var token = await _api.ExchangeCodeAsync(_options.TokenEndpoint, code, verifier, redirectUri, ct);
             Persist(token);
             return TwitchAuthResult.Ok(token.Username, token.ChannelId);
         }
@@ -172,22 +174,23 @@ public sealed class TwitchAuthService
     /// <summary>
     /// Asks the EBS to revoke the current token, which also takes the card off the air, and clears
     /// the persisted session. Local state is cleared either way; a revoke the EBS did not
-    /// acknowledge is handed to the cleanup queue to retry.
+    /// acknowledge is handed to the cleanup queue to retry. Only the session it started from is
+    /// ended: a sign-in that completes while the EBS is being asked stays.
     /// </summary>
     public async Task LogoutAsync(CancellationToken ct = default)
     {
-        if (!string.IsNullOrWhiteSpace(Twitch.Token))
+        var token = Twitch.Token;
+        if (!string.IsNullOrWhiteSpace(token))
         {
-            var token = Twitch.Token!;
             // Never sent to an insecure address in the first place, so there is nothing to revoke
             // there and nothing worth queueing (the queue would refuse it too).
             if (TwitchOAuthOptions.IsSecureEbsUrl(_options.RevokeEndpoint))
             {
-                try { await _api.RevokeAsync(_options.RevokeEndpoint, token, ct).ConfigureAwait(false); }
+                try { await _api.RevokeAsync(_options.RevokeEndpoint, token, ct); }
                 catch (Exception ex) { Failures.Report("Twitch: sign out", ex); _cleanup?.Enqueue(EbsCleanupKind.Revoke, _options.RevokeEndpoint, token); }
             }
         }
-        ClearSession();
+        if (string.Equals(Twitch.Token, token, StringComparison.Ordinal)) ClearSession();
     }
 
     private void Persist(EbsTokenResponse token)

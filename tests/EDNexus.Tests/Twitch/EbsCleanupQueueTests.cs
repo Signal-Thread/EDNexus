@@ -269,6 +269,66 @@ public class EbsCleanupQueueTests : IDisposable
         Assert.Single(new SettingsStore(path).Load().Twitch.PendingCleanups);
     }
 
+    // ---- written on the thread that edits the settings (#496) --------------------------------------
+
+    [Fact]
+    public async Task A_retry_that_finishes_during_a_settings_Save_does_not_write_half_of_it()
+    {
+        var store = Store;
+        var settings = store.Load();
+        var posted = new List<Action>();
+        var onSettingsThread = true;
+        using var queue = new EbsCleanupQueue(settings, store, _state, _auth,
+            onSettingsThread: save => { if (onSettingsThread) save(); else posted.Add(save); });
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
+
+        settings.Reporting.Eddn.Enabled = true;          // the first half of a Save
+        onSettingsThread = false;
+        _state.RespondToClear = () => StreamStatePublishResult.ClearedOk;
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
+
+        var midway = Store.Load();
+        Assert.False(midway.Reporting.Eddn.Enabled);
+        Assert.Single(midway.Twitch.PendingCleanups);
+
+        settings.Reporting.Inara.Enabled = true;         // the second half
+        Assert.Single(posted)();
+        var after = Store.Load();
+        Assert.True(after.Reporting.Eddn.Enabled && after.Reporting.Inara.Enabled);
+        Assert.Empty(after.Twitch.PendingCleanups);
+    }
+
+    [Fact]
+    public async Task A_clear_queued_on_another_thread_reports_when_it_is_on_disk()
+    {
+        var store = Store;
+        var posted = new List<Action>();
+        using var queue = new EbsCleanupQueue(store.Load(), store, _state, _auth, onSettingsThread: posted.Add);
+
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "another-token");
+        var written = queue.WhenWrittenAsync(TestContext.Current.CancellationToken);
+        Assert.False(written.IsCompleted);
+
+        Assert.Single(posted)();   // one write for both
+        await written;
+        Assert.Equal(2, Store.Load().Twitch.PendingCleanups.Count);
+        Assert.True(queue.WhenWrittenAsync(TestContext.Current.CancellationToken).IsCompleted);
+    }
+
+    [Fact]
+    public void A_write_the_closing_app_will_not_run_any_more_is_made_by_SavePending()
+    {
+        var store = Store;
+        using var queue = new EbsCleanupQueue(store.Load(), store, _state, _auth, onSettingsThread: _ => { });
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
+        Assert.Empty(Store.Load().Twitch.PendingCleanups);
+
+        queue.SavePending();
+
+        Assert.Single(Store.Load().Twitch.PendingCleanups);
+    }
+
     private sealed class FakeTime(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;

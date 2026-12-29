@@ -554,8 +554,12 @@ public sealed class TwitchStreamCardService : IDisposable
     /// A clear that survives failure: recorded in the cleanup queue (and so on disk) before it is
     /// sent, and dropped from it once the EBS has acknowledged. Without a queue it is just a clear.
     /// </summary>
-    private Task<StreamStatePublishResult> ClearAndRecordAsync(string endpoint, string token, CancellationToken ct) =>
-        SendRecordedClearAsync(_cleanup?.Enqueue(EbsCleanupKind.ClearCard, endpoint, token), endpoint, token, ct);
+    private async Task<StreamStatePublishResult> ClearAndRecordAsync(string endpoint, string token, CancellationToken ct)
+    {
+        var entry = _cleanup?.Enqueue(EbsCleanupKind.ClearCard, endpoint, token);
+        if (_cleanup is not null) await _cleanup.WhenWrittenAsync(ct).ConfigureAwait(false);
+        return await SendRecordedClearAsync(entry, endpoint, token, ct).ConfigureAwait(false);
+    }
 
     private async Task<StreamStatePublishResult> SendRecordedClearAsync(
         PendingEbsCleanup? entry, string endpoint, string token, CancellationToken ct)

@@ -778,7 +778,10 @@ public partial class SettingsWindow : Window
             // or discard.
             TwitchCardToggle.IsChecked = false;
             _boot.DisableTwitchCard();
-            ShowTwitchAuthStatus("Signed out.");
+            // A sign-in can finish while the EBS is still being asked to end the old session; it stays.
+            ShowTwitchAuthStatus(_boot.Twitch.IsLoggedIn
+                ? $"Signed in as {_boot.Twitch.State.Username}. The stream card is off."
+                : "Signed out.");
             UpdateTwitchAccountLine();
             UpdateTwitchPreview();
         }

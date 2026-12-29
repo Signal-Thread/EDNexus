@@ -398,6 +398,54 @@ public class TwitchAuthServiceTests : IDisposable
         Assert.Equal("ebs-token-1", pending.Token);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_sign_in_made_while_the_sign_out_waits_for_the_EBS_stays(bool revokeSucceeds)
+    {
+        var (settings, store) = NewStore();
+        settings.Twitch.Token = "old-token";
+        settings.Twitch.ChannelId = "1";
+        settings.Twitch.Username = "Old";
+        var api = new HeldRevokeClient();
+        using var cleanup = new EbsCleanupQueue(settings, store, new FakeStreamStateApiClient(), new ThrowingRevokeClient());
+        var browser = new FakeBrowserLauncher();
+        var listener = new FakeCallbackListener(browser, () => new Dictionary<string, string>
+        {
+            ["code"] = "code",
+            ["state"] = ExtractState(browser.LastUrl ?? ""),
+        });
+        var service = new TwitchAuthService(settings, store, Options, api, browser, listener, cleanup);
+
+        var signOut = service.LogoutAsync(TestContext.Current.CancellationToken);
+        Assert.True((await service.LoginAsync(TestContext.Current.CancellationToken)).IsSuccess);
+        if (revokeSucceeds) api.Revoke.SetResult();
+        else api.Revoke.SetException(new HttpRequestException("EBS unreachable"));
+        await signOut;
+
+        Assert.Equal("old-token", api.RevokedToken);
+        Assert.Equal("new-token", service.Token);
+        var saved = new SettingsStore(SettingsPath).Load().Twitch;
+        Assert.Equal(("new-token", "2", "New"), (saved.Token, saved.ChannelId, saved.Username));
+        if (revokeSucceeds) Assert.Empty(saved.PendingCleanups);
+        else Assert.Equal("old-token", Assert.Single(saved.PendingCleanups).Token);
+    }
+
+    private sealed class HeldRevokeClient : IEbsAuthApiClient
+    {
+        public TaskCompletionSource Revoke { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public string? RevokedToken { get; private set; }
+
+        public Task<EbsTokenResponse> ExchangeCodeAsync(string tokenEndpoint, string code, string codeVerifier, string redirectUri, CancellationToken ct = default) =>
+            Task.FromResult(new EbsTokenResponse { Token = "new-token", ChannelId = "2", Username = "New" });
+
+        public Task RevokeAsync(string revokeEndpoint, string token, CancellationToken ct = default)
+        {
+            RevokedToken = token;
+            return Revoke.Task;
+        }
+    }
+
     private sealed class ThrowingRevokeClient : IEbsAuthApiClient
     {
         public Task<EbsTokenResponse> ExchangeCodeAsync(string tokenEndpoint, string code, string codeVerifier, string redirectUri, CancellationToken ct = default) =>

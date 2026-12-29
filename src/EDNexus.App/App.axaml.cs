@@ -35,7 +35,12 @@ public partial class App : Application
             desktop.MainWindow = window;
             // Dispose is idempotent: shutdown reaches both, and the engine must be torn down exactly once.
             desktop.ShutdownRequested += (_, _) => vm.Dispose();
-            desktop.Exit += (_, _) => vm.Dispose();
+            desktop.Exit += (_, _) =>
+            {
+                vm.Dispose();
+                // A stream card clear recorded by a worker may still be waiting for a turn of this thread.
+                boot.TwitchCleanup.SavePending();
+            };
 
             vm.Start();
 
