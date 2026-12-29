@@ -21,8 +21,8 @@ Description: |-
   colonisation tools in one dashboard.
 
   Privacy: EDNexus works from files on your computer. Crash reports, usage statistics, the Twitch
-  stream card and sharing with community services such as EDDN and Inara are off until you turn
-  them on. Two lookups are on from the start and can be switched off in Settings: systems you visit
+  stream card, Azure voices and sharing with community services such as EDDN and Inara are off until
+  you turn them on. Two lookups are on from the start and can be switched off in Settings: systems you visit
   or have on your route (Spansh) and colonisation depots you dock at (Raven Colonial). Searches and
   route plots you run go to Spansh or EDSM.
   Full privacy policy: https://signal-thread.github.io/EDNexus/privacy.html

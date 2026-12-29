@@ -7,6 +7,7 @@ Off until you turn them on:
 - EDDN, Inara and EliteBGS
 - Sharing deliveries or fleet carrier cargo with Raven Colonial
 - Discord presence and the Twitch stream card
+- Azure Speech voices: the text of spoken callouts goes to Microsoft with your own Azure key
 - Automatic update downloads
 
 On from the start, and can be switched off in Settings:

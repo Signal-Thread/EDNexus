@@ -65,7 +65,8 @@ and folds that into a single live commander state that every feature reads from.
   callouts (fuel low, scan complete, shopping-list item acquired, carrier jump locked in, carrier ready to
   jump, carrier balance low, scanned with stolen cargo aboard, ground target reached). Both are off by default,
   and the overlay is Windows-only. Callouts can use the Windows voices or Gradium's Phonon voices
-  (one download, then offline); on Linux, only Phonon.
+  (one download, then offline), or Microsoft's Azure Speech with your own key (online, opt-in). Linux has no
+  built-in voice, so it needs one of the last two.
   The overlay panel comes up for a few seconds when something changes, then fades; Settings can keep it up, move it
   and set how see-through it is.
 - **Discord Rich Presence** — mirrors your system/ship/activity onto your own Discord client, with
@@ -206,6 +207,7 @@ that is not listed here.
 | Stream card | EDNexus EBS (`ednexus.signal-and-thread.com`) → Twitch viewers | **Opt-in**: you log in with Twitch and switch the card on | A public snapshot of the sections you enable: commander name and rank, ship, location, carrier, exobiology, mining, missions, cargo. The credit balance is off by default. Cleared when you switch it off or sign out |
 | Discord Rich Presence | Your own Discord client (local IPC, not an upload by EDNexus) | When enabled in Settings | System/ship/activity; options hide the system and the commander name |
 | Phonon voices | GitHub and Hugging Face | Only when you press **Download the voices** in Settings | A plain download. The voices then run on your PC and send nothing |
+| Azure Speech voices | Microsoft Azure (`<region>.tts.speech.microsoft.com`, or your resource's own address) | **Opt-in**, needs your own Azure Speech key: only while Azure Speech is the voice engine and callouts are on, and when you test the voice or list the voices | The text of the callout (it can name a system, a planet or a commodity) and the voice, with your key. The key is kept in your settings file and removed from crash reports |
 | Colonisation lookups (read) | Raven Colonial | When you dock at a construction depot, unless switched off in Settings → Online & privacy | The depot's system name and market id, then the matched project's id |
 | Adopted colonisation projects (read) | Raven Colonial | When you adopt a project by pasting its link or id into the Colonisation card, and each time an adopted project is shown or refreshed; not at all while the lookup above is switched off | The project's id |
 | Colonisation deliveries (write) | Raven Colonial | **Opt-in, default off**; each live delivery you make at a depot that has a shared project, and only while the lookup above is also on | **Your commander name**, the project id, and the commodities and tons you delivered (see below) |
@@ -306,7 +308,7 @@ Installers are self-contained (no separate .NET install needed).
   release (`flatpak install --user ./EDNexus-<version>.flatpak`); see
   [`packaging/flatpak/`](packaging/flatpak/). There is no in-app self-update on Linux; reinstall the
   newer bundle or update through Flathub once listed. The overlay is not
-  available on Linux, voice callouts need the Phonon voices there, and the radio needs the system's LibVLC.
+  available on Linux, voice callouts need the Phonon or Azure voices there, and the radio needs the system's LibVLC.
 
 Preferences are stored in **`%LOCALAPPDATA%\EDNexus`**, alongside the logs — never in the install
 directory, so the app folder can stay read-only.

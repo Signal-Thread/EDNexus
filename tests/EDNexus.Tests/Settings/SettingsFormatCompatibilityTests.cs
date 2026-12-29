@@ -91,7 +91,7 @@ public class SettingsFormatCompatibilityTests : IDisposable
             Assert.True(after["Overlay"]!.AsObject().Remove(key), key);
         // An old file stays on the system's voice.
         Assert.Equal((int)VoiceEngine.System, after["Voice"]!["Engine"]!.GetValue<int>());
-        foreach (var key in new[] { "Engine", "PhononVoice" })
+        foreach (var key in new[] { "Engine", "PhononVoice", "AzureVoice", "AzureKey", "AzureRegion" })
             Assert.True(after["Voice"]!.AsObject().Remove(key), key);
 
         // Same keys and values at every level; only the order of top-level keys may differ, since the

@@ -133,7 +133,7 @@ What the EDNexus manifest grants, and what needs it:
 |---|---|
 | `--socket=x11`, `--share=ipc` | The window. Avalonia has no Wayland backend here and runs through XWayland. X11 needs IPC for shared memory. |
 | `--device=dri` | GPU rendering. |
-| `--share=network` | Lookups (Spansh, EDSM, Raven Colonial, Galnet), opt-in uploads (EDDN, Inara, Twitch card, crash reports), the update check and radio streams. |
+| `--share=network` | Lookups (Spansh, EDSM, Raven Colonial, Galnet), opt-in uploads (EDDN, Inara, Twitch card, Azure voices, crash reports), the update check and radio streams. |
 | `--socket=pulseaudio` | The mining alert sound (`MiningAlertSound` runs the runtime's `paplay`). |
 | `xdg-run/discord-ipc-0` | Discord Rich Presence, over the running Discord client's socket. |
 | `xdg-run/app/com.discordapp.Discord` | The same, when Discord itself is the Flatpak: its socket is in that directory. |
@@ -148,7 +148,7 @@ What the EDNexus manifest grants, and what needs it:
 - A path that does not exist when the app starts is not mounted. After the game's first ever launch, or
   if Discord was started later, restart EDNexus.
 - The radio card needs LibVLC, which is not part of `org.freedesktop.Platform`; without it the radio reports
-  an error state rather than crashing. Voice callouts play through the runtime's `paplay`, with the Phonon voices.
+  an error state rather than crashing. Voice callouts play through the runtime's `paplay`, with the Phonon or Azure voices.
 
 ## Journal detection under the sandbox (read this)
 
