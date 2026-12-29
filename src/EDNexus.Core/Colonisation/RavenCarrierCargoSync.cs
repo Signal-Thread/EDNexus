@@ -131,6 +131,7 @@ public sealed class RavenCarrierCargoSync : IDisposable
     private readonly CarrierDriftMonitor _drift = new();
     private string? _driftFor;          // whose books _drift is keeping
     private ReportingConsent.Verdict _learnedUnder;   // the permission _lookups and _drift were filled under
+    private long _learnedEpoch = -1;                 // the commander session they were learned in
 
     /// <param name="bus">The journal bus to listen on.</param>
     /// <param name="state">Supplies the commander's own carrier id and the market they are docked at.</param>
@@ -252,11 +253,12 @@ public sealed class RavenCarrierCargoSync : IDisposable
 
         // What was learned before an interruption may be out of date: a request cut off by it may have
         // arrived, and another key may see other carriers.
-        if (_learnedUnder != movement.Consent)
+        if (_learnedUnder != movement.Consent || _learnedEpoch != movement.Epoch)
         {
             _drift.Reset();
             _lookups.Clear();
             _learnedUnder = movement.Consent;
+            _learnedEpoch = movement.Epoch;
         }
 
         // The drift monitor keeps one carrier's books. A different commander or carrier (a new carrier

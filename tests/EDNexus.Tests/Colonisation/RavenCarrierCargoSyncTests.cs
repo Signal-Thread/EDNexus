@@ -677,6 +677,28 @@ public class RavenCarrierCargoSyncTests
     }
 
     [Fact]
+    public async Task A_previous_session_response_does_not_reuse_its_baseline_when_the_commander_returns()
+    {
+        using var rig = new Rig();
+        await rig.PublishAsync(Transfer(count: 5));
+        var gate = new Gate();
+        rig.Carrier.PatchGate = gate.WaitAsync;
+        rig.Publish(Sell(count: 400));
+        await gate.Reached;
+        Interrupt(rig, "commander and back");
+        gate.Open();                                  // server counted it in the old session
+        await rig.IdleAsync();
+        rig.Carrier.PatchGate = null;
+        rig.Carrier.Lookup = new(true, new Dictionary<string, int>(rig.Carrier.Server));
+
+        await rig.PublishAsync(Buy(count: 3));
+
+        Assert.Equal(2, rig.Carrier.FindCalls);
+        Assert.Empty(rig.Faults);
+        Assert.True(rig.Enabled);
+    }
+
+    [Fact]
     public async Task A_cancelled_change_that_arrived_after_all_is_not_taken_for_a_second_reporter()
     {
         using var rig = new Rig();
