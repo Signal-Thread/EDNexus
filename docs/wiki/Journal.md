@@ -37,8 +37,8 @@ watcher.Replay();
 await watcher.RunAsync(stop.Token);
 ```
 
-- `Replay()` publishes the latest journal file and the current status files. Call it once, before `RunAsync`. Its events have `IsHistorical` set, so use them to rebuild state and stay quiet: no alerts, no uploads.
-- `RunAsync` continues where the replay ended. It polls every 250 ms unless you pass another `pollInterval`, and moves on to a new journal file by itself.
+- `Replay()` publishes the latest journal file and the current status files. Call it once, before `RunAsync`. Its events have `IsHistorical` set, so use them to rebuild state and stay quiet: no alerts, no uploads. What the game writes after the call is live, and left to `RunAsync`.
+- `RunAsync` continues where the replay ended. It polls every 250 ms unless you pass another `pollInterval`, and moves on to new journal files by itself, in order, finishing each before the next. A file that turns up with a time older than the current one, or with a name the game doesn't use (a copy), is ignored. If a file is deleted, stays unreadable for 120 polls while a newer one waits, or ends in a line the game never finished, the rest of it is skipped and `watcher.Error` tells you. Without a `Replay()` first, it starts at the end the newest file had at the first poll.
 - Status files such as `Status.json`, `Cargo.json` and `Market.json` are published as events too, under the name in their `event` field (`Status`, `Cargo`, `Market`).
 
 ## Threads
@@ -51,7 +51,7 @@ The bus is synchronous. `Replay` calls your handlers on your thread, and `RunAsy
 | `Subscribe(name, ...)` | Next, for one event name (case-insensitive) |
 | `SubscribeCompleted` | Last, when all the others have seen the event. Dispose the result to unsubscribe |
 
-`watcher.PollCompleted` is raised after each live poll. Within a poll the journal is published before the status files, so wait for this event when you need both, for example a sale and the cargo hold after it.
+`watcher.PollCompleted` is raised after each live poll. Within a poll the journal is published before the status files, so wait for this event when you need both, for example a sale and the cargo hold after it. While journal lines are waiting that can't be read yet, the status files wait too and the event isn't raised. The wait ends when the journal has been read or given up, or after 120 polls when it is the newest file that can't be read.
 
 ## Read an event
 

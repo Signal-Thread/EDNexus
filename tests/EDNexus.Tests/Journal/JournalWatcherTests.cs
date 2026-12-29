@@ -237,7 +237,7 @@ public class JournalWatcherTests : IDisposable
     public void A_name_that_does_not_match_the_pattern_falls_back_to_the_modified_time()
     {
         var mtime = new DateTime(2026, 8, 1, 12, 0, 0, DateTimeKind.Utc);
-        Assert.Equal((mtime, 0), JournalWatcher.SortKey("Journal.weird.log", mtime));
+        Assert.Equal((mtime, 0, false), JournalWatcher.SortKey("Journal.weird.log", mtime));
     }
 
     // --- Sidecar files (COR-6). ---
