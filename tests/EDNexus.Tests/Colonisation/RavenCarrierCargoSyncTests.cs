@@ -86,9 +86,9 @@ public class RavenCarrierCargoSyncTests
 
         public Rig()
         {
-            // A fault switches sharing off, as the app does, before the callback returns.
+            // The sync, not the callback, retires the precise failing sharing choice.
             Sync = new RavenCarrierCargoSync(Bus, State, Carrier, Settings,
-                fault => { Faults.Add(fault); Enabled = false; }, () => Suppressed, Clock);
+                fault => Faults.Add(fault), () => Suppressed, Clock);
             Bus.HandlerError += (_, ex) => HandlerErrors.Add(ex);
         }
 
@@ -476,7 +476,7 @@ public class RavenCarrierCargoSyncTests
         var fault = Assert.Single(rig.Faults);
         Assert.Equal(CarrierShareFaultKind.KeyRejected, fault.Kind);
         Assert.Contains("API key", fault.Message);
-        Assert.False(rig.Enabled);                      // switched off by the fault callback
+        Assert.False(rig.Enabled);                      // switched off before the fault callback
         Assert.Single(rig.Carrier.Patches);             // and nothing was tried after it
     }
 
@@ -714,6 +714,50 @@ public class RavenCarrierCargoSyncTests
 
         Assert.Empty(rig.Faults);
         Assert.True(rig.Enabled);
+    }
+
+    [Theory]
+    [InlineData("key")]
+    [InlineData("key and back")]
+    [InlineData("off and on")]
+    public void Fault_cannot_disable_a_choice_changed_after_the_response_guard(string how)
+    {
+        using var rig = new Rig();
+        // Model the exact interval between validating the response and taking the conditional
+        // action. Even changing back to the same values is a different generation.
+        var checkedRevision = rig.Settings.CarrierChoice.Revision;
+        Interrupt(rig, how);
+
+        Assert.False(rig.Settings.TryStopCarrierSharing(checkedRevision, out _));
+        Assert.True(rig.Enabled);
+        Assert.Equal(how == "key" ? "key-b" : "key-a", rig.Settings.RavenApiKey);
+    }
+
+    [Theory]
+    [InlineData("key")]
+    [InlineData("key and back")]
+    [InlineData("off and on")]
+    public async Task A_fault_waiting_for_the_UI_is_stale_after_a_new_choice(string how)
+    {
+        using var rig = new Rig();
+        rig.Carrier.KeyRejected = true;
+        await rig.PublishAsync(Transfer());
+
+        var fault = Assert.Single(rig.Faults);
+        Assert.False(rig.Enabled);
+        Assert.True(fault.StillAppliesTo(rig.Settings));
+
+        // The UI message is still queued when the commander changes settings.
+        Interrupt(rig, how);
+        rig.Enabled = true;
+        Assert.False(fault.StillAppliesTo(rig.Settings));
+        Assert.True(rig.Enabled);
+        Assert.Equal(how == "key" ? "key-b" : "key-a", rig.Settings.RavenApiKey);
+
+        rig.Carrier.KeyRejected = false;
+        await rig.PublishAsync(Buy(timestamp: "2026-11-02T04:06:52Z"));
+        Assert.Equal(2, rig.Carrier.Patches.Count);
+        Assert.Single(rig.Faults);
     }
 
     // --- The adapter over the real client, against a fake handler ---

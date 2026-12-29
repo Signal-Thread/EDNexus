@@ -45,6 +45,10 @@ public sealed class ColonisationSettings
     /// <summary>Tells the carrier sync when sharing or its key changes. Not saved.</summary>
     internal ReportingChoice CarrierChoice { get; } = new();
 
+    /// <summary>Switches off only the sharing choice that caused a fault, never a replacement key or consent.</summary>
+    internal bool TryStopCarrierSharing(long capturedRevision, out long stoppedRevision)
+        => CarrierChoice.TrySet(ref _shareCarrierCargo, false, capturedRevision, out stoppedRevision);
+
     /// <summary>
     /// True when <paramref name="key"/> could be an API key: printable ASCII with no spaces, which is
     /// all an HTTP header value can safely carry. Says nothing about whether Raven Colonial accepts it.

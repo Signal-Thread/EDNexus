@@ -486,7 +486,7 @@ public sealed class EngineHost : IDisposable
                 new RavenColonialClientOptions { SoftwareName = "EDNexus", SoftwareVersion = version }, _carrierHttp);
             _ravenCarrierCargo = new RavenCarrierCargoSync(
                 Bus, State, new RavenColonialCarrierCargo(ravenCarriers), settings.Colonisation,
-                onFault: fault => OnCarrierShareFault(settings, fault),
+                onFault: OnCarrierShareFault,
                 isSuppressed: reportingSuppressed);
         }
 
@@ -708,13 +708,7 @@ public sealed class EngineHost : IDisposable
     /// </summary>
     public event Action<CarrierShareFault>? CarrierShareFaulted;
 
-    private void OnCarrierShareFault(AppSettings settings, CarrierShareFault fault)
-    {
-        // First, and before anything can throw: this is what actually stops the sending.
-        settings.Colonisation.ShareCarrierCargo = false;
-        System.Diagnostics.Trace.TraceWarning($"Raven Colonial: carrier cargo sharing switched off ({fault.Kind}).");
-        CarrierShareFaulted?.Invoke(fault);
-    }
+    private void OnCarrierShareFault(CarrierShareFault fault) => CarrierShareFaulted?.Invoke(fault);
 
     // An unexpected error in the watcher; its loop keeps running unless it died.
     private static void OnWatcherError(Exception ex) => Failures.Report("Journal: watch", ex);

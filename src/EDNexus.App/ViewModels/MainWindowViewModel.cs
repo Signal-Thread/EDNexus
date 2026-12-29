@@ -716,9 +716,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void OnCarrierShareFaulted(EDNexus.Core.Colonisation.CarrierShareFault fault)
         => Dispatcher.UIThread.Post(() =>
         {
-            try { _boot.ApplyShareCarrierCargo(false, _boot.Settings.Colonisation.RavenApiKey); }
-            catch (Exception ex) { Failures.Report("Settings: switch carrier sharing off", ex); }
-            CarrierShareError = fault.Message;
+            // A new choice may have been made while this notification waited for the UI thread.
+            // The engine made the conditional state change already; never apply it again here.
+            if (!fault.StillAppliesTo(_boot.Settings.Colonisation)) return;
+            try { _boot.Store.Save(_boot.Settings); }
+            catch (Exception ex) { Failures.Report("Settings: persist carrier sharing fault", ex); }
+            if (fault.StillAppliesTo(_boot.Settings.Colonisation)) CarrierShareError = fault.Message;
         });
 
     [ObservableProperty] private string _privacyStatus = "";

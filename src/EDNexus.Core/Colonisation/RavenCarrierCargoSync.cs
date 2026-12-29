@@ -20,7 +20,7 @@ public enum CarrierShareFaultKind
 }
 
 /// <summary>
-/// Sharing stopped itself, and the commander needs to be told: the app turns the setting off and shows
+/// Sharing stopped itself, and the commander needs to be told: the app persists the setting and shows
 /// <see cref="Message"/> as an error on the main window.
 /// </summary>
 /// <param name="Kind">What went wrong.</param>
@@ -28,6 +28,14 @@ public enum CarrierShareFaultKind
 /// <param name="Detail">Technical detail for the log (which commodities drifted); never shown as the headline.</param>
 public sealed record CarrierShareFault(CarrierShareFaultKind Kind, string Message, string? Detail = null)
 {
+    internal ReportingChoice? StoppedChoice { get; init; }
+    internal long StoppedAtRevision { get; init; }
+
+    /// <summary>Whether this notification still describes the live carrier-sharing choice.</summary>
+    public bool StillAppliesTo(ColonisationSettings settings)
+        => ReferenceEquals(StoppedChoice, settings.CarrierChoice)
+            && settings.CarrierChoice.Revision == StoppedAtRevision;
+
     internal static CarrierShareFault KeyRejected() => new(CarrierShareFaultKind.KeyRejected,
         "Raven Colonial rejected your API key, so your fleet carrier cargo is no longer being shared. " +
         "Check the key in Settings, then switch sharing back on.");
@@ -75,8 +83,8 @@ public sealed record CarrierShareFault(CarrierShareFaultKind Kind, string Messag
 /// <b>Two reporters.</b> The tracker adds up whatever it is told, so another tool reporting the same
 /// journal movements doubles them. Each reply is checked by a <see cref="CarrierDriftMonitor"/>; on a
 /// suspected duplicate, or when the key is refused, the sync reports a <see cref="CarrierShareFault"/>
-/// through <c>onFault</c> and sends nothing more until the commander switches it back on. The callback
-/// must switch sharing off before it returns, which is what stops the sending.
+/// through <c>onFault</c> after atomically switching off that exact sharing choice. A stale fault cannot
+/// turn off a newer choice; the callback only persists and reports the already-made change.
 /// </para>
 /// </remarks>
 public sealed class RavenCarrierCargoSync : IDisposable
@@ -128,7 +136,7 @@ public sealed class RavenCarrierCargoSync : IDisposable
     /// <param name="state">Supplies the commander's own carrier id and the market they are docked at.</param>
     /// <param name="carrier">Looks the carrier up and reports changes to it.</param>
     /// <param name="settings">The live opt-in and API key. Nothing is reported while sharing is off or there is no key.</param>
-    /// <param name="onFault">Told when sharing stops itself; must switch sharing off in <paramref name="settings"/> before returning.</param>
+    /// <param name="onFault">Told after sharing stops itself; must not overwrite the live sharing choice.</param>
     /// <param name="isSuppressed">Optional live predicate; while it returns true nothing is sent (developer mode).</param>
     /// <param name="time">Clock for the lookup cache; the system clock when null.</param>
     public RavenCarrierCargoSync(
@@ -167,7 +175,8 @@ public sealed class RavenCarrierCargoSync : IDisposable
     {
         // Every early return below is a deliberate "do not report": the journal pump must never wait on us.
         if (e.IsHistorical) return;            // replayed history is never re-reported
-        var consent = _consent.Look();         // before the key: a change in between makes this one stale
+        var choiceRevision = _settings.CarrierChoice.Revision; // before the key: any later change makes this stale
+        var consent = _consent.Look();
         if (!consent.Allowed) return;          // not opted in, or developer mode: fabricated events stay on this machine
         var apiKey = _settings.RavenApiKey;
         var epoch = _state.Epoch.Number;
@@ -193,7 +202,7 @@ public sealed class RavenCarrierCargoSync : IDisposable
             if (_pending++ == 0) _idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         }
 
-        if (!_queue.Writer.TryWrite(new Movement(commander, epoch, apiKey, consent, own, movement.Deltas)))
+        if (!_queue.Writer.TryWrite(new Movement(commander, epoch, apiKey, consent, choiceRevision, own, movement.Deltas)))
         {
             Trace.TraceWarning("Raven Colonial: carrier cargo change not shared (queue full or shutting down).");
             Complete();
@@ -279,11 +288,10 @@ public sealed class RavenCarrierCargoSync : IDisposable
         if (!_drift.HasBaseline) _drift.SetBaseline(known.Cargo);
 
         var write = await _carrier.PatchAsync(movement.MarketId, movement.ApiKey, send, ct).ConfigureAwait(false);
-        if (_consent.Look() != movement.Consent) return;   // the answer says nothing about the sharing or key that hold now
+        if (!IsStillCurrent(movement)) return;   // the answer says nothing about the choice or commander that holds now
         if (write.KeyRejected)
         {
-            Trace.TraceWarning("Raven Colonial: the API key was refused; carrier sharing stopped.");
-            Fault(CarrierShareFault.KeyRejected());
+            Fault(movement, CarrierShareFault.KeyRejected());
             return;
         }
         if (write.Error is not null)
@@ -296,15 +304,15 @@ public sealed class RavenCarrierCargoSync : IDisposable
         var verdict = _drift.Observe(send, write.Totals);
         if (verdict.IsDrift)
         {
-            Trace.TraceWarning($"Raven Colonial: carrier cargo drift ({verdict.Detail}); sharing stopped.");
-            Fault(CarrierShareFault.Drift(verdict.Detail));
+            Fault(movement, CarrierShareFault.Drift(verdict.Detail));
         }
     }
 
     /// <summary>Whether the commander, key and permission are still the ones the movement happened under, without a break.</summary>
     private bool IsStillCurrent(Movement movement)
     {
-        if (_consent.Look() == movement.Consent && _state.Epoch.Number == movement.Epoch) return true;
+        if (_consent.Look() == movement.Consent && _state.Epoch.Number == movement.Epoch
+            && _settings.CarrierChoice.Revision == movement.ChoiceRevision) return true;
         Trace.TraceInformation("Raven Colonial: a carrier cargo change was dropped because sharing, the API key or the commander changed.");
         return false;
     }
@@ -337,10 +345,18 @@ public sealed class RavenCarrierCargoSync : IDisposable
     }
 
     /// <summary>Tells the app, and forgets everything learned so that switching sharing back on starts clean.</summary>
-    private void Fault(CarrierShareFault fault)
+    private void Fault(Movement movement, CarrierShareFault fault)
     {
         _drift.Reset();
         _lookups.Clear();
+
+        // The earlier consent check is not enough: while this response was being handled, a setter
+        // could have changed the key or switched sharing off and on. Atomically retire only the
+        // exact choice that sent the request. Neither the host nor its UI notification may disable it again.
+        if (!IsStillCurrent(movement)
+            || !_settings.TryStopCarrierSharing(movement.ChoiceRevision, out var stoppedRevision)) return;
+        fault = fault with { StoppedChoice = _settings.CarrierChoice, StoppedAtRevision = stoppedRevision };
+        Trace.TraceWarning($"Raven Colonial: carrier cargo sharing switched off ({fault.Kind}{(fault.Detail is null ? "" : $": {fault.Detail}")}).");
         try { _onFault(fault); }
         catch (Exception ex) { Failures.Report("Raven Colonial: notify", ex); }
     }
@@ -375,12 +391,14 @@ public sealed class RavenCarrierCargoSync : IDisposable
 
     /// <remarks>Not a record: a generated ToString would print the key.</remarks>
     private sealed class Movement(
-        string commander, long epoch, string apiKey, ReportingConsent.Verdict consent, long marketId, IReadOnlyList<CarrierCargoDelta> deltas)
+        string commander, long epoch, string apiKey, ReportingConsent.Verdict consent, long choiceRevision,
+        long marketId, IReadOnlyList<CarrierCargoDelta> deltas)
     {
         public string Commander => commander;
         public long Epoch => epoch;
         public string ApiKey => apiKey;
         public ReportingConsent.Verdict Consent => consent;
+        public long ChoiceRevision => choiceRevision;
         public long MarketId => marketId;
         public IReadOnlyList<CarrierCargoDelta> Deltas => deltas;
     }
