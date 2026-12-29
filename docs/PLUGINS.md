@@ -341,6 +341,12 @@ A capability is a request in `plugin.json`. The user (through the host's consent
 is actually granted: the granted set is the declared set intersected with what the consent returned
 (anything granted but undeclared is ignored).
 
+**Capabilities gate the EDNexus host API (`IPluginContext`), not the operating system.** An approved
+plugin runs in-process and can reach what the app can, including the user's files and the network,
+whichever capabilities it declared or was granted. A narrower grant is not a safety guarantee: a user
+who allows a plugin is trusting its author. The plugin manager says so above the list and beside every
+approve button (the wording lives in `PluginTrustText`).
+
 **A plugin dropped into the plugins folder does not run in the desktop app until the user allows it.**
 The app is **deny-all**: it runs a plugin only if `settings.json` holds an entry `Plugins.Grants[<id>]`
 whose three hashes all match what is on disk right now, and then only with the capabilities in that
