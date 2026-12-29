@@ -269,6 +269,164 @@ public class EbsCleanupQueueTests : IDisposable
         Assert.Single(new SettingsStore(path).Load().Twitch.PendingCleanups);
     }
 
+    // ---- written on the thread that edits the settings (#496) --------------------------------------
+
+    [Fact]
+    public async Task A_retry_that_finishes_during_a_settings_Save_does_not_write_half_of_it()
+    {
+        var store = Store;
+        var settings = store.Load();
+        var posted = new List<Action>();
+        var onSettingsThread = true;
+        using var queue = new EbsCleanupQueue(settings, store, _state, _auth,
+            onSettingsThread: save => { if (onSettingsThread) save(); else posted.Add(save); });
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
+
+        settings.Reporting.Eddn.Enabled = true;          // the first half of a Save
+        onSettingsThread = false;
+        _state.RespondToClear = () => StreamStatePublishResult.ClearedOk;
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
+
+        var midway = Store.Load();
+        Assert.False(midway.Reporting.Eddn.Enabled);
+        Assert.Single(midway.Twitch.PendingCleanups);
+
+        settings.Reporting.Inara.Enabled = true;         // the second half
+        Assert.Single(posted)();
+        var after = Store.Load();
+        Assert.True(after.Reporting.Eddn.Enabled && after.Reporting.Inara.Enabled);
+        Assert.Empty(after.Twitch.PendingCleanups);
+    }
+
+    [Fact]
+    public async Task A_clear_queued_on_another_thread_reports_when_it_is_on_disk()
+    {
+        var store = Store;
+        var posted = new List<Action>();
+        using var queue = new EbsCleanupQueue(store.Load(), store, _state, _auth, onSettingsThread: posted.Add);
+
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "another-token");
+        var written = queue.WhenWrittenAsync(TestContext.Current.CancellationToken);
+        Assert.False(written.IsCompleted);
+
+        posted[0]();   // one write for both
+        await written;
+        Assert.Equal(2, Store.Load().Twitch.PendingCleanups.Count);
+        File.Delete(Path.Combine(_root, "settings.json"));
+        posted[1]();
+        Assert.False(File.Exists(Path.Combine(_root, "settings.json")));   // nothing left to write
+        Assert.True(queue.WhenWrittenAsync(TestContext.Current.CancellationToken).IsCompleted);
+    }
+
+    [Fact]
+    public void A_clear_queued_on_the_settings_thread_is_on_disk_at_once_even_with_a_write_waiting()
+    {
+        var store = Store;
+        var onSettingsThread = false;
+        using var queue = new EbsCleanupQueue(store.Load(), store, _state, _auth,
+            onSettingsThread: save => { if (onSettingsThread) save(); });
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "from-a-worker");
+        onSettingsThread = true;
+
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "from-the-settings-thread");
+
+        Assert.Equal(2, Store.Load().Twitch.PendingCleanups.Count);
+    }
+
+    [Fact]
+    public void A_write_the_closing_app_will_not_run_any_more_is_made_by_SavePending()
+    {
+        var store = Store;
+        using var queue = new EbsCleanupQueue(store.Load(), store, _state, _auth, onSettingsThread: _ => { });
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
+        Assert.Empty(Store.Load().Twitch.PendingCleanups);
+
+        queue.SavePending();
+
+        Assert.Single(Store.Load().Twitch.PendingCleanups);
+    }
+
+    [Fact]
+    public async Task A_retry_waits_for_the_posted_save_before_sending_its_snapshot()
+    {
+        var store = Store;
+        var posted = new List<Action>();
+        using var queue = new EbsCleanupQueue(store.Load(), store, _state, _auth, onSettingsThread: posted.Add);
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
+        _state.RespondToClear = () => new StreamStatePublishResult(StreamStatePublishStatus.Failed, "still unreachable");
+
+        var round = queue.RetryPendingAsync(TestContext.Current.CancellationToken);
+        Assert.False(round.IsCompleted);
+        Assert.Empty(_state.Clears);
+        Assert.Empty(Store.Load().Twitch.PendingCleanups);
+
+        Assert.Single(posted)();
+        Assert.Equal(1, await round);
+        Assert.Single(_state.Clears);
+        Assert.Equal("ebs-token", Assert.Single(Store.Load().Twitch.PendingCleanups).Token);
+    }
+
+    [Fact]
+    public async Task A_failed_save_after_the_last_acknowledgement_is_still_retry_work()
+    {
+        var folder = Path.Combine(_root, "blocked-after-send");
+        var path = Path.Combine(folder, "settings.json");
+        var store = new SettingsStore(path);
+        using var queue = new EbsCleanupQueue(new AppSettings(), store, _state, _auth);
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
+        Directory.Delete(folder, recursive: true);
+        File.WriteAllText(folder, "not a directory");
+        _state.RespondToClear = () => StreamStatePublishResult.ClearedOk;
+
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(queue.Pending);
+        Assert.True(queue.HasPendingWork);
+        Assert.Single(_state.Clears);
+
+        File.Delete(folder);
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
+        Assert.False(queue.HasPendingWork);
+        Assert.Empty(new SettingsStore(path).Load().Twitch.PendingCleanups);
+        Assert.Single(_state.Clears);
+    }
+
+    [Fact]
+    public void An_offline_notification_timestamp_does_not_mutate_the_serialized_entry()
+    {
+        var (_, queue) = NewQueue();
+        using (queue)
+        {
+            var entry = queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
+            queue.Complete(entry, new StreamStatePublishResult(StreamStatePublishStatus.ClearedNotDelivered, "HTTP 502"));
+            Assert.Null(entry.SnapshotRemovedAt);
+            Assert.NotNull(Assert.Single(queue.Pending).SnapshotRemovedAt);
+            // Another successful acknowledgement of that same logical request still removes it.
+            queue.Complete(entry, StreamStatePublishResult.ClearedOk);
+            Assert.Empty(queue.Pending);
+        }
+    }
+
+    [Fact]
+    public async Task A_dispatcher_that_rejects_the_save_does_not_strand_a_retry()
+    {
+        var store = Store;
+        var refuse = true;
+        using var queue = new EbsCleanupQueue(store.Load(), store, _state, _auth,
+            onSettingsThread: save => { if (refuse) throw new InvalidOperationException("dispatcher stopped"); else save(); });
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "ebs-token");
+        _state.RespondToClear = () => StreamStatePublishResult.ClearedOk;
+
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
+        Assert.True(queue.HasPendingWork);
+
+        refuse = false;
+        Assert.Equal(0, await queue.RetryPendingAsync(TestContext.Current.CancellationToken));
+        Assert.False(queue.HasPendingWork);
+        Assert.Empty(Store.Load().Twitch.PendingCleanups);
+        Assert.Single(_state.Clears);
+    }
+
     private sealed class FakeTime(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;

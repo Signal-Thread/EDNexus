@@ -55,9 +55,9 @@ public sealed class PendingEbsCleanup
 /// <remarks>
 /// Entries survive restarts via <see cref="TwitchSettings.PendingCleanups"/>. The list is replaced
 /// rather than mutated, so another thread serializing the settings never sees it change mid-write.
-/// The retry loop saves from a worker thread while the UI thread edits other parts of the same
-/// settings object, so a save can fail transiently; it is retried on the spot, and again on every
-/// later round while a write is still owed.
+/// The file is the whole settings document, so it is only written on the thread that edits the settings
+/// (the constructor's <c>onSettingsThread</c>): the retry loop could otherwise write a Save that is half
+/// applied. A write that fails is retried on the spot, and again on every later round while it is owed.
 /// </remarks>
 public sealed class EbsCleanupQueue : IDisposable
 {
@@ -84,6 +84,7 @@ public sealed class EbsCleanupQueue : IDisposable
     private readonly IStreamStateApiClient _stateClient;
     private readonly IEbsAuthApiClient _authClient;
     private readonly TimeProvider _time;
+    private readonly Action<Action> _onSettingsThread;
     private readonly bool _ownsStateClient;
     private readonly bool _ownsAuthClient;
     private readonly object _gate = new();
@@ -94,16 +95,25 @@ public sealed class EbsCleanupQueue : IDisposable
     /// <summary>Immediate attempts at one save before it is left for the next retry round.</summary>
     private const int SaveAttempts = 3;
 
-    /// <summary>True while the on-disk queue is behind the in-memory one because every save attempt failed.</summary>
+    /// <summary>True while the on-disk queue is behind the in-memory one: a write is on its way, or every attempt failed.</summary>
     private bool _saveOwed;
 
+    /// <summary>Completes when the write on its way has been tried; null when there is none.</summary>
+    private TaskCompletionSource? _write;
+
+    /// <param name="onSettingsThread">
+    /// Runs an action on the thread that edits the settings: at once when called there, posted otherwise.
+    /// Without one, each write is made on the calling thread.
+    /// </param>
     public EbsCleanupQueue(
         AppSettings settings,
         SettingsStore store,
         IStreamStateApiClient? stateClient = null,
         IEbsAuthApiClient? authClient = null,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        Action<Action>? onSettingsThread = null)
     {
+        _onSettingsThread = onSettingsThread ?? (static action => action());
         _time = time ?? TimeProvider.System;
         _settings = settings;
         _store = store;
@@ -157,7 +167,8 @@ public sealed class EbsCleanupQueue : IDisposable
     }
 
     /// <summary>
-    /// Records a request and persists it before anything is sent, so a crash cannot lose it. Asking again for one
+    /// Records a request and persists it, so a crash cannot lose it. It is on disk when this returns if called on the
+    /// settings thread; from any other, await <see cref="WhenWrittenAsync"/> before sending it. Asking again for one
     /// already queued replaces its entry, so completing the earlier request leaves the later one queued.
     /// </summary>
     public PendingEbsCleanup Enqueue(EbsCleanupKind kind, string endpoint, string token)
@@ -174,7 +185,7 @@ public sealed class EbsCleanupQueue : IDisposable
                 entry = NewEntry(existing.QueuedAt);
                 _settings.Twitch.PendingCleanups =
                     _settings.Twitch.PendingCleanups.Select(p => ReferenceEquals(p, existing) ? entry : p).ToList();
-                if (existing.SnapshotRemovedAt is not null) Persist(); // otherwise the file already says this
+                if (existing.SnapshotRemovedAt is not null || _saveOwed) Persist(); // otherwise the file already says this
                 return entry;
             }
 
@@ -230,15 +241,34 @@ public sealed class EbsCleanupQueue : IDisposable
         if (Record(entry, result)) Remove(entry);
     }
 
+    /// <summary>Whether there is network or persistence work left, even if the last remote request succeeded.</summary>
+    internal bool HasPendingWork
+    {
+        get { lock (_gate) return _saveOwed || _settings.Twitch.PendingCleanups.Count > 0; }
+    }
+
+    /// <summary>Drops an acknowledged revoke; a newer queued request for the same token is left alone.</summary>
+    internal void CompleteRevoke(PendingEbsCleanup entry)
+    {
+        if (entry.Kind == EbsCleanupKind.Revoke) Remove(entry);
+    }
+
     /// <summary>Sends every pending request once. Returns how many are still pending afterwards.</summary>
     public async Task<int> RetryPendingAsync(CancellationToken ct = default)
     {
+        PendingEbsCleanup[] entries;
+        Task written;
         lock (_gate)
         {
-            if (_saveOwed) Persist();
+            if (_saveOwed && _write is null) Persist();
+            // Snapshot the requests and their write together. Entries enqueued after this point
+            // belong to a later round and must not be sent under this write's acknowledgement.
+            entries = _settings.Twitch.PendingCleanups.ToArray();
+            written = _write?.Task.WaitAsync(ct) ?? Task.CompletedTask;
         }
+        await written.ConfigureAwait(false);
 
-        foreach (var entry in Pending)
+        foreach (var entry in entries)
         {
             ct.ThrowIfCancellationRequested();
             if (await SendAsync(entry, ct).ConfigureAwait(false)) Remove(entry);
@@ -278,6 +308,7 @@ public sealed class EbsCleanupQueue : IDisposable
                 case EbsCleanupKind.Revoke:
                     // Throws when the EBS is unreachable or failed; answers 200 even for a token it
                     // no longer knows, so returning means there is nothing left to do.
+                    if (!IsQueued(entry)) return true;
                     await _authClient.RevokeAsync(entry.Endpoint, entry.Token, ct).ConfigureAwait(false);
                     return true;
 
@@ -302,7 +333,21 @@ public sealed class EbsCleanupQueue : IDisposable
         {
             lock (_gate)
             {
-                entry.SnapshotRemovedAt = _time.GetUtcNow();
+                // The UI may serialize the old list concurrently. Replace rather than mutate
+                // the entry, and never persist an acknowledgement for a superseded request.
+                var current = _settings.Twitch.PendingCleanups.FirstOrDefault(p => SameRequest(p, entry));
+                if (current is null || current.SnapshotRemovedAt is not null) return false;
+                var updated = new PendingEbsCleanup
+                {
+                    Kind = entry.Kind,
+                    Endpoint = entry.Endpoint,
+                    Token = entry.Token,
+                    QueuedAt = entry.QueuedAt,
+                    Sequence = entry.Sequence,
+                    SnapshotRemovedAt = _time.GetUtcNow(),
+                };
+                _settings.Twitch.PendingCleanups =
+                    _settings.Twitch.PendingCleanups.Select(p => ReferenceEquals(p, current) ? updated : p).ToList();
                 Persist();
             }
         }
@@ -310,42 +355,85 @@ public sealed class EbsCleanupQueue : IDisposable
         return false;
     }
 
+    // Sequence changes only when the user asks again, not when a metadata update replaces
+    // an otherwise unchanged entry. Loaded entries have sequence zero, so also match their key.
+    private static bool SameRequest(PendingEbsCleanup a, PendingEbsCleanup b) =>
+        a.Sequence == b.Sequence && a.Kind == b.Kind && a.Endpoint == b.Endpoint && a.Token == b.Token;
+
     private bool IsQueued(PendingEbsCleanup entry)
     {
-        lock (_gate) return _settings.Twitch.PendingCleanups.Any(p => ReferenceEquals(p, entry));
+        lock (_gate) return _settings.Twitch.PendingCleanups.Any(p => SameRequest(p, entry));
     }
 
     private void Remove(PendingEbsCleanup entry)
     {
         lock (_gate)
         {
-            var remaining = _settings.Twitch.PendingCleanups.Where(p => !ReferenceEquals(p, entry)).ToList();
+            var remaining = _settings.Twitch.PendingCleanups.Where(p => !SameRequest(p, entry)).ToList();
             if (remaining.Count == _settings.Twitch.PendingCleanups.Count) return;
             _settings.Twitch.PendingCleanups = remaining;
             Persist();
         }
     }
 
-    /// <summary>
-    /// Writes the settings file, trying again if the write fails — most likely because the UI thread
-    /// changed a collection under the serializer. Call with <see cref="_gate"/> held. A write that
-    /// still fails is logged and retried at the start of the next retry round.
-    /// </summary>
+    /// <summary>Has the settings written on their own thread. Call with <see cref="_gate"/> held.</summary>
     private void Persist()
     {
-        for (var attempt = 1; attempt <= SaveAttempts; attempt++)
-        {
-            if (_store.TrySave(_settings))
-            {
-                _saveOwed = false;
-                return;
-            }
-
-            if (attempt < SaveAttempts) Thread.Sleep(15);
-        }
-
         _saveOwed = true;
-        System.Diagnostics.Trace.TraceWarning("Twitch: could not save the pending EBS cleanup queue; will retry.");
+        _write ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Also when a write is already on its way: on the settings thread this one is made at once, and the
+        // one that then comes later finds nothing owed.
+        try { _onSettingsThread(SavePending); }
+        catch (Exception ex)
+        {
+            // A dispatcher that is going away may reject the post. Do not leave sends waiting
+            // on a callback that cannot run; leave the save owed for shutdown or another round.
+            Failures.Report("Twitch: schedule cleanup save", ex);
+            _write?.TrySetResult();
+            _write = null;
+        }
+    }
+
+    /// <summary>
+    /// Completes once a write on its way has been tried. One that failed completes it too: the request is then
+    /// better sent than held back.
+    /// </summary>
+    internal Task WhenWrittenAsync(CancellationToken ct)
+    {
+        lock (_gate) return _write?.Task.WaitAsync(ct) ?? Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Writes the settings file if the queue has changes that are not on disk, trying again if the write fails.
+    /// A write that still fails is logged and retried at the start of the next retry round. Call on the settings
+    /// thread; the app does so once more as it closes, when a posted write may no longer run.
+    /// </summary>
+    public void SavePending()
+    {
+        lock (_gate)
+        {
+            try
+            {
+                if (!_saveOwed) return;
+                for (var attempt = 1; attempt <= SaveAttempts; attempt++)
+                {
+                    if (_store.TrySave(_settings))
+                    {
+                        _saveOwed = false;
+                        return;
+                    }
+
+                    if (attempt < SaveAttempts) Thread.Sleep(15);
+                }
+
+                System.Diagnostics.Trace.TraceWarning("Twitch: could not save the pending EBS cleanup queue; will retry.");
+            }
+            finally
+            {
+                _write?.TrySetResult();
+                _write = null;
+            }
+        }
     }
 
     private async Task LoopAsync(CancellationToken ct)
@@ -353,11 +441,15 @@ public sealed class EbsCleanupQueue : IDisposable
         try
         {
             var attempt = 0;
-            if (Pending.Count > 0 && await RetryPendingAsync(ct).ConfigureAwait(false) > 0) attempt = 1;
+            if (HasPendingWork)
+            {
+                await RetryPendingAsync(ct).ConfigureAwait(false);
+                if (HasPendingWork) attempt = 1;
+            }
 
             while (!ct.IsCancellationRequested)
             {
-                var wait = Pending.Count > 0
+                var wait = HasPendingWork
                     ? RetryDelays[Math.Min(attempt, RetryDelays.Length - 1)]
                     : Timeout.InfiniteTimeSpan;
 
@@ -369,7 +461,8 @@ public sealed class EbsCleanupQueue : IDisposable
                     continue;
                 }
 
-                attempt = await RetryPendingAsync(ct).ConfigureAwait(false) > 0 ? attempt + 1 : 0;
+                await RetryPendingAsync(ct).ConfigureAwait(false);
+                attempt = HasPendingWork ? attempt + 1 : 0;
             }
         }
         catch (OperationCanceledException) { }

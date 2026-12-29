@@ -69,8 +69,12 @@ public sealed class Bootstrap
     public Bootstrap(SettingsStore store, AppSettings settings, CrashReporting crash)
         : this(store, settings, crash, Nexus.UI.Services.Voice.VoiceFactory.Create(EDNexus.Core.EDNexusApp.Identity)) { }
 
-    /// <summary>Test seam: <paramref name="voice"/> speaks the callouts.</summary>
-    internal Bootstrap(SettingsStore store, AppSettings settings, CrashReporting crash, VoiceService voice)
+    /// <summary>
+    /// Test seam: <paramref name="voice"/> speaks the callouts, and <paramref name="onSettingsThread"/> replaces the
+    /// UI thread for the Twitch clean-up queue's writes (tests have no UI loop to post them to).
+    /// </summary>
+    internal Bootstrap(SettingsStore store, AppSettings settings, CrashReporting crash, VoiceService voice,
+        Action<Action>? onSettingsThread = null)
     {
         Voice = voice;
         Store = store;
@@ -89,7 +93,11 @@ public sealed class Bootstrap
             onError: ex => Failures.Report("Plugins: host", ex),
             canPostToUi: () => !_uiShuttingDown);
         Mining = new MiningAccounting(settings.Mining, () => Persist(), post => dispatcher.Post(post), () => Dev.Enabled);
-        TwitchCleanup = new EbsCleanupQueue(settings, store);
+        TwitchCleanup = new EbsCleanupQueue(settings, store, onSettingsThread: onSettingsThread ?? (save =>
+        {
+            if (_uiShuttingDown || dispatcher.CheckAccess()) save();
+            else dispatcher.Post(save);
+        }));
         TwitchCleanup.Start();
         Twitch = BuildTwitchAuth();
         KeybindBackup = new Nexus.UI.Services.KeybindBackupMonitor(settings, EDNexus.Core.EDNexusApp.Identity,
@@ -593,6 +601,9 @@ public sealed class Bootstrap
         var ebsChanged = !string.Equals(previousBaseUrl, Settings.Twitch.EbsBaseUrl, StringComparison.OrdinalIgnoreCase);
         if (ebsChanged)
         {
+            // This service can still have an exchange in flight. A switch away and back must
+            // not let the superseded instance write its token into the fresh session.
+            Twitch.InvalidatePendingSignIn();
             // A token minted by one EBS means nothing to another, so pointing at a different instance
             // ends the session rather than leaving the UI claiming to be signed in while every publish
             // comes back 401. Cleared locally only — the old EBS may not even be reachable. Before any
