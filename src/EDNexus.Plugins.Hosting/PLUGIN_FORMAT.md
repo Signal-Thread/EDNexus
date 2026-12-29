@@ -216,6 +216,9 @@ The granted set is passed to the context factory, which must pass it to `PluginB
 default). A capability that is not granted makes the matching part of the context refuse every
 call with `UnauthorizedAccessException`, rather than silently doing nothing.
 
+Capabilities gate only the host API. An approved plugin's code runs in-process and can reach what the
+app can (files, network) whatever is granted, and the consent screen must say that too.
+
 What the consent screen has to say, per capability:
 
 | Capability | What it gives the plugin |
