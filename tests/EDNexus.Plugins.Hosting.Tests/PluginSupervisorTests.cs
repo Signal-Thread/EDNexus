@@ -364,6 +364,25 @@ public sealed class PluginSupervisorTests : IDisposable
     }
 
     [Fact]
+    public void Quarantine_DoesNotWaitForAThreadPoolThread()
+    {
+        InstallThrower("com.test.bad", "Bad");
+        var supervisor = Supervisor(threshold: 2);
+        supervisor.Start();
+        bool? onPool = null;
+        supervisor.StatusChanged += status =>
+        {
+            if (status.State == PluginState.Quarantined) onPool = Thread.CurrentThread.IsThreadPoolThread;
+        };
+
+        for (var i = 0; i < 6; i++) Publish();
+
+        Eventually(() => onPool is not null, "quarantine");
+        // An unload can wait seconds for a stuck plugin, and a busy pool would keep a failing plugin running.
+        Assert.False(onPool);
+    }
+
+    [Fact]
     public void StatusChanged_IsRaisedOncePerOperation_WithoutTheLifecycleLockHeld()
     {
         InstallCounter("com.test.a", "A");
