@@ -110,46 +110,49 @@ public class MiningTrackerTests
     }
 
     [Fact]
-    public void MiningRefined_records_one_unit_with_the_symbol_unwrapped_and_the_localised_name_kept()
+    public void Each_MiningRefined_is_announced_with_the_symbol_unwrapped_and_the_localised_name_kept()
     {
         var (bus, tracker) = NewTracker();
+        var refined = new List<RefinedUnit>();
+        tracker.UnitRefined += refined.Add;
 
         // Real capture shape: Type carries the "$..._name;" internal wrapper, same as EDDN's commodity fields.
         Publish(bus, """{ "timestamp":"2026-09-09T17:47:30Z", "event":"MiningRefined", "Type":"$gold_name;", "Type_Localised":"Gold" }""");
-
-        var unit = Assert.Single(tracker.Refined);
-        Assert.Equal("gold", unit.Symbol);
-        Assert.Equal("Gold", unit.Name);
-    }
-
-    [Fact]
-    public void MiningRefined_fires_once_per_unit_so_two_events_accumulate_two_entries()
-    {
-        var (bus, tracker) = NewTracker();
-        Publish(bus, """{ "timestamp":"2026-09-09T17:47:30Z", "event":"MiningRefined", "Type":"$gold_name;", "Type_Localised":"Gold" }""");
         Publish(bus, """{ "timestamp":"2026-09-09T17:48:10Z", "event":"MiningRefined", "Type":"$gold_name;", "Type_Localised":"Gold" }""");
 
-        Assert.Equal(2, tracker.Refined.Count);
-    }
-
-    [Fact]
-    public void A_historical_MiningRefined_replay_is_ignored_so_a_restart_does_not_double_count_the_day()
-    {
-        var (bus, tracker) = NewTracker();
-        Publish(bus, """{ "timestamp":"2026-09-09T17:47:30Z", "event":"MiningRefined", "Type":"$gold_name;", "Type_Localised":"Gold" }""", historical: true);
-
-        Assert.Empty(tracker.Refined);
-    }
-
-    [Fact]
-    public void Clear_empties_the_refined_history_too()
-    {
-        var (bus, tracker) = NewTracker();
-        Publish(bus, """{ "timestamp":"2026-09-09T17:47:30Z", "event":"MiningRefined", "Type":"$gold_name;", "Type_Localised":"Gold" }""");
-        Assert.NotEmpty(tracker.Refined);
-
+        Assert.Equal(2, refined.Count);
+        Assert.All(refined, u => Assert.Equal(("gold", "Gold"), (u.Symbol, u.Name)));
+        Assert.Equal(2, tracker.RefinedCount);
         tracker.Clear();
+        Assert.Equal(0, tracker.RefinedCount);
+    }
 
-        Assert.Empty(tracker.Refined);
+    [Fact]
+    public void Another_commander_starts_with_no_history_and_no_position()
+    {
+        var (bus, tracker) = NewTracker();
+        var refined = new List<RefinedUnit>();
+        tracker.UnitRefined += refined.Add;
+        Publish(bus, """{ "timestamp":"2026-09-09T15:00:00Z", "event":"Commander", "FID":"F1", "Name":"Alpha" }""");
+        Publish(bus, """{ "timestamp":"2026-09-09T15:00:01Z", "event":"ProspectedAsteroid", "Materials":[{"Name":"rutile","Proportion":10}], "Remaining":100 }""");
+        Publish(bus, """{ "timestamp":"2026-09-09T15:00:02Z", "event":"Status", "Flags":69206280, "Latitude":1.0, "Longitude":2.0, "Heading":12, "Altitude":0, "BodyName":"Moon", "PlanetRadius":600000 }""");
+        Publish(bus, """{ "timestamp":"2026-09-09T15:00:03Z", "event":"MiningRefined", "Type":"$gold_name;" }""");
+        Assert.NotNull(refined[0].Position);
+
+        Publish(bus, """{ "timestamp":"2026-09-09T16:00:00Z", "event":"Commander", "FID":"F2", "Name":"Beta" }""");
+        Publish(bus, """{ "timestamp":"2026-09-09T16:00:01Z", "event":"MiningRefined", "Type":"$gold_name;" }""");
+
+        Assert.Empty(tracker.History);
+        Assert.Null(refined[1].Position);
+    }
+
+    [Fact]
+    public void Prospect_history_is_bounded()
+    {
+        var (bus, tracker) = NewTracker();
+        for (var i = 0; i < 5000; i++)
+            Publish(bus, """{ "timestamp":"2026-09-09T15:00:00Z", "event":"ProspectedAsteroid", "Materials":[], "Remaining":100 }""");
+
+        Assert.Equal(60, tracker.History.Count);
     }
 }

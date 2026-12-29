@@ -32,11 +32,6 @@ public sealed class DashboardContext
     private readonly Action<string?, string?, int> _saveOnFootPin;
     private readonly Func<RouteSettings> _getSavedRoute;
     private readonly Action<RouteSettings> _saveRoute;
-    private readonly Func<MiningSettings> _getMiningSettings;
-    private readonly Action<IEnumerable<(string Symbol, int MeanPrice)>> _learnCommodityPrices;
-    private readonly Action<DateTimeOffset> _ensureMiningSessionDate;
-    private readonly Action<DateTimeOffset, long> _recordMiningRefined;
-    private readonly Action<RefinedUnit, int> _recordMiningSpot;
     private readonly Func<bool> _sharedProjectLookupEnabled;
     private readonly Func<ShoppingListSettings> _getShopping;
     private readonly Action<ShoppingListSettings> _saveShopping;
@@ -53,11 +48,7 @@ public sealed class DashboardContext
         Action<string?, string?, int> saveOnFootPin,
         Func<RouteSettings> getSavedRoute,
         Action<RouteSettings> saveRoute,
-        Func<MiningSettings> getMiningSettings,
-        Action<IEnumerable<(string Symbol, int MeanPrice)>> learnCommodityPrices,
-        Action<DateTimeOffset> ensureMiningSessionDate,
-        Action<DateTimeOffset, long> recordMiningRefined,
-        Action<RefinedUnit, int> recordMiningSpot,
+        IMiningLedger mining,
         RadioPlayerSelector radio,
         Func<bool>? sharedProjectLookupEnabled = null,
         Func<ShoppingListSettings>? getShopping = null,
@@ -75,11 +66,7 @@ public sealed class DashboardContext
         _saveOnFootPin = saveOnFootPin;
         _getSavedRoute = getSavedRoute;
         _saveRoute = saveRoute;
-        _getMiningSettings = getMiningSettings;
-        _learnCommodityPrices = learnCommodityPrices;
-        _ensureMiningSessionDate = ensureMiningSessionDate;
-        _recordMiningRefined = recordMiningRefined;
-        _recordMiningSpot = recordMiningSpot;
+        Mining = mining;
         _sharedProjectLookupEnabled = sharedProjectLookupEnabled ?? (() => true);
         _getShopping = getShopping ?? (() => new ShoppingListSettings());
         _saveShopping = saveShopping ?? (_ => { });
@@ -125,20 +112,8 @@ public sealed class DashboardContext
     /// </summary>
     public Nexus.UI.Telemetry.UsageStats? Usage { get; set; }
 
-    /// <summary>Read the mining card's price threshold and learned galactic-average prices.</summary>
-    public MiningSettings GetMiningSettings() => _getMiningSettings();
-
-    /// <summary>Fold newly observed galactic-average prices into the learned price book.</summary>
-    public void LearnCommodityPrices(IEnumerable<(string Symbol, int MeanPrice)> prices) => _learnCommodityPrices(prices);
-
-    /// <summary>Roll the mining day over if the local date has changed since it was last checked.</summary>
-    public void EnsureMiningSessionDate(DateTimeOffset now) => _ensureMiningSessionDate(now);
-
-    /// <summary>Record one refined unit against today's running mining total.</summary>
-    public void RecordMiningRefined(DateTimeOffset when, long credits) => _recordMiningRefined(when, credits);
-
-    /// <summary>Record a unit refined from an SRV as a planetary mining spot worth returning to.</summary>
-    public void RecordMiningSpot(RefinedUnit unit, int averagePrice) => _recordMiningSpot(unit, averagePrice);
+    /// <summary>The mining figures kept across sessions, read-only.</summary>
+    public IMiningLedger Mining { get; }
 
     /// <summary>
     /// Whether the colonisation card may look the active depot up on the shared project tracker

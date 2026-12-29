@@ -46,7 +46,7 @@ public sealed class GoalsCardViewModelTests
 
     // Only the dev flag, RNG and goals delegates are used; the host and every other service are absent.
     private DashboardContext Context() => new(
-        null!, () => _dev, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
+        null!, () => _dev, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!,
         getGoals: () => _saved,
         saveGoals: g => _saves.Add(g));
 

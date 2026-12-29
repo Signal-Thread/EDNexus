@@ -26,7 +26,7 @@ public sealed class PowerplayCardViewModelTests : IDisposable
     }
 
     private PowerplayCardViewModel Card() => new(new DashboardContext(
-        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!));
+        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!));
 
     private void Publish(string json)
     {

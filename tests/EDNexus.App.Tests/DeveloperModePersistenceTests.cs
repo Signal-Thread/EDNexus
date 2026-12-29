@@ -1,8 +1,11 @@
 using EDNexus.App;
 using EDNexus.App.Telemetry;
 using EDNexus.Core.Goals;
+using EDNexus.Core.Market;
 using EDNexus.Core.Mining;
 using EDNexus.Core.Settings;
+using EDNexus.Core.State;
+using SignalThread.Elite.Journal;
 
 namespace EDNexus.App.Tests;
 
@@ -30,65 +33,47 @@ public sealed class DeveloperModePersistenceTests : IDisposable
     private bool SettingsFileExists => File.Exists(Path.Combine(_dir, "settings.json"));
 
     [Fact]
-    public void LearnCommodityPrices_Live_IsPersisted()
-    {
-        _boot.Dev.Enabled = false;
-
-        _boot.LearnCommodityPrices([("gold", 9400)]);
-
-        Assert.Equal(9400, _boot.Settings.Mining.KnownPrices["gold"]);
-        Assert.True(SettingsFileExists);
-    }
-
-    [Fact]
-    public void LearnCommodityPrices_InDeveloperMode_IsNotLearnedOrSaved()
+    public void Mining_InDeveloperMode_IsNotLearnedCountedOrSaved()
     {
         Assert.True(_boot.Dev.Available, "developer tools are compiled out; this test cannot exercise the guard");
         _boot.Dev.Enabled = true;
 
-        _boot.LearnCommodityPrices([("gold", 123456)]);
+        MineGold(_boot);
+        _boot.Mining.Flush();
 
         Assert.Empty(_boot.Settings.Mining.KnownPrices);
-        Assert.False(SettingsFileExists);
-    }
-
-    [Fact]
-    public void RecordMiningRefined_InDeveloperMode_DoesNotTouchTheDailyTotal()
-    {
-        Assert.True(_boot.Dev.Available);
-        _boot.Dev.Enabled = true;
-
-        _boot.RecordMiningRefined(DateTimeOffset.Now, 5000);
-
         Assert.Equal(0, _boot.Settings.Mining.SessionUnits);
-        Assert.Equal(0, _boot.Settings.Mining.SessionValue);
         Assert.False(SettingsFileExists);
     }
 
     [Fact]
-    public void RecordMiningRefined_Live_CountsTowardTheDailyTotal()
+    public void Mining_Live_IsSavedWhenTheAppCloses()
     {
         _boot.Dev.Enabled = false;
 
-        _boot.RecordMiningRefined(DateTimeOffset.Now, 5000);
+        MineGold(_boot);
+        _boot.Mining.Flush();   // no dispatcher runs here, as when the window has just closed
 
-        Assert.Equal(1, _boot.Settings.Mining.SessionUnits);
-        Assert.Equal(5000, _boot.Settings.Mining.SessionValue);
+        var saved = new SettingsStore(Path.Combine(_dir, "settings.json")).Load().Mining;
+        Assert.Equal(9400, saved.KnownPrices["gold"]);
+        Assert.Equal(1, saved.SessionUnits);
+        Assert.Equal(9400, saved.SessionValue);
     }
 
-    [Fact]
-    public void RecordMiningSpot_InDeveloperMode_AddsNothingToTheSpotBook()
+    private static void MineGold(Bootstrap boot)
     {
-        Assert.True(_boot.Dev.Available);
-        _boot.Dev.Enabled = true;
-        var unit = new RefinedUnit(
-            DateTimeOffset.Now, "gold", "Gold",
-            new MiningFix(1, "Sol", "Earth", 10.0, 20.0, 6371000));
-
-        _boot.RecordMiningSpot(unit, 9000);
-
-        Assert.Empty(_boot.Settings.Mining.KnownSpots);
-        Assert.False(SettingsFileExists);
+        var bus = new JournalEventBus();
+        var state = new CommanderState();
+        boot.Mining.Attach(new MiningTracker(bus), new MarketTracker(bus), state);
+        foreach (var json in new[]
+        {
+            """{ "timestamp":"2026-09-09T17:00:00Z", "event":"Market", "MarketID":1, "Items":[ { "Name":"$gold_name;", "MeanPrice":9400 } ] }""",
+            """{ "timestamp":"2026-09-09T17:47:30Z", "event":"MiningRefined", "Type":"$gold_name;", "Type_Localised":"Gold" }""",
+        })
+        {
+            Assert.True(JournalEntry.TryParse(json, historical: false, out var e));
+            bus.Publish(e);
+        }
     }
 
     [Fact]

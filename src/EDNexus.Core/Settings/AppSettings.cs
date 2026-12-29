@@ -375,7 +375,7 @@ public sealed class DiscordSettings
 /// seen in a docked market is remembered here, keyed by commodity, and never needs re-learning because
 /// that figure is a fixed per-commodity constant, not something that fluctuates station to station.
 /// </remarks>
-public sealed class MiningSettings
+public sealed class MiningSettings : MiningTotals
 {
     /// <summary>
     /// Galactic-average credit threshold: a material at or above this value is called out as worth
@@ -387,22 +387,10 @@ public sealed class MiningSettings
     public Dictionary<string, int> KnownPrices { get; set; } = new();
 
     /// <summary>
-    /// Local calendar date ("yyyy-MM-dd") the running totals below belong to. Once a commander mines
-    /// past local midnight, the next recorded unit rolls this over: the totals so far are frozen into
-    /// <see cref="LastSessionDate"/> and below, and a fresh day starts at zero.
+    /// The totals of commanders other than the one the inherited fields are about. They move there and
+    /// back when another commander mines, so each keeps their own.
     /// </summary>
-    public string? SessionDate { get; set; }
-
-    /// <summary>Credits refined so far today (units whose price isn't known yet don't add to this).</summary>
-    public long SessionValue { get; set; }
-
-    /// <summary>Tonnes refined so far today, regardless of whether their price is known.</summary>
-    public int SessionUnits { get; set; }
-
-    /// <summary>The most recently completed day's frozen totals — "last session" in the mining card.</summary>
-    public string? LastSessionDate { get; set; }
-    public long LastSessionValue { get; set; }
-    public int LastSessionUnits { get; set; }
+    public List<MiningTotals> OtherCommanders { get; set; } = new();
 
     /// <summary>
     /// When true, arriving in a system with <see cref="KnownSpots"/> worth mining (at or above
@@ -416,6 +404,43 @@ public sealed class MiningSettings
     /// thread can safely read the current list while the UI thread records a new one.
     /// </summary>
     public List<KnownMiningSpot> KnownSpots { get; set; } = new();
+}
+
+/// <summary>One commander's mined totals: the running day and the last one before it.</summary>
+public class MiningTotals
+{
+    /// <summary>Whose totals these are. Both null in settings from before totals had an owner.</summary>
+    public string? TotalsFrontierId { get; set; }
+    public string? TotalsCommander { get; set; }
+
+    /// <summary>
+    /// Local calendar date ("yyyy-MM-dd") the running totals below belong to. The first unit refined on
+    /// another day moves them to <see cref="LastSessionDate"/> and below, and starts at zero.
+    /// </summary>
+    public string? SessionDate { get; set; }
+
+    /// <summary>Credits refined on that day (units whose price isn't known yet don't add to this).</summary>
+    public long SessionValue { get; set; }
+
+    /// <summary>Tonnes refined on that day, regardless of whether their price is known.</summary>
+    public int SessionUnits { get; set; }
+
+    /// <summary>The last completed day with mining: "last session" in the mining card.</summary>
+    public string? LastSessionDate { get; set; }
+    public long LastSessionValue { get; set; }
+    public int LastSessionUnits { get; set; }
+
+    internal void CopyFrom(MiningTotals other)
+    {
+        TotalsFrontierId = other.TotalsFrontierId;
+        TotalsCommander = other.TotalsCommander;
+        SessionDate = other.SessionDate;
+        SessionValue = other.SessionValue;
+        SessionUnits = other.SessionUnits;
+        LastSessionDate = other.LastSessionDate;
+        LastSessionValue = other.LastSessionValue;
+        LastSessionUnits = other.LastSessionUnits;
+    }
 }
 
 /// <summary>Settings for ground targets. The targets themselves are saved in <c>ground-targets.json</c>.</summary>

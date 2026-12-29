@@ -258,7 +258,7 @@ public static class StreamCardMapper
         if (sources.Mining is not { } mining) return null;
 
         var latest = mining.Latest;
-        if (latest is null && mining.History.Count == 0 && mining.Refined.Count == 0) return null;
+        if (latest is null && mining.History.Count == 0 && mining.RefinedCount == 0) return null;
 
         var materials = latest?.Materials
             .OrderByDescending(m => m.Proportion)
@@ -272,7 +272,7 @@ public static class StreamCardMapper
             Remaining: latest is null ? null : Math.Round(latest.Remaining, 1),
             Materials: materials is { Length: > 0 } ? materials : null,
             Prospected: mining.History.Count,
-            Refined: mining.Refined.Count);
+            Refined: mining.RefinedCount);
     }
 
     /// <param name="showLocation">

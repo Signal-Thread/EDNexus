@@ -20,7 +20,7 @@ public sealed class SessionCardViewModelTests : IDisposable
 
     // Only the host is read; every other service is absent.
     private DashboardContext Context() => new(
-        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
+        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!);
 
     private void Publish(string json, bool historical = false)
     {

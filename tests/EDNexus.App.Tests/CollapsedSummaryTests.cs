@@ -1,5 +1,6 @@
 using EDNexus.App.ViewModels;
 using EDNexus.Core;
+using EDNexus.Core.Mining;
 using EDNexus.Core.Dev;
 using EDNexus.Core.Goals;
 using SignalThread.Elite.Journal;
@@ -28,7 +29,7 @@ public sealed class CollapsedSummaryTests : IDisposable
         // Developer mode on: Galnet and the searches use their offline samples.
         _cards = MainWindowViewModel.CreateCards(new DashboardContext(
             () => _host, () => true, new Random(198), () => new EngineeringSettings(), _ => { }, _ => { }, (_, _, _) => { },
-            () => new RouteSettings(), _ => { }, () => new MiningSettings(), _ => { }, _ => { }, (_, _) => { }, (_, _) => { },
+            () => new RouteSettings(), _ => { }, new MiningAccounting(new MiningSettings(), () => { }, _ => { }),
             radio, sharedProjectLookupEnabled: () => false, getGoals: () => _goals));
         foreach (var card in _cards) card.IsCollapsed = true;   // a card only keeps its line up to date while it shows
     }

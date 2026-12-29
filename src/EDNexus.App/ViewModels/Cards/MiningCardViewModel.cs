@@ -11,9 +11,9 @@ namespace EDNexus.App.ViewModels;
 /// <summary>
 /// Mining session helper: every prospected asteroid this session, with each material — and any
 /// deep-core motherlode — called out when its galactic-average price clears the credit threshold set
-/// in Settings → Overlay &amp; voice. Learns those average prices passively from every station market visited
-/// (Frontier does not expose the figure anywhere else), so the highlight gets more complete the more
-/// the commander plays rather than depending on a static, drift-prone price table.
+/// in Settings → Overlay &amp; voice. Those average prices are learned passively from every station market visited
+/// (Frontier does not expose the figure anywhere else; see <see cref="MiningAccounting"/>), so the highlight
+/// gets more complete the more the commander plays rather than depending on a static, drift-prone price table.
 /// </summary>
 /// <remarks>
 /// The journal's <c>ProspectedAsteroid</c> event does not distinguish a laser-minable surface deposit
@@ -23,10 +23,7 @@ namespace EDNexus.App.ViewModels;
 public sealed partial class MiningCardViewModel : CardViewModel
 {
     private string _signature = "";
-    private long _lastLearnedMarketId;
-    private DateTimeOffset _lastLearnedMarketUpdate;
     private DateTimeOffset? _lastSeenProspectTimestamp;
-    private int _recordedRefinedCount;
 
     public MiningCardViewModel(DashboardContext context) : base(context, "mining", "MINING", 452) { }
 
@@ -46,9 +43,6 @@ public sealed partial class MiningCardViewModel : CardViewModel
 
     public override void Update(CommanderState s)
     {
-        LearnFromCurrentMarket();
-        RecordNewlyRefinedUnits();
-        Context.EnsureMiningSessionDate(DateTimeOffset.Now);
         RefreshSessionValueText();
 
         var mining = Context.Host.Mining;
@@ -56,7 +50,7 @@ public sealed partial class MiningCardViewModel : CardViewModel
         var isNewProspect = latestTimestamp is not null && latestTimestamp != _lastSeenProspectTimestamp;
         _lastSeenProspectTimestamp = latestTimestamp;
 
-        var threshold = Context.GetMiningSettings().MinValueThreshold;
+        var threshold = Context.Mining.MinValueThreshold;
         var signature = $"{mining.History.Count}|{latestTimestamp:o}|{threshold}";
         if (signature != _signature)
         {
@@ -73,9 +67,7 @@ public sealed partial class MiningCardViewModel : CardViewModel
     public override void Reset()
     {
         _signature = "";
-        _lastLearnedMarketId = 0;
         _lastSeenProspectTimestamp = null;
-        _recordedRefinedCount = 0;
         Prospects.Clear();
         LatestSummary = "Prospect a rock to see what it's carrying.";
         LatestWorthMining = false;
@@ -93,58 +85,21 @@ public sealed partial class MiningCardViewModel : CardViewModel
         SessionSummary = "";
         _signature = "";
         _lastSeenProspectTimestamp = null;
-        _recordedRefinedCount = 0;
-    }
-
-    /// <summary>Feed every unit refined since the last tick into the persisted daily total.</summary>
-    private void RecordNewlyRefinedUnits()
-    {
-        var refined = Context.Host.Mining.Refined;
-        if (refined.Count <= _recordedRefinedCount)
-        {
-            // The tracker was cleared (or rebuilt) out from under us — resync rather than replaying
-            // units that are no longer there, or skipping ones a fresh tracker starts counting from 0.
-            if (refined.Count < _recordedRefinedCount) _recordedRefinedCount = 0;
-            return;
-        }
-
-        // Developer mode fabricates refining through the real pipeline. The count still advances so a
-        // sample unit isn't replayed, but none of it may reach the persisted daily total or spot book.
-        if (Context.DevEnabled)
-        {
-            _recordedRefinedCount = refined.Count;
-            return;
-        }
-
-        var known = Context.GetMiningSettings().KnownPrices;
-        var threshold = Context.GetMiningSettings().MinValueThreshold;
-        for (var i = _recordedRefinedCount; i < refined.Count; i++)
-        {
-            var unit = refined[i];
-            var credits = known.TryGetValue(unit.Symbol, out var price) ? price : 0;
-            Context.RecordMiningRefined(unit.Timestamp, credits);
-
-            // A unit refined from an SRV that clears the "worth mining" threshold marks a planetary
-            // spot worth coming back to.
-            if (unit.Position is not null && threshold > 0 && credits >= threshold)
-                Context.RecordMiningSpot(unit, (int)credits);
-        }
-        _recordedRefinedCount = refined.Count;
     }
 
     private void RefreshSessionValueText()
     {
-        var m = Context.GetMiningSettings();
-        TodayValueText = m.SessionUnits > 0 ? $"Today: {m.SessionValue:N0} cr · {m.SessionUnits:N0} t refined" : "";
-        LastSessionText = m.LastSessionDate is { Length: > 0 }
-            ? $"Last session ({m.LastSessionDate}): {m.LastSessionValue:N0} cr · {m.LastSessionUnits:N0} t refined"
+        var day = Context.Mining.DayAt(DateTimeOffset.Now);
+        TodayValueText = day.TodayUnits > 0 ? $"Today: {day.TodayValue:N0} cr · {day.TodayUnits:N0} t refined" : "";
+        LastSessionText = day.LastDate is { Length: > 0 }
+            ? $"Last session ({day.LastDate}): {day.LastValue:N0} cr · {day.LastUnits:N0} t refined"
             : "";
     }
 
     private void RebuildFromHistory()
     {
-        var known = Context.GetMiningSettings().KnownPrices;
-        var threshold = Context.GetMiningSettings().MinValueThreshold;
+        var known = Context.Mining.KnownPrices;
+        var threshold = Context.Mining.MinValueThreshold;
         var history = Context.Host.Mining.History;
 
         Prospects.Clear();
@@ -198,22 +153,6 @@ public sealed partial class MiningCardViewModel : CardViewModel
         var proportionText = proportion is { } p ? $"{p:N0}%" : "";
         var priceText = hasPrice ? $"{price:N0} cr" : "price unknown";
         return new ProspectMaterialRow(name, proportionText, priceText, worthMining);
-    }
-
-    /// <summary>Absorb every commodity's galactic-average price out of the docked market, if any.</summary>
-    private void LearnFromCurrentMarket()
-    {
-        // The dev sample Market event carries invented MeanPrice values; learning them would write
-        // them into the real price book, which developer mode promises never to touch.
-        if (Context.DevEnabled) return;
-
-        var market = Context.Host.Market.Current;
-        if (market is null || market.MarketId == _lastLearnedMarketId && market.Updated == _lastLearnedMarketUpdate)
-            return;
-
-        _lastLearnedMarketId = market.MarketId;
-        _lastLearnedMarketUpdate = market.Updated;
-        Context.LearnCommodityPrices(market.Commodities.Where(c => c.MeanPrice > 0).Select(c => (c.Symbol, c.MeanPrice)));
     }
 }
 

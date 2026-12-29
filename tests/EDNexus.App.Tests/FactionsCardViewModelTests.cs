@@ -23,7 +23,7 @@ public sealed class FactionsCardViewModelTests : IDisposable
     }
 
     private FactionsCardViewModel Card() => new(new DashboardContext(
-        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!));
+        () => _host, () => false, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!));
 
     private static readonly DateTimeOffset Now = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
 

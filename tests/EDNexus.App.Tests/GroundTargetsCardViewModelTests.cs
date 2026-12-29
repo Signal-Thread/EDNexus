@@ -30,7 +30,7 @@ public sealed class GroundTargetsCardViewModelTests : IDisposable
     private GroundTargetsCardViewModel Card()
     {
         var card = new GroundTargetsCardViewModel(new DashboardContext(
-            () => _host, () => _dev, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!));
+            () => _host, () => _dev, new Random(3), null!, null!, null!, null!, null!, null!, null!, null!));
         card.Update(_host.State);
         return card;
     }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EDNexus.Core.Colonisation;
+using EDNexus.Core.State;
 using SignalThread.Elite.Journal;
 
 namespace EDNexus.Core.Mining;
@@ -16,11 +17,7 @@ public sealed class MiningTracker
 
     private readonly object _gate = new();
     private readonly List<ProspectResult> _history = new();
-
-    // Not capped like _history: this is never rendered directly, only diffed by count (see
-    // MiningCardViewModel), so trimming it would shift indices out from under that diff. A session's
-    // worth of refined units — at most a full cargo hold, a few hundred — costs nothing to keep.
-    private readonly List<RefinedUnit> _refined = new();
+    private int _refinedCount;
 
     /// <summary>Status.json <c>Flags</c> bit set while the commander is driving an SRV.</summary>
     private const long StatusFlagInSrv = 0x0400_0000;
@@ -31,11 +28,18 @@ public sealed class MiningTracker
     private string? _starSystem;
     private MiningFix? _srvPosition;
 
-    /// <summary>Raised after a new prospect is recorded or the history is cleared.</summary>
+    /// <summary>Raised after a new prospect or refined unit is recorded, or the history is cleared.</summary>
     public event Action? Changed;
+
+    /// <summary>
+    /// Raised for every live unit refined into cargo, on the publishing thread. The units themselves are
+    /// not kept here.
+    /// </summary>
+    public event Action<RefinedUnit>? UnitRefined;
 
     public MiningTracker(JournalEventBus bus)
     {
+        _ = new CommanderSwitch(bus, OnCommanderSwitched);
         bus.Subscribe("ProspectedAsteroid", OnProspected);
         bus.Subscribe("MiningRefined", OnRefined);
         bus.Subscribe("Status", OnStatus);
@@ -56,10 +60,13 @@ public sealed class MiningTracker
         get { lock (_gate) return _history.Count > 0 ? _history[^1] : null; }
     }
 
-    /// <summary>Every unit refined into cargo this session, oldest first.</summary>
-    public IReadOnlyList<RefinedUnit> Refined
+    /// <summary>
+    /// How many units were refined since the session started or was cleared, for display only:
+    /// <see cref="MiningAccounting"/> keeps the totals that last.
+    /// </summary>
+    public int RefinedCount
     {
-        get { lock (_gate) return _refined.ToList(); }
+        get { lock (_gate) return _refinedCount; }
     }
 
     /// <summary>Drop the session's history — used by "reset to live" and a commander-requested clear.</summary>
@@ -68,9 +75,20 @@ public sealed class MiningTracker
         lock (_gate)
         {
             _history.Clear();
-            _refined.Clear();
+            _refinedCount = 0;
         }
         Changed?.Invoke();
+    }
+
+    private void OnCommanderSwitched()
+    {
+        lock (_gate)
+        {
+            _systemAddress = null;
+            _starSystem = null;
+            _srvPosition = null;
+        }
+        Clear();
     }
 
     private void OnRefined(JournalEntry e)
@@ -84,7 +102,13 @@ public sealed class MiningTracker
         var symbol = CommodityName.Canonicalize(raw ?? localised);
         if (symbol.Length == 0) return;
 
-        lock (_gate) _refined.Add(new RefinedUnit(e.Timestamp, symbol, localised ?? raw ?? symbol, _srvPosition));
+        MiningFix? at;
+        lock (_gate)
+        {
+            _refinedCount++;
+            at = _srvPosition;
+        }
+        UnitRefined?.Invoke(new RefinedUnit(e.Timestamp, symbol, localised ?? raw ?? symbol, at));
         Changed?.Invoke();
     }
 
