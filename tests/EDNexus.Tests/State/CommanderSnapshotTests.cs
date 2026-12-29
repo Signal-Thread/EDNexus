@@ -63,7 +63,7 @@ public class CommanderSnapshotTests
 
         var client = new FakeStreamStateApiClient();
         var switched = 0;
-        using var checkedAgain = new ManualResetEventSlim();
+        var checkedAgain = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var service = new TwitchStreamCardService(
             state, StreamCardSources.Empty, client, static () => "https://ebs.example.com/api/update-state", static () => "ebs-token",
             visibility: () =>
@@ -75,13 +75,14 @@ public class CommanderSnapshotTests
             isSuppressed: () =>
             {
                 if (state.IsWarm) return false;
-                checkedAgain.Set();
+                checkedAgain.TrySetResult();
                 return true;
             },
             minInterval: TimeSpan.FromMilliseconds(1), clock: null);
         state.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CommanderState.IsWarm) && state.IsWarm) service.NotifySourcesChanged(); };
         service.RequestPublish();
-        Assert.True(checkedAgain.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        // Awaited, not blocked on: the service's pump runs on the thread pool, which this test would hold a thread of.
+        await checkedAgain.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Publish(bus, "Location", "\"StarSystem\":\"Sol\", \"Docked\":false");
         Assert.True(await client.WaitForPublishAsync());
 
