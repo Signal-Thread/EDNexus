@@ -31,7 +31,10 @@ public sealed class SettingsSaverTests : IDisposable
     {
         Directory.CreateDirectory(_dir);
         _path = Path.Combine(_dir, "settings.json");
-        _boot = new Bootstrap(new SettingsStore(_path), new AppSettings(), new CrashReporting());
+        // Each test is its own UI thread. The real dispatcher belongs to whichever test touched it first, and
+        // nothing runs what is posted to it.
+        _boot = new Bootstrap(new SettingsStore(_path), new AppSettings(), new CrashReporting(),
+            Nexus.UI.Services.Voice.VoiceFactory.Create(EDNexus.Core.EDNexusApp.Identity), onSettingsThread: static save => save());
         _effects = new FakeEffects(_boot, () => File.Exists(_path) ? File.ReadAllText(_path) : null);
         _saver = new SettingsSaver(_boot, _effects);
     }

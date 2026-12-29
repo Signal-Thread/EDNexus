@@ -341,8 +341,9 @@ public sealed class EbsCleanupQueue : IDisposable
     private void Persist()
     {
         _saveOwed = true;
-        if (_write is not null) return; // that write has yet to run, and writes whatever holds by then
-        _write = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _write ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Also when a write is already on its way: on the settings thread this one is made at once, and the
+        // one that then comes later finds nothing owed.
         _onSettingsThread(SavePending);
     }
 

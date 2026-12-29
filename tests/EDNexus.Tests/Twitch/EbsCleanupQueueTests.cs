@@ -310,10 +310,28 @@ public class EbsCleanupQueueTests : IDisposable
         var written = queue.WhenWrittenAsync(TestContext.Current.CancellationToken);
         Assert.False(written.IsCompleted);
 
-        Assert.Single(posted)();   // one write for both
+        posted[0]();   // one write for both
         await written;
         Assert.Equal(2, Store.Load().Twitch.PendingCleanups.Count);
+        File.Delete(Path.Combine(_root, "settings.json"));
+        posted[1]();
+        Assert.False(File.Exists(Path.Combine(_root, "settings.json")));   // nothing left to write
         Assert.True(queue.WhenWrittenAsync(TestContext.Current.CancellationToken).IsCompleted);
+    }
+
+    [Fact]
+    public void A_clear_queued_on_the_settings_thread_is_on_disk_at_once_even_with_a_write_waiting()
+    {
+        var store = Store;
+        var onSettingsThread = false;
+        using var queue = new EbsCleanupQueue(store.Load(), store, _state, _auth,
+            onSettingsThread: save => { if (onSettingsThread) save(); });
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "from-a-worker");
+        onSettingsThread = true;
+
+        queue.Enqueue(EbsCleanupKind.ClearCard, ClearEndpoint, "from-the-settings-thread");
+
+        Assert.Equal(2, Store.Load().Twitch.PendingCleanups.Count);
     }
 
     [Fact]

@@ -69,8 +69,12 @@ public sealed class Bootstrap
     public Bootstrap(SettingsStore store, AppSettings settings, CrashReporting crash)
         : this(store, settings, crash, Nexus.UI.Services.Voice.VoiceFactory.Create(EDNexus.Core.EDNexusApp.Identity)) { }
 
-    /// <summary>Test seam: <paramref name="voice"/> speaks the callouts.</summary>
-    internal Bootstrap(SettingsStore store, AppSettings settings, CrashReporting crash, VoiceService voice)
+    /// <summary>
+    /// Test seam: <paramref name="voice"/> speaks the callouts, and <paramref name="onSettingsThread"/> replaces the
+    /// UI thread for the Twitch clean-up queue's writes (tests have no UI loop to post them to).
+    /// </summary>
+    internal Bootstrap(SettingsStore store, AppSettings settings, CrashReporting crash, VoiceService voice,
+        Action<Action>? onSettingsThread = null)
     {
         Voice = voice;
         Store = store;
@@ -89,11 +93,11 @@ public sealed class Bootstrap
             onError: ex => Failures.Report("Plugins: host", ex),
             canPostToUi: () => !_uiShuttingDown);
         Mining = new MiningAccounting(settings.Mining, () => Persist(), post => dispatcher.Post(post), () => Dev.Enabled);
-        TwitchCleanup = new EbsCleanupQueue(settings, store, onSettingsThread: save =>
+        TwitchCleanup = new EbsCleanupQueue(settings, store, onSettingsThread: onSettingsThread ?? (save =>
         {
             if (_uiShuttingDown || dispatcher.CheckAccess()) save();
             else dispatcher.Post(save);
-        });
+        }));
         TwitchCleanup.Start();
         Twitch = BuildTwitchAuth();
         KeybindBackup = new Nexus.UI.Services.KeybindBackupMonitor(settings, EDNexus.Core.EDNexusApp.Identity,
