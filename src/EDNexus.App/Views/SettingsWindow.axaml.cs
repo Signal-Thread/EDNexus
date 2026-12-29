@@ -771,16 +771,18 @@ public partial class SettingsWindow : Window
         TwitchLogoutButton.IsEnabled = false;
         try
         {
-            await _boot.Twitch.LogoutAsync();
-            _boot.Usage.Count(EDNexus.App.Telemetry.UsageMetrics.TwitchSignOut);
-            // Signing out must also stop publishing, or the card would keep going on the next login.
-            // Only that: the rest of the dialog is still unsaved and stays the commander's to save
-            // or discard.
+            // This opt-out belongs to the start of sign-out, not its asynchronous completion.
+            // A newer login (and possibly a new explicit card opt-in) must not be undone by it.
+            if (_boot.Settings.Twitch.StreamCardEnabled)
+                _boot.Usage.Count(EDNexus.App.Telemetry.UsageMetrics.FeatureToggled, ("feature", "twitch_stream_card"), ("enabled", false));
             TwitchCardToggle.IsChecked = false;
-            _boot.DisableTwitchCard();
-            // A sign-in can finish while the EBS is still being asked to end the old session; it stays.
+            var signingOut = _boot.Twitch.LogoutAsync();
+            UpdateTwitchAccountLine();
+            UpdateTwitchPreview();
+            await signingOut;
+            _boot.Usage.Count(EDNexus.App.Telemetry.UsageMetrics.TwitchSignOut);
             ShowTwitchAuthStatus(_boot.Twitch.IsLoggedIn
-                ? $"Signed in as {_boot.Twitch.State.Username}. The stream card is off."
+                ? $"Signed in as {_boot.Twitch.State.Username}."
                 : "Signed out.");
             UpdateTwitchAccountLine();
             UpdateTwitchPreview();

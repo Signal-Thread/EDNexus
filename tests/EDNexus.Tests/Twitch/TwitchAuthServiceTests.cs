@@ -407,6 +407,7 @@ public class TwitchAuthServiceTests : IDisposable
         settings.Twitch.Token = "old-token";
         settings.Twitch.ChannelId = "1";
         settings.Twitch.Username = "Old";
+        settings.Twitch.StreamCardEnabled = true;
         var api = new HeldRevokeClient();
         using var cleanup = new EbsCleanupQueue(settings, store, new FakeStreamStateApiClient(), new ThrowingRevokeClient());
         var browser = new FakeBrowserLauncher();
@@ -418,7 +419,19 @@ public class TwitchAuthServiceTests : IDisposable
         var service = new TwitchAuthService(settings, store, Options, api, browser, listener, cleanup);
 
         var signOut = service.LogoutAsync(TestContext.Current.CancellationToken);
+        // Before any EBS response, local publishing is off and a process crash can recover the revoke.
+        Assert.False(signOut.IsCompleted);
+        Assert.False(settings.Twitch.StreamCardEnabled);
+        Assert.Null(service.Token);
+        var ending = new SettingsStore(SettingsPath).Load().Twitch;
+        Assert.Null(ending.Token);
+        Assert.False(ending.StreamCardEnabled);
+        Assert.Equal("old-token", Assert.Single(ending.PendingCleanups).Token);
+
         Assert.True((await service.LoginAsync(TestContext.Current.CancellationToken)).IsSuccess);
+        // A new explicit opt-in must not be undone by the old logout continuation.
+        settings.Twitch.StreamCardEnabled = true;
+        store.Save(settings);
         if (revokeSucceeds) api.Revoke.SetResult();
         else api.Revoke.SetException(new HttpRequestException("EBS unreachable"));
         await signOut;
@@ -427,8 +440,51 @@ public class TwitchAuthServiceTests : IDisposable
         Assert.Equal("new-token", service.Token);
         var saved = new SettingsStore(SettingsPath).Load().Twitch;
         Assert.Equal(("new-token", "2", "New"), (saved.Token, saved.ChannelId, saved.Username));
+        Assert.True(saved.StreamCardEnabled);
         if (revokeSucceeds) Assert.Empty(saved.PendingCleanups);
         else Assert.Equal("old-token", Assert.Single(saved.PendingCleanups).Token);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_late_login_cannot_restore_a_signed_out_session_or_send_a_token_to_a_new_backend(bool changeBackend)
+    {
+        var (settings, store) = NewStore();
+        settings.Twitch.EbsBaseUrl = Options.EbsBaseUrl;
+        using var cleanup = new EbsCleanupQueue(settings, store, new FakeStreamStateApiClient(), new ThrowingRevokeClient());
+        var api = new HeldExchangeClient();
+        var browser = new FakeBrowserLauncher();
+        var listener = new FakeCallbackListener(browser, () => new Dictionary<string, string>
+        {
+            ["code"] = "code",
+            ["state"] = ExtractState(browser.LastUrl ?? ""),
+        });
+        var service = new TwitchAuthService(settings, store, Options, api, browser, listener, cleanup);
+
+        var signingIn = service.LoginAsync(TestContext.Current.CancellationToken);
+        Assert.False(signingIn.IsCompleted);
+        if (changeBackend) settings.Twitch.EbsBaseUrl = "https://new.example.com";
+        else await service.LogoutAsync(TestContext.Current.CancellationToken);
+
+        api.Exchange.SetResult(new EbsTokenResponse { Token = "late-token", ChannelId = "1", Username = "Old" });
+        var result = await signingIn;
+        Assert.Equal(TwitchAuthStatus.Cancelled, result.Status);
+        Assert.False(service.IsLoggedIn);
+        var saved = new SettingsStore(SettingsPath).Load().Twitch;
+        Assert.Null(saved.Token);
+        var revoke = Assert.Single(saved.PendingCleanups);
+        Assert.Equal(("late-token", Options.RevokeEndpoint), (revoke.Token, revoke.Endpoint));
+    }
+
+    private sealed class HeldExchangeClient : IEbsAuthApiClient
+    {
+        public TaskCompletionSource<EbsTokenResponse> Exchange { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<EbsTokenResponse> ExchangeCodeAsync(string tokenEndpoint, string code, string codeVerifier, string redirectUri, CancellationToken ct = default) =>
+            Exchange.Task;
+
+        public Task RevokeAsync(string revokeEndpoint, string token, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     private sealed class HeldRevokeClient : IEbsAuthApiClient

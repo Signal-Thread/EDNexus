@@ -241,15 +241,34 @@ public sealed class EbsCleanupQueue : IDisposable
         if (Record(entry, result)) Remove(entry);
     }
 
+    /// <summary>Whether there is network or persistence work left, even if the last remote request succeeded.</summary>
+    internal bool HasPendingWork
+    {
+        get { lock (_gate) return _saveOwed || _settings.Twitch.PendingCleanups.Count > 0; }
+    }
+
+    /// <summary>Drops an acknowledged revoke; a newer queued request for the same token is left alone.</summary>
+    internal void CompleteRevoke(PendingEbsCleanup entry)
+    {
+        if (entry.Kind == EbsCleanupKind.Revoke) Remove(entry);
+    }
+
     /// <summary>Sends every pending request once. Returns how many are still pending afterwards.</summary>
     public async Task<int> RetryPendingAsync(CancellationToken ct = default)
     {
+        PendingEbsCleanup[] entries;
+        Task written;
         lock (_gate)
         {
-            if (_saveOwed) Persist();
+            if (_saveOwed && _write is null) Persist();
+            // Snapshot the requests and their write together. Entries enqueued after this point
+            // belong to a later round and must not be sent under this write's acknowledgement.
+            entries = _settings.Twitch.PendingCleanups.ToArray();
+            written = _write?.Task.WaitAsync(ct) ?? Task.CompletedTask;
         }
+        await written.ConfigureAwait(false);
 
-        foreach (var entry in Pending)
+        foreach (var entry in entries)
         {
             ct.ThrowIfCancellationRequested();
             if (await SendAsync(entry, ct).ConfigureAwait(false)) Remove(entry);
@@ -289,6 +308,7 @@ public sealed class EbsCleanupQueue : IDisposable
                 case EbsCleanupKind.Revoke:
                     // Throws when the EBS is unreachable or failed; answers 200 even for a token it
                     // no longer knows, so returning means there is nothing left to do.
+                    if (!IsQueued(entry)) return true;
                     await _authClient.RevokeAsync(entry.Endpoint, entry.Token, ct).ConfigureAwait(false);
                     return true;
 
@@ -313,7 +333,21 @@ public sealed class EbsCleanupQueue : IDisposable
         {
             lock (_gate)
             {
-                entry.SnapshotRemovedAt = _time.GetUtcNow();
+                // The UI may serialize the old list concurrently. Replace rather than mutate
+                // the entry, and never persist an acknowledgement for a superseded request.
+                var current = _settings.Twitch.PendingCleanups.FirstOrDefault(p => SameRequest(p, entry));
+                if (current is null || current.SnapshotRemovedAt is not null) return false;
+                var updated = new PendingEbsCleanup
+                {
+                    Kind = entry.Kind,
+                    Endpoint = entry.Endpoint,
+                    Token = entry.Token,
+                    QueuedAt = entry.QueuedAt,
+                    Sequence = entry.Sequence,
+                    SnapshotRemovedAt = _time.GetUtcNow(),
+                };
+                _settings.Twitch.PendingCleanups =
+                    _settings.Twitch.PendingCleanups.Select(p => ReferenceEquals(p, current) ? updated : p).ToList();
                 Persist();
             }
         }
@@ -321,16 +355,21 @@ public sealed class EbsCleanupQueue : IDisposable
         return false;
     }
 
+    // Sequence changes only when the user asks again, not when a metadata update replaces
+    // an otherwise unchanged entry. Loaded entries have sequence zero, so also match their key.
+    private static bool SameRequest(PendingEbsCleanup a, PendingEbsCleanup b) =>
+        a.Sequence == b.Sequence && a.Kind == b.Kind && a.Endpoint == b.Endpoint && a.Token == b.Token;
+
     private bool IsQueued(PendingEbsCleanup entry)
     {
-        lock (_gate) return _settings.Twitch.PendingCleanups.Any(p => ReferenceEquals(p, entry));
+        lock (_gate) return _settings.Twitch.PendingCleanups.Any(p => SameRequest(p, entry));
     }
 
     private void Remove(PendingEbsCleanup entry)
     {
         lock (_gate)
         {
-            var remaining = _settings.Twitch.PendingCleanups.Where(p => !ReferenceEquals(p, entry)).ToList();
+            var remaining = _settings.Twitch.PendingCleanups.Where(p => !SameRequest(p, entry)).ToList();
             if (remaining.Count == _settings.Twitch.PendingCleanups.Count) return;
             _settings.Twitch.PendingCleanups = remaining;
             Persist();
@@ -344,7 +383,15 @@ public sealed class EbsCleanupQueue : IDisposable
         _write ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         // Also when a write is already on its way: on the settings thread this one is made at once, and the
         // one that then comes later finds nothing owed.
-        _onSettingsThread(SavePending);
+        try { _onSettingsThread(SavePending); }
+        catch (Exception ex)
+        {
+            // A dispatcher that is going away may reject the post. Do not leave sends waiting
+            // on a callback that cannot run; leave the save owed for shutdown or another round.
+            Failures.Report("Twitch: schedule cleanup save", ex);
+            _write?.TrySetResult();
+            _write = null;
+        }
     }
 
     /// <summary>
@@ -394,11 +441,15 @@ public sealed class EbsCleanupQueue : IDisposable
         try
         {
             var attempt = 0;
-            if (Pending.Count > 0 && await RetryPendingAsync(ct).ConfigureAwait(false) > 0) attempt = 1;
+            if (HasPendingWork)
+            {
+                await RetryPendingAsync(ct).ConfigureAwait(false);
+                if (HasPendingWork) attempt = 1;
+            }
 
             while (!ct.IsCancellationRequested)
             {
-                var wait = Pending.Count > 0
+                var wait = HasPendingWork
                     ? RetryDelays[Math.Min(attempt, RetryDelays.Length - 1)]
                     : Timeout.InfiniteTimeSpan;
 
@@ -410,7 +461,8 @@ public sealed class EbsCleanupQueue : IDisposable
                     continue;
                 }
 
-                attempt = await RetryPendingAsync(ct).ConfigureAwait(false) > 0 ? attempt + 1 : 0;
+                await RetryPendingAsync(ct).ConfigureAwait(false);
+                attempt = HasPendingWork ? attempt + 1 : 0;
             }
         }
         catch (OperationCanceledException) { }
