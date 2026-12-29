@@ -64,6 +64,10 @@ public sealed class InaraClient : IDisposable
             }
             return Parse(text);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return InaraResponse.TransportError("cancelled");   // the caller's own doing, not a fault
+        }
         catch (Exception ex)
         {
             LibraryFaults.Report("Inara: send", ex, identity.ApiKey);

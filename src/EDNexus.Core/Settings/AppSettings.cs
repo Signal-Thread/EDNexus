@@ -605,17 +605,26 @@ public sealed class ReportingSettings
 public sealed class EddnSettings
 {
     /// <summary>When true, contribute anonymized market/scan/travel data to EDDN.</summary>
-    public bool Enabled { get; set; }
+    public bool Enabled { get => _enabled; set => Choice.Set(ref _enabled, value); }
+    private bool _enabled;
+
+    /// <summary>Tells the reporter when the above changes. Not saved.</summary>
+    internal ReportingChoice Choice { get; } = new();
 }
 
 /// <summary>Inara reporter settings. Requires the commander's personal Inara API key.</summary>
 public sealed class InaraSettings
 {
     /// <summary>When true, sync commander travel/identity to Inara using <see cref="ApiKey"/>.</summary>
-    public bool Enabled { get; set; }
+    public bool Enabled { get => _enabled; set => Choice.Set(ref _enabled, value); }
+    private bool _enabled;
 
     /// <summary>The commander's personal Inara API key (from their Inara account).</summary>
-    public string ApiKey { get; set; } = "";
+    public string ApiKey { get => _apiKey; set => Choice.Set(ref _apiKey, value); }
+    private string _apiKey = "";
+
+    /// <summary>Tells the reporter when either of the above changes. Not saved.</summary>
+    internal ReportingChoice Choice { get; } = new();
 }
 
 /// <summary>
