@@ -26,6 +26,11 @@ public class JournalWatcherRolloverTests : IDisposable
     /// <summary>Files that fail, and the byte each fails at (0: it can't even be opened).</summary>
     private readonly Dictionary<string, long> _failAt = new();
 
+    /// <summary>What the game does while a file is being read: runs once, before the first byte is returned.</summary>
+    private Action? _duringRead;
+
+    private int _completed;   // PollCompleted raised so far
+
     public JournalWatcherRolloverTests()
     {
         _bus.SubscribeAny(_seen.Add);
@@ -41,13 +46,21 @@ public class JournalWatcherRolloverTests : IDisposable
     {
         var watcher = new JournalWatcher(_dir, _bus, interval);
         watcher.Error += _errors.Add;
+        watcher.PollCompleted += () => _completed++;
         var open = watcher.OpenJournal;
         watcher.OpenJournal = path =>
         {
-            if (!_failAt.TryGetValue(Path.GetFileName(path), out var at)) return open(path);
-            return at == 0 ? throw new IOException("locked") : new FailingStream(open(path), at);
+            if (!_failAt.TryGetValue(Path.GetFileName(path), out var at)) at = long.MaxValue;
+            return at == 0 ? throw new IOException("locked") : new TestStream(open(path), at, OnRead);
         };
         return watcher;
+    }
+
+    private void OnRead()
+    {
+        var action = _duringRead;
+        _duringRead = null;
+        action?.Invoke();
     }
 
     private string PathOf(string name) => Path.Combine(_dir, name);
@@ -68,8 +81,15 @@ public class JournalWatcherRolloverTests : IDisposable
     private void AssertLive(params string[] events) =>
         Assert.Equal(events, _seen.Where(e => !e.IsHistorical).Select(e => e.Event));
 
-    /// <summary>Reads normally up to a byte offset, then fails like a disk or network share that went away.</summary>
-    private sealed class FailingStream(Stream inner, long failAt) : Stream
+    /// <summary>Rewrites Cargo.json, with a different length for each count so that its stamp changes too.</summary>
+    private void WriteCargo(int count) =>
+        File.WriteAllText(PathOf("Cargo.json"), $$"""{"event":"Cargo","Count":{{count}}}""" + new string(' ', count));
+
+    /// <summary>
+    /// Calls back before each read, and reads normally up to a byte offset, where it fails like a disk or network
+    /// share that went away.
+    /// </summary>
+    private sealed class TestStream(Stream inner, long failAt, Action onRead) : Stream
     {
         public override bool CanRead => true;
         public override bool CanSeek => true;
@@ -80,6 +100,7 @@ public class JournalWatcherRolloverTests : IDisposable
 
         public override int Read(byte[] buffer, int offset, int count)
         {
+            onRead();
             var left = failAt - inner.Position;
             if (left <= 0) throw new IOException("read error");
             return inner.Read(buffer, offset, (int)Math.Min(count, left));
@@ -216,24 +237,210 @@ public class JournalWatcherRolloverTests : IDisposable
     }
 
     [Fact]
-    public async Task Without_a_replay_a_file_that_cant_be_read_at_first_is_not_published_from_its_start()
+    public void Without_a_replay_a_file_that_cant_be_read_at_first_is_not_published_from_its_start()
     {
         Append(A, Lines("A1", "A2"));
         _failAt[A] = 0;
-        var watcher = NewWatcher();
-        using var stop = new CancellationTokenSource();
-        var polls = 0;
-        watcher.PollCompleted += () =>
-        {
-            polls++;
-            if (polls == 1) _failAt.Clear();
-            else if (polls == 2) Append(A, Lines("A3"));
-            else stop.Cancel();
-        };
-
-        await watcher.RunAsync(stop.Token);
+        Poll();
+        _failAt.Clear();
+        Poll();
+        Append(A, Lines("A3"));
+        Poll();
 
         AssertSeen("A3");
+    }
+
+    // --- What was written after the start is live, however late it is read. ---
+
+    [Fact]
+    public void Without_a_replay_a_line_written_during_the_first_read_is_published()
+    {
+        Append(A, Lines("A1"));
+        _duringRead = () => Append(A, Lines("A2"));
+
+        Poll(2);
+
+        AssertSeen("A2");
+        AssertLive("A2");
+    }
+
+    [Fact]
+    public void A_line_written_during_the_replay_is_left_for_the_first_poll_to_publish_live()
+    {
+        Append(A, Lines("A1"));
+        _duringRead = () => Append(A, Lines("A2"));
+
+        _watcher.Replay();
+        AssertSeen("A1");
+        Assert.True(_seen[0].IsHistorical);
+
+        Poll(2);
+        AssertSeen("A1", "A2");
+        AssertLive("A2");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Lines_written_while_the_first_file_is_locked_are_live(bool replay)
+    {
+        Append(A, Lines("A1") + Line("A2")[..20]);   // the game is in the middle of a line
+        _failAt[A] = 0;
+        if (replay) _watcher.Replay();
+        Poll();
+        Append(A, Line("A2")[20..] + Lines("A3"));
+        Poll();
+
+        _failAt.Clear();
+        Poll(2);
+
+        AssertSeen(replay ? ["A1", "A2", "A3"] : ["A2", "A3"]);
+        AssertLive("A2", "A3");
+    }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void A_line_that_only_lacked_its_line_end_at_the_start_is_not_live(string lineEnd)
+    {
+        Append(A, Lines("A1") + Line("A2").TrimEnd());
+        _failAt[A] = 0;
+        Poll();
+        Append(A, lineEnd + Lines("A3"));
+        _failAt.Clear();
+        Poll(2);
+
+        AssertSeen("A3");
+    }
+
+    [Fact]
+    public void A_replay_that_fails_half_way_does_not_make_later_lines_history()
+    {
+        Append(A, Lines("A1", "A2"));
+        _failAt[A] = Lines("A1").Length + 10;
+        _watcher.Replay();
+        Append(A, Lines("A3"));
+        Poll();
+
+        _failAt.Clear();
+        Poll(2);
+
+        AssertSeen("A1", "A2", "A3");
+        AssertLive("A3");
+    }
+
+    // --- Status files wait for the journal. ---
+
+    [Fact]
+    public void Status_files_wait_while_an_older_file_cant_be_read()
+    {
+        Append(A, Lines("A1"));
+        WriteCargo(1);
+        _watcher.Replay();
+        _seen.Clear();
+        Append(A, Lines("A2"));
+        Append(B, Lines("B1"));
+        WriteCargo(2);
+        _failAt[A] = 0;
+
+        Poll(3);
+        Assert.Empty(_seen);
+        Assert.Equal(0, _completed);
+
+        _failAt.Clear();
+        Poll(2);
+        AssertLive("A2", "B1", "Cargo");
+        Assert.Equal(2, _seen[^1].GetInt64("Count"));
+        Assert.Equal(2, _completed);
+    }
+
+    [Fact]
+    public void Status_files_wait_for_the_end_of_a_half_written_line_in_an_older_file()
+    {
+        Append(A, Lines("A1"));
+        _watcher.Replay();
+        Append(A, Line("A2")[..20]);
+        Append(B, Lines("B1"));
+        WriteCargo(2);
+
+        Poll();
+        AssertSeen("A1");
+        Assert.Equal(0, _completed);
+
+        Append(A, Line("A2")[20..]);
+        Poll();
+        AssertSeen("A1", "A2", "B1", "Cargo");
+        Assert.Equal(1, _completed);
+    }
+
+    [Fact]
+    public void Status_files_follow_the_newer_journal_once_an_older_one_is_given_up()
+    {
+        Append(A, Lines("A1"));
+        _watcher.Replay();
+        Append(A, Lines("A2"));
+        Append(B, Lines("B1"));
+        WriteCargo(2);
+        _failAt[A] = 0;
+
+        Poll(ManyTicks);
+
+        AssertSeen("A1", "B1", "Cargo");
+        Assert.Single(_errors);
+        Assert.InRange(_completed, 1, ManyTicks - 1);
+    }
+
+    [Fact]
+    public void Status_files_wait_for_a_new_journal_that_cant_be_opened_yet()
+    {
+        Append(A, Lines("A1"));
+        _watcher.Replay();
+        Append(B, Lines("B1"));
+        WriteCargo(2);
+        _failAt[B] = 0;
+
+        Poll(3);
+        AssertSeen("A1");
+        Assert.Equal(0, _completed);
+
+        _failAt.Clear();
+        Poll();
+        AssertSeen("A1", "B1", "Cargo");
+        Assert.Equal(1, _completed);
+    }
+
+    [Fact]
+    public void Status_files_do_not_wait_for_ever_for_the_newest_journal()
+    {
+        Append(A, Lines("A1"));
+        _watcher.Replay();
+        WriteCargo(2);
+        _failAt[A] = 0;
+
+        Poll(ManyTicks);   // nothing newer will ever end the wait
+
+        AssertSeen("A1", "Cargo");
+        Assert.InRange(_completed, 1, ManyTicks - 1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Status_files_of_a_replay_cut_short_follow_its_journal_and_are_history_unless_rewritten(bool rewritten)
+    {
+        Append(A, Lines("A1", "A2"));
+        WriteCargo(1);
+        _failAt[A] = Lines("A1").Length + 10;
+        _watcher.Replay();
+        AssertSeen("A1");
+
+        if (rewritten) WriteCargo(2);
+        Poll();
+        _failAt.Clear();
+        Poll(2);
+
+        AssertSeen("A1", "A2", "Cargo");
+        Assert.Equal(!rewritten, _seen[^1].IsHistorical);
     }
 
     [Fact]
