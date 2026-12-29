@@ -63,6 +63,12 @@ public sealed class TwitchAuthService
 
     private TwitchSettings Twitch => _settings.Twitch;
 
+    /// <summary>
+    /// Prevents an in-flight sign-in from committing after this service is superseded by a new backend binding.
+    /// The eventual unused token is revoked against this service's original backend.
+    /// </summary>
+    public void InvalidatePendingSignIn() => Interlocked.Increment(ref _sessionIntent);
+
     /// <summary>True once a broadcaster identity and EBS-issued token are on file.</summary>
     public bool IsLoggedIn => !string.IsNullOrWhiteSpace(Twitch.Token) && !string.IsNullOrWhiteSpace(Twitch.ChannelId);
 
@@ -201,7 +207,7 @@ public sealed class TwitchAuthService
     /// </summary>
     public async Task LogoutAsync(CancellationToken ct = default)
     {
-        Interlocked.Increment(ref _sessionIntent);
+        InvalidatePendingSignIn();
         var token = Twitch.Token;
         var endpoint = _options.RevokeEndpoint;
         var shouldRevoke = !string.IsNullOrWhiteSpace(token) && TwitchOAuthOptions.IsSecureEbsUrl(endpoint);

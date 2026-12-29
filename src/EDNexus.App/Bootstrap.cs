@@ -601,6 +601,9 @@ public sealed class Bootstrap
         var ebsChanged = !string.Equals(previousBaseUrl, Settings.Twitch.EbsBaseUrl, StringComparison.OrdinalIgnoreCase);
         if (ebsChanged)
         {
+            // This service can still have an exchange in flight. A switch away and back must
+            // not let the superseded instance write its token into the fresh session.
+            Twitch.InvalidatePendingSignIn();
             // A token minted by one EBS means nothing to another, so pointing at a different instance
             // ends the session rather than leaving the UI claiming to be signed in while every publish
             // comes back 401. Cleared locally only — the old EBS may not even be reachable. Before any

@@ -477,6 +477,44 @@ public class TwitchAuthServiceTests : IDisposable
         Assert.Equal(("late-token", Options.RevokeEndpoint), (revoke.Token, revoke.Endpoint));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_backend_switch_away_and_back_invalidates_old_service_even_if_the_address_matches(bool matchingToken)
+    {
+        var (settings, store) = NewStore();
+        settings.Twitch.EbsBaseUrl = Options.EbsBaseUrl;
+        using var cleanup = new EbsCleanupQueue(settings, store, new FakeStreamStateApiClient(), new ThrowingRevokeClient());
+        var api = new HeldExchangeClient();
+        var browser = new FakeBrowserLauncher();
+        var listener = new FakeCallbackListener(browser, () => new Dictionary<string, string>
+        {
+            ["code"] = "code",
+            ["state"] = ExtractState(browser.LastUrl ?? ""),
+        });
+        var oldService = new TwitchAuthService(settings, store, Options, api, browser, listener, cleanup);
+        var signingIn = oldService.LoginAsync(TestContext.Current.CancellationToken);
+        Assert.False(signingIn.IsCompleted);
+
+        // Bootstrap invalidates the old auth service before replacing it with one for the new
+        // backend. Switching back and signing in with that replacement must not revive old work.
+        oldService.InvalidatePendingSignIn();
+        settings.Twitch.EbsBaseUrl = "https://elsewhere.example.com";
+        settings.Twitch.EbsBaseUrl = Options.EbsBaseUrl;
+        settings.Twitch.Token = matchingToken ? "late-token" : "fresh-token";
+        settings.Twitch.ChannelId = "2";
+        settings.Twitch.Username = "New";
+        store.Save(settings);
+
+        api.Exchange.SetResult(new EbsTokenResponse { Token = "late-token", ChannelId = "1", Username = "Old" });
+        Assert.Equal(TwitchAuthStatus.Cancelled, (await signingIn).Status);
+        var saved = new SettingsStore(SettingsPath).Load().Twitch;
+        Assert.Equal(("2", "New"), (saved.ChannelId, saved.Username));
+        Assert.Equal(matchingToken ? "late-token" : "fresh-token", saved.Token);
+        if (matchingToken) Assert.Empty(saved.PendingCleanups);
+        else Assert.Equal("late-token", Assert.Single(saved.PendingCleanups).Token);
+    }
+
     private sealed class HeldExchangeClient : IEbsAuthApiClient
     {
         public TaskCompletionSource<EbsTokenResponse> Exchange { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
