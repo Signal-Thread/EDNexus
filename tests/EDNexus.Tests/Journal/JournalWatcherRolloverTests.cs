@@ -184,6 +184,84 @@ public class JournalWatcherRolloverTests : IDisposable
         AssertLive("A1");
     }
 
+    // --- The local time in a name can go back while time goes on. ---
+
+    // The clocks go back at 06:00Z: 01:50 daylight time is followed by 01:10 standard time.
+    private const string BeforeChange = "Journal.2026-11-01T015000.01.log";
+    private const string AfterChange = "Journal.2026-11-01T011000.01.log";
+
+    private static string Header(string utc) => $$"""{"timestamp":"{{utc}}","event":"Fileheader","part":1}""" + "\n";
+
+    [Fact]
+    public void A_session_started_after_the_clocks_went_back_is_followed()
+    {
+        Append(BeforeChange, Header("2026-11-01T05:50:00Z"));
+        _watcher.Replay();
+
+        Append(AfterChange, Header("2026-11-01T06:10:00Z")[..30]);   // not to be judged by its name for good
+        Poll();
+        Append(AfterChange, Header("2026-11-01T06:10:00Z")[30..] + Lines("New"));
+        Poll(2);
+
+        AssertLive("Fileheader", "New");
+        Assert.Empty(_errors);
+    }
+
+    [Fact]
+    public void The_session_started_after_the_clocks_went_back_is_the_newest_at_startup()
+    {
+        Append(BeforeChange, Header("2026-11-01T05:50:00Z") + Lines("Old"));
+        Append(AfterChange, Header("2026-11-01T06:10:00Z") + Lines("New"));
+
+        _watcher.Replay();
+
+        AssertSeen("Fileheader", "New");
+    }
+
+    [Fact]
+    public void An_old_journal_put_back_while_watching_is_not_published()
+    {
+        Append(B, Header("2026-08-01T11:00:00Z"));
+        _watcher.Replay();
+
+        Append(A, Header("2026-08-01T10:00:00Z") + Lines("A1"));
+        Poll(2);
+
+        AssertSeen("Fileheader");
+    }
+
+    [Theory]
+    [InlineData("Journal.2026-08-01T100000.01 - Copy.log")]
+    [InlineData("Journal.backup.log")]
+    public void A_copy_made_while_watching_is_not_published(string copy)
+    {
+        Append(A, Header("2026-08-01T10:00:00Z") + Lines("A1"));
+        _watcher.Replay();
+
+        File.Copy(PathOf(A), PathOf(copy));
+        File.SetLastWriteTimeUtc(PathOf(copy), new DateTime(2040, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        Poll(2);
+        Append(A, Lines("A2"));
+        Poll();
+
+        AssertSeen("Fileheader", "A1", "A2");
+    }
+
+    [Fact]
+    public void A_copy_of_the_newest_journal_at_startup_does_not_take_its_place()
+    {
+        const string copy = "Journal.2026-08-01T100000.01 - Copy.log";
+        Append(A, Header("2026-08-01T10:00:00Z") + Lines("A1"));
+        File.Copy(PathOf(A), PathOf(copy));
+        File.SetLastWriteTimeUtc(PathOf(copy), new DateTime(2040, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        _watcher.Replay();
+
+        Append(A, Lines("A2"));
+        Poll();
+
+        AssertLive("A2");
+    }
+
     // --- What was there at startup stays history. ---
 
     [Fact]

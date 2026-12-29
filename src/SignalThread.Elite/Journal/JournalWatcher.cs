@@ -86,8 +86,11 @@ public sealed partial class JournalWatcher
         Unreadable,
     }
 
-    /// <summary>A journal file and its place in time, fixed when it was listed.</summary>
-    private sealed record JournalFile(string Path, string Name, DateTime WhenUtc, int Part) : IComparable<JournalFile>
+    /// <summary>
+    /// A journal file and its place in time by name, fixed when it was listed. <paramref name="GameNamed"/> is
+    /// false for a name the game doesn't use, such as a copy's; its time is then the modified time.
+    /// </summary>
+    internal sealed record JournalFile(string Path, string Name, DateTime WhenUtc, int Part, bool GameNamed) : IComparable<JournalFile>
     {
         public int CompareTo(JournalFile? other)
         {
@@ -116,9 +119,12 @@ public sealed partial class JournalWatcher
     private long _oldBytes;
     private ReadMode _oldMode;
 
-    // Files that are not waiting to be read: those on disk at the start, and those read since. The order of
-    // names alone doesn't tell, because a file with an unusual name is placed by its modified time.
+    // Files that are not waiting to be read: those on disk at the start, and those read since. Order alone
+    // doesn't tell, because the newest file at the start need not have the latest name.
     private readonly HashSet<string> _handled = new(StringComparer.OrdinalIgnoreCase);
+
+    // The UTC time in the first line of files, once that line is complete; null when it isn't a file header.
+    private readonly Dictionary<string, DateTime?> _headers = new(StringComparer.OrdinalIgnoreCase);
 
     private bool _started;           // the starting point has been chosen
     private bool _replayRequested;
@@ -282,13 +288,59 @@ public sealed partial class JournalWatcher
 
         while (true)
         {
-            var next = files.Find(f => !_handled.Contains(f.Name) && f.CompareTo(_current) > 0);
+            var next = NextOf(files);
             if (_current is not null
                 && ReadCurrent(files, newerWaits: next is not null, ct) is not Progress.CaughtUp and var progress) return progress;
             if (next is null) return Progress.CaughtUp;
             if (ct.IsCancellationRequested) return Progress.Backlog;
             MoveTo(next);   // it appeared while watching, so all of it is live
         }
+    }
+
+    /// <summary>
+    /// The oldest file that appeared while watching and is newer than the current one, or null. Names hold local
+    /// time, which goes back an hour when daylight saving time ends, so a file whose name looks older counts if
+    /// its header says it is newer. One that is older by both is an old file put back, and must not be published
+    /// as live; nor must a copy, which has a name the game doesn't use.
+    /// </summary>
+    private JournalFile? NextOf(List<JournalFile> files)
+        => files.Where(f => f.GameNamed && !_handled.Contains(f.Name)
+                && (f.CompareTo(_current) > 0 || HeaderTime(f) > HeaderTime(_current!)))
+            .Min(Comparer<JournalFile>.Create((x, y) => ByHeader(x).CompareTo(ByHeader(y))));
+
+    /// <summary>
+    /// The newest file on disk. Headers are read only for files that a change of the local clock (daylight
+    /// saving time, another time zone) could have put in the wrong order.
+    /// </summary>
+    private JournalFile NewestOf(List<JournalFile> files)
+    {
+        var newest = files.FindLast(f => f.GameNamed) ?? files[^1];
+        var close = files.FindAll(f => f.WhenUtc >= newest.WhenUtc.AddDays(-2));
+        return close.Count == 1 ? close[0] : close.MaxBy(ByHeader)!;
+    }
+
+    /// <summary>The file placed by the time in its header, or by its name when that can't be read.</summary>
+    private JournalFile ByHeader(JournalFile file) => HeaderTime(file) is { } when ? file with { WhenUtc = when } : file;
+
+    private DateTime? HeaderTime(JournalFile file)
+    {
+        if (_headers.TryGetValue(file.Name, out var known)) return known;
+
+        var buffer = new byte[4096];
+        int count;
+        try
+        {
+            using var fs = OpenJournal(file.Path);
+            count = fs.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }   // asked again next tick
+
+        var end = buffer.AsSpan(0, count).IndexOf((byte)'\n');
+        if (end < 0 && count < buffer.Length) return null;   // still being written
+        DateTime? when = end >= 0
+            && JournalEntry.TryParse(Encoding.UTF8.GetString(buffer, 0, end).TrimStart('\uFEFF'), historical: true, out var e)
+            && e.Event == "Fileheader" && e.Timestamp != default ? e.Timestamp.UtcDateTime : null;
+        return _headers[file.Name] = when;
     }
 
     /// <summary>Chooses the starting point: the newest file, with everything on disk now counted as history.</summary>
@@ -299,9 +351,10 @@ public sealed partial class JournalWatcher
         _handled.Clear();
         foreach (var file in files) _handled.Add(file.Name);
         if (files.Count == 0) return;
-        MoveTo(files[^1]);
+        var newest = NewestOf(files);
+        MoveTo(newest);
         _oldMode = _replayRequested ? ReadMode.History : ReadMode.Skip;
-        _oldBytes = LengthOf(files[^1].Path);
+        _oldBytes = LengthOf(newest.Path);
     }
 
     /// <summary>
@@ -562,21 +615,24 @@ public sealed partial class JournalWatcher
         _bus.Publish(e);
     }
 
-    /// <summary>The journal files in the folder, oldest first, or null when it can't be listed.</summary>
+    /// <summary>The journal files in the folder, or null when it can't be listed.</summary>
     private List<JournalFile>? ListJournals()
     {
-        try
-        {
-            var files = new List<JournalFile>();
-            foreach (var file in new DirectoryInfo(_dir).GetFiles("Journal.*.log"))
-            {
-                var (when, part) = SortKey(file);
-                files.Add(new JournalFile(file.FullName, file.Name, when, part));
-            }
-            files.Sort();
-            return files;
-        }
+        try { return ListFiles(_dir); }
         catch (Exception ex) { LibraryFaults.Report("Journal: list the folder", ex); return null; }
+    }
+
+    /// <summary>The journal files in a folder, oldest first by <see cref="SortKey"/>. Throws when it can't be listed.</summary>
+    internal static List<JournalFile> ListFiles(string dir)
+    {
+        var files = new List<JournalFile>();
+        foreach (var file in new DirectoryInfo(dir).GetFiles("Journal.*.log"))
+        {
+            var (when, part, gameNamed) = SortKey(file.Name, file.LastWriteTimeUtc);
+            files.Add(new JournalFile(file.FullName, file.Name, when, part, gameNamed));
+        }
+        files.Sort();
+        return files;
     }
 
     // Journal.2026-10-06T123456.01.log (current) or Journal.261006123456.01.log (legacy):
@@ -589,10 +645,7 @@ public sealed partial class JournalWatcher
     /// backup, sync or antivirus touch can't change), falling back to the last-write time for a name
     /// that doesn't follow the game's pattern.
     /// </summary>
-    internal static (DateTime WhenUtc, int Part) SortKey(FileInfo file)
-        => SortKey(file.Name, file.LastWriteTimeUtc);
-
-    internal static (DateTime WhenUtc, int Part) SortKey(string fileName, DateTime lastWriteUtc)
+    internal static (DateTime WhenUtc, int Part, bool GameNamed) SortKey(string fileName, DateTime lastWriteUtc)
     {
         var m = JournalNameRegex().Match(fileName);
         if (m.Success)
@@ -613,11 +666,11 @@ public sealed partial class JournalWatcher
                     DateTimeKind.Local);
                 var part = m.Groups["part"].Success
                     && int.TryParse(m.Groups["part"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p : 0;
-                return (local.ToUniversalTime(), part);
+                return (local.ToUniversalTime(), part, true);
             }
             catch (ArgumentOutOfRangeException) { /* an impossible date: fall through to the mtime */ }
         }
-        return (lastWriteUtc, 0);
+        return (lastWriteUtc, 0, false);
     }
 
     private static string ReadAllTextShared(string path)

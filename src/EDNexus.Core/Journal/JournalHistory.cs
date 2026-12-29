@@ -18,22 +18,16 @@ internal static class JournalHistory
     /// </summary>
     public static IReadOnlyList<string> Files(string journalDir, DateTimeOffset? from = null)
     {
-        FileInfo[] files;
-        try { files = new DirectoryInfo(journalDir).GetFiles("Journal.*.log"); }
+        List<JournalWatcher.JournalFile> files;
+        try { files = JournalWatcher.ListFiles(journalDir); }
         catch (Exception ex)
         {
             Failures.Report(Area, ex);
             return [];
         }
 
-        var ordered = files
-            .Select(f => (File: f, Key: JournalWatcher.SortKey(f)))
-            .OrderBy(x => x.Key.WhenUtc)
-            .ThenBy(x => x.Key.Part)
-            .ThenBy(x => x.File.Name, StringComparer.Ordinal)
-            .ToList();
-        var first = from is { } start ? ordered.FindLastIndex(x => x.Key.WhenUtc <= start.UtcDateTime) : 0;
-        return ordered.Skip(Math.Max(0, first)).Select(x => x.File.FullName).ToList();
+        var first = from is { } start ? files.FindLastIndex(f => f.WhenUtc <= start.UtcDateTime) : 0;
+        return files.Skip(Math.Max(0, first)).Select(f => f.Path).ToList();
     }
 
     /// <summary>The lines of one file, read lazily and without locking the game out of it.</summary>
