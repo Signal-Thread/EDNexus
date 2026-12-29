@@ -158,7 +158,13 @@ public static class OAuthEndpoints
     /// Step 3: the desktop's loopback listener has the authorization code; it exchanges it here
     /// (proving possession of the PKCE verifier) for the long-lived, per-broadcaster token.
     /// </summary>
-    private static IResult HandleTokenAsync(OAuthTokenExchangeRequest body, IBroadcasterTokenStore store)
+    private static async Task<IResult> HandleTokenAsync(
+        OAuthTokenExchangeRequest body,
+        IBroadcasterTokenStore store,
+        IChannelStateStore stateStore,
+        ITwitchPubSubClient pubSubClient,
+        ChannelLocks channelLocks,
+        CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(body.Code) || string.IsNullOrWhiteSpace(body.CodeVerifier) || string.IsNullOrWhiteSpace(body.RedirectUri))
             return Results.Problem("code, code_verifier, and redirect_uri are all required.", statusCode: StatusCodes.Status400BadRequest);
@@ -178,7 +184,17 @@ public static class OAuthEndpoints
         if (!string.Equals(body.RedirectUri, pending.RedirectUri, StringComparison.Ordinal))
             return Results.Problem("invalid_grant: redirect_uri does not match the one used to start this authorization.", statusCode: StatusCodes.Status400BadRequest);
 
-        var record = store.IssueToken(pending.ChannelId, pending.Username, pending.TwitchAccessToken, pending.TwitchRefreshToken, pending.TwitchExpiresAtUtc);
+        BroadcasterToken record;
+        // Under the channel lock, so a publish or clear of the sign-in this replaces is over before the new one exists.
+        using (await channelLocks.AcquireAsync(pending.ChannelId, ct).ConfigureAwait(false))
+        {
+            // The old sign-in's card goes with its token: a clear still on its way with that token would be
+            // refused, leaving the card up.
+            if (stateStore.TryGet(pending.ChannelId, out _))
+                _ = await ChannelStateClearing.ClearAsync(pending.ChannelId, stateStore, pubSubClient, ct).ConfigureAwait(false);
+            record = store.IssueToken(pending.ChannelId, pending.Username, pending.TwitchAccessToken, pending.TwitchRefreshToken, pending.TwitchExpiresAtUtc);
+        }
+
         return Results.Ok(new OAuthTokenIssuedResponse(record.Token, record.ChannelId, record.Username));
     }
 
@@ -208,12 +224,17 @@ public static class OAuthEndpoints
             // remove it (it re-checks its token once it holds the lock, and finds this one revoked).
             using (await channelLocks.AcquireAsync(record.ChannelId, ct).ConfigureAwait(false))
             {
-                // Clear before revoking: if the clear throws, the token still works and the client can
-                // retry. Revoking first would leave no credential able to clear that channel. A failed
-                // offline broadcast does not hold the revoke back: the snapshot is already gone, and
-                // leaving a signed-out credential valid through a PubSub outage is the worse outcome.
-                _ = await ChannelStateClearing.ClearAsync(record.ChannelId, stateStore, pubSubClient, ct).ConfigureAwait(false);
-                store.Revoke(token);
+                // Unless it was signed out by another request, or replaced by a newer sign-in, while this one
+                // waited: the card there now is not this token's to clear.
+                if (store.TryGetByToken(token, out _))
+                {
+                    // Clear before revoking: if the clear throws, the token still works and the client can
+                    // retry. Revoking first would leave no credential able to clear that channel. A failed
+                    // offline broadcast does not hold the revoke back: the snapshot is already gone, and
+                    // leaving a signed-out credential valid through a PubSub outage is the worse outcome.
+                    _ = await ChannelStateClearing.ClearAsync(record.ChannelId, stateStore, pubSubClient, ct).ConfigureAwait(false);
+                    store.Revoke(token);
+                }
             }
 
             // Best-effort and outside the lock: the EBS credential is already dead, and this is a

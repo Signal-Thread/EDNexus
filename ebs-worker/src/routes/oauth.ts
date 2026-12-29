@@ -1,6 +1,6 @@
 import type { Hono } from 'hono';
 import { clientIp, limitByIp, type AppEnv } from '../app';
-import { clearChannel, OFFLINE_MESSAGE } from '../clearing';
+import { tellViewers } from '../clearing';
 import { TWITCH_AUTHORIZATION_ENDPOINT } from '../config';
 import { verifyPkce } from '../crypto';
 import {
@@ -9,11 +9,9 @@ import {
   createAuthorizationCode,
   createSession,
 } from '../db/pending';
-import { removeState } from '../db/state';
 import { getByToken, issueToken, revoke } from '../db/tokens';
 import { isPlainObject, json, problem, readJsonBody } from '../http';
 import { report } from '../report';
-import { broadcast } from '../twitch/pubsub';
 import { exchangeAuthorizationCode, getUser, revokeToken, TwitchOAuthError } from '../twitch/oauth';
 
 // A real redirect_uri is a loopback address with a port and a short path; state is a random token; a
@@ -193,6 +191,7 @@ export function registerOAuthRoutes(app: Hono<AppEnv>): void {
       pending.twitchRefreshToken,
       new Date(pending.twitchExpiresAt),
     );
+    if (issued.replacedCard) await tellViewers(deps, issued.channelId);
     return json({ token: issued.token, channelId: issued.channelId, username: issued.username });
   });
 
@@ -205,18 +204,11 @@ export function registerOAuthRoutes(app: Hono<AppEnv>): void {
     const record = token ? await getByToken(deps, token) : null;
     if (!token || !record) return new Response(null, { status: 200 });
 
-    // Clear before revoking: if the clear throws, the token still works and the client can retry. A
-    // failed offline broadcast does not hold the revoke back: the snapshot is already gone, and leaving
-    // a signed-out credential valid through a PubSub outage is the worse outcome.
-    await clearChannel(deps, record.channelId);
-    await revoke(deps, token);
-
-    // There is no per-channel lock on a Worker, so a publish that authenticated before the revoke can
-    // still store its snapshot after the clear above. A publish re-checks its token after storing and
-    // takes the card back down if it is gone; this second removal covers the other interleaving (the
-    // store landed before the token was deleted, but after the clear). Together no snapshot outlives
-    // its credential.
-    if (await removeState(deps, record.channelId)) await broadcast(deps, record.channelId, OFFLINE_MESSAGE);
+    // The card and the token go together: if this throws, both are still there and the client can retry;
+    // once it has run, a publish still in flight with this token can no longer store anything. A failed
+    // offline broadcast does not matter to it: the snapshot is already gone, and leaving a signed-out
+    // credential valid through a PubSub outage would be the worse outcome.
+    if (await revoke(deps, record.channelId, token)) await tellViewers(deps, record.channelId);
 
     // Best-effort: the EBS credential is already dead, and this is a network call to Twitch. Twitch
     // documents the endpoint as taking the access token; the refresh token is deleted with the record

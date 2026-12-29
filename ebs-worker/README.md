@@ -115,12 +115,20 @@ hand: `npm run db:migrate:remote && npm run deploy`.
 
 ### Concurrency
 
-A Worker has no process to hold a per-channel lock, so a publish and a sign-out can interleave. The invariant
-(*no snapshot outlives its credential*) is kept by ordering instead: a publish re-checks its token before storing and
-again afterwards, and takes the card back down if the token has gone; a sign-out clears, deletes the token, then
-removes the snapshot once more. Every interleaving of the two ends with no snapshot and no live credential. The
-residual cost is that viewers watching during that sub-second window can see the card flash on and then be sent
-`offline` again. If that ever matters, a per-channel Durable Object is the way to get real serialisation.
+A Worker has no process to hold a per-channel lock, so requests for one channel can interleave. Three rules make the
+outcome the same as the .NET service's locks give (`test/ordering.test.ts` holds requests open to check it):
+
+- **A stored card always belongs to the channel's current sign-in.** Storing and clearing are conditional, in the same
+  SQL statement, on the caller's token being the live one; signing out, and signing in again, delete the card in the
+  same transaction that removes the old token. A request left over from an earlier sign-in changes nothing.
+- **Viewers end up with what is stored.** PubSub messages sent at the same time can arrive in either order, so each
+  request sends what is stored now, looks again once Twitch has answered, and sends again if it has changed. Viewers can
+  see a superseded card, or `offline`, for the moment in between.
+- **A token refresh only updates the grant it started from**: it compares the stored refresh-token ciphertext, which is
+  different after every sign-in and every refresh.
+
+None of this can order a clear and a publish made with the *same* token: the last to arrive wins, so the desktop app
+sends them one at a time. If that ever matters, a per-channel Durable Object is the way to get real serialisation.
 
 ### Errors
 

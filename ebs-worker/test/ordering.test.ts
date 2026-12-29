@@ -114,3 +114,119 @@ describe('a refresh of an old grant that finishes after a new sign-in', () => {
     await publish(world, token, NEW);
   });
 });
+
+describe('an operation of a retired sign-in that finishes after a new publish', () => {
+  it('a publish leaves the new card stored and on viewers’ screens', async () => {
+    const world = makeWorld();
+    const { token: old, channelId } = await world.login();
+    const send = holdFirst(world, isPubSub);
+    const stale = world.request('/api/update-state', postState(old, OLD));
+    await send.entered;
+
+    const { token } = await world.login();
+    await publish(world, token, NEW);
+    send.answer(new Response(null, { status: 204 }));
+
+    expect((await stale).status).toBe(401);
+    expect(await initialState(world, channelId)).toEqual(NEW);
+    expect(lastMessage(world)).toEqual(NEW);
+  });
+
+  it.each([
+    ['sign-out', '/oauth/revoke', 'POST'],
+    ['clear', '/api/update-state', 'DELETE'],
+  ])('a %s leaves the new card stored and on viewers’ screens', async (_name, path, method) => {
+    const world = makeWorld();
+    const { token: old, channelId } = await world.login();
+    await publish(world, old, OLD);
+    const send = holdFirst(world, isPubSub);
+    const stale = world.request(path, { method, headers: bearer(old) });
+    await send.entered;
+
+    const { token } = await world.login();
+    await publish(world, token, NEW);
+    send.answer(new Response(null, { status: 204 }));
+    await stale;
+
+    expect(await initialState(world, channelId)).toEqual(NEW);
+    expect(lastMessage(world)).toEqual(NEW);
+  });
+
+  it('an old publish cannot store its card once the new sign-in exists', async () => {
+    const world = makeWorld();
+    const { token: old, channelId } = await world.login();
+    // The sign-in lands while the old request is reading its body, after it was authenticated.
+    const reading = gate();
+    const body = gate<string>();
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        reading.open();
+        controller.enqueue(new TextEncoder().encode(await body.promise));
+        controller.close();
+      },
+    }, { highWaterMark: 0 });
+    const stale = world.request('/api/update-state', { method: 'POST', headers: bearer(old), body: stream, duplex: 'half' } as RequestInit);
+    await reading.promise;
+    await world.login();
+    body.open(JSON.stringify({ state: OLD }));
+
+    expect((await stale).status).toBe(401);
+    expect(await initialState(world, channelId)).toBeNull();
+    expect(pubsubCalls(world)).toHaveLength(0);
+  });
+});
+
+describe('a clear and a publish of the same sign-in', () => {
+  it('viewers end on the newer card when the clear’s offline message arrives late', async () => {
+    const world = makeWorld();
+    const { token, channelId } = await world.login();
+    await publish(world, token, OLD);
+    const send = holdFirst(world, isPubSub);
+    const clear = world.request('/api/update-state', { method: 'DELETE', headers: bearer(token) });
+    await send.entered;
+    await publish(world, token, NEW);
+    send.answer(new Response(null, { status: 204 }));
+
+    expect((await clear).status).toBe(204);
+    expect(await initialState(world, channelId)).toEqual(NEW);
+    expect(lastMessage(world)).toEqual(NEW);
+  });
+
+  it.each([
+    ['clear', '/api/update-state', 'DELETE'],
+    ['sign-out', '/oauth/revoke', 'POST'],
+  ])('viewers end offline when the card’s message arrives after a %s', async (_name, path, method) => {
+    const world = makeWorld();
+    const { token, channelId } = await world.login();
+    const send = holdFirst(world, isPubSub);
+    const late = world.request('/api/update-state', postState(token, OLD));
+    await send.entered;
+    expect((await world.request(path, { method, headers: bearer(token) })).ok).toBe(true);
+    send.answer(new Response(null, { status: 204 }));
+    await late;
+
+    expect(await initialState(world, channelId)).toBeNull();
+    expect(lastMessage(world)).toEqual(OFFLINE);
+  });
+});
+
+describe('signing in again', () => {
+  it('takes down the card of the sign-in it replaces, whose own clear can no longer be accepted', async () => {
+    const world = makeWorld();
+    const { token: old, channelId } = await world.login();
+    await publish(world, old, OLD);
+    await world.login();
+
+    expect(await initialState(world, channelId)).toBeNull();
+    expect(lastMessage(world)).toEqual(OFFLINE);
+    // This 401 is what lets the desktop app drop a clear it still had queued for the old sign-in.
+    expect((await world.request('/api/update-state', { method: 'DELETE', headers: bearer(old) })).status).toBe(401);
+  });
+
+  it('sends viewers nothing when no card was up', async () => {
+    const world = makeWorld();
+    await world.login();
+    await world.login();
+    expect(pubsubCalls(world)).toHaveLength(0);
+  });
+});

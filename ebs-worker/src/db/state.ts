@@ -1,14 +1,23 @@
 import { iso, type Deps } from '../context';
+import { sha256Hex } from '../crypto';
 
-/** Stores the compact JSON of a channel's last published state. */
-export async function setState(deps: Deps, channelId: string, stateJson: string): Promise<void> {
-  await deps.db
+// A snapshot belongs to the sign-in that published it. The writes and deletes below are conditional, in the same
+// statement, on the caller's token still being the channel's live one, and db/tokens.ts drops the snapshot in the same
+// transaction that revokes or replaces the token. So a stored snapshot is always the current sign-in's, and a request
+// that outlived its own sign-in can neither store one nor remove the one that replaced it.
+
+/** Stores the compact JSON of a channel's last published state. False, storing nothing, when `token` is no longer live. */
+export async function setState(deps: Deps, channelId: string, token: string, stateJson: string): Promise<boolean> {
+  const result = await deps.db
     .prepare(
-      `INSERT INTO channel_state (channel_id, state_json, updated_at) VALUES (?, ?, ?)
+      `INSERT INTO channel_state (channel_id, state_json, updated_at)
+       SELECT ?, ?, ? WHERE EXISTS (
+         SELECT 1 FROM broadcaster_tokens WHERE channel_id = ? AND token_hash = ? AND is_twitch_grant_valid = 1)
        ON CONFLICT(channel_id) DO UPDATE SET state_json = excluded.state_json, updated_at = excluded.updated_at`,
     )
-    .bind(channelId, stateJson, iso(deps.now()))
+    .bind(channelId, stateJson, iso(deps.now()), channelId, await sha256Hex(token))
     .run();
+  return (result.meta.changes ?? 0) > 0;
 }
 
 /**
@@ -31,9 +40,20 @@ export async function getState(deps: Deps, channelId: string): Promise<string | 
   return row.state_json;
 }
 
-/** Forgets the snapshot. True when a row was removed. */
-export async function removeState(deps: Deps, channelId: string): Promise<boolean> {
-  const result = await deps.db.prepare('DELETE FROM channel_state WHERE channel_id = ?').bind(channelId).run();
+/** Forgets the snapshot, unless `token` is no longer the channel's live one. */
+export async function removeState(deps: Deps, channelId: string, token: string): Promise<void> {
+  await deps.db
+    .prepare('DELETE FROM channel_state WHERE channel_id = ? AND EXISTS (SELECT 1 FROM broadcaster_tokens WHERE channel_id = ? AND token_hash = ?)')
+    .bind(channelId, channelId, await sha256Hex(token))
+    .run();
+}
+
+/** Forgets a snapshot whose channel has no sign-in at all, so nobody is left who could clear it. True when there was one. */
+export async function removeOrphanedState(deps: Deps, channelId: string): Promise<boolean> {
+  const result = await deps.db
+    .prepare('DELETE FROM channel_state WHERE channel_id = ? AND NOT EXISTS (SELECT 1 FROM broadcaster_tokens WHERE channel_id = ?)')
+    .bind(channelId, channelId)
+    .run();
   return (result.meta.changes ?? 0) > 0;
 }
 

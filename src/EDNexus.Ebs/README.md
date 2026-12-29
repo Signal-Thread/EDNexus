@@ -212,7 +212,9 @@ The desktop app never talks to Twitch directly. Instead:
    (`{ "code", "code_verifier", "redirect_uri" }`), proving possession of the PKCE verifier. On
    success the EBS mints a long-lived opaque token mapped server-side to the channel id and the
    underlying Twitch access/refresh tokens, and returns `{ "token", "channelId", "username" }`. This
-   is the only token the desktop client ever stores.
+   is the only token the desktop client ever stores. Any earlier token for the channel stops working, and the
+   card published with it is taken down (viewers are sent the same `offline` message as for a clear), since
+   that token can no longer clear it. The desktop publishes again with the new one.
 4. **`POST /oauth/revoke`** — logout: `Authorization: Bearer <ebs-token>` clears the channel's
    stored card (the same way `DELETE /api/update-state` does), then revokes the EBS token and
    (best-effort) the underlying Twitch access token. (Twitch documents its revoke endpoint as taking the
@@ -223,7 +225,8 @@ A background service refreshes each broadcaster's Twitch access token ahead of e
 stored refresh token, so the commander stays logged in across a multi-day gap without re-auth. If a
 refresh ever fails (e.g. the commander revoked access on Twitch), the broadcaster's EBS token is
 marked invalid and `/api/update-state` starts rejecting it with `401`, so the desktop client knows
-to prompt login again.
+to prompt login again. The result of a refresh is dropped if the broadcaster signed in again, or signed
+out, while Twitch was answering.
 
 ## API
 
@@ -261,8 +264,8 @@ broadcast (the snapshot is removed either way, so the client can safely retry; t
 so, since a proxy's `502` would not carry it). `POST /oauth/revoke` revokes the token even when that broadcast fails. It has its own per-channel limit (10 per minute), so a clear sent straight after a publish is
 never rejected by that publish's window. `POST /oauth/revoke` does the same clear on sign-out.
 A clear is **idempotent**: repeating it for a card that is already gone (the desktop sends one on game
-shutdown, on app exit and at launch) is a quiet `204`. A publish and a clear/sign-out for the same
-channel are serialised, and a publish re-checks its token once it holds the channel, so a publish that
+shutdown, on app exit and at launch) is a quiet `204`. A publish, a clear, a sign-in and a
+sign-out for the same channel are serialised, and each re-checks its token once it holds the channel, so a publish that
 was already in flight when the broadcaster signed out can never store a snapshot afterwards.
 The desktop app queues clears and revokes the EBS did not acknowledge (in its settings) and retries
 them with backoff, including after a restart.

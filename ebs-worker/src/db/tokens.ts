@@ -33,7 +33,8 @@ const COLUMNS =
 /**
  * Issues a new long-lived bearer token for a broadcaster and stores it, hashed, with their Twitch grant
  * encrypted. channel_id is the primary key, so REPLACE drops any prior row (and with it the prior token's
- * hash) in one statement: signing in again invalidates the old token atomically.
+ * hash) in one statement: signing in again invalidates the old token atomically. The old sign-in's card goes
+ * with it (`replacedCard`): a clear still on its way with the old token would be refused, leaving the card up.
  */
 export async function issueToken(
   deps: Deps,
@@ -42,10 +43,10 @@ export async function issueToken(
   twitchAccessToken: string,
   twitchRefreshToken: string,
   twitchExpiresAt: Date,
-): Promise<{ token: string; channelId: string; username: string }> {
+): Promise<{ token: string; channelId: string; username: string; replacedCard: boolean }> {
   const token = randomToken(TOKEN_BYTES);
   const key = deps.config.tokenEncryptionKey;
-  await deps.db
+  const issue = deps.db
     .prepare(
       `INSERT OR REPLACE INTO broadcaster_tokens
          (channel_id, token_hash, username, twitch_access_token, twitch_refresh_token, twitch_expires_at, is_twitch_grant_valid, created_at, last_refreshed_at)
@@ -59,9 +60,9 @@ export async function issueToken(
       await encryptText(key, twitchRefreshToken, channelId),
       iso(twitchExpiresAt),
       iso(deps.now()),
-    )
-    .run();
-  return { token, channelId, username };
+    );
+  const [cleared] = await deps.db.batch([deps.db.prepare('DELETE FROM channel_state WHERE channel_id = ?').bind(channelId), issue]);
+  return { token, channelId, username, replacedCard: (cleared?.meta.changes ?? 0) > 0 };
 }
 
 export async function getByToken(deps: Deps, token: string): Promise<BroadcasterToken | null> {
@@ -126,10 +127,19 @@ export async function markTwitchGrantInvalid(deps: Deps, channelId: string, gran
   return (result.meta.changes ?? 0) > 0;
 }
 
-/** Deletes the token with this value. True when one existed. */
-export async function revoke(deps: Deps, token: string): Promise<boolean> {
-  const result = await deps.db.prepare('DELETE FROM broadcaster_tokens WHERE token_hash = ?').bind(await sha256Hex(token)).run();
-  return (result.meta.changes ?? 0) > 0;
+/**
+ * Signs a broadcaster out: deletes the token and the card published with it, in one transaction, so neither outlives
+ * the other. False, changing nothing, when the token was already gone (a newer sign-in's card is not this one's to clear).
+ */
+export async function revoke(deps: Deps, channelId: string, token: string): Promise<boolean> {
+  const hash = await sha256Hex(token);
+  const [, revoked] = await deps.db.batch([
+    deps.db
+      .prepare('DELETE FROM channel_state WHERE channel_id = ? AND EXISTS (SELECT 1 FROM broadcaster_tokens WHERE channel_id = ? AND token_hash = ?)')
+      .bind(channelId, channelId, hash),
+    deps.db.prepare('DELETE FROM broadcaster_tokens WHERE token_hash = ?').bind(hash),
+  ]);
+  return (revoked?.meta.changes ?? 0) > 0;
 }
 
 async function readRow(deps: Deps, row: Row): Promise<BroadcasterToken> {

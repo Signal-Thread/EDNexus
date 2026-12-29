@@ -25,6 +25,7 @@ public sealed class GrantOrderingTests : IDisposable
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     private readonly TempEbsDataDirectory _data = new();
+    private readonly GatedPubSub _pubSub = new();
 
     public void Dispose() => _data.Dispose();
 
@@ -85,6 +86,115 @@ public sealed class GrantOrderingTests : IDisposable
         Assert.Equal("fresh-access", found.TwitchAccessToken);
     }
 
+    // ───── publishes, clears and sign-outs across sign-ins ─────
+
+    private EbsHostFactory CreateHost(Action<IServiceCollection>? services = null) => new(services: s =>
+    {
+        s.RemoveAll<ITwitchPubSubClient>();
+        s.AddSingleton<ITwitchPubSubClient>(_pubSub);
+        services?.Invoke(s);
+    });
+
+    /// <summary>Completes a sign-in at <c>POST /oauth/token</c>, as the desktop app does.</summary>
+    private static async Task<HttpClient> SignInAsync(EbsHostFactory host)
+    {
+        var code = host.Tokens.CreateAuthorizationCode(
+            new PendingBroadcasterAuth(Channel, "CMDR", "access", "refresh", DateTimeOffset.UtcNow.AddHours(4), Challenge, Redirect, default),
+            TimeSpan.FromMinutes(1));
+        var client = host.CreateClient();
+        var response = await client.PostAsJsonAsync("/oauth/token", new { code, code_verifier = Verifier, redirect_uri = Redirect });
+        response.EnsureSuccessStatusCode();
+        var issued = await response.Content.ReadFromJsonAsync<JsonElement>();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", issued.GetProperty("token").GetString());
+        return client;
+    }
+
+    private static Task<HttpResponseMessage> PublishAsync(HttpClient client, string headline) =>
+        client.PostAsJsonAsync("/api/update-state", new { state = new { headline } });
+
+    private static async Task<string?> StoredHeadlineAsync(EbsHostFactory host)
+    {
+        var response = await host.CreateClient().GetAsync("/api/initial-state/" + Channel);
+        return response.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("headline").GetString();
+    }
+
+    [Fact]
+    public async Task An_old_publish_still_in_flight_at_a_new_sign_in_cannot_outlast_the_new_card()
+    {
+        using var host = CreateHost();
+        var old = await SignInAsync(host);
+        _pubSub.HoldNext();
+        var stale = PublishAsync(old, "old");
+        await _pubSub.Entered.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+
+        var signIn = SignInAsync(host);
+        _pubSub.Release.SetResult();
+        await stale;
+        var current = await signIn;
+        (await PublishAsync(current, "new")).EnsureSuccessStatusCode();
+
+        Assert.Equal("new", await StoredHeadlineAsync(host));
+        Assert.Contains("new", _pubSub.Delivered[^1]);
+    }
+
+    [Fact]
+    public async Task Signing_in_again_takes_down_the_card_of_the_sign_in_it_replaces()
+    {
+        using var host = CreateHost();
+        var old = await SignInAsync(host);
+        (await PublishAsync(old, "old")).EnsureSuccessStatusCode();
+
+        await SignInAsync(host);
+
+        Assert.Null(await StoredHeadlineAsync(host));
+        Assert.Contains("offline", _pubSub.Delivered[^1]);
+        // This 401 is what lets the desktop app drop a clear it still had queued for the old sign-in.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await old.DeleteAsync("/api/update-state", TestContext.Current.CancellationToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Signing_in_sends_viewers_nothing_when_no_card_was_up()
+    {
+        using var host = CreateHost();
+        await SignInAsync(host);
+        await SignInAsync(host);
+
+        Assert.Empty(_pubSub.Delivered);
+    }
+
+    [Theory]
+    [InlineData("/oauth/revoke", "POST")]
+    [InlineData("/api/update-state", "DELETE")]
+    public async Task A_sign_out_or_clear_that_waited_while_a_new_sign_in_published_leaves_the_new_card(string path, string method)
+    {
+        // Counts the credential checks, so the test knows the old request has passed its first one.
+        var spy = TokenStoreSpy.Around(new InMemoryBroadcasterTokenStore());
+        using var host = CreateHost(s =>
+        {
+            s.RemoveAll<IBroadcasterTokenStore>();
+            s.AddSingleton(spy);
+        });
+        var old = await SignInAsync(host);
+        var checkedOnce = ((TokenStoreSpy)(object)spy).Checked;
+
+        Task<HttpResponseMessage> stale;
+        using (await host.Services.GetRequiredService<ChannelLocks>().AcquireAsync(Channel, TestContext.Current.CancellationToken))
+        {
+            stale = old.SendAsync(new HttpRequestMessage(new HttpMethod(method), path), TestContext.Current.CancellationToken);
+            await checkedOnce.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+
+            // The channel moves on to a new sign-in and its card before the old request gets its turn.
+            host.Tokens.IssueToken(Channel, "CMDR", "access-2", "refresh-2", DateTimeOffset.UtcNow.AddHours(4));
+            host.Services.GetRequiredService<IChannelStateStore>().Set(Channel, JsonSerializer.SerializeToElement(new { headline = "new" }));
+        }
+        await stale;
+
+        Assert.Equal("new", await StoredHeadlineAsync(host));
+        Assert.Empty(_pubSub.Delivered);
+    }
+
     // ───── test doubles ─────
 
     /// <summary>Holds the first refresh until <see cref="Answer"/> is settled; later ones succeed at once.</summary>
@@ -105,5 +215,51 @@ public sealed class GrantOrderingTests : IDisposable
         public Task<TwitchTokenResponse> ExchangeAuthorizationCodeAsync(string code, string redirectUri, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<TwitchUser?> GetUserAsync(string accessToken, CancellationToken ct = default) => throw new NotSupportedException();
         public Task RevokeTokenAsync(string token, CancellationToken ct = default) => throw new NotSupportedException();
+    }
+
+    /// <summary>Records messages in the order they were delivered, and can hold one open.</summary>
+    private sealed class GatedPubSub : ITwitchPubSubClient
+    {
+        private int _hold;
+        private readonly List<string> _delivered = [];
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public IReadOnlyList<string> Delivered { get { lock (_delivered) return _delivered.ToArray(); } }
+
+        public void HoldNext() => Volatile.Write(ref _hold, 1);
+
+        public async Task<PubSubBroadcastResult> BroadcastAsync(string broadcasterId, JsonElement state, CancellationToken cancellationToken)
+        {
+            var message = state.GetRawText();
+            if (Interlocked.Exchange(ref _hold, 0) == 1)
+            {
+                Entered.SetResult();
+                await Release.Task.WaitAsync(Timeout, cancellationToken);
+            }
+
+            lock (_delivered) _delivered.Add(message);
+            return PubSubBroadcastResult.Published;
+        }
+    }
+
+    /// <summary>Passes every call through, signalling once a token has been looked up.</summary>
+    public class TokenStoreSpy : DispatchProxy
+    {
+        private IBroadcasterTokenStore _inner = null!;
+        public TaskCompletionSource Checked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public static IBroadcasterTokenStore Around(IBroadcasterTokenStore inner)
+        {
+            var proxy = Create<IBroadcasterTokenStore, TokenStoreSpy>();
+            ((TokenStoreSpy)(object)proxy)._inner = inner;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            var result = targetMethod!.Invoke(_inner, args);
+            if (targetMethod.Name == nameof(IBroadcasterTokenStore.TryGetByToken)) Checked.TrySetResult();
+            return result;
+        }
     }
 }
