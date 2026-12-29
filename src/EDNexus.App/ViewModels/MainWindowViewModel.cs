@@ -822,7 +822,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         // Entering developer mode suppresses Discord presence; clear the real one right away
         // rather than leaving it up until the first fabricated event arrives.
-        if (!wasDev && _boot.Dev.Enabled && !_hostFailed) _host.RefreshDiscordPresence();
+        // Likewise anything still on its way to EDDN or Inara.
+        if (!wasDev && _boot.Dev.Enabled && !_hostFailed)
+        {
+            _host.RefreshDiscordPresence();
+            _host.RefreshReporting();
+        }
 
         DevMode = _boot.Dev.Enabled;
         RefreshRadio(); // the transport switches between the real player and the simulation

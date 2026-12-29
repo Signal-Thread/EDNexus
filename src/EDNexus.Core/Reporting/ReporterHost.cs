@@ -45,6 +45,12 @@ public sealed class ReporterHost : IAsyncDisposable
     /// </summary>
     public void StartEddnBackfill(string journalDir) => _eddn.StartBackfill(journalDir);
 
+    /// <summary>
+    /// Stops what is queued or under way for a reporter that may no longer send. Changes to the settings are
+    /// noticed without it; call it when the suppression predicate turns true.
+    /// </summary>
+    public void OnConsentChanged() => _inara.OnConsentChanged();
+
     /// <summary>The Inara bridge, for surfacing its rate-limit warning in the UI.</summary>
     public InaraBridge Inara => _inara;
 

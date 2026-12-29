@@ -586,6 +586,12 @@ public sealed class EngineHost : IDisposable
     /// </summary>
     public void RefreshDiscordPresence() => _discordPresence?.Refresh();
 
+    /// <summary>
+    /// Re-check the reporting-suppressed predicate for EDDN and Inara, so switching developer mode on stops
+    /// what is queued or under way immediately instead of at the next send.
+    /// </summary>
+    public void RefreshReporting() => _reporters?.OnConsentChanged();
+
     /// <summary>The Inara reporter, or null when this host has no reporting (the CLI's replay).</summary>
     public EDNexus.Core.Reporting.InaraBridge? Inara => _reporters?.Inara;
 
