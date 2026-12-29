@@ -19,6 +19,7 @@ public sealed partial class ShipCardViewModel : CardViewModel
     [ObservableProperty] private double? _fuelFraction;
     [ObservableProperty] private string _fuelPercent = "—";
     [ObservableProperty] private bool _isFuelLow;
+    [ObservableProperty] private string? _ammoNote;   // null when there is no warning
     [ObservableProperty] private string? _exportStatus;
 
     // Fleet: every ship the commander owns, from the engine's FleetLoadoutCache.
@@ -62,6 +63,7 @@ public sealed partial class ShipCardViewModel : CardViewModel
         FuelFraction = s.FuelFraction;
         FuelPercent = FuelFraction is { } fuel ? $"{fuel * 100:0}%" : "—";
         IsFuelLow = FuelFraction <= DashboardAlerts.FuelLow;
+        AmmoNote = Context.Host.Ammo.Warning is { } ammo ? EDNexus.App.Resources.AlertStrings.AmmoLine(ammo) : null;
         UpdateJump(s);
         UpdatePower(s);
         UpdateFleet();

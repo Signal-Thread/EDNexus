@@ -1,4 +1,5 @@
 using EDNexus.App.Resources;
+using EDNexus.Core.Ship;
 using EDNexus.Core.State;
 
 namespace EDNexus.App.ViewModels;
@@ -19,7 +20,7 @@ public static class DashboardAlerts
     public const double FuelCritical = 0.10;
 
     /// <summary>The alerts that hold, critical ones first.</summary>
-    public static IReadOnlyList<DashboardAlert> Read(CommanderState s)
+    public static IReadOnlyList<DashboardAlert> Read(CommanderState s, AmmoWarning? ammo = null)
     {
         const string ship = "ship";
         var alerts = new List<DashboardAlert>();
@@ -33,6 +34,7 @@ public static class DashboardAlerts
             alerts.Add(new(AlertStrings.FuelCritical, ship, true));
         else if (fuel <= FuelLow)
             alerts.Add(new(AlertStrings.FuelLow, ship, false));
+        if (ammo is not null) alerts.Add(new(ammo.IsLow ? AlertStrings.AmmoLow : AlertStrings.AmmoCheck, ship, false));
         return alerts;
     }
 }

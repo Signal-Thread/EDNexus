@@ -232,6 +232,8 @@ var statistics = new EDNexus.Core.Statistics.StatisticsTracker(bus);
 var missions = new MissionTracker(bus);
 var ramTah = new EDNexus.Core.RamTah.RamTahTracker(bus, state);
 var voiceCallouts = new VoiceCalloutTracker(bus, state, exobio, colonisation);
+var ammo = new EDNexus.Core.Ship.AmmoTracker(bus);
+voiceCallouts.AttachAmmo(ammo);
 // Region surveys: in memory only (no store), online only when --survey/--survey-boxel asks.
 using var surveyHttp = surveyRegion is not null ? new HttpClient { Timeout = TimeSpan.FromSeconds(30) } : null;
 var surveys = new EDNexus.Core.Survey.RegionSurveyService(
@@ -370,7 +372,7 @@ PrintRamTah(ramTah, state, ramTahEvents);
 PrintStatistics(statistics);
 PrintPowerplay(state, powerplay);
 PrintFactions(factions, eliteBgsOnline);
-PrintOverlay(state, exobio, colonisation, carrierCargo);
+PrintOverlay(state, exobio, colonisation, carrierCargo, ammo.Warning);
 PrintCarrier();
 PrintDiscordPresence(state);
 PrintSession(ledger, state, exobio);
@@ -421,7 +423,7 @@ PrintRanks(ranks);
 PrintBounties(crime);
 PrintStatistics(statistics);
 PrintPowerplay(state, powerplay);
-PrintOverlay(state, exobio, colonisation, carrierCargo);
+PrintOverlay(state, exobio, colonisation, carrierCargo, ammo.Warning);
 PrintCarrier();
 PrintDiscordPresence(state);
 PrintSession(ledger, state, exobio);
@@ -886,15 +888,17 @@ static void PrintEngineers(EngineeringTracker tracker)
 /// app does (<see cref="OverlayContentBuilder"/>) — the fastest way to check the overlay's content
 /// against real journal data without launching the desktop app.
 /// </summary>
-static void PrintOverlay(CommanderState s, ExobiologyTracker exobio, ColonisationTracker colonisation, CarrierCargoTracker carrierCargo)
+static void PrintOverlay(CommanderState s, ExobiologyTracker exobio, ColonisationTracker colonisation, CarrierCargoTracker carrierCargo, EDNexus.Core.Ship.AmmoWarning? ammo)
 {
-    var content = OverlayContentBuilder.Build(s, exobio.CurrentBody, colonisation.ActiveSite, route: null, exobio.ActiveScan, carrierCargo.Stock);
+    var content = OverlayContentBuilder.Build(s, exobio.CurrentBody, colonisation.ActiveSite, route: null, exobio.ActiveScan, carrierCargo.Stock, ammo: ammo);
 
     Console.WriteLine("\n======== Overlay preview ========");
     Console.WriteLine($"  System    : {content.StarSystem ?? "(unknown)"}");
     Console.WriteLine($"  Next jump : {content.NextJumpSystem ?? "(no route plotted)"}");
     Console.WriteLine($"  Fuel      : {content.FuelMain?.ToString("0.0") ?? "-"}{(content.FuelCapacity > 0 ? $" / {content.FuelCapacity:0.0}" : "")} t"
                       + (content.FuelLow ? "  ⚠ LOW" : ""));
+    if (content.Ammo is { } a)
+        Console.WriteLine($"  Ammo      : ⚠ {(a.IsLow ? a.Detail : "check it: weapons used since the last restock")}{(a.CanRestock ? "" : " (no restock here)")}");
     if (content.HasBioSignals)
         Console.WriteLine($"  Bio       : {content.BioSignalCount} signal(s) on {content.BioSignalBody}");
     if (content.BioSignalDetail is { } bioDetail)

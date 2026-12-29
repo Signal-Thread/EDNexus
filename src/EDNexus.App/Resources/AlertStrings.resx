@@ -48,4 +48,9 @@
   <data name="Overheating" xml:space="preserve"><value>OVERHEATING</value></data>
   <data name="FuelCritical" xml:space="preserve"><value>FUEL CRITICAL</value></data>
   <data name="FuelLow" xml:space="preserve"><value>FUEL LOW</value></data>
+  <data name="AmmoLow" xml:space="preserve"><value>AMMO LOW</value></data>
+  <data name="AmmoCheck" xml:space="preserve"><value>CHECK AMMO</value></data>
+  <data name="AmmoLowLine" xml:space="preserve"><value>Ammo low: {detail}</value></data>
+  <data name="AmmoNoRestock" xml:space="preserve"><value> (no restock here)</value></data>
+  <data name="AmmoCheckLine" xml:space="preserve"><value>Check ammo: weapons used since the last restock</value></data>
 </root>

@@ -40,6 +40,7 @@ public static class OverlayContentBuilder
     /// line follows its <see cref="CarrierRouteProgress.NextWaypoint"/> (the one the Carrier card shows),
     /// because carrier arrivals move that, not the Route card's stepper.
     /// </param>
+    /// <param name="ammo">The low-ammunition warning from <see cref="Ship.AmmoTracker.Warning"/>, if one holds.</param>
     public static OverlayContent Build(
         CommanderState state,
         BodyBioSignals? currentBodySignals,
@@ -49,7 +50,8 @@ public static class OverlayContentBuilder
         IReadOnlyDictionary<string, int>? carrierStock = null,
         DateTimeOffset? now = null,
         double? creditsPerHour = null,
-        CarrierRouteProgress? carrierRoute = null)
+        CarrierRouteProgress? carrierRoute = null,
+        Ship.AmmoWarning? ammo = null)
     {
         IReadOnlyList<OverlayShortfallLine> shortfalls = activeSite is null
             ? Array.Empty<OverlayShortfallLine>()
@@ -70,7 +72,8 @@ public static class OverlayContentBuilder
             ColonisationShortfalls: shortfalls,
             BioSignalDetail: BioDetail(currentBodySignals, activeScan),
             Carrier: CarrierStatus(state, now ?? DateTimeOffset.UtcNow),
-            CreditsPerHour: creditsPerHour is double r ? Math.Round(r) : null);
+            CreditsPerHour: creditsPerHour is double r ? Math.Round(r) : null,
+            Ammo: ammo);
     }
 
     /// <summary>

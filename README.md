@@ -62,7 +62,7 @@ and folds that into a single live commander state that every feature reads from.
   window docks the card back. Windows left open return at the next start in the same place.
 - **Radio** — a background internet-radio player with station, volume and mute remembered.
 - **In-game overlay & voice callouts** — a transparent click-through HUD over the game and spoken
-  callouts (fuel low, scan complete, shopping-list item acquired, carrier jump locked in, carrier ready to
+  callouts (fuel low, ammo low when you dock, scan complete, shopping-list item acquired, carrier jump locked in, carrier ready to
   jump, carrier balance low, scanned with stolen cargo aboard, ground target reached). Both are off by default,
   and the overlay is Windows-only. Callouts can use the Windows voices or Gradium's Phonon voices
   (one download, then offline); on Linux, only Phonon.

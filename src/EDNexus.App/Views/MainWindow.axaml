@@ -268,6 +268,9 @@
                            IsVisible="{Binding IsCollapsed}" />
                 <StackPanel IsVisible="{Binding !IsCollapsed}">
                   <TextBlock Classes="value" Text="{Binding Ship}" />
+                  <TextBlock Classes="label" Text="{Binding AmmoNote}" TextWrapping="Wrap" Margin="0,4,0,0"
+                             Foreground="{StaticResource Warning}"
+                             IsVisible="{Binding AmmoNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
                   <!-- A made-up ship, not the one being flown: decoration beside the two dials. -->
                   <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,10,0,0">
                     <controls:HudDial Grid.Column="0" Fraction="{Binding FuelFraction}" Text="{Binding FuelPercent}"

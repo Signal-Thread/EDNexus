@@ -29,6 +29,9 @@ public enum VoiceCalloutKind
 
     /// <summary>Within the arrival radius of the tracked ground target.</summary>
     GroundTargetReached,
+
+    /// <summary>Docked with ammunition low or empty, or with the weapons used since it was last counted.</summary>
+    AmmoLow,
 }
 
 /// <summary>One spoken callout: which kind of moment it was, and the text to speak.</summary>

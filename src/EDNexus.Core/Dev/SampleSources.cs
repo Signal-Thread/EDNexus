@@ -1458,9 +1458,9 @@ public sealed class CommunityGoalSampleSource : JournalSampleSource
 }
 
 /// <summary>
-/// Dev sample source for the overlay and voice-callout feature: fabricates a low-fuel status update,
+/// Dev sample source for the overlay and voice-callout feature: fabricates a low-fuel status update, docking low on ammo,
 /// a completed exobiology three-sample run, and a colonisation cargo delivery that fully covers a
-/// shopping-list commodity — the three moments <see cref="Voice.VoiceCalloutTracker"/> turns into
+/// shopping-list commodity — four of the moments <see cref="Voice.VoiceCalloutTracker"/> turns into
 /// spoken callouts, and the same state the overlay's content is built from — so both are exercisable
 /// without flying anywhere. It also books a fleet-carrier jump, either still to leave (the overlay
 /// counts down to departure) or just gone (it counts down the cooldown). Has no dashboard card of its
@@ -1486,7 +1486,16 @@ public sealed class OverlayVoiceSampleSource : JournalSampleSource
         var lines = new List<string>
         {
             // Fuel low enough to cross the callout threshold (well under a quarter of the tank).
-            Event("Loadout", o => o["FuelCapacity"] = new JsonObject { ["Main"] = capacity }),
+            // The same loadout has few missiles and no rounds left, so the docking below warns about ammo.
+            Event("Loadout", o =>
+            {
+                o["FuelCapacity"] = new JsonObject { ["Main"] = capacity };
+                o["Modules"] = new JsonArray
+                {
+                    new JsonObject { ["Slot"] = "MediumHardpoint1", ["Item"] = "hpt_dumbfiremissilerack_fixed_medium", ["AmmoInClip"] = rng.Next(1, 12), ["AmmoInHopper"] = 0 },
+                    new JsonObject { ["Slot"] = "MediumHardpoint2", ["Item"] = "hpt_multicannon_gimbal_medium", ["AmmoInClip"] = 0, ["AmmoInHopper"] = 0 },
+                };
+            }),
             Event("Status", o => o["Fuel"] = new JsonObject { ["FuelMain"] = Math.Round(capacity * 0.1, 1) }),
 
             // A completed three-sample scan run: Log, Sample, then the closing Analyse.
@@ -1529,6 +1538,13 @@ public sealed class OverlayVoiceSampleSource : JournalSampleSource
                 };
             }),
         };
+
+        lines.Add(Event("Docked", o =>
+        {
+            o["StationName"] = Pick(rng, SamplePools.Stations);
+            o["StarSystem"] = Pick(rng, SamplePools.Systems);
+            o["StationServices"] = new JsonArray { "dock", "refuel", "repair", "rearm" };
+        }));
 
         lines.AddRange(CarrierJump(rng));
         return lines;

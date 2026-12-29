@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using EDNexus.App.Resources;
 using EDNexus.Core.Overlay;
 using Nexus.UI.Overlay;
 
@@ -53,6 +54,10 @@ public partial class OverlayWindow : HudPanelWindow
             ? $"Fuel: {content.FuelMain:N1} / {content.FuelCapacity:N1} t ({content.FuelPercent:P0})"
             : "Fuel: —";
         FuelLine.Foreground = content.FuelLow ? _fuelLowBrush : _fuelOkBrush;
+
+        AmmoLine.Text = content.Ammo is { } ammo ? AlertStrings.AmmoLine(ammo) : "";
+        AmmoLine.Foreground = _fuelLowBrush;
+        AmmoLine.IsVisible = content.Ammo is not null;
 
         UpdateCarrier(content.Carrier);
 
