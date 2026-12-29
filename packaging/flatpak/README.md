@@ -13,7 +13,7 @@ Mode's Discover store. The same build also runs on Ubuntu, Debian, Fedora, Arch,
 | `io.github.Signal_Thread.EDNexus.desktop` | Desktop entry |
 | `ednexus` | In-sandbox launcher (`/app/bin/ednexus` → the .NET apphost) |
 | `flathub.json` | Limits Flathub builds to x86_64, the only architecture we publish |
-| `add-release.sh` | Adds a version to the metainfo release list (see [Release list](#release-list)) |
+| `add-release.sh` | Completes the metainfo release list (see [Release list](#release-list)) |
 | `build-flatpak.sh` | Publishes the payload tarball **and** standalone `.flatpak` bundle |
 
 The app ID is `io.github.Signal_Thread.EDNexus` (hyphens aren't allowed in Flatpak IDs,
@@ -33,7 +33,7 @@ so the `Signal-Thread` org becomes `Signal_Thread`). If you'd rather verify the
    **no automatic updates** — the user reinstalls to upgrade.
 
 2. **Flathub** — listed in software centres (incl. the Deck's Discover) with automatic updates.
-   Requires a submission (see below) and consumes the payload tarball.
+   Requires a submission (see below).
 
 Both artifacts are produced by `build-flatpak.sh` and attached to each GitHub Release by
 `.github/workflows/release.yml`.
@@ -42,7 +42,7 @@ Both artifacts are produced by `build-flatpak.sh` and attached to each GitHub Re
 
 Flathub's builders block network access during the build, so `dotnet restore` can't run there.
 Since EDNexus already publishes a **self-contained** bundle (its own .NET runtime, no ICU via
-`InvariantGlobalization`), the manifest consumes that bundle as a checksummed `archive` source.
+`InvariantGlobalization`), the manifest packs the output of that publish (`publish/EDNexus`), which `build-flatpak.sh` makes first.
 The Windows installer is likewise built from a self-contained publish, so each platform ships
 one pre-built artifact.
 
@@ -52,11 +52,7 @@ one pre-built artifact.
 # 1. Publish the payload (creates ./publish/EDNexus and ./out/EDNexus-*.tar.gz, prints the sha256).
 ./build-flatpak.sh 0.1.0
 
-# 2. For a fast local loop, swap the manifest's `archive` source for the publish dir:
-#      - type: dir
-#        path: publish/EDNexus
-#        dest: app-payload
-#    (leave the other file: sources as-is), then:
+# 2. Build and install from it:
 flatpak install -y flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
 flatpak-builder --user --install --force-clean build-dir \
   io.github.Signal_Thread.EDNexus.yml
@@ -90,15 +86,12 @@ dotnet run --project tools/Screenshots -- docs/assets/screenshots store
 
 ## Release list
 
-The metainfo lists the shipped versions, newest first, with a short note for users. Before tagging:
+The metainfo lists the shipped versions, newest first. `release.yml` runs `add-release.sh`, which adds the version being
+released and any earlier one that is missing, from the git tags. The result goes into the bundle and is not committed, so
+**nothing has to be updated after a release**.
 
-1. Run `./add-release.sh <version> <date>`, write a `<description>` for the new entry, and commit it.
-2. If that was not done, `release.yml` runs the same script on its own checkout, so the bundle still lists
-   its version (with a link to the GitHub release, no notes). That edit is not committed: add the entry to
-   `main` afterwards.
-
-Once the release is published, point the manifest's `archive` source at its tarball: set `url` and `sha256`
-(from the `.tar.gz.sha256` asset). The hash cannot be known before the release is built.
+Such an entry has a link to the GitHub release but no notes. For notes in software stores, run
+`./add-release.sh <version> <date>` before tagging, write a `<description>` for the new entry, and commit it. This is optional.
 
 A runtime is supported for about
 two years; after that, software stores warn that the app no longer gets updates, so move the manifest to a

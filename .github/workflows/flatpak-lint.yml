@@ -60,6 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0       # the tags, for the metainfo release list
           submodules: true     # external/Nexus (docs/adr/0002)
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -68,10 +69,16 @@ jobs:
       - name: Install Flatpak tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder xvfb dbus-x11
+          sudo apt-get install -y flatpak flatpak-builder xvfb dbus-x11 libxml2-utils
           flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
           RUNTIME="$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" "packaging/flatpak/$APP_ID.yml")"
           flatpak install -y --user flathub "org.freedesktop.Platform//$RUNTIME" "org.freedesktop.Sdk//$RUNTIME"
+      # As in release.yml, with a version that is never released.
+      - name: Complete the metainfo release list
+        run: |
+          ./packaging/flatpak/add-release.sh 999.0.0
+          grep -F '<release version="999.0.0"' "packaging/flatpak/$APP_ID.metainfo.xml"
+          xmllint --noout "packaging/flatpak/$APP_ID.metainfo.xml"
       - name: Build the bundle
         run: ./packaging/flatpak/build-flatpak.sh 0.0.0-ci
       - name: Install and start it
