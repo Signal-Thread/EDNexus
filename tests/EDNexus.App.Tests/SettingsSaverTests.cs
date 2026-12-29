@@ -49,11 +49,13 @@ public sealed class SettingsSaverTests : IDisposable
         public string? DiskAtTakeOffAir { get; private set; }
         public string? DiskAtPublish { get; private set; }
         public Exception? DeveloperModeFails { get; set; }
+        public Action? InsteadOfRadio { get; set; }
 
         // As the player does: it copies its state into the shared settings and saves them itself.
         public void SetRadioEnabled(bool enabled)
         {
             Calls.Add($"radio {enabled}");
+            if (InsteadOfRadio is { } instead) { instead(); return; }
             boot.Settings.Radio.RadioEnabled = enabled;
             Assert.True(boot.Store.TrySave(boot.Settings));
         }
@@ -205,18 +207,19 @@ public sealed class SettingsSaverTests : IDisposable
     }
 
     [Fact]
-    public async Task Taking_a_live_card_down_adds_only_the_write_that_makes_its_clear_durable()
+    public async Task Taking_a_live_card_down_writes_its_clear_in_a_complete_document()
     {
         ShareEverything();
 
         var outcome = await _saver.SaveAsync(ShareNothing() with { MiningThreshold = "1234", TwitchEbsBaseUrl = NewEbs });
 
         Assert.Equal(new SettingsSaveOutcome(true), outcome);
-        // The write before the last is the queue's own: the clear is in it and the old session not yet dropped
-        // (any other write would have come after that), with every other choice already made.
+        // The write before the last is the queue's own, and holds everything the last one does: the clear,
+        // the dropped session and every other choice.
+        Assert.Equal(File.ReadAllText(_path), File.ReadAllText(_path + ".bak"));
         var before = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path + ".bak"))!;
         Assert.Equal(Token, Assert.Single(before.Twitch.PendingCleanups).Token);
-        Assert.Equal(Token, before.Twitch.Token);
+        Assert.Null(before.Twitch.Token);
         AssertNothingIsShared(before);
         Assert.Equal(1234, before.Mining.MinValueThreshold);
         Assert.Null(OnDisk().Twitch.Token);
@@ -468,6 +471,23 @@ public sealed class SettingsSaverTests : IDisposable
         Assert.True(discordTold);
     }
 
+    [Fact]
+    public async Task Changing_the_Twitch_server_never_puts_the_old_token_next_to_the_new_address()
+    {
+        ShareEverything();
+        // The radio comes after the Twitch step, so the queued clear is written and the final write fails.
+        _effects.InsteadOfRadio = () => BreakStorage();
+
+        var outcome = await _saver.SaveAsync(Current() with { TwitchEbsBaseUrl = NewEbs, Radio = true });
+
+        Assert.False(outcome.Saved);
+        var twitch = OnDisk().Twitch;
+        Assert.Equal(NewEbs, twitch.EbsBaseUrl);
+        Assert.Null(twitch.Token);   // or the next start would send it to a server it was not made for
+        var clear = Assert.Single(twitch.PendingCleanups);
+        Assert.Equal((OldEbs + "/api/update-state", Token), (clear.Endpoint, clear.Token));
+    }
+
     private static TwitchCardSections Sections(bool on)
     {
         var card = new TwitchCardSections();
@@ -583,5 +603,23 @@ public sealed class SettingsSaverTests : IDisposable
         Assert.Equal(typed, OnDisk().KeybindBackup.Folder);
         // Now that it is the saved folder, the app's own monitor does it, one run at a time.
         Assert.Same(_boot.KeybindBackup, await _boot.BackUpKeybindsToAsync(typed));
+    }
+
+    [Fact]
+    public async Task Backups_by_hand_to_the_same_unsaved_folder_run_one_after_another()
+    {
+        var typed = Path.Combine(_dir, "typed");
+        var order = new List<int>();
+        var first = new TaskCompletionSource();
+
+        var a = _boot.RunElsewhereAsync(async () => { await first.Task; order.Add(1); });
+        var b = _boot.RunElsewhereAsync(() => { order.Add(2); return Task.CompletedTask; });
+        Assert.False(b.IsCompleted);
+        first.SetException(new IOException("synthetic fault"));
+
+        await Assert.ThrowsAsync<IOException>(() => a);
+        await b;   // a failed run does not stop the next one
+        Assert.Equal([2], order);
+        Assert.Equal(typed, (await _boot.BackUpKeybindsToAsync(typed)).LastFolder);
     }
 }

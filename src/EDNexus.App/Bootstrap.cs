@@ -271,10 +271,20 @@ public sealed class Bootstrap
         var once = new Nexus.UI.Services.KeybindBackupMonitor(
             new AppSettings { KeybindBackup = new KeybindBackupSettings { Folder = folder, KeepSnapshots = saved.KeepSnapshots } },
             EDNexus.Core.EDNexusApp.Identity, Services.AppKeybindSources.For(), ex => Failures.Report("Keybind backup: run", ex));
-        var run = once.RunAsync();
-        _keybindsElsewhere = run;
-        await run;
+        await RunElsewhereAsync(() => once.RunAsync());
         return once;
+    }
+
+    /// <summary>Runs one after another: each run has its own monitor, and two must not write to one folder at once. UI thread.</summary>
+    internal Task RunElsewhereAsync(Func<Task> backUp)
+    {
+        return _keybindsElsewhere = RunAsync(_keybindsElsewhere);
+
+        async Task RunAsync(Task previous)
+        {
+            await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            await backUp();
+        }
     }
 
     /// <summary>Persist that the commander dismissed the "Star Citizen moved to OrbitOS" notice.</summary>
@@ -643,9 +653,19 @@ public sealed class Bootstrap
         Settings.Twitch.StreamCardEnabled = enabled;
         Settings.Twitch.Card = sections;
         Settings.Twitch.EbsBaseUrl = trimmed.Length > 0 ? trimmed : new TwitchSettings().EbsBaseUrl;
-        Persist();
 
         var ebsChanged = !string.Equals(previousBaseUrl, Settings.Twitch.EbsBaseUrl, StringComparison.OrdinalIgnoreCase);
+        if (ebsChanged)
+        {
+            // A token minted by one EBS means nothing to another, so pointing at a different instance
+            // ends the session rather than leaving the UI claiming to be signed in while every publish
+            // comes back 401. Cleared locally only — the old EBS may not even be reachable. Before any
+            // write below, so no file ever pairs the old token with the new address.
+            Settings.Twitch.Token = null;
+            Settings.Twitch.ChannelId = null;
+            Settings.Twitch.Username = null;
+        }
+
         // Queued, and so persisted, before anything is sent: if the clear fails or the app closes
         // first, the card would otherwise stay public with nothing left that knows to take it down.
         var takeOffAir = wasOnAir && (!enabled || ebsChanged)
@@ -654,21 +674,11 @@ public sealed class Bootstrap
                 new TwitchOAuthOptions { EbsBaseUrl = previousBaseUrl }.UpdateStateEndpoint,
                 previousToken!)
             : null;
+        Persist();
 
-        if (ebsChanged)
-        {
-            // A token minted by one EBS means nothing to another, so pointing at a different instance
-            // ends the session rather than leaving the UI claiming to be signed in while every publish
-            // comes back 401. Cleared locally only — the old EBS may not even be reachable.
-            Settings.Twitch.Token = null;
-            Settings.Twitch.ChannelId = null;
-            Settings.Twitch.Username = null;
-            Persist();
-
-            // The auth service derives its endpoints from the base URL at construction, so a changed
-            // EBS needs a new one — otherwise the next sign-in would still go to the old instance.
-            Twitch = BuildTwitchAuth();
-        }
+        // The auth service derives its endpoints from the base URL at construction, so a changed
+        // EBS needs a new one — otherwise the next sign-in would still go to the old instance.
+        if (ebsChanged) Twitch = BuildTwitchAuth();
 
         return takeOffAir;
     }
