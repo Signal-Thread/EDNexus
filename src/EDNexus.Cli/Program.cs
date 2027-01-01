@@ -175,6 +175,7 @@ if (usageErrors.Count > 0)
     return 2;
 }
 
+EDNexus.Core.Journal.LegacyJournalFolder.Apply();
 dir ??= JournalPaths.Resolve();
 if (dir is null)
 {

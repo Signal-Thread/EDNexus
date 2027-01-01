@@ -23,7 +23,7 @@ also uses for `settings.json` (`Environment.SpecialFolder.LocalApplicationData` 
 `~/Library/Application Support` on macOS), falling back to `~/.local/share` when the OS reports no such
 folder, and to no plugins root at all when there is no home folder either (the host then runs with no plugins).
 Set `EDNEXUS_PLUGINS_DIR` to an **absolute** path to use a different folder while developing
-(mirrors `EDNEXUS_JOURNAL_DIR`). It does not need to exist yet; relative values are ignored so the
+(mirrors `ELITE_JOURNAL_DIR`). It does not need to exist yet; relative values are ignored so the
 root can never depend on the current directory.
 
 ```

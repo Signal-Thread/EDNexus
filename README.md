@@ -133,7 +133,7 @@ dotnet run --project src/EDNexus.Cli -- --once --plan fsd_increased_range 5 3
 ```
 
 The journal folder is auto-detected (Windows Saved Games, and the Steam/Proton prefix on Linux).
-Override it with the `EDNEXUS_JOURNAL_DIR` environment variable.
+Override it with the `ELITE_JOURNAL_DIR` environment variable (`EDNEXUS_JOURNAL_DIR`, its old name, still works).
 
 Run the unit tests with:
 

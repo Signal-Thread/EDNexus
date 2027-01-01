@@ -1,4 +1,4 @@
-`SignalThread.Elite.Inara` uses the [Inara API](https://inara.cz/inara-api-docs/). Reference: [API-Inara](https://github.com/Signal-Thread/EDNexus/wiki/API-Inara).
+`SignalThread.Elite.Inara` uses the [Inara API](https://inara.cz/elite/inara-api-docs). Reference: [API-Inara](https://github.com/Signal-Thread/EDNexus/wiki/API-Inara).
 
 Every call needs the player's **own** API key, from their Inara settings. Store it as a secret and keep it out of logs.
 
@@ -33,7 +33,7 @@ else foreach (var status in response.Events) Console.WriteLine($"{status.Status}
 
 ## Read from Inara
 
-> **Not verified.** The names of the reply fields, and some event names, are best guesses that have not been checked against live replies. An unexpected reply comes back as an error, never as made-up data. Check a real reply before you build on this part.
+The API has two events that return data: a commander's public profile and the recent community goals. The field names come from Inara's documentation but haven't been checked against a live reply. An unexpected reply comes back as an error, never as made-up data.
 
 ```csharp
 using var reader = new InaraReadClient(
@@ -41,7 +41,8 @@ using var reader = new InaraReadClient(
     isEnabled: () => playerOptedIn);
 
 var goals = await reader.GetCommunityGoalsAsync(commander);
-if (goals.HasValue) Console.WriteLine($"{goals.Value!.Count} goals, as of {goals.FetchedAt:t}");
+if (goals.HasValue)
+    foreach (var goal in goals.Value!) Console.WriteLine($"{goal.Title}: tier {goal.TierReached} of {goal.TierMax}, ends {goal.Expires:g}");
 else Console.WriteLine($"{goals.Status}: {goals.Message}");
 ```
 

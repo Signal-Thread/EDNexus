@@ -57,10 +57,10 @@ public class InaraReadClientTests
 
     private const string ProfileJson = """
         { "commanderName": "Jameson", "userName": "Jameson", "inaraURL": "https://inara.cz/cmdr/1/",
-          "commanderSquadron": { "squadronName": "Some Squad", "squadronMemberRank": "Leader" },
+          "commanderSquadron": { "SquadronID": 7, "SquadronName": "Some Squad", "SquadronMembersCount": 42, "SquadronMemberRank": "Leader", "inaraURL": "https://inara.cz/squadron/7/" },
+          "commanderMainShip": { "shipType": "Anaconda", "shipName": "Big One", "shipIdent": "AB-1", "shipRole": "Combat" },
           "preferredPowerName": "Zachary Hudson",
-          "commanderRanksPilot": [ { "rankName": "combat", "rankValue": 5, "rankProgress": 0.5 }, "junk" ],
-          "commanderReputationMajorFaction": [ { "majorfactionName": "federation", "majorfactionReputation": 80.5 } ] }
+          "commanderRanksPilot": [ { "rankName": "combat", "rankValue": 5, "rankProgress": 0.5 }, "junk" ] }
         """;
 
     private static readonly TimeSpan Expired = TimeSpan.FromMinutes(11); // past the 10 minute profile TTL
@@ -84,12 +84,11 @@ public class InaraReadClientTests
         var r = await client.GetCommanderProfileAsync(Identity, ct: TestContext.Current.CancellationToken);
 
         Assert.True(r.HasValue);
-        Assert.Equal("Some Squad", r.Value!.SquadronName);
-        Assert.Equal("Leader", r.Value.SquadronRank);
+        Assert.Equal(new InaraSquadron(7, "Some Squad", 42, "Leader", "https://inara.cz/squadron/7/"), r.Value!.Squadron);
+        Assert.Equal(new InaraMainShip("Anaconda", "Big One", "AB-1", "Combat"), r.Value.MainShip);
         Assert.Equal("Zachary Hudson", r.Value.Power);
         var rank = Assert.Single(r.Value.Ranks);
         Assert.Equal(5, rank.Value);
-        Assert.Equal(80.5, Assert.Single(r.Value.Reputations).Reputation);
         Assert.Equal(TimeSpan.Zero, r.Age);
         Assert.NotNull(r.FetchedAt);
         Assert.Contains("\"eventName\":\"getCommanderProfile\"", h.Bodies[0]);
@@ -121,11 +120,11 @@ public class InaraReadClientTests
     public async Task Case_and_whitespace_variants_share_one_cache_entry()
     {
         var (client, h, _) = Make();
-        h.Json(Reply("[ { \"stationName\": \"A\" } ]"));
+        h.Json(Reply(ProfileJson));
 
-        await client.GetNearestServicesAsync(Identity, "Sol", InaraServiceKind.Shipyard, TestContext.Current.CancellationToken);
-        var again = await client.GetNearestServicesAsync(Identity, "  sOL ", InaraServiceKind.Shipyard, TestContext.Current.CancellationToken);
-        var umlaut1 = await client.GetNearestServicesAsync(Identity, "Ünïcode", InaraServiceKind.Shipyard, TestContext.Current.CancellationToken); // new key: limited locally
+        await client.GetCommanderProfileAsync(Identity, "Sol", TestContext.Current.CancellationToken);
+        var again = await client.GetCommanderProfileAsync(Identity, "  sOL ", TestContext.Current.CancellationToken);
+        var umlaut1 = await client.GetCommanderProfileAsync(Identity, "Ünïcode", TestContext.Current.CancellationToken); // new key: limited locally
         Assert.True(again.FromCache);
         Assert.Equal(1, h.Calls);
         Assert.Equal(InaraReadStatus.RateLimited, umlaut1.Status);
@@ -137,8 +136,7 @@ public class InaraReadClientTests
     {
         var (client, h, _) = Make();
         Assert.Equal(InaraReadStatus.Error, (await client.GetCommanderProfileAsync(Identity, "   ", TestContext.Current.CancellationToken)).Status);
-        Assert.Equal(InaraReadStatus.Error, (await client.GetNearestServicesAsync(Identity, "", InaraServiceKind.Engineer, TestContext.Current.CancellationToken)).Status);
-        Assert.Equal(InaraReadStatus.Error, (await client.GetNearestServicesAsync(Identity, "Sol", (InaraServiceKind)99, TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(InaraReadStatus.Error, (await client.GetCommanderProfileAsync(Identity, new string('x', 200), TestContext.Current.CancellationToken)).Status);
         Assert.Equal(0, h.Calls);
     }
 
@@ -151,7 +149,7 @@ public class InaraReadClientTests
 
         var (on, h2, _) = Make();
         var blank = new InaraIdentity { ApiKey = " ", CommanderName = "J" };
-        Assert.Equal(InaraReadStatus.Disabled, (await on.GetEngineersAsync(blank, TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(InaraReadStatus.Disabled, (await on.GetCommunityGoalsAsync(blank, TestContext.Current.CancellationToken)).Status);
         Assert.Equal(0, h2.Calls);
     }
 
@@ -248,17 +246,17 @@ public class InaraReadClientTests
     {
         var (client, h, clock) = Make();
         h.Status(HttpStatusCode.TooManyRequests, TimeSpan.FromSeconds(99_999_999));
-        var r = await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken);
+        var r = await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken);
         Assert.Equal(InaraReadStatus.RateLimited, r.Status);
         Assert.Equal(TimeSpan.FromHours(1), r.RetryAfter);
 
         clock.Advance(TimeSpan.FromMinutes(59));
-        Assert.Equal(InaraReadStatus.RateLimited, (await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(InaraReadStatus.RateLimited, (await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken)).Status);
         Assert.Equal(1, h.Calls);
 
         clock.Advance(TimeSpan.FromMinutes(2));
-        h.Json(Reply("[ { \"engineerName\": \"E\" } ]"));
-        Assert.Equal(InaraReadStatus.Ok, (await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken)).Status);
+        h.Json(Reply("[ { \"communitygoalName\": \"E\" } ]"));
+        Assert.Equal(InaraReadStatus.Ok, (await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken)).Status);
     }
 
     [Fact]
@@ -271,7 +269,7 @@ public class InaraReadClientTests
             m.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(clock.Now + TimeSpan.FromMinutes(7));
             return m;
         });
-        var r = await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken);
+        var r = await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken);
         Assert.Equal(TimeSpan.FromMinutes(7), r.RetryAfter);
     }
 
@@ -309,7 +307,7 @@ public class InaraReadClientTests
 
         clock.Advance(TimeSpan.FromMinutes(3));
         h.Json("""{ "header": { "eventStatus": 200 }, "events": [ { "eventStatus": 400, "eventStatusText": "Rate limit exceeded" } ] }""");
-        var ev = await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken);
+        var ev = await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken);
         Assert.Equal(InaraReadStatus.RateLimited, ev.Status);
         Assert.Equal(TimeSpan.FromMinutes(2), ev.RetryAfter);
     }
@@ -319,7 +317,7 @@ public class InaraReadClientTests
     {
         var (client, h, _) = Make();
         h.Json("""{ "header": { "eventStatus": 400, "eventStatusText": "Invalid API key" } }""");
-        var r = await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken);
+        var r = await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken);
         Assert.Equal(InaraReadStatus.Rejected, r.Status);
         Assert.Null(r.RetryAfter);
         Assert.DoesNotContain("secret-key", r.Message);
@@ -330,14 +328,14 @@ public class InaraReadClientTests
     {
         var (client, h, clock) = Make();
         h.Status(HttpStatusCode.BadRequest);
-        Assert.Equal(InaraReadStatus.Rejected, (await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(InaraReadStatus.Rejected, (await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken)).Status);
         clock.Advance(TimeSpan.FromSeconds(31));
         h.Status(HttpStatusCode.ServiceUnavailable, TimeSpan.FromMinutes(4));
-        var r = await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken);
+        var r = await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken);
         Assert.Equal(InaraReadStatus.Error, r.Status);
         Assert.Equal(TimeSpan.FromMinutes(4), r.RetryAfter);
         clock.Advance(TimeSpan.FromMinutes(1)); // the 5xx Retry-After keeps the limiter closed
-        Assert.Equal(InaraReadStatus.RateLimited, (await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(InaraReadStatus.RateLimited, (await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken)).Status);
     }
 
     [Fact]
@@ -362,7 +360,7 @@ public class InaraReadClientTests
         var r = await client.GetCommanderProfileAsync(Identity, ct: TestContext.Current.CancellationToken);
         Assert.True(r.HasValue);
         Assert.True(r.IsStale);
-        Assert.Equal("Some Squad", r.Value!.SquadronName);
+        Assert.Equal("Some Squad", r.Value!.Squadron?.Name);
     }
 
     [Fact]
@@ -421,8 +419,8 @@ public class InaraReadClientTests
     public async Task Oversized_response_is_rejected()
     {
         var (client, h, _) = Make(opts: new InaraReadOptions { MaxResponseBytes = 2048 });
-        h.Json(Reply("[ " + string.Join(",", Enumerable.Repeat("{ \"stationName\": \"AAAAAAAAAAAAAAAA\" }", 200)) + " ]"));
-        var r = await client.GetNearestServicesAsync(Identity, "Sol", InaraServiceKind.Shipyard, TestContext.Current.CancellationToken);
+        h.Json(Reply("[ " + string.Join(",", Enumerable.Repeat("{ \"communitygoalName\": \"AAAAAAAAAAAAAAAA\" }", 200)) + " ]"));
+        var r = await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken);
         Assert.Equal(InaraReadStatus.Error, r.Status);
         Assert.Equal("response too large", r.Message);
     }
@@ -432,73 +430,26 @@ public class InaraReadClientTests
     {
         var (client, h, _) = Make();
         h.Json("{ \"header\": { \"eventStatus\": 500, \"eventStatusText\": \"bad\\nline " + new string('x', 5000) + "\" } }");
-        var r = await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken);
+        var r = await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken);
         Assert.Equal(InaraReadStatus.Error, r.Status);
         Assert.True(r.Message!.Length <= 200);
         Assert.DoesNotContain('\n', r.Message);
     }
 
-    [Fact]
-    public async Task Nearest_services_parse_and_skip_unrecognised_rows()
-    {
-        var (client, h, _) = Make();
-        h.Json(Reply("""[ { "stationName": "Jameson Memorial", "starsystemName": "Shinrarta Dezhra", "distance": 0.0, "distanceToArrival": 123.4, "marketID": 42 }, 7, {} ]"""));
-
-        var r = await client.GetNearestServicesAsync(Identity, "Sol", InaraServiceKind.MaterialTrader, TestContext.Current.CancellationToken);
-
-        var only = Assert.Single(r.Value!);
-        Assert.Equal("Jameson Memorial", only.Name);
-        Assert.Equal(42, only.MarketId);
-        Assert.Contains("\"searchName\":\"Sol\"", h.Bodies[0]);
-        Assert.Contains("materialtrader", h.Bodies[0]);
-    }
-
-    [Fact]
-    public async Task Engineers_parse_blueprints_and_materials()
-    {
-        var (client, h, _) = Make();
-        h.Json(Reply("""
-            [ { "engineerName": "Felicity Farseer", "starsystemName": "Deciat", "unlockRequirements": "Bring 5 Meta-Alloys",
-                "blueprints": [ { "blueprintName": "fsd_increased_range", "blueprintGrade": 3,
-                                  "materials": [ { "materialName": "Atypical Disrupted Wake Echoes", "materialCount": 4 } ] } ] } ]
-            """));
-
-        var e = Assert.Single((await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken)).Value!);
-        Assert.Equal("Felicity Farseer", e.Name);
-        var bp = Assert.Single(e.Blueprints);
-        Assert.Equal(3, bp.Grade);
-        Assert.Equal(4, Assert.Single(bp.Materials).Count);
-    }
-
-    [Fact]
-    public async Task Missing_or_out_of_range_material_count_is_null_not_zero()
-    {
-        var (client, h, _) = Make();
-        h.Json(Reply("""
-            [ { "engineerName": "E", "blueprints": [ { "blueprintName": "b", "blueprintGrade": 99999999999,
-                  "materials": [ { "materialName": "NoCount" }, { "materialName": "Huge", "materialCount": 9999999999 }, { "materialCount": 3 } ] } ] } ]
-            """));
-
-        var bp = Assert.Single(Assert.Single((await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken)).Value!).Blueprints);
-        Assert.Null(bp.Grade);
-        Assert.Equal(2, bp.Materials.Count); // nameless material skipped
-        Assert.All(bp.Materials, m => Assert.Null(m.Count));
-    }
-
     [Theory]
-    [InlineData("""{ "engineers": [ { "engineerName": "E" } ] }""")]            // wrapper object
+    [InlineData("""{ "goals": [ { "communitygoalName": "E" } ] }""")]            // wrapper object
     [InlineData("""[ { "foo": 1 }, { "bar": 2 } ]""")]                           // unknown keys
     public async Task Guessed_shape_that_does_not_match_is_an_error_and_is_not_cached(string eventData)
     {
         var (client, h, clock) = Make();
         h.Json(Reply(eventData));
-        var r = await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken);
+        var r = await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken);
         Assert.Equal(InaraReadStatus.Error, r.Status);
         Assert.Null(r.Value);
 
-        clock.Advance(TimeSpan.FromSeconds(31)); // not cached: a retry goes live instead of replaying junk for 24h
-        h.Json(Reply("""[ { "engineerName": "E" } ]"""));
-        Assert.Equal(InaraReadStatus.Ok, (await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken)).Status);
+        clock.Advance(TimeSpan.FromSeconds(31)); // not cached: a retry goes live instead of replaying junk for 15 minutes
+        h.Json(Reply("""[ { "communitygoalName": "E" } ]"""));
+        Assert.Equal(InaraReadStatus.Ok, (await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken)).Status);
         Assert.Equal(2, h.Calls);
     }
 
@@ -508,6 +459,17 @@ public class InaraReadClientTests
         var (client, h, _) = Make();
         h.Json(Reply("""{ "something": "else" }"""));
         Assert.Equal(InaraReadStatus.Error, (await client.GetCommanderProfileAsync(Identity, ct: TestContext.Current.CancellationToken)).Status);
+    }
+
+    [Fact]
+    public async Task Names_that_come_close_are_an_answer_too()
+    {
+        var (client, h, _) = Make();
+        h.Json(Reply("""{ "otherNamesFound": [ "Jameson 2", "Jamesone", 7 ] }"""));
+        var r = await client.GetCommanderProfileAsync(Identity, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(["Jameson 2", "Jamesone"], r.Value!.OtherNamesFound);
+        Assert.Null(r.Value.CommanderName);
+        Assert.Null(r.Value.Squadron);
     }
 
     [Fact]
@@ -525,21 +487,26 @@ public class InaraReadClientTests
     }
 
     [Fact]
-    public async Task Community_goals_parse_with_tiers_and_missing_fields()
+    public async Task Community_goals_parse_the_documented_fields()
     {
         var (client, h, _) = Make();
         h.Json(Reply("""
-            [ { "communitygoalGameID": 900, "communitygoalName": "Defend Foo", "goalExpiry": "2026-02-01T00:00:00Z",
-                "tiers": [ { "tierName": "Tier 1", "tierTarget": 100000 } ] },
-              { "communitygoalName": "Bare" } ]
+            [ { "communitygoalName": "Defend Foo", "starsystemName": "Foo", "stationName": "Foo Hub",
+                "goalExpiry": "2026-02-01T16:00:00+01:00", "tierReached": 3, "tierMax": 8, "contributorsNum": 1200,
+                "contributionsTotal": 9876543210, "isCompleted": false, "lastUpdate": "2026-01-30T10:00:00+01:00",
+                "goalObjectiveText": "Deliver", "goalRewardText": "Credits", "goalDescriptionText": "Story",
+                "inaraURL": "https://inara.cz/goal/1/" },
+              7, {}, { "communitygoalName": "Bare" } ]
             """));
 
         var goals = (await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken)).Value!;
-        Assert.Equal(900, goals[0].Id);
-        Assert.NotNull(goals[0].Expires);
-        Assert.Equal(100000, Assert.Single(goals[0].Tiers).Target);
-        Assert.Null(goals[1].Id);
-        Assert.Empty(goals[1].Tiers);
+
+        Assert.Equal(2, goals.Count); // rows that aren't goals are skipped
+        Assert.Equal(new InaraCommunityGoal("Defend Foo", "Foo", "Foo Hub", new(2026, 2, 1, 16, 0, 0, TimeSpan.FromHours(1)), 3, 8,
+            1200, 9876543210, false, new(2026, 1, 30, 10, 0, 0, TimeSpan.FromHours(1)), "Deliver", "Credits", "Story", "https://inara.cz/goal/1/"), goals[0]);
+        Assert.Null(goals[1].TierReached);
+        Assert.Null(goals[1].Expires);
+        Assert.Contains("\"eventData\":[]", h.Bodies[0]);
     }
 
     [Fact]
@@ -568,7 +535,7 @@ public class InaraReadClientTests
 
         clock.Advance(TimeSpan.FromMinutes(1));
         h.Json("<html>nope</html>");
-        Assert.Equal(InaraReadStatus.Error, (await client.GetEngineersAsync(Identity, TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(InaraReadStatus.Error, (await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken)).Status);
 
         clock.Advance(TimeSpan.FromMinutes(1));
         h.Replies.Enqueue(() => throw new HttpRequestException("boom"));

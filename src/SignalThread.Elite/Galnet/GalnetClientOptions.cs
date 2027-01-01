@@ -6,7 +6,7 @@ namespace SignalThread.Elite.Galnet;
 /// </summary>
 public sealed class GalnetClientOptions
 {
-    /// <summary>A unique, stable name for the calling application (e.g. "EDNexus"), sent as the User-Agent product.</summary>
+    /// <summary>A unique, stable name for the calling application (e.g. "MyTool"), sent as the User-Agent product.</summary>
     public required string SoftwareName { get; init; }
 
     /// <summary>The calling application's version, sent as the User-Agent product version.</summary>
@@ -22,7 +22,7 @@ public sealed class GalnetClientOptions
 
     /// <summary>
     /// The largest feed body (in bytes) the client will read. The live feed is a few hundred KB; this
-    /// stops a misbehaving or hostile endpoint from making the app buffer gigabytes (the
+    /// stops a misbehaving or hostile endpoint from making the caller buffer gigabytes (the
     /// <see cref="HttpClient"/> default limit is 2 GB).
     /// </summary>
     public int MaxResponseBytes { get; init; } = 4 * 1024 * 1024;

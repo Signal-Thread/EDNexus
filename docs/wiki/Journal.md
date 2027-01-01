@@ -4,7 +4,7 @@
 
 `JournalPaths.Resolve()` returns the first journal folder that exists, or null. It looks in these places:
 
-1. The folder in the `EDNEXUS_JOURNAL_DIR` environment variable.
+1. The folder in the `ELITE_JOURNAL_DIR` environment variable.
 2. The game's usual folder on Windows.
 3. Steam's Proton prefixes on Linux, including libraries on a Steam Deck's microSD card.
 

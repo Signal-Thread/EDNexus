@@ -21,7 +21,7 @@ Guides and the API reference: <https://github.com/Signal-Thread/EDNexus/wiki>.
 ```csharp
 using SignalThread.Elite.Journal;
 
-// Windows, or Steam Proton on Linux. The EDNEXUS_JOURNAL_DIR environment variable overrides the search.
+// Windows, or Steam Proton on Linux. The ELITE_JOURNAL_DIR environment variable overrides the search.
 var folder = JournalPaths.Resolve() ?? throw new InvalidOperationException("Journal folder not found");
 
 var bus = new JournalEventBus();

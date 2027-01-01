@@ -43,113 +43,66 @@ public sealed record InaraReadResult<T>(
 /// <param name="CommanderName">The in-game commander name.</param>
 /// <param name="InaraName">The Inara user name.</param>
 /// <param name="InaraUrl">The profile's page on Inara.</param>
-/// <param name="SquadronName">The commander's squadron.</param>
-/// <param name="SquadronRank">Their rank in it.</param>
+/// <param name="AvatarUrl">The profile's picture.</param>
+/// <param name="GameRole">Their preferred role in the game.</param>
 /// <param name="Allegiance">Their preferred superpower.</param>
 /// <param name="Power">Their preferred Powerplay power.</param>
+/// <param name="Squadron">Their squadron, or null.</param>
+/// <param name="MainShip">The ship they marked as their main one, or null.</param>
 /// <param name="Ranks">Their pilot ranks.</param>
-/// <param name="Reputations">Their major-faction reputations.</param>
-/// <remarks>Response field names are unverified best-effort guesses against Inara's docs; see <see cref="InaraReadClient"/>. Members may be null when Inara omits them, and the shape may change.</remarks>
+/// <param name="OtherNamesFound">Similar names, when Inara had no exact match for the name asked for.</param>
+/// <remarks>Members are null when Inara leaves them out, for example because the commander doesn't share them.</remarks>
 public sealed record InaraCommanderProfile(
-    string? CommanderName, string? InaraName, string? InaraUrl,
-    string? SquadronName, string? SquadronRank, string? Allegiance, string? Power,
-    IReadOnlyList<InaraRank> Ranks, IReadOnlyList<InaraReputation> Reputations);
+    string? CommanderName, string? InaraName, string? InaraUrl, string? AvatarUrl,
+    string? GameRole, string? Allegiance, string? Power, InaraSquadron? Squadron, InaraMainShip? MainShip,
+    IReadOnlyList<InaraRank> Ranks, IReadOnlyList<string> OtherNamesFound);
 
 /// <summary>A pilot rank entry. <see cref="Progress"/> is 0..1 when supplied.</summary>
 /// <param name="Name">The rank's name, e.g. the career it belongs to.</param>
 /// <param name="Value">The rank reached, as a number.</param>
 /// <param name="Progress">Progress to the next rank, 0..1, when supplied.</param>
-/// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
 public sealed record InaraRank(string Name, int? Value, double? Progress);
 
-/// <summary>A major-faction reputation (-100..100).</summary>
-/// <param name="Faction">The major faction's name.</param>
-/// <param name="Reputation">The reputation, -100..100.</param>
-/// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
-public sealed record InaraReputation(string Faction, double? Reputation);
+/// <summary>The squadron in a commander's profile.</summary>
+/// <param name="Id">The squadron's id on Inara.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="MembersCount">How many members it has.</param>
+/// <param name="MemberRank">The commander's rank in it.</param>
+/// <param name="InaraUrl">Its page on Inara.</param>
+public sealed record InaraSquadron(long? Id, string? Name, int? MembersCount, string? MemberRank, string? InaraUrl);
 
-/// <summary>Kinds of service for <see cref="InaraReadClient.GetNearestServicesAsync"/>.</summary>
-/// <remarks>The wire <c>serviceType</c> codes these map to are unverified best-effort guesses.</remarks>
-public enum InaraServiceKind
-{
-    /// <summary>An engineer's base.</summary>
-    Engineer,
-    /// <summary>A material trader.</summary>
-    MaterialTrader,
-    /// <summary>A technology broker.</summary>
-    TechnologyBroker,
-    /// <summary>An interstellar factors contact.</summary>
-    InterstellarFactors,
-    /// <summary>A shipyard.</summary>
-    Shipyard,
-    /// <summary>An outfitting shop.</summary>
-    Outfitting,
-}
+/// <summary>The main ship in a commander's profile.</summary>
+/// <param name="Type">The type of ship.</param>
+/// <param name="Name">The name the commander gave it.</param>
+/// <param name="Ident">Its ident.</param>
+/// <param name="Role">What the commander uses it for.</param>
+public sealed record InaraMainShip(string? Type, string? Name, string? Ident, string? Role);
 
-/// <summary>A station or engineer base near a reference system.</summary>
-/// <param name="Name">The station or engineer.</param>
-/// <param name="StarSystem">The system it is in.</param>
-/// <param name="DistanceLy">Distance from the reference system, in light years.</param>
-/// <param name="DistanceLs">Distance from the arrival star, in light seconds.</param>
-/// <param name="StationType">The type of station.</param>
-/// <param name="MarketId">The station's market id.</param>
-/// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
-public sealed record InaraNearbyService(string? Name, string? StarSystem, double? DistanceLy, double? DistanceLs, string? StationType, long? MarketId);
-
-/// <summary>An engineer with unlock requirements and the blueprints they offer.</summary>
-/// <param name="Name">The engineer's name.</param>
-/// <param name="StarSystem">The system their base is in.</param>
-/// <param name="Station">The base's name.</param>
-/// <param name="UnlockRequirements">What it takes to unlock them, as text.</param>
-/// <param name="Blueprints">The blueprints they offer.</param>
-/// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
-public sealed record InaraEngineer(string Name, string? StarSystem, string? Station, string? UnlockRequirements, IReadOnlyList<InaraBlueprint> Blueprints);
-
-/// <summary>An engineering blueprint with its material list.</summary>
-/// <param name="Name">The blueprint's name.</param>
-/// <param name="Grade">Its grade.</param>
-/// <param name="Materials">The materials it needs.</param>
-/// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
-public sealed record InaraBlueprint(string Name, int? Grade, IReadOnlyList<InaraMaterialCost> Materials);
-
-/// <summary>A material requirement. <see cref="Count"/> is null when Inara's count was missing or out of range (never silently zero).</summary>
-/// <param name="Name">The material's name.</param>
-/// <param name="Count">How many are needed; null when missing or out of range.</param>
-/// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
-public sealed record InaraMaterialCost(string Name, int? Count);
-
-/// <summary>An active community goal.</summary>
-/// <param name="Id">The goal's id.</param>
+/// <summary>A recent community goal.</summary>
 /// <param name="Title">Its title.</param>
 /// <param name="StarSystem">The system it is run from.</param>
 /// <param name="Station">The station it is run from.</param>
 /// <param name="Expires">When it ends.</param>
-/// <param name="IsCompleted">Whether it is over.</param>
+/// <param name="TierReached">The tier reached so far.</param>
+/// <param name="TierMax">The highest tier.</param>
 /// <param name="ContributorsNum">How many commanders have contributed.</param>
+/// <param name="ContributionsTotal">How much they contributed in total.</param>
+/// <param name="IsCompleted">Whether it is over.</param>
+/// <param name="LastUpdate">When Inara last got news of it.</param>
 /// <param name="Objective">What to do, as text.</param>
-/// <param name="Tiers">Its reward tiers.</param>
-/// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
-public sealed record InaraCommunityGoal(
-    long? Id, string? Title, string? StarSystem, string? Station, DateTimeOffset? Expires,
-    bool IsCompleted, long? ContributorsNum, string? Objective, IReadOnlyList<InaraGoalTier> Tiers);
-
-/// <summary>One reward tier of a community goal.</summary>
-/// <param name="Name">The tier's name.</param>
-/// <param name="Target">The total needed to reach it.</param>
 /// <param name="Reward">The reward, as text.</param>
-/// <remarks>Response field names are unverified best-effort guesses; see <see cref="InaraReadClient"/>.</remarks>
-public sealed record InaraGoalTier(string? Name, long? Target, string? Reward);
+/// <param name="Description">The story behind it, as text.</param>
+/// <param name="InaraUrl">Its page on Inara.</param>
+/// <remarks>Members are null when Inara leaves them out. Inara sends no id for a goal.</remarks>
+public sealed record InaraCommunityGoal(
+    string Title, string? StarSystem, string? Station, DateTimeOffset? Expires, int? TierReached, int? TierMax,
+    long? ContributorsNum, long? ContributionsTotal, bool IsCompleted, DateTimeOffset? LastUpdate,
+    string? Objective, string? Reward, string? Description, string? InaraUrl);
 
 internal static class InaraJson
 {
     public static string? Str(JsonElement e, string name)
         => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-
-    public static string? First(JsonElement e, params string[] names)
-    {
-        foreach (var n in names) if (Str(e, n) is { Length: > 0 } s) return s;
-        return null;
-    }
 
     public static double? Dbl(JsonElement e, string name)
         => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d) ? d : null;
@@ -168,6 +121,11 @@ internal static class InaraJson
         => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array
             ? v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object) : Enumerable.Empty<JsonElement>();
 
+    /// <summary>The strings in an array field; anything else in it is skipped.</summary>
+    public static IReadOnlyList<string> Strings(JsonElement e, string name)
+        => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array
+            ? [.. v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!)] : [];
+
     public static DateTimeOffset? Date(JsonElement e, string name)
         => Str(e, name) is { } s && DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var d) ? d : null;
 }
@@ -175,7 +133,7 @@ internal static class InaraJson
 /// <summary>
 /// Defensive parsers from Inara <c>eventData</c> to the typed records. A row with none of its
 /// recognised key fields is treated as malformed (null) rather than reported as an all-empty record,
-/// so a wrong field-name guess fails safe instead of looking like real data.
+/// so a reply of another shape fails safe instead of looking like real data.
 /// </summary>
 internal static class InaraReadParsers
 {
@@ -189,49 +147,41 @@ internal static class InaraReadParsers
         var ranks = InaraJson.Arr(d, "commanderRanksPilot")
             .Select(r => InaraJson.Str(r, "rankName") is { Length: > 0 } n ? new InaraRank(n, InaraJson.Int(r, "rankValue"), InaraJson.Dbl(r, "rankProgress")) : null)
             .OfType<InaraRank>().ToList();
-        var reps = InaraJson.Arr(d, "commanderReputationMajorFaction")
-            .Select(r => InaraJson.Str(r, "majorfactionName") is { Length: > 0 } n ? new InaraReputation(n, InaraJson.Dbl(r, "majorfactionReputation")) : null)
-            .OfType<InaraReputation>().ToList();
-        if (name is null && user is null && url is null && ranks.Count == 0 && reps.Count == 0)
+        var others = InaraJson.Strings(d, "otherNamesFound");
+        if (name is null && user is null && url is null && ranks.Count == 0 && others.Count == 0)
             throw new FormatException("profile reply has no recognised fields");
 
-        var squad = d.TryGetProperty("commanderSquadron", out var s) ? s : default;
-        return new(name, user, url,
-            InaraJson.Str(squad, "squadronName"), InaraJson.Str(squad, "squadronMemberRank"),
-            InaraJson.Str(d, "preferredAllegianceName"), InaraJson.Str(d, "preferredPowerName"),
-            ranks, reps);
+        return new(name, user, url, InaraJson.Str(d, "avatarImageURL"),
+            InaraJson.Str(d, "preferredGameRole"), InaraJson.Str(d, "preferredAllegianceName"), InaraJson.Str(d, "preferredPowerName"),
+            Squadron(d), MainShip(d), ranks, others);
     }
 
-    public static InaraNearbyService? Service(JsonElement d)
+    private static InaraSquadron? Squadron(JsonElement profile)
     {
-        var svc = new InaraNearbyService(
-            InaraJson.First(d, "stationName", "engineerName", "name"), InaraJson.Str(d, "starsystemName"),
-            InaraJson.Dbl(d, "distance"), InaraJson.Dbl(d, "distanceToArrival"), InaraJson.Str(d, "stationType"), InaraJson.Lng(d, "marketID"));
-        return svc.Name is null && svc.StarSystem is null && svc.MarketId is null ? null : svc;
+        // The documentation writes these with a capital S, unlike every other field: take either.
+        if (!profile.TryGetProperty("commanderSquadron", out var s) || s.ValueKind != JsonValueKind.Object) return null;
+        var squadron = new InaraSquadron(
+            InaraJson.Lng(s, "SquadronID") ?? InaraJson.Lng(s, "squadronID"),
+            InaraJson.Str(s, "SquadronName") ?? InaraJson.Str(s, "squadronName"),
+            InaraJson.Int(s, "SquadronMembersCount") ?? InaraJson.Int(s, "squadronMembersCount"),
+            InaraJson.Str(s, "SquadronMemberRank") ?? InaraJson.Str(s, "squadronMemberRank"),
+            InaraJson.Str(s, "inaraURL"));
+        return squadron.Id is null && squadron.Name is null ? null : squadron;
     }
 
-    public static InaraEngineer? Engineer(JsonElement d)
+    private static InaraMainShip? MainShip(JsonElement profile)
     {
-        if (InaraJson.First(d, "engineerName", "name") is not { } name) return null;
-        var blueprints = InaraJson.Arr(d, "blueprints")
-            .Select(b => InaraJson.First(b, "blueprintName_Localised", "blueprintName") is { } bn
-                ? new InaraBlueprint(bn, InaraJson.Int(b, "blueprintGrade"),
-                    InaraJson.Arr(b, "materials")
-                        .Select(m => InaraJson.First(m, "materialName_Localised", "materialName") is { } mn ? new InaraMaterialCost(mn, InaraJson.Int(m, "materialCount")) : null)
-                        .OfType<InaraMaterialCost>().ToList())
-                : null)
-            .OfType<InaraBlueprint>().ToList();
-        return new(name, InaraJson.Str(d, "starsystemName"), InaraJson.Str(d, "stationName"),
-            InaraJson.First(d, "unlockRequirements", "requirements"), blueprints);
+        if (!profile.TryGetProperty("commanderMainShip", out var s) || s.ValueKind != JsonValueKind.Object) return null;
+        var ship = new InaraMainShip(InaraJson.Str(s, "shipType"), InaraJson.Str(s, "shipName"), InaraJson.Str(s, "shipIdent"), InaraJson.Str(s, "shipRole"));
+        return ship.Type is null && ship.Name is null ? null : ship;
     }
 
     public static InaraCommunityGoal? Goal(JsonElement d)
-    {
-        var id = InaraJson.Lng(d, "communitygoalGameID") ?? InaraJson.Lng(d, "communitygoalID");
-        var title = InaraJson.Str(d, "communitygoalName");
-        if (id is null && title is null) return null;
-        return new(id, title, InaraJson.Str(d, "starsystemName"), InaraJson.Str(d, "stationName"), InaraJson.Date(d, "goalExpiry"),
-            InaraJson.Bool(d, "isCompleted"), InaraJson.Lng(d, "contributorsNum"), InaraJson.First(d, "goalObjectiveText", "goalObjective"),
-            InaraJson.Arr(d, "tiers").Select(t => new InaraGoalTier(InaraJson.Str(t, "tierName"), InaraJson.Lng(t, "tierTarget"), InaraJson.Str(t, "tierReward"))).ToList());
-    }
+        => InaraJson.Str(d, "communitygoalName") is not { Length: > 0 } title ? null : new(
+            title, InaraJson.Str(d, "starsystemName"), InaraJson.Str(d, "stationName"), InaraJson.Date(d, "goalExpiry"),
+            InaraJson.Int(d, "tierReached"), InaraJson.Int(d, "tierMax"),
+            InaraJson.Lng(d, "contributorsNum"), InaraJson.Lng(d, "contributionsTotal"),
+            InaraJson.Bool(d, "isCompleted"), InaraJson.Date(d, "lastUpdate"),
+            InaraJson.Str(d, "goalObjectiveText"), InaraJson.Str(d, "goalRewardText"), InaraJson.Str(d, "goalDescriptionText"),
+            InaraJson.Str(d, "inaraURL"));
 }

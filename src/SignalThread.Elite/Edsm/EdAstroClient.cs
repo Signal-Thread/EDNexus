@@ -11,7 +11,7 @@ namespace SignalThread.Elite.Edsm;
 /// </summary>
 public sealed class EdAstroClientOptions
 {
-    /// <summary>A unique, stable name for the calling application (e.g. "EDNexus"), sent as the User-Agent product.</summary>
+    /// <summary>A unique, stable name for the calling application (e.g. "MyTool"), sent as the User-Agent product.</summary>
     public required string SoftwareName { get; init; }
 
     /// <summary>The calling application's version, sent as the User-Agent product version.</summary>

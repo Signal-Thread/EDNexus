@@ -15,7 +15,7 @@ In a clone without the submodule nothing builds: run `git submodule update --ini
 Star Citizen support is a separate app, [OrbitOS](https://github.com/Signal-Thread/OrbitOS).
 
 Requires the **.NET 10 SDK**. The journal folder is auto-detected; override with
-`EDNEXUS_JOURNAL_DIR` if needed.
+`ELITE_JOURNAL_DIR` if needed.
 
 ## Shared code: `external/Nexus`
 

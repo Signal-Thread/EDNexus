@@ -16,10 +16,6 @@ public sealed class InaraReadOptions
     public TimeSpan MaxCooldown { get; init; } = TimeSpan.FromHours(1);
     /// <summary>How long a commander profile is served from the cache.</summary>
     public TimeSpan ProfileTtl { get; init; } = TimeSpan.FromMinutes(10);
-    /// <summary>How long nearby services are served from the cache.</summary>
-    public TimeSpan ServicesTtl { get; init; } = TimeSpan.FromHours(24);
-    /// <summary>How long the engineer list is served from the cache.</summary>
-    public TimeSpan EngineersTtl { get; init; } = TimeSpan.FromHours(24);
     /// <summary>How long the community goals are served from the cache.</summary>
     public TimeSpan CommunityGoalsTtl { get; init; } = TimeSpan.FromMinutes(15);
     /// <summary>
@@ -47,25 +43,18 @@ public sealed class InaraReadOptions
 /// come back as an <see cref="InaraReadResult{T}"/> status.
 /// </summary>
 /// <remarks>
-/// <b>Unverified guesses.</b> Only a subset of the event names is confirmed in Inara's public docs.
-/// The response field names, the <c>serviceType</c> codes and the system <c>searchName</c> request field
-/// used here are best-effort guesses, isolated in this file and <c>InaraReadModels.cs</c> so they are easy
-/// to correct. A reply that does not match is rejected as an error (never reported as empty or zeroed
-/// data, and never cached). Validate against a real reply before building features on these results.
+/// The events and field names are those in Inara's API documentation, but haven't been checked against a live
+/// reply. A reply that doesn't match is an error (never reported as empty or zeroed data, and never cached).
 /// The supplied <see cref="HttpClient"/>, if any, should not follow redirects, since the request body
 /// carries the API key; the client it creates itself does not.
 /// </remarks>
 public sealed class InaraReadClient : IDisposable
 {
-    /// <summary>Inara event names used for the queries. Only some are confirmed in Inara's public docs; the response field names are unverified too. Isolated here so they are easy to correct.</summary>
+    /// <summary>The Inara events the queries use.</summary>
     public static class EventNames
     {
         /// <summary>Used by <see cref="GetCommanderProfileAsync"/>.</summary>
         public const string CommanderProfile = "getCommanderProfile";
-        /// <summary>Used by <see cref="GetNearestServicesAsync"/>.</summary>
-        public const string NearestServices = "getNearestServices";
-        /// <summary>Used by <see cref="GetEngineersAsync"/>.</summary>
-        public const string Engineers = "getEngineers";
         /// <summary>Used by <see cref="GetCommunityGoalsAsync"/>.</summary>
         public const string CommunityGoals = "getCommunityGoalsRecent";
     }
@@ -114,7 +103,10 @@ public sealed class InaraReadClient : IDisposable
     }
 
     /// <summary>Fetches a commander's profile; <paramref name="searchName"/> defaults to the identity's own commander.</summary>
-    /// <remarks>Unverified: the response field names are best-effort guesses (see <see cref="InaraReadClient"/>). A blank name is rejected locally.</remarks>
+    /// <remarks>
+    /// A blank name is rejected locally. When Inara has no exact match, the answer may hold only
+    /// <see cref="InaraCommanderProfile.OtherNamesFound"/>.
+    /// </remarks>
     public Task<InaraReadResult<InaraCommanderProfile>> GetCommanderProfileAsync(InaraIdentity identity, string? searchName = null, CancellationToken ct = default)
     {
         var name = Clean(searchName ?? identity.CommanderName);
@@ -123,38 +115,10 @@ public sealed class InaraReadClient : IDisposable
             _read.ProfileTtl, InaraReadParsers.Profile, ct);
     }
 
-    /// <summary>Finds services of <paramref name="kind"/> nearest to <paramref name="referenceSystem"/>.</summary>
-    /// <remarks>Unverified: the response field names, the <c>serviceType</c> codes and the <c>searchName</c> request field are best-effort guesses (see <see cref="InaraReadClient"/>). A blank system is rejected locally.</remarks>
-    public Task<InaraReadResult<IReadOnlyList<InaraNearbyService>>> GetNearestServicesAsync(InaraIdentity identity, string referenceSystem, InaraServiceKind kind, CancellationToken ct = default)
-    {
-        var system = Clean(referenceSystem);
-        if (system is null) return Task.FromResult(Invalid<IReadOnlyList<InaraNearbyService>>("reference system is blank or too long"));
-        if (ServiceCode(kind) is not { } code) return Task.FromResult(Invalid<IReadOnlyList<InaraNearbyService>>("unsupported service kind"));
-        return QueryListAsync(identity, EventNames.NearestServices,
-            new SortedDictionary<string, string> { ["searchName"] = system, ["serviceType"] = code },
-            _read.ServicesTtl, InaraReadParsers.Service, ct);
-    }
-
-    /// <summary>Lists engineers with unlock requirements and blueprint material lists.</summary>
-    /// <remarks>Unverified: the event shape and response field names are best-effort guesses (see <see cref="InaraReadClient"/>); an unrecognised reply is an error, not an empty list.</remarks>
-    public Task<InaraReadResult<IReadOnlyList<InaraEngineer>>> GetEngineersAsync(InaraIdentity identity, CancellationToken ct = default)
-        => QueryListAsync(identity, EventNames.Engineers, null, _read.EngineersTtl, InaraReadParsers.Engineer, ct);
-
     /// <summary>Lists recent/active community goals.</summary>
-    /// <remarks>Unverified: the response field names are best-effort guesses (see <see cref="InaraReadClient"/>). Cached data older than <see cref="InaraReadOptions.MaxStale"/> is never served.</remarks>
+    /// <remarks>Cached data older than <see cref="InaraReadOptions.MaxStale"/> is never served.</remarks>
     public Task<InaraReadResult<IReadOnlyList<InaraCommunityGoal>>> GetCommunityGoalsAsync(InaraIdentity identity, CancellationToken ct = default)
         => QueryListAsync(identity, EventNames.CommunityGoals, null, _read.CommunityGoalsTtl, InaraReadParsers.Goal, ct);
-
-    private static string? ServiceCode(InaraServiceKind k) => k switch
-    {
-        InaraServiceKind.Engineer => "engineer",
-        InaraServiceKind.MaterialTrader => "materialtrader",
-        InaraServiceKind.TechnologyBroker => "technologybroker",
-        InaraServiceKind.InterstellarFactors => "interstellarfactors",
-        InaraServiceKind.Shipyard => "shipyard",
-        InaraServiceKind.Outfitting => "outfitting",
-        _ => null,
-    };
 
     private static string? Clean(string? s)
     {
@@ -184,7 +148,7 @@ public sealed class InaraReadClient : IDisposable
                 if (i.ValueKind != JsonValueKind.Object) continue;
                 try { if (row(i) is { } r) list.Add(r); } catch (Exception ex) { LibraryFaults.Report("Inara: read row", ex); /* skip a malformed row, keep the rest */ }
             }
-            // Rows were present but none were recognised: the shape is not what we guessed. Fail, don't cache.
+            // Rows were present but none were recognised: the shape is not the documented one. Fail, don't cache.
             if (total > 0 && list.Count == 0) throw new FormatException($"none of {total} rows were recognised");
             return list;
         }, ct);
@@ -459,7 +423,7 @@ public sealed class InaraReadClient : IDisposable
                 {
                     ["eventName"] = eventName,
                     ["eventTimestamp"] = now.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                    ["eventData"] = data ?? new SortedDictionary<string, string>(),
+                    ["eventData"] = data is null ? Array.Empty<string>() : data, // the documentation sends [] when there is nothing to ask for
                 },
             },
         });
