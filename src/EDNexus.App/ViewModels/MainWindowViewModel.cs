@@ -639,7 +639,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         => JournalStatus = _hostFailed ? "✕ The engine failed to restart — restart EDNexus"
             : _loading ? "⏳ Loading journal…"
             : _host.JournalFound ? $"● Watching  {_host.JournalDirectory}"
-            : "✕ Journal folder not found — set EDNEXUS_JOURNAL_DIR";
+            : "✕ Journal folder not found — set ELITE_JOURNAL_DIR";
 
     /// <summary>True while the cards must not read the engine: it is replaying, being rebuilt, or gone.</summary>
     private bool EngineUnavailable => _loading || _hostFailed || _disposed != 0;

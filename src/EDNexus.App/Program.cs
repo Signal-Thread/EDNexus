@@ -4,6 +4,7 @@ using System.IO;
 using Avalonia;
 using EDNexus.App.Telemetry;
 using EDNexus.Core;
+using EDNexus.Core.Journal;
 using EDNexus.Core.Settings;
 using Nexus.Core.Telemetry;
 
@@ -17,6 +18,7 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        LegacyJournalFolder.Apply(); // before CrashReporting, which looks for the journal folder
         AppLog.Start(EDNexusApp.Identity);
 
         var store = new SettingsStore();

@@ -7,7 +7,7 @@ namespace SignalThread.Elite.Eddn;
 /// </summary>
 public sealed class EddnClientOptions
 {
-    /// <summary>A unique, stable name for the uploading application (e.g. "EDNexus").</summary>
+    /// <summary>A unique, stable name for the uploading application (e.g. "MyTool").</summary>
     public required string SoftwareName { get; init; }
 
     /// <summary>The uploading application's version. Bump when message content changes.</summary>

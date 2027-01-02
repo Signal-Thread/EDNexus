@@ -54,6 +54,21 @@ public class InaraClientTests
         Assert.Equal("Invalid API key", response.StatusText);
     }
 
+    [Fact]
+    public async Task A_quoted_key_never_reaches_a_status_text()
+    {
+        var handler = new RecordingHandler(body: """
+            { "header": { "eventStatus": 400, "eventStatusText": "Bad key test-key" },
+              "events": [ { "eventStatus": 400, "eventStatusText": "Refused for TEST-KEY" } ] }
+            """);
+        using var client = new InaraClient(Options, new HttpClient(handler));
+
+        var response = await client.SendAsync(Identity, new[] { InaraEvent.SetCommanderCredits(DateTimeOffset.UtcNow, 1) }, TestContext.Current.CancellationToken);
+
+        Assert.Equal("Bad key ***", response.StatusText);
+        Assert.Equal("Refused for ***", Assert.Single(response.Events).StatusText);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.NotFound, false)]
     [InlineData(HttpStatusCode.RequestEntityTooLarge, false)]

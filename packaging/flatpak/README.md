@@ -154,6 +154,6 @@ if `$HOME` is the app's private directory (`~/.var/app/<app-id>`) it strips that
 `/run/media` for microSD Steam libraries. So auto-detection works under the sandbox with no manual
 folder picking.
 
-For a Steam library anywhere else, set `EDNEXUS_JOURNAL_DIR` and grant that folder to the app
+For a Steam library anywhere else, set `ELITE_JOURNAL_DIR` and grant that folder to the app
 (`flatpak override --user --filesystem=<folder>:ro io.github.Signal_Thread.EDNexus`). App settings are
 unaffected: they are written under `~/.var/app/<app-id>`, which is persistent and writable.

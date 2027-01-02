@@ -220,7 +220,7 @@ public sealed class RavenColonialClient : IDisposable
     /// The key travels in a custom header, which .NET keeps when it follows a redirect to another host
     /// (it strips only <c>Authorization</c>). So the <see cref="HttpClient"/> given to this client for
     /// this call must not follow redirects (<c>AllowAutoRedirect = false</c>); a 3xx is then an ordinary
-    /// failure. The app builds such a client for the carrier sharing. The address must be https.
+    /// failure. The address must be https.
     /// </remarks>
     /// <param name="deltas">
     /// Commodity to signed tons. Names are put into Raven's spelling (<see cref="RavenCommodityKey"/>),

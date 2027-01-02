@@ -35,7 +35,7 @@ Directory.CreateDirectory(outDir);
 var scratch = Directory.CreateTempSubdirectory("ednexus-shots-");
 var journal = Directory.CreateDirectory(Path.Combine(scratch.FullName, "journal"));
 var plugins = Directory.CreateDirectory(Path.Combine(scratch.FullName, "plugins"));
-Environment.SetEnvironmentVariable("EDNEXUS_JOURNAL_DIR", journal.FullName);
+Environment.SetEnvironmentVariable("ELITE_JOURNAL_DIR", journal.FullName);
 Environment.SetEnvironmentVariable("EDNEXUS_PLUGINS_DIR", plugins.FullName);
 Environment.SetEnvironmentVariable("EDNEXUS_DEVTOOLS", "true");
 

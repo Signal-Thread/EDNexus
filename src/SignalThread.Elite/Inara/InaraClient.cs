@@ -62,7 +62,7 @@ public sealed class InaraClient : IDisposable
                     ? InaraResponse.RateLimited("HTTP 429", wait)
                     : InaraResponse.TransportError($"HTTP {code}", wait);
             }
-            return Parse(text);
+            return Parse(text, identity.ApiKey);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -71,7 +71,7 @@ public sealed class InaraClient : IDisposable
         catch (Exception ex)
         {
             LibraryFaults.Report("Inara: send", ex, identity.ApiKey);
-            return InaraResponse.TransportError(ex.Message);
+            return InaraResponse.TransportError(InaraIdentity.Redact(ex.Message, identity.ApiKey) ?? "request failed");
         }
     }
 
@@ -101,7 +101,7 @@ public sealed class InaraClient : IDisposable
         }, Json);
     }
 
-    private static InaraResponse Parse(string text)
+    private static InaraResponse Parse(string text, string apiKey)
     {
         try
         {
@@ -116,7 +116,7 @@ public sealed class InaraClient : IDisposable
             {
                 if (header.TryGetProperty("eventStatus", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out var sv)) status = sv;
                 if (header.TryGetProperty("eventStatusText", out var st) && st.ValueKind == JsonValueKind.String)
-                    statusText = st.GetString();
+                    statusText = InaraIdentity.Redact(st.GetString(), apiKey);
             }
 
             var events = new List<InaraEventStatus>();
@@ -125,7 +125,7 @@ public sealed class InaraClient : IDisposable
                 {
                     if (ev.ValueKind != JsonValueKind.Object) continue;
                     var es = ev.TryGetProperty("eventStatus", out var e) && e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out var ev2) ? ev2 : 0;
-                    var et = ev.TryGetProperty("eventStatusText", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+                    var et = ev.TryGetProperty("eventStatusText", out var t) && t.ValueKind == JsonValueKind.String ? InaraIdentity.Redact(t.GetString(), apiKey) : null;
                     events.Add(new InaraEventStatus(es, et));
                 }
 
@@ -138,8 +138,8 @@ public sealed class InaraClient : IDisposable
         }
         catch (JsonException ex)
         {
-            LibraryFaults.Report("Inara: read response", ex);
-            return InaraResponse.TransportError("unparseable response: " + ex.Message);
+            LibraryFaults.Report("Inara: read response", ex, apiKey);
+            return InaraResponse.TransportError("unparseable response: " + InaraIdentity.Redact(ex.Message, apiKey));
         }
     }
 

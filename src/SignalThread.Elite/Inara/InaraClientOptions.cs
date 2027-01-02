@@ -6,7 +6,7 @@ namespace SignalThread.Elite.Inara;
 /// </summary>
 public sealed class InaraClientOptions
 {
-    /// <summary>The sending application's name (e.g. "EDNexus").</summary>
+    /// <summary>The sending application's name (e.g. "MyTool").</summary>
     public required string AppName { get; init; }
 
     /// <summary>The sending application's version.</summary>

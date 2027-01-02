@@ -6,7 +6,7 @@ namespace SignalThread.Elite.Journal;
 public static class JournalPaths
 {
     /// <summary>Set this environment variable to point at a non-standard journal folder.</summary>
-    public const string OverrideEnvVar = "EDNEXUS_JOURNAL_DIR";
+    public const string OverrideEnvVar = "ELITE_JOURNAL_DIR";
 
     private const string SavedGamesRelative =
         "Saved Games/Frontier Developments/Elite Dangerous";

@@ -62,6 +62,8 @@ there is no API key to store or renew.
 2. On nuget.org, **username → Trusted Publishing**, add a policy:
    - Repository owner `Signal-Thread`, repository `EDNexus`, workflow file `libraries.yml`, environment `nuget`.
    - Scope: push new packages and package versions, glob pattern `SignalThread.Elite`.
+   - Policy owner: the nuget.org organization, so that the package shows it as its owner. `NUGET_USER` stays the
+     profile name of the member who made the policy.
 
 Until `NUGET_USER` exists on the environment, the publish job fails instead of publishing without approval.
 
