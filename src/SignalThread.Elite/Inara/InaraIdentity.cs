@@ -14,4 +14,8 @@ public sealed class InaraIdentity
 
     /// <summary>The commander's Frontier id (the <c>FID</c> from <c>LoadGame</c>), if known.</summary>
     public string? CommanderFrontierID { get; init; }
+
+    /// <summary>Takes the API key out of text that came from Inara or an exception, in case it quotes what was sent.</summary>
+    internal static string? Redact(string? text, string apiKey)
+        => string.IsNullOrEmpty(text) || string.IsNullOrWhiteSpace(apiKey) ? text : text.Replace(apiKey.Trim(), "***", StringComparison.OrdinalIgnoreCase);
 }

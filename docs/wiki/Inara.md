@@ -46,6 +46,14 @@ if (goals.HasValue)
 else Console.WriteLine($"{goals.Status}: {goals.Message}");
 ```
 
+For a profile, `HasValue` doesn't mean that the commander was found. Without an exact match Inara can answer with a profile that only comes close, so check that `CommanderName` is set:
+
+```csharp
+var profile = await reader.GetCommanderProfileAsync(commander, "Jameson");
+if (profile.Value?.CommanderName is { } name) Console.WriteLine($"Found {name}: {profile.Value.InaraUrl}");
+else if (profile.HasValue) Console.WriteLine($"No exact match. Close: {string.Join(", ", profile.Value!.OtherNamesFound)}");
+```
+
 `InaraReadClient` limits and caches requests itself:
 
 - It asks `isEnabled` before each call. When that returns false it makes no request and serves nothing from the cache.

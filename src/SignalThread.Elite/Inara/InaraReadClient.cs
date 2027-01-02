@@ -104,8 +104,10 @@ public sealed class InaraReadClient : IDisposable
 
     /// <summary>Fetches a commander's profile; <paramref name="searchName"/> defaults to the identity's own commander.</summary>
     /// <remarks>
-    /// A blank name is rejected locally. When Inara has no exact match, the answer may hold only
-    /// <see cref="InaraCommanderProfile.OtherNamesFound"/>.
+    /// A result with a value does <b>not</b> mean that the commander was found. Without an exact match on the in-game
+    /// name, Inara searches its user names and can answer with the first one that comes close: someone else's profile.
+    /// Only an exact match has a <see cref="InaraCommanderProfile.CommanderName"/>, so check that before you treat the
+    /// profile as this commander's. A blank name is rejected locally.
     /// </remarks>
     public Task<InaraReadResult<InaraCommanderProfile>> GetCommanderProfileAsync(InaraIdentity identity, string? searchName = null, CancellationToken ct = default)
     {
@@ -222,7 +224,7 @@ public sealed class InaraReadClient : IDisposable
         catch (Exception ex)
         {
             LibraryFaults.Report("Inara: query", ex, identity.ApiKey);
-            return new(InaraReadStatus.Error, null, Message: Sanitise(ex.Message));
+            return new(InaraReadStatus.Error, null, Message: Sanitise(ex.Message, identity.ApiKey));
         }
     }
 
@@ -230,7 +232,7 @@ public sealed class InaraReadClient : IDisposable
     {
         InaraReadResult<T> result;
         try { result = await fetch().ConfigureAwait(false); }
-        catch (Exception ex) { LibraryFaults.Report("Inara: query", ex, identity.ApiKey); result = new(InaraReadStatus.Error, default, Message: Sanitise(ex.Message)); }
+        catch (Exception ex) { LibraryFaults.Report("Inara: query", ex, identity.ApiKey); result = new(InaraReadStatus.Error, default, Message: Sanitise(ex.Message, identity.ApiKey)); }
         lock (_gate) _inflight.Remove(key);
         tcs.TrySetResult(result);
     }
@@ -269,7 +271,7 @@ public sealed class InaraReadClient : IDisposable
         catch (Exception ex)
         {
             LibraryFaults.Report("Inara: query", ex, identity.ApiKey);
-            return Fallback<T>(cached, InaraReadStatus.Error, Sanitise(ex.Message) ?? "request failed", null);
+            return Fallback<T>(cached, InaraReadStatus.Error, Sanitise(ex.Message, identity.ApiKey) ?? "request failed", null);
         }
 
         try
@@ -279,7 +281,7 @@ public sealed class InaraReadClient : IDisposable
             if (root.ValueKind != JsonValueKind.Object)
                 return Fallback<T>(cached, InaraReadStatus.Error, "unparseable response: not a JSON object", null);
 
-            var headerStatus = Status(root.TryGetProperty("header", out var h) ? h : default, out var headerText);
+            var headerStatus = Status(root.TryGetProperty("header", out var h) ? h : default, identity.ApiKey, out var headerText);
             if (headerStatus is not (>= 200 and < 300))
             {
                 if (InaraRateLimits.IsRateLimitWording(headerText))
@@ -290,7 +292,7 @@ public sealed class InaraReadClient : IDisposable
             if (!root.TryGetProperty("events", out var evs) || evs.ValueKind != JsonValueKind.Array || evs.GetArrayLength() == 0 || evs[0].ValueKind != JsonValueKind.Object)
                 return Fallback<T>(cached, InaraReadStatus.Error, "no event in reply", null);
             var ev = evs[0];
-            var evStatus = Status(ev, out var evText);
+            var evStatus = Status(ev, identity.ApiKey, out var evText);
             if (evStatus == 204)
                 return NotFound<T>(key, evText);
             if (evStatus is not (>= 200 and < 300))
@@ -319,14 +321,14 @@ public sealed class InaraReadClient : IDisposable
         {
             // Unparseable body or an unrecognised shape: serve the stale value if there is one; never cache this.
             LibraryFaults.Report("Inara: query", ex, identity.ApiKey);
-            return Fallback<T>(cached, InaraReadStatus.Error, "unusable response: " + Sanitise(ex.Message), null);
+            return Fallback<T>(cached, InaraReadStatus.Error, "unusable response: " + Sanitise(ex.Message, identity.ApiKey), null);
         }
     }
 
     private InaraReadResult<T> NotFound<T>(string key, string? message)
     {
         lock (_gate) _cache.Remove(key); // the data is gone upstream; don't let a fallback resurrect it
-        return new(InaraReadStatus.NotFound, default, Message: Sanitise(message));
+        return new(InaraReadStatus.NotFound, default, Message: message);
     }
 
     private InaraReadResult<T> Limited<T>(CacheEntry? cached, string slot, TimeSpan? wait) where T : class
@@ -384,8 +386,10 @@ public sealed class InaraReadClient : IDisposable
             : new(status, null, Message: message, RetryAfter: retryAfter);
     }
 
-    private static string? Sanitise(string? s)
+    /// <summary>Text for a result's message: without the key (taken out first, so a cut can't leave half of it), on one line and short.</summary>
+    private static string? Sanitise(string? s, string apiKey)
     {
+        s = InaraIdentity.Redact(s, apiKey);
         if (s is null) return null;
         var sb = new StringBuilder(Math.Min(s.Length, MaxMessageLength));
         foreach (var c in s)
@@ -396,9 +400,9 @@ public sealed class InaraReadClient : IDisposable
         return sb.ToString();
     }
 
-    private static int Status(JsonElement e, out string? text)
+    private static int Status(JsonElement e, string apiKey, out string? text)
     {
-        text = Sanitise(InaraJson.Str(e, "eventStatusText"));
+        text = Sanitise(InaraJson.Str(e, "eventStatusText"), apiKey);
         return InaraJson.Int(e, "eventStatus") ?? 0;
     }
 

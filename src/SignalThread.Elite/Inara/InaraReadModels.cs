@@ -40,7 +40,7 @@ public sealed record InaraReadResult<T>(
 }
 
 /// <summary>A commander's public Inara profile.</summary>
-/// <param name="CommanderName">The in-game commander name.</param>
+/// <param name="CommanderName">The in-game commander name. Null when the name asked for had no exact match: the profile may then be someone else's.</param>
 /// <param name="InaraName">The Inara user name.</param>
 /// <param name="InaraUrl">The profile's page on Inara.</param>
 /// <param name="AvatarUrl">The profile's picture.</param>
@@ -87,7 +87,7 @@ public sealed record InaraMainShip(string? Type, string? Name, string? Ident, st
 /// <param name="TierMax">The highest tier.</param>
 /// <param name="ContributorsNum">How many commanders have contributed.</param>
 /// <param name="ContributionsTotal">How much they contributed in total.</param>
-/// <param name="IsCompleted">Whether it is over.</param>
+/// <param name="IsCompleted">Whether it is over, or null when Inara didn't say.</param>
 /// <param name="LastUpdate">When Inara last got news of it.</param>
 /// <param name="Objective">What to do, as text.</param>
 /// <param name="Reward">The reward, as text.</param>
@@ -96,7 +96,7 @@ public sealed record InaraMainShip(string? Type, string? Name, string? Ident, st
 /// <remarks>Members are null when Inara leaves them out. Inara sends no id for a goal.</remarks>
 public sealed record InaraCommunityGoal(
     string Title, string? StarSystem, string? Station, DateTimeOffset? Expires, int? TierReached, int? TierMax,
-    long? ContributorsNum, long? ContributionsTotal, bool IsCompleted, DateTimeOffset? LastUpdate,
+    long? ContributorsNum, long? ContributionsTotal, bool? IsCompleted, DateTimeOffset? LastUpdate,
     string? Objective, string? Reward, string? Description, string? InaraUrl);
 
 internal static class InaraJson
@@ -114,8 +114,8 @@ internal static class InaraJson
     public static int? Int(JsonElement e, string name)
         => Lng(e, name) is { } l && l >= int.MinValue && l <= int.MaxValue ? (int)l : null;
 
-    public static bool Bool(JsonElement e, string name)
-        => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
+    public static bool? Bool(JsonElement e, string name)
+        => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False ? v.GetBoolean() : null;
 
     public static IEnumerable<JsonElement> Arr(JsonElement e, string name)
         => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array

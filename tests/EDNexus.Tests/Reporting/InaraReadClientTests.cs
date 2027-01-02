@@ -461,6 +461,69 @@ public class InaraReadClientTests
         Assert.Equal(InaraReadStatus.Error, (await client.GetCommanderProfileAsync(Identity, ct: TestContext.Current.CancellationToken)).Status);
     }
 
+    [Theory]
+    [InlineData(""" "isCompleted": true, """, true)]
+    [InlineData(""" "isCompleted": false, """, false)]
+    [InlineData("", null)]
+    [InlineData(""" "isCompleted": null, """, null)]
+    [InlineData(""" "isCompleted": "yes", """, null)]
+    [InlineData(""" "isCompleted": 1, """, null)]
+    public async Task Goal_completion_is_unknown_unless_Inara_says(string field, bool? expected)
+    {
+        var (client, h, _) = Make();
+        h.Json(Reply("[ { " + field + " \"communitygoalName\": \"G\" } ]"));
+        var r = await client.GetCommunityGoalsAsync(Identity, TestContext.Current.CancellationToken);
+        Assert.Equal(expected, Assert.Single(r.Value!).IsCompleted);
+    }
+
+    [Theory]
+    [InlineData(200)]
+    [InlineData(202)] // "there may be multiple results"
+    public async Task Someone_elses_profile_has_a_value_but_no_commander_name(int status)
+    {
+        var (client, h, _) = Make();
+        h.Json(Reply("""{ "userID": 5, "userName": "JamesonFan", "inaraURL": "https://inara.cz/cmdr/5/", "otherNamesFound": [ "Jameson 2" ] }""", status));
+        var r = await client.GetCommanderProfileAsync(Identity, ct: TestContext.Current.CancellationToken);
+        Assert.True(r.HasValue);
+        Assert.Null(r.Value!.CommanderName);
+        Assert.Equal("JamesonFan", r.Value.InaraName);
+        Assert.Equal(["Jameson 2"], r.Value.OtherNamesFound);
+    }
+
+    public static TheoryData<string> RepliesThatQuoteTheKey => new(
+        """{ "header": { "eventStatus": 400, "eventStatusText": "Bad key secret-key" } }""",
+        """{ "header": { "eventStatus": 500, "eventStatusText": "Bad key SECRET-KEY, secret-key" } }""",
+        """{ "header": { "eventStatus": 200 }, "events": [ { "eventStatus": 400, "eventStatusText": "Bad key secret-key" } ] }""",
+        """{ "header": { "eventStatus": 200 }, "events": [ { "eventStatus": 204, "eventStatusText": "Nothing for secret-key" } ] }""",
+        // the 200 character cut falls inside the key
+        "{ \"header\": { \"eventStatus\": 500, \"eventStatusText\": \"" + new string('x', 195) + "secret-key\" } }");
+
+    [Theory]
+    [MemberData(nameof(RepliesThatQuoteTheKey))]
+    public async Task A_quoted_key_never_reaches_the_message(string reply)
+    {
+        var (client, h, _) = Make();
+        h.Json(reply);
+        var r = await client.GetCommanderProfileAsync(Identity, ct: TestContext.Current.CancellationToken);
+        Assert.Contains("***", r.Message);
+        Assert.DoesNotContain("secre", r.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_quoted_key_never_reaches_the_message_of_a_stale_result_or_an_exception()
+    {
+        var (client, h, clock) = await MakeWithExpiredProfile();
+        h.Json("""{ "header": { "eventStatus": 400, "eventStatusText": "Bad key secret-key" } }""");
+        var stale = await client.GetCommanderProfileAsync(Identity, ct: TestContext.Current.CancellationToken);
+        Assert.True(stale.IsStale);
+        Assert.Equal("Bad key ***", stale.Message);
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        h.Replies.Enqueue(() => throw new HttpRequestException("failed for secret-key"));
+        var thrown = await client.GetCommanderProfileAsync(Identity, ct: TestContext.Current.CancellationToken);
+        Assert.Equal("failed for ***", thrown.Message);
+    }
+
     [Fact]
     public async Task Names_that_come_close_are_an_answer_too()
     {
@@ -506,6 +569,7 @@ public class InaraReadClientTests
             1200, 9876543210, false, new(2026, 1, 30, 10, 0, 0, TimeSpan.FromHours(1)), "Deliver", "Credits", "Story", "https://inara.cz/goal/1/"), goals[0]);
         Assert.Null(goals[1].TierReached);
         Assert.Null(goals[1].Expires);
+        Assert.Null(goals[1].IsCompleted); // not "still running"
         Assert.Contains("\"eventData\":[]", h.Bodies[0]);
     }
 
